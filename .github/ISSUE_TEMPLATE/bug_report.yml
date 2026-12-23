@@ -1,0 +1,87 @@
+name: Report a bug
+description: Something in the application, the command line or the MCP server does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. You can write in English or German.
+
+        Please use synthetic example data only. Never attach real assessments, credentials or personal data. Vulnerabilities do not belong here; see the [security policy](https://github.com/gemujekt/riskfant/security/policy).
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part is affected?
+      options:
+        - Application in the browser
+        - Reports and exports (PDF, Word, Excel, CSV, JSON)
+        - Import, project file, backup
+        - Command line (riskfant assess and other commands)
+        - MCP server
+        - GitHub Action
+        - Threat catalogue as JSON
+        - User manual or documentation
+        - Build from source
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The application shows its version at the bottom left. For the command line and the MCP server, the output of `riskfant --version`.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: How do you run riskfant?
+      options:
+        - Online copy (www.riskfant.com/riskfant)
+        - Online copy (gemujekt.github.io/riskfant)
+        - Downloaded index.html from a release
+        - Own build from source
+        - Not applicable (command line, MCP server, action)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      description: For the command line and the MCP server, the Node.js version instead.
+      placeholder: Firefox 150 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Starting from an empty assessment if possible.
+      placeholder: |
+        1. Open ...
+        2. Choose ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Screenshots help. Please check that they show no real data.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report contains no real assessments, credentials or personal data.
+          required: true
+        - label: This is not a vulnerability. Vulnerabilities go through the private channel of the security policy.
+          required: true

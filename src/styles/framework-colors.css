@@ -1,0 +1,201 @@
+/*
+ * Framework colours of the threat references: the single source of truth.
+ *
+ * One rule per framework of MAPPING_FRAMEWORKS (src/data/threats/mappings.js).
+ * Each rule only sets six tokens; the surfaces consume them:
+ *   - step interface     .map-tag.<cssClass>
+ *   - UI v2 chips        .chip.fw.fw-<id>      (src/ui-v2/modules/risiko/style.css)
+ * Light: text on chip background at least WCAG AA (4.5:1); dark: the -dark
+ * tokens, same rule. Related sources sit on neighbouring hues (OWASP sky,
+ * OWASP AI Exchange cyan; EU AI Act blue, GPAI Code of Practice indigo).
+ * A test fails when a framework has no rule here,
+ * when two frameworks share a colour or a .map-tag class, or when a contrast
+ * falls below AA.
+ */
+
+/* owasp: sky */
+.map-tag-owasp,
+.fw-owasp {
+  --fw-fg: #075985;
+  --fw-bg: #e0f2fe;
+  --fw-bd: #7dd3fc;
+  --fw-fg-dark: #bae6fd;
+  --fw-bg-dark: #082f49;
+  --fw-bd-dark: #0369a1;
+}
+
+/* nist: pink */
+.map-tag-nist,
+.fw-nist {
+  --fw-fg: #9d174d;
+  --fw-bg: #fce7f3;
+  --fw-bd: #f9a8d4;
+  --fw-fg-dark: #fbcfe8;
+  --fw-bg-dark: #500724;
+  --fw-bd-dark: #be185d;
+}
+
+/* mitre: amber */
+.map-tag-mitre,
+.fw-mitre {
+  --fw-fg: #92400e;
+  --fw-bg: #fef3c7;
+  --fw-bd: #fcd34d;
+  --fw-fg-dark: #fcd34d;
+  --fw-bg-dark: #451a03;
+  --fw-bd-dark: #b45309;
+}
+
+/* euAiAct: blue */
+.map-tag-eu,
+.fw-euAiAct {
+  --fw-fg: #1e40af;
+  --fw-bg: #dbeafe;
+  --fw-bd: #93c5fd;
+  --fw-fg-dark: #bfdbfe;
+  --fw-bg-dark: #172554;
+  --fw-bd-dark: #1d4ed8;
+}
+
+/* gdpr: teal */
+.map-tag-gdpr,
+.fw-gdpr {
+  --fw-fg: #115e59;
+  --fw-bg: #ccfbf1;
+  --fw-bd: #5eead4;
+  --fw-fg-dark: #99f6e4;
+  --fw-bg-dark: #042f2e;
+  --fw-bd-dark: #0f766e;
+}
+
+/* iso42001: green */
+.map-tag-iso,
+.fw-iso42001 {
+  --fw-fg: #166534;
+  --fw-bg: #dcfce7;
+  --fw-bd: #86efac;
+  --fw-fg-dark: #bbf7d0;
+  --fw-bg-dark: #052e16;
+  --fw-bd-dark: #15803d;
+}
+
+/* iso27001: lime */
+.map-tag-iso27001,
+.fw-iso27001 {
+  --fw-fg: #3f6212;
+  --fw-bg: #ecfccb;
+  --fw-bd: #bef264;
+  --fw-fg-dark: #d9f99d;
+  --fw-bg-dark: #1a2e05;
+  --fw-bd-dark: #4d7c0f;
+}
+
+/* bsi: yellow */
+.map-tag-bsi,
+.fw-bsi {
+  --fw-fg: #713f12;
+  --fw-bg: #fef9c3;
+  --fw-bd: #fde047;
+  --fw-fg-dark: #fef08a;
+  --fw-bg-dark: #422006;
+  --fw-bd-dark: #a16207;
+}
+
+/* biml: violet */
+.map-tag-biml,
+.fw-biml {
+  --fw-fg: #5b21b6;
+  --fw-bg: #ede9fe;
+  --fw-bd: #c4b5fd;
+  --fw-fg-dark: #ddd6fe;
+  --fw-bg-dark: #2e1065;
+  --fw-bd-dark: #6d28d9;
+}
+
+/* cosai: fuchsia */
+.map-tag-cosai,
+.fw-cosai {
+  --fw-fg: #86198f;
+  --fw-bg: #fae8ff;
+  --fw-bd: #f0abfc;
+  --fw-fg-dark: #f5d0fe;
+  --fw-bg-dark: #4a044e;
+  --fw-bd-dark: #a21caf;
+}
+
+/* owaspAiExchange: cyan */
+.map-tag-owasp-ai-exchange,
+.fw-owaspAiExchange {
+  --fw-fg: #155e75;
+  --fw-bg: #cffafe;
+  --fw-bd: #67e8f9;
+  --fw-fg-dark: #a5f3fc;
+  --fw-bg-dark: #083344;
+  --fw-bd-dark: #0e7490;
+}
+
+/* mitAiRisk: red */
+.map-tag-mit,
+.fw-mitAiRisk {
+  --fw-fg: #991b1b;
+  --fw-bg: #fee2e2;
+  --fw-bd: #fca5a5;
+  --fw-fg-dark: #fecaca;
+  --fw-bg-dark: #450a0a;
+  --fw-bd-dark: #b91c1c;
+}
+
+/* etsi: emerald */
+.map-tag-etsi,
+.fw-etsi {
+  --fw-fg: #065f46;
+  --fw-bg: #d1fae5;
+  --fw-bd: #6ee7b7;
+  --fw-fg-dark: #6ee7b7;
+  --fw-bg-dark: #022c22;
+  --fw-bd-dark: #047857;
+}
+
+/* gpaiCop: indigo */
+.map-tag-gpai,
+.fw-gpaiCop {
+  --fw-fg: #3730a3;
+  --fw-bg: #e0e7ff;
+  --fw-bd: #a5b4fc;
+  --fw-fg-dark: #c7d2fe;
+  --fw-bg-dark: #1e1b4b;
+  --fw-bd-dark: #4338ca;
+}
+
+/* dora: orange */
+.map-tag-dora,
+.fw-dora {
+  --fw-fg: #9a3412;
+  --fw-bg: #ffedd5;
+  --fw-bd: #fdba74;
+  --fw-fg-dark: #fed7aa;
+  --fw-bg-dark: #431407;
+  --fw-bd-dark: #c2410c;
+}
+
+/* iasr: brown */
+.map-tag-iasr,
+.fw-iasr {
+  --fw-fg: #5c3d2e;
+  --fw-bg: #f2e8e1;
+  --fw-bd: #c9a892;
+  --fw-fg-dark: #e7d3c4;
+  --fw-bg-dark: #2a1a12;
+  --fw-bd-dark: #8a5a44;
+}
+
+/* enisa: purple */
+.map-tag-enisa,
+.fw-enisa {
+  --fw-fg: #581c87;
+  --fw-bg: #ead8fb;
+  --fw-bd: #c084fc;
+  --fw-fg-dark: #d8b4fe;
+  --fw-bg-dark: #3b0764;
+  --fw-bd-dark: #9333ea;
+}

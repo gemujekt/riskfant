@@ -1,0 +1,17 @@
+/* Reset section of the storage-authority screen for a lost repository
+ * (imported by storage-authority-reset.js). Base layout comes from
+ * storage-authority-screen.css.
+ */
+.rkf-storage-reset-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+
+.rkf-storage-reset-confirm input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+}

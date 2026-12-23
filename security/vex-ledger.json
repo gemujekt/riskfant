@@ -1,0 +1,249 @@
+{
+  "schemaVersion": "1.0",
+  "type": "rkf-vex-ledger",
+  "updatedAt": "2026-12-13",
+  "purpose": "Reviewed VEX statements for advisories against components of the shipped single-file runtime bundle. The release compliance kit resolves every statement against the version actually present in the release SBOM, so VEX.cdx.json carries verifiable per-advisory statements instead of an empty document.",
+  "statements": [
+    {
+      "id": "GHSA-55q2-fjhq-7xh7",
+      "component": "dompurify",
+      "affectedRange": "<3.4.13",
+      "fixedIn": "3.4.13",
+      "severity": "medium",
+      "cwes": [
+        79
+      ],
+      "cvss": {
+        "version": "4.0",
+        "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:P/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N",
+        "score": 5.1
+      },
+      "source": "https://github.com/advisories/GHSA-55q2-fjhq-7xh7",
+      "description": "DOMPurify: IN_PLACE hook removal leaves a detached subtree executable, causing XSS.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.13, the upstream fixed version. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "No action required for this release; the delivered bundle contains the fixed component version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "code_not_reachable",
+        "response": [
+          "update"
+        ],
+        "detail": "The vulnerable path requires removing a sanitizer hook while sanitizing with IN_PLACE. The product registers a single afterSanitizeAttributes hook in its HTML sanitizer module and never calls removeHook or sanitizes with IN_PLACE, so the detached-subtree path cannot be entered.",
+        "recommendation": "Raise dompurify to 3.4.13 or later at the next dependency bump."
+      },
+      "review": {
+        "at": "2026-08-24",
+        "basis": "Upstream advisory and code review of the product HTML sanitizer module"
+      }
+    },
+    {
+      "id": "GHSA-c2j3-45gr-mqc4",
+      "component": "dompurify",
+      "affectedRange": "<3.4.12",
+      "fixedIn": "3.4.12",
+      "severity": "low",
+      "cvss": {
+        "version": "4.0",
+        "vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:A/VC:N/VI:N/VA:N/SC:L/SI:L/SA:N",
+        "score": 2.1
+      },
+      "source": "https://github.com/advisories/GHSA-c2j3-45gr-mqc4",
+      "description": "DOMPurify: CUSTOM_ELEMENT_HANDLING bypasses afterSanitizeElements for allowed custom elements.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.12, the upstream fixed version. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "No action required for this release; the delivered bundle contains the fixed component version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "requires_configuration",
+        "response": [
+          "update"
+        ],
+        "detail": "The bypass requires CUSTOM_ELEMENT_HANDLING to allow custom elements. PURIFY_CONFIG of the product HTML sanitizer module does not enable CUSTOM_ELEMENT_HANDLING and keeps the upstream default, which rejects custom elements.",
+        "recommendation": "Raise dompurify to 3.4.12 or later at the next dependency bump."
+      },
+      "review": {
+        "at": "2026-08-25",
+        "basis": "Grype SBOM scan of the predecessor artefacts and code review of PURIFY_CONFIG in the product HTML sanitizer module"
+      }
+    },
+    {
+      "id": "GHSA-p98j-92pf-mc4p",
+      "component": "dompurify",
+      "affectedRange": ">=3.4.13 <=3.4.15",
+      "fixedIn": "3.4.16",
+      "severity": "low",
+      "cwes": [
+        79
+      ],
+      "source": "https://github.com/advisories/GHSA-p98j-92pf-mc4p",
+      "description": "DOMPurify IN_PLACE: node-removing afterSanitize hook can leave detached subtree event handlers armed.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.16, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.4.16 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "in_triage",
+        "response": [
+          "update"
+        ],
+        "detail": "The SBOM component version is below the fixed release. Review the advisory against this version and the IN_PLACE/node-removing hook preconditions; no not-affected waiver is asserted.",
+        "recommendation": "Update DOMPurify to 3.4.16 or later."
+      },
+      "review": {
+        "at": "2026-10-03",
+        "basis": "Current public npm audit and upstream GitHub advisory; fixed version/range verified from registry metadata."
+      }
+    },
+    {
+      "id": "GHSA-cg2g-xh64-v4q7",
+      "component": "dompurify",
+      "affectedRange": ">=3.4.4 <=3.4.16",
+      "fixedIn": "3.4.17",
+      "severity": "critical",
+      "cwes": [
+        79
+      ],
+      "source": "https://github.com/advisories/GHSA-cg2g-xh64-v4q7",
+      "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: split template expressions survive in attached shadow root content on DOM output modes.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "requires_configuration",
+        "detail": "The bypass requires SAFE_FOR_TEMPLATES together with a DOM output mode (RETURN_DOM, RETURN_DOM_FRAGMENT or IN_PLACE). PURIFY_CONFIG of the product HTML sanitizer module enables none of these: SAFE_FOR_TEMPLATES keeps its default (off), RETURN_DOM and RETURN_DOM_FRAGMENT are explicitly false, IN_PLACE is never used and output is always a string.",
+        "response": [
+          "update"
+        ],
+        "recommendation": "Update DOMPurify to 3.4.17 or later."
+      },
+      "review": {
+        "at": "2026-10-24",
+        "basis": "Current public npm audit, upstream GitHub advisory and DOMPurify 3.4.17 release notes; fixed version/range verified from registry metadata; code review of PURIFY_CONFIG in the product HTML sanitizer module."
+      }
+    },
+    {
+      "id": "GHSA-mrv2-3pqr-j5jr",
+      "component": "dompurify",
+      "affectedRange": "<=3.4.16",
+      "fixedIn": "3.4.17",
+      "severity": "high",
+      "cwes": [
+        79,
+        693
+      ],
+      "source": "https://github.com/advisories/GHSA-mrv2-3pqr-j5jr",
+      "description": "DOMPurify IN_PLACE: hook that removes a parent or sibling leaves the detached subtree's event handlers armed (incomplete fix for GHSA-p98j-92pf-mc4p).",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "code_not_reachable",
+        "detail": "The vulnerable path requires sanitizing with IN_PLACE and a hook that removes a parent or sibling node. The product never sanitizes with IN_PLACE; its single afterSanitizeAttributes hook only adjusts rel/href attributes on links and removes no nodes.",
+        "response": [
+          "update"
+        ],
+        "recommendation": "Update DOMPurify to 3.4.17 or later."
+      },
+      "review": {
+        "at": "2026-10-24",
+        "basis": "Current public npm audit, upstream GitHub advisory and DOMPurify 3.4.17 release notes; fixed version/range verified from registry metadata; code review of PURIFY_CONFIG in the product HTML sanitizer module."
+      }
+    },
+    {
+      "id": "GHSA-c6gr-qvv4-5v3f",
+      "component": "dompurify",
+      "affectedRange": "<=3.4.16",
+      "fixedIn": "3.4.17",
+      "severity": "low",
+      "cwes": [
+        79
+      ],
+      "source": "https://github.com/advisories/GHSA-c6gr-qvv4-5v3f",
+      "description": "DOMPurify: SMIL attributeName=href guard is skipped when PARSER_MEDIA_TYPE is application/xhtml+xml.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "requires_configuration",
+        "detail": "The bypass requires PARSER_MEDIA_TYPE application/xhtml+xml and SVG/SMIL animation elements. PURIFY_CONFIG of the product HTML sanitizer module keeps the default text/html parser, forbids svg and math, and does not allow attributeName.",
+        "response": [
+          "update"
+        ],
+        "recommendation": "Update DOMPurify to 3.4.17 or later."
+      },
+      "review": {
+        "at": "2026-10-24",
+        "basis": "Current public npm audit, upstream GitHub advisory and DOMPurify 3.4.17 release notes; fixed version/range verified from registry metadata; code review of PURIFY_CONFIG in the product HTML sanitizer module."
+      }
+    },
+    {
+      "id": "GHSA-qm7q-q8h9-jg8q",
+      "component": "dompurify",
+      "affectedRange": "<3.4.18",
+      "fixedIn": "3.4.18",
+      "severity": "moderate",
+      "cwes": [
+        79,
+        1336
+      ],
+      "source": "https://github.com/advisories/GHSA-qm7q-q8h9-jg8q",
+      "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: template expressions reassemble when sanitized output is reparsed (nested form and orphaned end tags).",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.4.18, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.4.18 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "requires_configuration",
+        "detail": "The bypass requires SAFE_FOR_TEMPLATES and sanitized output that is reparsed into a template engine. PURIFY_CONFIG of the product HTML sanitizer module keeps SAFE_FOR_TEMPLATES at its default (off), forbids form elements, and its output is inserted as static HTML without template evaluation.",
+        "response": [
+          "update"
+        ],
+        "recommendation": "Update DOMPurify to 3.4.18 or later."
+      },
+      "review": {
+        "at": "2026-12-05",
+        "basis": "Current public npm audit and upstream GitHub advisory; fixed version/range verified from registry metadata; code review of PURIFY_CONFIG in the product HTML sanitizer module."
+      }
+    },
+    {
+      "id": "GHSA-hrxw-jjj6-2g2j",
+      "component": "dompurify",
+      "affectedRange": "<3.5.0",
+      "fixedIn": "3.5.0",
+      "severity": "high",
+      "cwes": [
+        79,
+        1336
+      ],
+      "source": "https://github.com/advisories/GHSA-hrxw-jjj6-2g2j",
+      "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: nested form makes a template expression reassemble when sanitized output is reparsed.",
+      "resolved": {
+        "detail": "The component version in this build's SBOM is at or above 3.5.0, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "recommendation": "Retain DOMPurify 3.5.0 or later and verify the delivered SBOM version."
+      },
+      "unresolved": {
+        "state": "not_affected",
+        "justification": "requires_configuration",
+        "detail": "The bypass requires SAFE_FOR_TEMPLATES and sanitized output that is reparsed into a template engine. PURIFY_CONFIG of the product HTML sanitizer module keeps SAFE_FOR_TEMPLATES at its default (off), forbids form elements, and its output is inserted as static HTML without template evaluation.",
+        "response": [
+          "update"
+        ],
+        "recommendation": "Update DOMPurify to 3.5.0 or later."
+      },
+      "review": {
+        "at": "2026-12-05",
+        "basis": "Current public npm audit and upstream GitHub advisory; fixed version/range verified from registry metadata; code review of PURIFY_CONFIG in the product HTML sanitizer module."
+      }
+    }
+  ]
+}

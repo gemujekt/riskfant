@@ -1,0 +1,77 @@
+# Example, not a customer record: internal HR knowledge assistant.
+# Answers employee questions about policies and works agreements
+# from approved documents (RAG). No tool access, no memory.
+riskfant: 1
+system:
+  id: hr-knowledge-assistant
+  name: HR knowledge assistant
+  description: Internal assistant for policy questions, answers with sources, hosted language model of an EU provider.
+  owner: Human resources, product owner HR systems
+  language: en
+profile:
+  arch: [rag]
+  users: [employees]
+  roles: [deployer]
+  phase: [pilot]
+# Internal policies, some examples with personal data: high protection need.
+protectionNeed: 2
+policy:
+  failOn: high
+  # Introduction phase: report recommended threats that are not assessed yet, but do not block.
+  unassessed: warn
+threats:
+  T-009:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Fixed prompt template, permissions in the search index, logging with review.
+    mitigations:
+      T-009.mit.2: implemented
+      T-009.mit.5: implemented
+      T-009.mit.6: implemented
+      T-009.mit.7: planned
+  T-010:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    justification: Only documents approved by the editorial team reach the knowledge base.
+    mitigations:
+      T-010.mit.1: implemented
+      T-010.mit.5: implemented
+  T-012:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 1 }
+    protectionNeed: 1
+    justification: The system prompt contains no confidential information; security logic lives outside the model.
+    mitigations:
+      T-012.mit.1: implemented
+      T-012.mit.3: implemented
+  T-016:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    protectionNeed: 3
+    justification: Answers only from documents the asking person is authorized for.
+    mitigations:
+      T-016.mit.4: implemented
+  T-034:
+    inherent: { likelihood: 3, exploitability: 2 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Answers with sources; the interface reminds users to check them.
+    mitigations:
+      T-034.mit.1: implemented
+      T-034.mit.2: implemented
+      T-034.mit.5: implemented
+  T-037:
+    inherent: { likelihood: 2, exploitability: 2 }
+    residual: { likelihood: 1, exploitability: 1 }
+    justification: Write access to the knowledge base only for the HR editorial team, changes versioned.
+    mitigations:
+      T-037.mit.3: implemented
+  T-058:
+    inherent: { likelihood: 2, exploitability: 2 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Versioned model endpoint, regression tests with reference questions.
+    mitigations:
+      T-058.mit.1: implemented
+      T-058.mit.4: implemented
+  T-046:
+    relevant: false
+    justification: The assistant keeps no conversation content beyond the session; there is no persistent memory.

@@ -1,0 +1,90 @@
+name: riskfant assess
+description: Check the riskfant.yaml of an AI system against your risk policy and report residual risks as SARIF, JSON and Markdown.
+author: gemujekt UG (haftungsbeschränkt)
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  file:
+    description: Path to the system description. Several files, one path per line, are checked together; the worst result counts.
+    required: false
+    default: riskfant.yaml
+  fail-on:
+    description: 'Risk level from which the check fails: low, medium, high, critical or none. Empty keeps policy.failOn of the system description.'
+    required: false
+    default: ''
+  unassessed:
+    description: 'How to treat recommended threats without an assessment: fail, warn or ignore. Empty keeps policy.unassessed of the system description.'
+    required: false
+    default: ''
+  lang:
+    description: Language of messages and reports, en or de. It overrides the language set in the system file.
+    required: false
+    default: en
+  sarif:
+    description: Path of the SARIF report for code scanning. Empty writes none.
+    required: false
+    default: riskfant.sarif
+  json:
+    description: Path of the JSON report. Empty writes none.
+    required: false
+    default: riskfant-report.json
+  markdown:
+    description: Path of the Markdown report. Empty writes none.
+    required: false
+    default: riskfant-report.md
+  summary:
+    description: Append the Markdown report to the job summary, true or false.
+    required: false
+    default: 'true'
+  node-version:
+    description: Node.js version to set up for the check (22.12 or later). Empty uses the Node.js already on the runner.
+    required: false
+    default: '24'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      if: inputs.node-version != ''
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install riskfant
+      shell: bash
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH/open-core"
+
+    - name: riskfant assess
+      shell: bash
+      env:
+        RISKFANT_FILE: ${{ inputs.file }}
+        RISKFANT_FAIL_ON: ${{ inputs.fail-on }}
+        RISKFANT_UNASSESSED: ${{ inputs.unassessed }}
+        RISKFANT_LANG: ${{ inputs.lang }}
+        RISKFANT_SARIF: ${{ inputs.sarif }}
+        RISKFANT_JSON: ${{ inputs.json }}
+        RISKFANT_MARKDOWN: ${{ inputs.markdown }}
+      run: |
+        files=()
+        while IFS= read -r line; do
+          line="${line%$'\r'}"
+          if [ -n "$line" ]; then files+=("$line"); fi
+        done <<< "$RISKFANT_FILE"
+        if [ "${#files[@]}" -eq 0 ]; then echo "riskfant: the input file is empty" >&2; exit 2; fi
+        args=(assess --lang "$RISKFANT_LANG")
+        if [ -n "$RISKFANT_FAIL_ON" ]; then args+=(--fail-on "$RISKFANT_FAIL_ON"); fi
+        if [ -n "$RISKFANT_UNASSESSED" ]; then args+=(--unassessed "$RISKFANT_UNASSESSED"); fi
+        if [ -n "$RISKFANT_SARIF" ]; then args+=(--output "sarif=$RISKFANT_SARIF"); fi
+        if [ -n "$RISKFANT_JSON" ]; then args+=(--output "json=$RISKFANT_JSON"); fi
+        if [ -n "$RISKFANT_MARKDOWN" ]; then args+=(--output "markdown=$RISKFANT_MARKDOWN"); fi
+        node "$GITHUB_ACTION_PATH/open-core/bin/riskfant.mjs" "${args[@]}" -- "${files[@]}"
+
+    - name: Job summary
+      if: always() && inputs.summary == 'true' && inputs.markdown != ''
+      shell: bash
+      env:
+        RISKFANT_MARKDOWN: ${{ inputs.markdown }}
+      run: |
+        if [ -f "$RISKFANT_MARKDOWN" ] && [ ! -L "$RISKFANT_MARKDOWN" ]; then cat "$RISKFANT_MARKDOWN" >> "$GITHUB_STEP_SUMMARY"; fi

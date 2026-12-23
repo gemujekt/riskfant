@@ -1,0 +1,3113 @@
+/**
+ * @file src/portfolio/portfolio-page.css
+ *
+ * Styles for the portfolio overview page (overlay).
+ *
+ * Stacking order:
+ *   0           application content (step cards, stepper bar)
+ *   900         portfolio overlay (this file), below the application header
+ *   1000        application header (`.app-header`, sticky)
+ *   9998-10000  modal overlay (`.rkf-modal-overlay`)
+ *
+ * The header keeps `position: sticky; top: 0; z-index: 1000`. The overlay
+ * sits at `z-index: 900`, so the header stays visible and interactive in
+ * both portfolio and project mode while the overlay content scrolls
+ * underneath it.
+ *
+ * Tokens: reads the theme custom properties (--accent, --bg-primary, ...)
+ * and falls back to fixed values so the page also renders before the theme
+ * is applied.
+ */
+
+/* ── Body mode toggle ────────────────────────────────────────────────────── */
+/* Portfolio mode hides the stepper bar and the step cards (#step1..#step6).
+   They stay in the DOM to keep their state; they are only not rendered.
+   The index.html classes are `.stepper-bar` and `.step`; the other selectors
+   are defensive fallbacks for the same regions. */
+body.is-portfolio-mode .stepper-bar,
+body.is-portfolio-mode .step,
+body.is-portfolio-mode main,
+body.is-portfolio-mode .app-main,
+body.is-portfolio-mode .stepper,
+body.is-portfolio-mode .step-nav,
+body.is-portfolio-mode .step-content,
+body.is-portfolio-mode #stepper,
+body.is-portfolio-mode .main-content {
+  display: none !important;
+}
+body.is-portfolio-mode #rkf-portfolio-overlay {
+  display: block;
+}
+body.is-project-mode #rkf-portfolio-overlay {
+  display: none;
+}
+
+/* Breadcrumb: visible in project mode, hidden in portfolio mode. */
+body.is-portfolio-mode #rkf-portfolio-breadcrumb {
+  display: none;
+}
+body.is-project-mode #rkf-portfolio-breadcrumb {
+  display: flex;
+}
+
+/* ── Shared application shell width ────────────────────────────────────────
+ *
+ * Portfolio overview and project views use the same shell width
+ * (--rkf-app-shell-width). This keeps the overview, the six assessment steps
+ * and the header controls aligned across mode switches.
+ *
+ * The overview itself is a fixed overlay, while the header remains inside
+ * `.page`. Keep the horizontal gutter in one variable so the header and the
+ * portfolio table cannot drift apart at responsive breakpoints. */
+body.is-portfolio-mode {
+  --rkf-portfolio-shell-gutter: 24px;
+}
+
+body.is-portfolio-mode .page {
+  max-width: var(--rkf-app-shell-width, 1200px);
+  padding-left: var(--rkf-portfolio-shell-gutter, 24px);
+  padding-right: var(--rkf-portfolio-shell-gutter, 24px);
+  position: relative;
+  left: var(--rkf-portfolio-header-x-offset, 0px);
+}
+
+/* ── Portfolio mode: hide the project status pill ───────────────────────
+ *
+ * `#rkf-status-pill` shows project-scoped counters only (threats, EU AI Act,
+ * data protection). The overview has no active project, and hiding the pill
+ * keeps the counters of the last opened project out of the overview. The
+ * portfolio header subtitle carries the overview summary. */
+body.is-portfolio-mode #rkf-status-pill {
+  display: none !important;
+}
+
+/* ── Portfolio mode: versioning is assessment-scoped ────────────────────
+ *
+ * "Save version" always applies to the open assessment. The overview has no
+ * single assessment in edit context, so the action is hidden there. Export
+ * and handover run per assessment from the row or its action menu. */
+body.is-portfolio-mode #header-save-version-btn.rkf-save-btn {
+  display: none !important;
+}
+
+/* ── Portfolio mode: the measures register is assessment-scoped ─────────
+ *
+ * The header entry opens the measures register of the active assessment.
+ * The overview lacks that context; only the per-row/per-card figures and
+ * entry points remain visible there. */
+body.is-portfolio-mode #measures-register-nav-btn {
+  display: none !important;
+}
+
+/* ── Portfolio mode: neutralise the header scroll-to-top affordance ──────
+ *
+ * The overlay scrolls in its own container, so a pointer cursor on the
+ * header would suggest an action that has no effect in the overview.
+ * `!important` overrides the inline cursor style of the header. */
+body.is-portfolio-mode .app-header {
+  cursor: default !important;
+}
+
+/* ── Sticky header: stable geometry while scrolling ─────────────────────
+ *
+ * The header toggles `.scrolled` on scroll, and the base CSS reduces its
+ * vertical padding there. In portfolio and project mode a sticky breadcrumb/
+ * stepper layer below the header measures its top offset from the header
+ * height. A header that changes height at the scroll threshold creates a
+ * feedback loop between scroll position, header height and measured offset.
+ *
+ * In the portfolio shell `.scrolled` therefore changes only non-layout
+ * signals such as the shadow. The header geometry stays identical so the
+ * breadcrumb, stepper and content do not move.
+ */
+body.is-portfolio-mode .app-header,
+body.is-portfolio-mode .app-header.scrolled,
+body.is-project-mode .app-header,
+body.is-project-mode .app-header.scrolled {
+  transition:
+    box-shadow 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+  will-change: box-shadow;
+}
+
+@media (min-width: 721px) {
+  /* The header frame keeps its own padding so the brand lockup and the
+   * action icons do not touch the border; the stabilised vertical height
+   * stays unchanged. */
+  body.is-portfolio-mode .app-header,
+  body.is-portfolio-mode .app-header.scrolled,
+  body.is-project-mode .app-header,
+  body.is-project-mode .app-header.scrolled {
+    padding: 1rem var(--rkf-app-shell-gutter, 24px) !important;
+  }
+}
+
+body.is-portfolio-mode .app-header.scrolled,
+body.is-project-mode .app-header.scrolled {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* ── Overlay container ───────────────────────────────────────────────────── */
+/* Covers the full viewport with a z-index below the application header. The
+   sticky header renders above the overlay and stays interactive (dark mode,
+   language menu, info, help) while the table scrolls underneath it. */
+.rkf-portfolio-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  background: var(--bg-secondary, #f5f5f3);
+  color: var(--text-primary, #1a1a18);
+  overflow-y: auto;
+  /* Space for the application header. `--rkf-portfolio-top-offset`
+     overrides the 128px default. */
+  padding-top: var(--rkf-portfolio-top-offset, 128px);
+}
+
+/* ── Portfolio content area ──────────────────────────────────────────────── */
+.portfolio-wrap {
+  max-width: var(--rkf-app-shell-width, 1200px);
+  margin: 0 auto;
+  padding: 24px var(--rkf-portfolio-shell-gutter, 24px) 96px;
+  font:
+    14px/1.5 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text-primary, #1a1a18);
+}
+
+.portfolio-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+/* The title block keeps its width so the subtitle does not wrap word by word:
+   the non-shrinking action bar would otherwise compress the class-less title
+   <div> to min-content. flex-wrap moves the buttons to the next line instead. */
+.portfolio-header > div:first-child {
+  flex: 1 1 auto;
+}
+.portfolio-header h1 {
+  margin: 0 0 4px 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.portfolio-header .subtitle {
+  margin: 0;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 13px;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.primary-btn,
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--rkf-btn-md, 36px);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--rkf-btn-radius, 8px);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.primary-btn {
+  color: var(--rkf-btn-primary-text, #ffffff);
+  background: var(--rkf-btn-primary-bg, #b64a1b);
+  border: 1px solid var(--rkf-btn-primary-bg, #b64a1b);
+  font-weight: var(--rkf-fw-semibold, 560);
+}
+.primary-btn:hover {
+  background: var(--rkf-btn-primary-bg-hover, #a3410f);
+  border-color: var(--rkf-btn-primary-bg-hover, #a3410f);
+}
+.secondary-btn {
+  color: var(--rkf-btn-text, var(--text-primary, #1a1a18));
+  background: var(--rkf-btn-bg, var(--bg-primary, #fff));
+  border: 1px solid var(--rkf-btn-border, var(--border-med, #d1d5db));
+}
+.secondary-btn:hover {
+  color: var(--rkf-btn-text, var(--text-primary, #1a1a18));
+  border-color: color-mix(
+    in srgb,
+    var(--rkf-btn-border, #d5dbe1) 70%,
+    var(--rkf-btn-text, #303842)
+  );
+  background: var(--rkf-btn-bg-hover, var(--bg-secondary, #f5f5f3));
+}
+
+.secondary-btn.customization-template-needs-review {
+  border-color: color-mix(in srgb, var(--warning, #a56a12) 46%, var(--border-med, #d1d5db));
+  background: color-mix(in srgb, var(--warning-bg, #fff8e8) 54%, var(--bg-primary, #fff));
+}
+
+.customization-template-status {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--warning-bg, #fff0c2);
+  color: var(--warning-text, #805000);
+  font-size: 10.5px;
+  font-weight: var(--rkf-fw-semibold, 560);
+  line-height: 1;
+}
+
+/* ── Portfolio card ──────────────────────────────────────────────────────── */
+.portfolio-card {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+/* Scroll wrapper: on narrow viewports the table scrolls inside the wrapper
+   instead of overflowing the card (tabindex enables keyboard scrolling). */
+.portfolio-table-wrap {
+  overflow-x: auto;
+}
+
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.portfolio-table thead th {
+  /* No text-transform: uppercase.
+   * For normal-case headers 11px is too small and 0.06em letter spacing too
+   * wide; both read like small print between rows. The values below give a
+   * calm, title-case header row that does not dominate the column content. */
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--text-tertiary, #8b8f99);
+  padding: 12px 14px;
+  background: var(--bg-secondary, #f5f5f3);
+  border-bottom: 1px solid var(--border-light, #e2e8f0);
+}
+.portfolio-table tbody td {
+  padding: 14px;
+  border-bottom: 1px solid var(--border-light, #e2e8f0);
+  vertical-align: middle;
+}
+.portfolio-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.portfolio-table tbody tr.project-row:hover td {
+  background: var(--bg-hover, #f5f5f3);
+}
+.portfolio-table tbody tr.project-row.is-newly-imported td {
+  background: color-mix(in srgb, var(--success, #16a34a) 7%, var(--bg-card, #fff));
+  animation: portfolio-import-highlight 4.8s ease-out;
+}
+.portfolio-table tbody tr.project-row.has-profile-attention td {
+  background: color-mix(in srgb, var(--warning, #d97706) 4%, var(--bg-card, #fff));
+}
+.portfolio-table tbody tr.project-row.is-opening td {
+  cursor: progress;
+}
+.portfolio-table tbody tr.project-row.is-opening .name-link,
+.portfolio-table tbody tr.project-row.is-opening .action-btn {
+  opacity: 0.68;
+}
+
+@keyframes portfolio-import-highlight {
+  0%,
+  72% {
+    background: color-mix(in srgb, var(--success, #16a34a) 11%, var(--bg-card, #fff));
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* ── Name column ─────────────────────────────────────────────────────────── */
+.cell-name .name-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: var(--rkf-btn-sm, 28px);
+  margin: -4px -7px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--rkf-btn-radius-tight, 6px);
+  font-weight: 550;
+  font-size: 14px;
+  color: var(--text-primary, #1a1a18);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.cell-name .name-link:hover {
+  color: var(--rkf-btn-accent, #1d4ed8);
+  background: var(--rkf-btn-bg-hover, var(--bg-secondary, #f5f5f3));
+  border-color: var(--rkf-btn-border, var(--border-med, #9ca3af));
+}
+.cell-name .name-link:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+  box-shadow: var(--rkf-btn-focus, 0 0 0 3px rgba(201, 74, 20, 0.25));
+}
+.tag-row {
+  margin-top: 4px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tag {
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 450;
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 4px;
+}
+/*
+ * Derived risk class badges
+ * The colours follow the traffic-light status pills (red =
+ * prohibited/unacceptable, orange = high, yellow = limited, green =
+ * minimal) so the EU AI Act classification reads at a glance. The values
+ * are CSS custom properties so themes can override them without touching
+ * the class selectors. Backgrounds are slightly transparent to read on the
+ * light card background; the text keeps the status hue and the border uses
+ * it at full saturation.
+ */
+.tag.risk-unacceptable {
+  color: var(--risk-unacceptable-text, #b91c1c);
+  background: var(--risk-unacceptable-bg, #fee2e2);
+  border-color: var(--risk-unacceptable-border, #fca5a5);
+}
+.tag.risk-high {
+  color: var(--risk-high-text, #c2410c);
+  background: var(--risk-high-bg, #ffedd5);
+  border-color: var(--risk-high-border, #fdba74);
+}
+.tag.risk-limited {
+  color: var(--risk-limited-text, #a16207);
+  background: var(--risk-limited-bg, #fef9c3);
+  border-color: var(--risk-limited-border, #fde047);
+}
+.tag.risk-manufacturer {
+  color: var(--risk-manufacturer-text, #334155);
+  background: var(--risk-manufacturer-bg, #f1f5f9);
+  border-color: var(--risk-manufacturer-border, #cbd5e1);
+}
+.tag.risk-authorised {
+  color: var(--risk-authorised-text, #1d4ed8);
+  background: var(--risk-authorised-bg, #eff6ff);
+  border-color: var(--risk-authorised-border, #bfdbfe);
+}
+.tag.risk-minimal {
+  color: var(--risk-minimal-text, #166534);
+  background: var(--risk-minimal-bg, #dcfce7);
+  border-color: var(--risk-minimal-border, #86efac);
+}
+.tag.risk-gpai {
+  color: var(--risk-gpai-text, #3730a3);
+  background: var(--risk-gpai-bg, #e0e7ff);
+  border-color: var(--risk-gpai-border, #a5b4fc);
+}
+
+/* Dark-mode risk tags: --risk-* is never declared, so the light fallbacks
+   would render on the dark page. Each variant flips to the shared dark hue
+   treatment. */
+body.dark-mode .tag.risk-unacceptable {
+  color: #fca5a5;
+  background: color-mix(in srgb, #f87171 20%, transparent);
+  border-color: color-mix(in srgb, #f87171 38%, transparent);
+}
+body.dark-mode .tag.risk-high {
+  color: #fdba74;
+  background: color-mix(in srgb, #fb923c 20%, transparent);
+  border-color: color-mix(in srgb, #fb923c 38%, transparent);
+}
+body.dark-mode .tag.risk-limited {
+  color: #fcd34d;
+  background: color-mix(in srgb, #facc15 18%, transparent);
+  border-color: color-mix(in srgb, #facc15 36%, transparent);
+}
+body.dark-mode .tag.risk-manufacturer {
+  color: #cbd5e1;
+  background: color-mix(in srgb, #94a3b8 16%, transparent);
+  border-color: color-mix(in srgb, #94a3b8 32%, transparent);
+}
+body.dark-mode .tag.risk-authorised {
+  color: #93c5fd;
+  background: color-mix(in srgb, #60a5fa 16%, transparent);
+  border-color: color-mix(in srgb, #60a5fa 34%, transparent);
+}
+body.dark-mode .tag.risk-minimal {
+  color: #4ade80;
+  background: color-mix(in srgb, #4ade80 16%, transparent);
+  border-color: color-mix(in srgb, #4ade80 34%, transparent);
+}
+body.dark-mode .tag.risk-gpai {
+  color: #c4b5fd;
+  background: color-mix(in srgb, #8b5cf6 22%, transparent);
+  border-color: color-mix(in srgb, #8b5cf6 40%, transparent);
+}
+.tag.tag-provenance {
+  font-style: italic;
+  color: var(--text-tertiary, #8b8f99);
+}
+.tag.storage-browser {
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-light, #e2e8f0);
+}
+.tag.storage-file {
+  color: var(--success, #166534);
+  background: color-mix(in srgb, var(--success, #16a34a) 11%, transparent);
+  border-color: color-mix(in srgb, var(--success, #16a34a) 28%, transparent);
+}
+.tag.storage-vault {
+  color: var(--accent, #2563eb);
+  background: color-mix(in srgb, var(--accent, #2563eb) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 30%, transparent);
+}
+.tag.tag-new-import {
+  color: var(--success, #166534);
+  background: color-mix(in srgb, var(--success, #16a34a) 15%, transparent);
+  border-color: color-mix(in srgb, var(--success, #16a34a) 40%, transparent);
+}
+
+/* Fail-closed recovery view. The normal table and actions are not rendered
+   while project metadata is unreadable; only read-only backup and reload
+   actions remain. */
+.portfolio-boot-recovery {
+  min-height: calc(100vh - var(--rkf-portfolio-top-offset, 128px));
+  display: grid;
+  place-items: start center;
+}
+
+.portfolio-boot-recovery-card {
+  width: min(760px, 100%);
+  margin-top: clamp(24px, 6vh, 72px);
+  padding: clamp(20px, 4vw, 36px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  border: 1px solid var(--warning-border, #d6b35c);
+  border-radius: 14px;
+  background: var(--bg-primary, #fff);
+  box-shadow: 0 12px 36px rgb(15 23 42 / 10%);
+}
+
+.portfolio-boot-recovery-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--warning-text, #7c4a03);
+  background: var(--warning-bg, #fff7db);
+  border: 1px solid var(--warning-border, #e5c15a);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.portfolio-boot-recovery-kicker {
+  margin: 0 0 4px;
+  color: var(--warning-text, #7c4a03);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.portfolio-boot-recovery h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  line-height: 1.2;
+}
+
+.portfolio-boot-recovery-content > p {
+  color: var(--text-secondary, #5f5e5a);
+}
+
+.portfolio-boot-recovery-safety {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-left: 4px solid var(--rkf-btn-primary-bg, #b64a1b);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rkf-btn-primary-bg, #b64a1b) 7%, transparent);
+}
+
+.portfolio-boot-recovery-safety strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.portfolio-boot-recovery-steps {
+  margin: 16px 0;
+  padding-left: 1.4rem;
+}
+
+.portfolio-boot-recovery-code code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-boot-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.portfolio-boot-recovery-status {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 600px) {
+  .portfolio-boot-recovery-card {
+    grid-template-columns: 1fr;
+  }
+}
+/* Assessment version tag (e.g. "v1.2"): kept neutral so it shows the
+ * version without competing with the coloured risk badges. Tabular figures
+ * keep versions evenly aligned. */
+.tag.tag-version {
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-tertiary, #eeede8);
+  border-color: var(--border-light, #e2e8f0);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.tag.profile-standard,
+.tag.profile-assigned {
+  /* Profile badges are rendered at 10px. Brand accents remain useful for the
+     surface and border, but are not guaranteed to meet WCAG AA as text colors
+     (for example a blue accent on its 8% tint). */
+  color: var(--text-primary, #1a1a18);
+  background: color-mix(in srgb, var(--accent, #b64a1b) 8%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #b64a1b) 24%, transparent);
+  font-weight: 500;
+}
+.tag.profile-update-required {
+  color: var(--warning-text, #92400e);
+  background: var(--warning-bg, #fffbeb);
+  border-color: var(--warning-border, #fbbf24);
+  font-weight: 600;
+}
+.tag.profile-review-required {
+  color: var(--danger-text, #991b1b);
+  background: var(--danger-bg, #fef2f2);
+  border-color: var(--danger-border, #fca5a5);
+  font-weight: 600;
+}
+body.dark-mode .tag.profile-standard,
+body.dark-mode .tag.profile-assigned {
+  color: #86efac;
+  background: color-mix(in srgb, #4ade80 14%, transparent);
+  border-color: color-mix(in srgb, #4ade80 30%, transparent);
+}
+body.dark-mode .tag.profile-update-required {
+  color: #fcd34d;
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  border-color: color-mix(in srgb, #f59e0b 38%, transparent);
+}
+body.dark-mode .tag.profile-review-required {
+  color: #fca5a5;
+  background: color-mix(in srgb, #ef4444 18%, transparent);
+  border-color: color-mix(in srgb, #ef4444 38%, transparent);
+}
+
+/* ── Threats column ──────────────────────────────────────────────────────── */
+.cell-threats-td {
+  min-width: 140px;
+}
+.cell-threats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.threats-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary, #5f5e5a);
+}
+.threats-count .divider {
+  margin: 0 3px;
+  color: var(--text-tertiary, #8b8f99);
+  font-weight: 400;
+}
+.threat-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-light, #e2e8f0);
+  overflow: hidden;
+}
+.threat-bar span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--accent, #3b82f6);
+  transition: width 0.3s;
+}
+.threat-bar.current span {
+  background: var(--success, #16a34a);
+}
+.threat-bar.outdated span {
+  background: var(--warning, #ca8a04);
+}
+.threat-bar.incompatible span {
+  background: var(--danger, #dc2626);
+}
+.threat-progress-0 {
+  width: 0%;
+}
+.threat-progress-1 {
+  width: 1%;
+}
+.threat-progress-2 {
+  width: 2%;
+}
+.threat-progress-3 {
+  width: 3%;
+}
+.threat-progress-4 {
+  width: 4%;
+}
+.threat-progress-5 {
+  width: 5%;
+}
+.threat-progress-6 {
+  width: 6%;
+}
+.threat-progress-7 {
+  width: 7%;
+}
+.threat-progress-8 {
+  width: 8%;
+}
+.threat-progress-9 {
+  width: 9%;
+}
+.threat-progress-10 {
+  width: 10%;
+}
+.threat-progress-11 {
+  width: 11%;
+}
+.threat-progress-12 {
+  width: 12%;
+}
+.threat-progress-13 {
+  width: 13%;
+}
+.threat-progress-14 {
+  width: 14%;
+}
+.threat-progress-15 {
+  width: 15%;
+}
+.threat-progress-16 {
+  width: 16%;
+}
+.threat-progress-17 {
+  width: 17%;
+}
+.threat-progress-18 {
+  width: 18%;
+}
+.threat-progress-19 {
+  width: 19%;
+}
+.threat-progress-20 {
+  width: 20%;
+}
+.threat-progress-21 {
+  width: 21%;
+}
+.threat-progress-22 {
+  width: 22%;
+}
+.threat-progress-23 {
+  width: 23%;
+}
+.threat-progress-24 {
+  width: 24%;
+}
+.threat-progress-25 {
+  width: 25%;
+}
+.threat-progress-26 {
+  width: 26%;
+}
+.threat-progress-27 {
+  width: 27%;
+}
+.threat-progress-28 {
+  width: 28%;
+}
+.threat-progress-29 {
+  width: 29%;
+}
+.threat-progress-30 {
+  width: 30%;
+}
+.threat-progress-31 {
+  width: 31%;
+}
+.threat-progress-32 {
+  width: 32%;
+}
+.threat-progress-33 {
+  width: 33%;
+}
+.threat-progress-34 {
+  width: 34%;
+}
+.threat-progress-35 {
+  width: 35%;
+}
+.threat-progress-36 {
+  width: 36%;
+}
+.threat-progress-37 {
+  width: 37%;
+}
+.threat-progress-38 {
+  width: 38%;
+}
+.threat-progress-39 {
+  width: 39%;
+}
+.threat-progress-40 {
+  width: 40%;
+}
+.threat-progress-41 {
+  width: 41%;
+}
+.threat-progress-42 {
+  width: 42%;
+}
+.threat-progress-43 {
+  width: 43%;
+}
+.threat-progress-44 {
+  width: 44%;
+}
+.threat-progress-45 {
+  width: 45%;
+}
+.threat-progress-46 {
+  width: 46%;
+}
+.threat-progress-47 {
+  width: 47%;
+}
+.threat-progress-48 {
+  width: 48%;
+}
+.threat-progress-49 {
+  width: 49%;
+}
+.threat-progress-50 {
+  width: 50%;
+}
+.threat-progress-51 {
+  width: 51%;
+}
+.threat-progress-52 {
+  width: 52%;
+}
+.threat-progress-53 {
+  width: 53%;
+}
+.threat-progress-54 {
+  width: 54%;
+}
+.threat-progress-55 {
+  width: 55%;
+}
+.threat-progress-56 {
+  width: 56%;
+}
+.threat-progress-57 {
+  width: 57%;
+}
+.threat-progress-58 {
+  width: 58%;
+}
+.threat-progress-59 {
+  width: 59%;
+}
+.threat-progress-60 {
+  width: 60%;
+}
+.threat-progress-61 {
+  width: 61%;
+}
+.threat-progress-62 {
+  width: 62%;
+}
+.threat-progress-63 {
+  width: 63%;
+}
+.threat-progress-64 {
+  width: 64%;
+}
+.threat-progress-65 {
+  width: 65%;
+}
+.threat-progress-66 {
+  width: 66%;
+}
+.threat-progress-67 {
+  width: 67%;
+}
+.threat-progress-68 {
+  width: 68%;
+}
+.threat-progress-69 {
+  width: 69%;
+}
+.threat-progress-70 {
+  width: 70%;
+}
+.threat-progress-71 {
+  width: 71%;
+}
+.threat-progress-72 {
+  width: 72%;
+}
+.threat-progress-73 {
+  width: 73%;
+}
+.threat-progress-74 {
+  width: 74%;
+}
+.threat-progress-75 {
+  width: 75%;
+}
+.threat-progress-76 {
+  width: 76%;
+}
+.threat-progress-77 {
+  width: 77%;
+}
+.threat-progress-78 {
+  width: 78%;
+}
+.threat-progress-79 {
+  width: 79%;
+}
+.threat-progress-80 {
+  width: 80%;
+}
+.threat-progress-81 {
+  width: 81%;
+}
+.threat-progress-82 {
+  width: 82%;
+}
+.threat-progress-83 {
+  width: 83%;
+}
+.threat-progress-84 {
+  width: 84%;
+}
+.threat-progress-85 {
+  width: 85%;
+}
+.threat-progress-86 {
+  width: 86%;
+}
+.threat-progress-87 {
+  width: 87%;
+}
+.threat-progress-88 {
+  width: 88%;
+}
+.threat-progress-89 {
+  width: 89%;
+}
+.threat-progress-90 {
+  width: 90%;
+}
+.threat-progress-91 {
+  width: 91%;
+}
+.threat-progress-92 {
+  width: 92%;
+}
+.threat-progress-93 {
+  width: 93%;
+}
+.threat-progress-94 {
+  width: 94%;
+}
+.threat-progress-95 {
+  width: 95%;
+}
+.threat-progress-96 {
+  width: 96%;
+}
+.threat-progress-97 {
+  width: 97%;
+}
+.threat-progress-98 {
+  width: 98%;
+}
+.threat-progress-99 {
+  width: 99%;
+}
+.threat-progress-100 {
+  width: 100%;
+}
+
+/* ── Status pills (EU AI Act / GDPR) ─────────────────────────────────────── */
+.status-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 450;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.status-pill.status-ok {
+  /* WCAG 2.1 AA: #16a34a on the 12% green tint is ≈2.9:1. Darken the TEXT
+     green to #166534 (≈6:1 on the tint) without touching --success, which
+     stays correct for fills/progress bars. */
+  color: #166534;
+  background: color-mix(in srgb, var(--success, #16a34a) 12%, transparent);
+}
+.status-pill.status-partial {
+  color: var(--warning, #ca8a04);
+  background: color-mix(in srgb, var(--warning, #ca8a04) 14%, transparent);
+}
+.status-pill.status-pending {
+  color: var(--text-tertiary, #8b8f99);
+  background: color-mix(in srgb, var(--text-tertiary, #8b8f99) 14%, transparent);
+}
+
+/* ── Modified column ─────────────────────────────────────────────────────── */
+.cell-updated time {
+  font-size: 12px;
+  color: var(--text-secondary, #5f5e5a);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Package pill ────────────────────────────────────────────────────────── */
+.pack-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 450;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+.pack-pill.pack-current {
+  /* WCAG 2.1 AA: darken text green to #166534 (≈6:1 on the 10% tint). */
+  color: #166534;
+  background: color-mix(in srgb, var(--success, #16a34a) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success, #16a34a) 30%, transparent);
+}
+/* Dark mode: the fixed #166534 text green is tuned for light surfaces and drops
+   to about 2:1 on dark cards. The dark --success token (default #4ade80)
+   reaches >= 6:1 on its own tint over the dark card and page surfaces. */
+body.dark-mode .status-pill.status-ok,
+body.dark-mode .pack-pill.pack-current,
+body.dark-mode .vinv-pill.status-ok {
+  color: var(--success, #4ade80);
+}
+.pack-pill.pack-outdated {
+  color: var(--warning, #ca8a04);
+  background: color-mix(in srgb, var(--warning, #ca8a04) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warning, #ca8a04) 34%, transparent);
+}
+.pack-pill.pack-incompatible {
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 30%, transparent);
+}
+/* Assessment without a catalogue pin: neutral, no alarm tone. */
+.pack-pill.pack-unknown {
+  color: var(--text-tertiary, #8b8f99);
+  background: color-mix(in srgb, var(--text-tertiary, #8b8f99) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-tertiary, #8b8f99) 30%, transparent);
+}
+
+/* ── Actions column ──────────────────────────────────────────────────────── */
+.cell-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--rkf-btn-sm, 28px);
+  padding: 0 11px;
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--rkf-btn-text, var(--text-primary, #1a1a18));
+  background: var(--rkf-btn-bg, var(--bg-primary, #fff));
+  border: 1px solid var(--rkf-btn-border, var(--border-med, #d1d5db));
+  border-radius: var(--rkf-btn-radius-tight, 6px);
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.action-btn:hover {
+  color: var(--rkf-btn-text, var(--text-primary, #1a1a18));
+  border-color: color-mix(
+    in srgb,
+    var(--rkf-btn-border, #d5dbe1) 70%,
+    var(--rkf-btn-text, #303842)
+  );
+  background: var(--rkf-btn-bg-hover, var(--bg-secondary, #f5f5f3));
+}
+.action-btn.kebab {
+  width: var(--rkf-btn-sm, 28px);
+  min-width: var(--rkf-btn-sm, 28px);
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.empty-state {
+  padding: 80px 24px;
+  text-align: center;
+  color: var(--text-secondary, #5f5e5a);
+}
+.empty-state-icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+}
+.empty-state h2 {
+  margin: 0 0 6px 0;
+  color: var(--text-primary, #1a1a18);
+  font-size: 18px;
+  font-weight: 550;
+}
+.empty-state p {
+  margin: 0 auto 22px;
+  font-size: 13px;
+  max-width: 440px;
+  line-height: 1.55;
+}
+/* The empty state offers two calls to action:
+ *   (a) primary: create a new assessment
+ *   (b) secondary: import an assessment
+ * so users can start fresh or bring in a prepared assessment without
+ * knowing the header menu. The flex layout centres the buttons and wraps
+ * them on narrow viewports. */
+.empty-state-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ── Isolation note ──────────────────────────────────────────────────────── */
+.isolation-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  max-width: 600px;
+  margin: 20px auto 0;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--info-text, #374151);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #3b82f6) 20%, transparent);
+  border-radius: 8px;
+}
+.isolation-note svg {
+  flex: 0 0 auto;
+  color: var(--accent, #3b82f6);
+  margin-top: 1px;
+}
+.isolation-note strong {
+  color: var(--text-primary, #1a1a18);
+  font-weight: 600;
+}
+
+/* ── Dialog: new assessment with storage location choice ─────────────────── */
+.rkf-modal-box--generic.portfolio-new-project-modal {
+  max-width: min(720px, calc(100vw - 32px));
+  max-height: min(92vh, 920px);
+}
+
+.portfolio-new-project-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.portfolio-field-label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.portfolio-name-hint {
+  margin: 10px 0 0;
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.portfolio-name-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border-med, #d1d5db);
+  border-radius: 6px;
+  background: var(--bg-primary, #ffffff);
+  color: var(--text-primary, #1a1a18);
+  font: 14px/1.4 inherit;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    background 0.14s ease;
+}
+
+.portfolio-name-input:focus {
+  border-color: var(--rkf-btn-primary-bg, #b64a1b);
+  box-shadow: var(--rkf-btn-focus, 0 0 0 3px rgba(201, 74, 20, 0.2));
+  outline: none;
+}
+
+.portfolio-name-input.is-invalid {
+  border-color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 4%, var(--bg-primary, #fff));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger, #dc2626) 12%, transparent);
+}
+
+.portfolio-field-error {
+  margin: -6px 0 0;
+  color: var(--danger, #dc2626);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.portfolio-field-error[hidden] {
+  display: none !important;
+}
+
+.portfolio-storage-choice {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.portfolio-storage-legend {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.portfolio-storage-legend-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.portfolio-storage-kicker,
+.portfolio-storage-step {
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.portfolio-storage-step {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.portfolio-storage-title {
+  color: var(--text-primary, #1a1a18);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.portfolio-storage-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 9px;
+}
+
+.portfolio-storage-progress span {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--border-light, #e2e8f0);
+}
+
+.portfolio-storage-progress span:first-child {
+  background: var(--rkf-btn-primary-bg, #b64a1b);
+}
+
+.portfolio-storage-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.portfolio-storage-option {
+  display: grid;
+  grid-template-columns: 18px 34px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-secondary, #f5f5f3);
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    color 0.14s ease;
+}
+
+.portfolio-storage-option:hover {
+  border-color: var(--rkf-btn-primary-border, #f1c7b2);
+  background: color-mix(
+    in srgb,
+    var(--rkf-btn-primary-soft, #fdf0e9) 52%,
+    var(--bg-secondary, #f5f5f3)
+  );
+}
+
+.portfolio-storage-option.is-selected {
+  border-color: var(--rkf-btn-primary-border, #f1c7b2);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--rkf-btn-primary-soft, #fdf0e9);
+  box-shadow: none;
+}
+
+.portfolio-storage-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-primary, #fff);
+}
+
+.portfolio-storage-option.is-selected .portfolio-storage-icon {
+  color: var(--rkf-btn-primary-bg, #b64a1b);
+  border-color: var(--rkf-btn-primary-border, #f1c7b2);
+  background: color-mix(in srgb, var(--rkf-btn-primary-soft, #fdf0e9) 64%, var(--bg-primary, #fff));
+}
+
+.portfolio-storage-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--rkf-btn-primary-bg, #b64a1b);
+}
+
+.portfolio-storage-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.portfolio-storage-option-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.portfolio-storage-intent {
+  color: var(--text-primary, #1a1a18);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.portfolio-storage-card-title {
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.portfolio-storage-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--rkf-btn-primary-border, #f1c7b2);
+  border-radius: 999px;
+  color: var(--rkf-btn-primary-bg, #b64a1b);
+  background: var(--rkf-btn-primary-soft, #fdf0e9);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.portfolio-storage-chevron {
+  color: var(--text-tertiary, #8b8f99);
+  transform: rotate(0deg);
+  transition:
+    transform 0.14s ease,
+    color 0.14s ease;
+}
+
+.portfolio-storage-option:not(.is-selected) .portfolio-storage-chevron {
+  transform: rotate(0deg);
+}
+
+.portfolio-storage-option.is-selected .portfolio-storage-chevron {
+  color: var(--rkf-btn-primary-bg, #b64a1b);
+  transform: rotate(90deg);
+}
+
+.portfolio-storage-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 16px;
+  margin-top: -7px;
+  padding: 13px 13px 13px 73px;
+  border: 1px solid var(--rkf-btn-primary-border, #f1c7b2);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--rkf-btn-primary-soft, #fdf0e9);
+}
+
+.portfolio-storage-detail[hidden] {
+  display: none !important;
+}
+
+.portfolio-storage-card-desc,
+.portfolio-storage-note,
+.portfolio-storage-next {
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.portfolio-storage-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.portfolio-storage-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portfolio-storage-benefits svg {
+  flex: 0 0 auto;
+  color: var(--rkf-btn-primary-bg, #b64a1b);
+}
+
+.portfolio-storage-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rkf-btn-primary-border, #f1c7b2);
+  color: var(--text-primary, #1a1a18);
+}
+
+.portfolio-storage-next > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.portfolio-storage-next-label {
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 11px;
+}
+
+.portfolio-storage-next strong {
+  font-weight: 600;
+}
+
+.portfolio-storage-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 11px 0 0;
+}
+
+.portfolio-storage-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+/* ── Local working file ──────────────────────────────────────────────────── */
+.file-workspace-unsupported {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.file-workspace-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.file-workspace-guide p {
+  margin: 0;
+}
+
+.file-workspace-guide h3 {
+  margin: 2px 0 -4px;
+  color: var(--text-primary, #1a1a18);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.file-workspace-flow {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.file-workspace-flow li {
+  padding-left: 4px;
+}
+
+.file-workspace-flow li + li {
+  margin-top: 5px;
+}
+
+.file-workspace-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.file-workspace-card {
+  padding: 10px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-secondary, #f5f5f3);
+}
+
+.file-workspace-card.is-warning {
+  border-color: color-mix(in srgb, var(--warning, #ca8a04) 26%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--warning, #ca8a04) 5%, var(--bg-secondary, #f5f5f3));
+}
+
+.file-workspace-card strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-primary, #1a1a18);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.file-workspace-card p,
+.file-workspace-footnote {
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.file-workspace-footnote {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light, #e2e8f0);
+}
+
+.file-workspace-encrypted-wizard {
+  gap: 14px;
+}
+
+.file-workspace-wizard-intro {
+  display: grid;
+  gap: 5px;
+}
+
+.file-workspace-wizard-intro strong {
+  color: var(--text-primary, #1a1a18);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.file-workspace-wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-workspace-wizard-progress-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 7px 8px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-secondary, #f5f5f3);
+  color: var(--text-secondary, #5f5e5a);
+}
+
+.file-workspace-wizard-progress-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-med, #d1d5db);
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-primary, #fff);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.file-workspace-wizard-progress-title {
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.file-workspace-wizard-progress-item.is-active {
+  color: var(--text-primary, #1a1a18);
+  border-color: color-mix(in srgb, var(--accent, #3b82f6) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--accent, #3b82f6) 6%, var(--bg-primary, #fff));
+}
+
+.file-workspace-wizard-progress-item.is-active .file-workspace-wizard-progress-index {
+  color: var(--accent, #3b82f6);
+  border-color: color-mix(in srgb, var(--accent, #3b82f6) 48%, var(--border-light, #e2e8f0));
+}
+
+.file-workspace-wizard-progress-item.is-done {
+  color: color-mix(in srgb, var(--success, #16a34a) 78%, var(--text-primary, #1a1a18));
+  border-color: color-mix(in srgb, var(--success, #16a34a) 30%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--success, #16a34a) 6%, var(--bg-primary, #fff));
+}
+
+.file-workspace-wizard-progress-item.is-done .file-workspace-wizard-progress-index {
+  color: var(--success, #16a34a);
+  border-color: color-mix(in srgb, var(--success, #16a34a) 42%, var(--border-light, #e2e8f0));
+}
+
+.file-workspace-wizard-progress-item.is-error {
+  color: color-mix(in srgb, var(--danger, #dc2626) 80%, var(--text-primary, #1a1a18));
+  border-color: color-mix(in srgb, var(--danger, #dc2626) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--danger, #dc2626) 6%, var(--bg-primary, #fff));
+}
+
+.file-workspace-setup-panel,
+.file-workspace-progress-panel,
+.file-workspace-success-summary {
+  display: grid;
+  gap: 9px;
+  padding: 11px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-primary, #fff);
+}
+
+.file-workspace-setup-panel > strong,
+.file-workspace-progress-panel > strong,
+.file-workspace-success-summary > strong {
+  color: var(--text-primary, #1a1a18);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.file-workspace-setup-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 7px;
+  background: var(--bg-secondary, #f5f5f3);
+}
+
+.file-workspace-setup-step.is-active {
+  border-color: color-mix(in srgb, var(--accent, #3b82f6) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--accent, #3b82f6) 5%, var(--bg-primary, #fff));
+}
+
+.file-workspace-setup-step.is-done {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--success, #16a34a) 6%, var(--bg-primary, #fff));
+}
+
+.file-workspace-setup-step-marker,
+.file-workspace-progress-marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1px solid var(--border-med, #d1d5db);
+  background: var(--bg-primary, #fff);
+}
+
+.file-workspace-setup-step.is-active .file-workspace-setup-step-marker {
+  border-color: var(--accent, #3b82f6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #3b82f6) 13%, transparent);
+}
+
+.file-workspace-setup-step.is-done .file-workspace-setup-step-marker::before,
+.file-workspace-progress-item.is-done .file-workspace-progress-marker::before {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid var(--success, #16a34a);
+  border-bottom: 2px solid var(--success, #16a34a);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.file-workspace-setup-step-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.file-workspace-setup-step-copy strong {
+  color: var(--text-primary, #1a1a18);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.file-workspace-setup-step-copy span,
+.file-workspace-success-summary p {
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.file-workspace-progress-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-workspace-progress-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.file-workspace-progress-item.is-progress {
+  color: var(--text-primary, #1a1a18);
+}
+
+.file-workspace-progress-item.is-progress .file-workspace-progress-marker {
+  border-color: var(--accent, #3b82f6);
+}
+
+.file-workspace-progress-item.is-progress .file-workspace-progress-marker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent, #3b82f6);
+  animation: rkfWorkspacePulse 1s ease-in-out infinite;
+}
+
+.file-workspace-progress-item.is-done {
+  color: color-mix(in srgb, var(--success, #16a34a) 72%, var(--text-primary, #1a1a18));
+}
+
+.file-workspace-progress-item.is-error {
+  color: color-mix(in srgb, var(--danger, #dc2626) 78%, var(--text-primary, #1a1a18));
+}
+
+.file-workspace-progress-item.is-error .file-workspace-progress-marker {
+  border-color: var(--danger, #dc2626);
+}
+
+.file-workspace-progress-item.is-error .file-workspace-progress-marker::before {
+  content: '!';
+  color: var(--danger, #dc2626);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.file-workspace-success-summary {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 32%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--success, #16a34a) 6%, var(--bg-primary, #fff));
+}
+
+@keyframes rkfWorkspacePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.file-workspace-create-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #3b82f6) 4%, var(--bg-primary, #fff));
+}
+
+.file-workspace-create-panel > strong {
+  color: var(--text-primary, #1a1a18);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.file-workspace-create-steps {
+  display: grid;
+  gap: 7px;
+}
+
+.file-workspace-create-step {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 7px;
+  background: var(--bg-primary, #fff);
+}
+
+.file-workspace-create-step.is-done {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 35%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--success, #16a34a) 7%, var(--bg-primary, #fff));
+}
+
+.file-workspace-create-step-title {
+  color: var(--text-primary, #1a1a18);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.file-workspace-create-step-text,
+.file-workspace-create-note {
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.file-workspace-create-status {
+  padding: 8px 9px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 7px;
+  background: var(--bg-primary, #fff);
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.file-workspace-create-status.is-ready,
+.file-workspace-create-status.is-done {
+  border-color: color-mix(in srgb, var(--success, #16a34a) 32%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--success, #16a34a) 6%, var(--bg-primary, #fff));
+  color: color-mix(in srgb, var(--success, #16a34a) 78%, var(--text-primary, #1a1a18));
+}
+
+.file-workspace-create-status.is-progress {
+  border-color: color-mix(in srgb, var(--accent, #3b82f6) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--accent, #3b82f6) 6%, var(--bg-primary, #fff));
+  color: color-mix(in srgb, var(--accent, #3b82f6) 76%, var(--text-primary, #1a1a18));
+}
+
+.file-workspace-create-status.is-error {
+  border-color: color-mix(in srgb, var(--danger, #dc2626) 34%, var(--border-light, #e2e8f0));
+  background: color-mix(in srgb, var(--danger, #dc2626) 6%, var(--bg-primary, #fff));
+  color: color-mix(in srgb, var(--danger, #dc2626) 82%, var(--text-primary, #1a1a18));
+}
+
+.file-workspace-create-note {
+  margin: 0;
+}
+
+body.is-file-workspace-status-visible .page {
+  padding-bottom: 144px;
+}
+
+body.is-file-workspace-status-visible .portfolio-wrap {
+  padding-bottom: 208px;
+}
+
+.file-workspace-status {
+  position: fixed;
+  left: max(16px, calc((100vw - var(--rkf-app-shell-width, 1200px)) / 2 + 16px));
+  right: auto;
+  /* Sit above the fixed app footer (--rkf-app-footer-h) rather than overlapping
+     its version / "Legal & Imprint" line - both elements are position:fixed at
+     the bottom, so the bar must clear the footer's height. */
+  bottom: calc(var(--rkf-app-footer-h, 44px) + 12px);
+  z-index: 1300;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  width: min(640px, calc(100vw - 32px));
+  min-height: 48px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-primary, #fff);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+  color: var(--text-primary, #1a1a18);
+}
+
+.file-workspace-status[hidden] {
+  display: none !important;
+}
+
+.file-workspace-btn[hidden] {
+  display: none !important;
+}
+
+.file-workspace-label {
+  font-size: 12px;
+  line-height: 1.3;
+  min-width: max-content;
+  white-space: nowrap;
+}
+
+.file-workspace-status-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  line-height: 1.35;
+  min-height: 1.35em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-workspace-status-text.is-saved {
+  color: var(--success, #16a34a);
+}
+.file-workspace-status-text.is-saving {
+  color: var(--accent, #3b82f6);
+}
+.file-workspace-status-text.is-error {
+  color: var(--danger, #dc2626);
+}
+
+.file-workspace-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--rkf-btn-border, var(--border-med, #d1d5db));
+  border-radius: var(--rkf-btn-radius-tight, 6px);
+  background: var(--rkf-btn-bg, var(--bg-primary, #fff));
+  color: var(--rkf-btn-text, var(--text-primary, #1a1a18));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.file-workspace-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.file-workspace-btn:hover,
+.file-workspace-btn:focus-visible {
+  border-color: color-mix(
+    in srgb,
+    var(--rkf-btn-border, #d5dbe1) 68%,
+    var(--rkf-btn-text, #303842)
+  );
+  background: var(--rkf-btn-bg-hover, #f1f5f9);
+  color: var(--rkf-btn-text, #111827);
+}
+
+.portfolio-download-anchor,
+.portfolio-file-input-hidden {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.import-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 24px;
+  border: 2px dashed var(--border-med, #d1d5db);
+  border-radius: 10px;
+  background: var(--bg-secondary, #f5f5f3);
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.import-drop-zone.is-dragging {
+  border-color: var(--accent, #3b82f6);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 6%, transparent);
+}
+
+.import-msg {
+  margin-top: 14px;
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.import-msg.is-error {
+  color: var(--danger, #dc2626);
+}
+
+.import-preview {
+  margin-top: 14px;
+}
+
+.import-preview[hidden] {
+  display: none !important;
+}
+
+.import-preview-title {
+  margin-bottom: 6px;
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.import-preview-origin {
+  margin-bottom: 2px;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+}
+
+.import-preview-schema {
+  margin-bottom: 12px;
+  color: var(--text-tertiary, #8b8f99);
+  font-size: 12px;
+}
+
+.import-preview-meta {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg-secondary, #f5f5f3);
+  color: var(--text-primary, #1a1a18);
+  font-size: 12px;
+}
+
+.import-preview-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-secondary, #5f5e5a);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.import-preview-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--border-med, #d1d5db);
+  border-radius: 6px;
+  background: var(--bg-primary, #ffffff);
+  color: var(--text-primary, #1a1a18);
+  font: 14px/1.4 inherit;
+}
+
+.import-preview-note {
+  margin: 8px 0 0;
+  color: var(--warning, #ca8a04);
+  font-size: 12px;
+}
+
+.import-preview-meta-key {
+  color: var(--text-tertiary, #8b8f99);
+  font-weight: 500;
+}
+
+.import-preview-meta-value {
+  overflow: hidden;
+  color: var(--text-primary, #1a1a18);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portfolio-file-browse-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--rkf-btn-sm, 28px);
+  margin-top: 6px;
+  padding: 0 11px;
+  border: 1px solid
+    var(--rkf-btn-accent-border, color-mix(in srgb, var(--accent, #3b82f6) 70%, white));
+  border-radius: var(--rkf-btn-radius-pill, 999px);
+  background: var(--rkf-btn-accent-soft, color-mix(in srgb, var(--accent, #3b82f6) 6%, #fff));
+  color: var(--rkf-btn-accent, var(--accent, #3b82f6));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.portfolio-file-browse-pill:hover,
+.portfolio-file-browse-pill:focus-visible {
+  border-color: var(--rkf-btn-accent-fill, #1d4ed8);
+  background: var(--rkf-btn-accent-fill, #1d4ed8);
+  color: var(--rkf-btn-accent-text-on-fill, #fff);
+}
+
+.primary-btn:focus-visible,
+.secondary-btn:focus-visible,
+.action-btn:focus-visible,
+.file-workspace-btn:focus-visible,
+.portfolio-file-browse-pill:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+  box-shadow: var(--rkf-btn-focus, 0 0 0 3px rgba(201, 74, 20, 0.25));
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .portfolio-table thead {
+    display: none;
+  }
+  .portfolio-table,
+  .portfolio-table tbody,
+  .portfolio-table tr,
+  .portfolio-table td {
+    display: block;
+    width: 100%;
+  }
+  .portfolio-table tr {
+    border-bottom: 1px solid var(--border-light, #e2e8f0);
+    padding: 10px 4px;
+  }
+  .portfolio-table tr:last-child {
+    border-bottom: none;
+  }
+  .portfolio-table td {
+    padding: 6px 14px;
+    border: none;
+  }
+  /* In the stacked card view the <thead> is hidden, so each value would lose
+     its column context. data-label re-attaches the column name per cell so
+     the status, date and package values stay distinguishable. */
+  .portfolio-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary, #5f5e5a);
+  }
+  .cell-actions {
+    text-align: left;
+    margin-top: 6px;
+  }
+  .action-btn {
+    margin-left: 0;
+    margin-right: 4px;
+  }
+}
+
+@media (max-width: 900px) {
+  body.is-file-workspace-status-visible .page {
+    padding-bottom: 176px;
+  }
+
+  .file-workspace-status {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: flex-start;
+  }
+  .file-workspace-label {
+    grid-column: 1 / -1;
+  }
+  .file-workspace-status-text {
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .file-workspace-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  body.is-portfolio-mode {
+    --rkf-portfolio-shell-gutter: 16px;
+  }
+  .portfolio-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .portfolio-wrap {
+    padding: 16px var(--rkf-portfolio-shell-gutter, 16px) 64px;
+  }
+  body.is-file-workspace-status-visible .portfolio-wrap {
+    padding-bottom: 216px;
+  }
+  .portfolio-storage-grid {
+    grid-template-columns: 1fr;
+  }
+  .portfolio-storage-card {
+    min-height: 0;
+  }
+  .file-workspace-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .file-workspace-wizard-progress {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  body.is-file-workspace-status-visible .page {
+    padding-bottom: 252px;
+  }
+
+  .file-workspace-status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .file-workspace-label,
+  .file-workspace-status-text,
+  .file-workspace-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file-workspace-progress-item.is-progress .file-workspace-progress-marker::before {
+    animation: none;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Grouped assessment section of the overview (.vov-*): mount point, loading
+ * and error tile, tree rows and the assessment table.
+ * ────────────────────────────────────────────────────────────────────────── */
+.vov-server-mount:empty {
+  display: none;
+}
+
+/* Loading and error tile of the section, with the section card geometry.
+   The loading state is neutral (no alarm), the error state uses calm danger
+   text. No inline styles. */
+.vov-state {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 12px;
+  padding: 28px 22px;
+  text-align: center;
+  color: var(--text-secondary, #5f5e5a);
+}
+.vov-state-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vov-state--error .vov-state-text {
+  color: var(--danger-text, #b91c1c);
+}
+.vov-state-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.vov-server {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: 0 0 16px;
+}
+
+.vov-server-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text-primary, #1a1a18);
+}
+
+.vov-server-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--rkf-btn-primary-text, #ffffff);
+  background: var(--rkf-btn-primary-bg, #b64a1b);
+}
+
+.vov-server-hint {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  color: var(--text-secondary, #5f5e5a);
+}
+
+.vov-server-empty {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary, #5f5e5a);
+}
+
+/* Three-level tree: workspace > AI inventory object > assessment. The top
+   level is a workspace node with a rollup and an add affordance. */
+.vov-ws-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vov-ws {
+  border: 0.5px solid var(--border-light, #e2e8f0);
+  border-radius: var(--rad-sm, 8px);
+  overflow: hidden;
+  background: var(--bg-card, #ffffff);
+}
+.vov-ws-head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px 2px 2px;
+  background: var(--bg-secondary, #f5f5f3);
+  border-bottom: 0.5px solid var(--border-light, #e2e8f0);
+}
+.vov-ws-head {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary, #1a1a18);
+}
+.vov-ws-head:hover {
+  color: var(--rkf-btn-accent, #1d4ed8);
+}
+.vov-ws-head:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.vov-ws-caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid currentColor;
+  transition: transform 0.12s ease;
+}
+.vov-ws-head[aria-expanded='true'] .vov-ws-caret {
+  transform: rotate(90deg);
+}
+.vov-ws-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vov-ws-rollup {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-tertiary, #8b8f99);
+  white-space: nowrap;
+}
+.vov-ws-rollup-sep {
+  color: var(--border-med, #cbd2dc);
+}
+.vov-ws-panel {
+  padding: 4px 12px 6px;
+}
+
+/* Add affordances (AI inventory object on a workspace, assessment on a
+   system): subtle, in the application accent colour. */
+.vov-add {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: var(--rkf-btn-radius, 8px);
+  border: 1px solid color-mix(in srgb, var(--accent, #3b82f6) 45%, transparent);
+  background: transparent;
+  color: #1d4ed8;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vov-add:hover {
+  background: color-mix(in srgb, var(--accent, #3b82f6) 8%, transparent);
+}
+.vov-add:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+}
+body.dark-mode .vov-add {
+  color: #93c5fd;
+}
+
+/* Status transition affordance in the status cell of the tree. The status
+   pill and the "change status" action sit side by side; the action is a calm,
+   neutral text button without signal colour. */
+.vov-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vov-transition {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary, #5f5e5a);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+.vov-transition:hover {
+  color: var(--text-primary, #1f1e1c);
+}
+.vov-transition:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+}
+body.dark-mode .vov-transition {
+  color: #cbd5e1;
+}
+body.dark-mode .vov-transition:hover {
+  color: #f1f5f9;
+}
+
+/* Three-dot overflow menu per row instead of a permanently visible action
+   list. Right-aligned at the row end; opens the shared action menu. Uses the
+   .action-btn.kebab vocabulary. */
+.vov-cell--actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.vov-th--actions {
+  width: 6%;
+}
+.vov-row-menu {
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--rkf-btn-sm, 28px);
+  min-width: var(--rkf-btn-sm, 28px);
+  height: var(--rkf-btn-sm, 28px);
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+  border: 0.5px solid transparent;
+  border-radius: var(--rad-sm, 8px);
+  background: transparent;
+  color: var(--text-tertiary, #8b8f99);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+.vov-row-menu:hover {
+  color: var(--text-primary, #1f1e1c);
+  border-color: var(--border-light, rgba(0, 0, 0, 0.1));
+  background: var(--bg-hover, #f0ede8);
+}
+.vov-row-menu:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+}
+body.dark-mode .vov-row-menu {
+  color: #cbd5e1;
+}
+body.dark-mode .vov-row-menu:hover {
+  color: #f1f5f9;
+}
+/* Visually hidden column label (a th needs an accessible name). */
+.vov-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  clip: rect(0 0 0 0);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Empty collector node: "no assessment yet" note plus add affordance. */
+.vov-collector-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 8px 8px 22px;
+}
+.vov-collector-empty-note {
+  font-size: 0.8rem;
+  color: var(--text-tertiary, #8b8f99);
+}
+.vov-collector-foot {
+  padding: 6px 8px 8px 22px;
+}
+
+/* Collector > assessments hierarchy: inventory collector rows, each
+   expandable to show its assessments. Hairline separators and calm
+   typography. */
+.vov-collector-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.vov-collector + .vov-collector {
+  border-top: 1px solid var(--border-light, #e2e8f0);
+}
+
+/* Collector header is the disclosure toggle: a fully clickable row without button chrome. */
+.vov-collector-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary, #1a1a18);
+}
+
+.vov-collector-head:hover {
+  color: var(--rkf-btn-accent, #1d4ed8);
+}
+
+.vov-collector-head:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Disclosure caret (CSS triangle, rotates when expanded). */
+.vov-collector-caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid currentColor;
+  transition: transform 0.12s ease;
+}
+
+.vov-collector-head[aria-expanded='true'] .vov-collector-caret {
+  transform: rotate(90deg);
+}
+
+/* Collector name in medium weight rather than bold to keep the row calm. */
+.vov-collector-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vov-collector-count {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-tertiary, #8b8f99);
+  white-space: nowrap;
+}
+
+/* Governing state per collector: neutral provenance microcopy without
+   signal colour for process states. Sits between the risk pill and the
+   counter. */
+.vov-collector-governing {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary, #5f5e5a);
+  white-space: nowrap;
+}
+
+.vov-collector-governing--muted {
+  font-style: italic;
+  color: var(--text-tertiary, #8b8f99);
+}
+
+/* Measures summary in the collector header: neutral text like
+   .vov-collector-governing; only "overdue" uses the alarm tone (--c-high). */
+.vov-collector-measures {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary, #5f5e5a);
+  white-space: nowrap;
+}
+
+.vov-collector-measures--overdue {
+  color: var(--c-high, #b91c1c);
+  font-weight: 600;
+}
+
+body.dark-mode .vov-collector-measures--overdue {
+  color: #fca5a5;
+}
+
+/* "No collector" group: marked as a special case with an italic, calm header. */
+.vov-collector--orphan .vov-collector-name {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--text-secondary, #5f5e5a);
+}
+
+/* Highest-risk pill in the collector header: shows the priority without
+   expanding. Sits between the name and the assessment counter; tinted like
+   the EU AI Act classes. */
+.vov-collector-risk {
+  flex: 0 0 auto;
+  /* inline-block, not inline-flex: text-overflow only applies to the text of
+     a block container. */
+  display: inline-block;
+  vertical-align: middle;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.vov-collector-risk--danger {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.vov-collector-risk--high {
+  color: #9a3412;
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+
+.vov-collector-risk--warning {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.vov-collector-risk--info {
+  color: #1e40af;
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.vov-collector-risk--slate {
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-light, #e2e8f0);
+}
+
+.vov-collector-risk--success {
+  color: #166534;
+  background: color-mix(in srgb, var(--success, #16a34a) 12%, #ffffff);
+  border-color: color-mix(in srgb, var(--success, #16a34a) 35%, #ffffff);
+}
+
+/* Dark-mode collector risk pills: the danger/high/warning/info/success
+   variants pin light-mode hex (or mix toward #ffffff), so they stay light on the
+   dark page. Each flips to the shared dark hue treatment; --slate already
+   follows the theme tokens. */
+body.dark-mode .vov-collector-risk--danger {
+  color: #fca5a5;
+  background: color-mix(in srgb, #f87171 22%, transparent);
+  border-color: color-mix(in srgb, #f87171 40%, transparent);
+}
+body.dark-mode .vov-collector-risk--high {
+  color: #fdba74;
+  background: color-mix(in srgb, #fb923c 20%, transparent);
+  border-color: color-mix(in srgb, #fb923c 38%, transparent);
+}
+body.dark-mode .vov-collector-risk--warning {
+  color: #fcd34d;
+  background: color-mix(in srgb, #facc15 20%, transparent);
+  border-color: color-mix(in srgb, #facc15 38%, transparent);
+}
+body.dark-mode .vov-collector-risk--info {
+  color: #93c5fd;
+  background: color-mix(in srgb, #60a5fa 18%, transparent);
+  border-color: color-mix(in srgb, #60a5fa 36%, transparent);
+}
+body.dark-mode .vov-collector-risk--success {
+  color: #4ade80;
+  background: color-mix(in srgb, #4ade80 18%, transparent);
+  border-color: color-mix(in srgb, #4ade80 36%, transparent);
+}
+
+/* Assessment panel below the collector: slightly indented, calm background. */
+.vov-collector-panel {
+  padding: 2px 4px 12px 22px;
+}
+
+/* A collector's assessments as a table:
+   name | risk class | status | modified. */
+.vov-server-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.vov-th {
+  padding: 0 8px 7px;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary, #8b8f99);
+  border-bottom: 1px solid var(--border-med, #cbd2dc);
+  white-space: nowrap;
+}
+
+/* Nine columns (name | status | progress | compliance | EU risk class |
+   version | modified | approval run | actions), summing to 100 %. Cell
+   content truncates with a title, so the narrow percentage widths stay safe
+   with table-layout: fixed. */
+.vov-th--name {
+  width: 19%;
+}
+.vov-th--status {
+  width: 10%;
+}
+.vov-th--progress {
+  width: 9%;
+}
+.vov-th--compliance {
+  width: 17%;
+}
+.vov-th--risk {
+  width: 11%;
+}
+.vov-th--version {
+  width: 10%;
+}
+.vov-th--date {
+  width: 10%;
+}
+/* Approval run column: 8 % so the state pill is not truncated with
+   table-layout: fixed; actions keep 6 %. */
+.vov-th--workflow {
+  width: 8%;
+}
+
+/* The long EU AI Act column header wraps onto several lines instead of
+   overflowing; a tight line height keeps the header compact. */
+.vov-th--risk {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.vov-cell {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-light, #e2e8f0);
+  vertical-align: middle;
+  font-size: 0.86rem;
+  color: var(--text-secondary, #5f5e5a);
+}
+
+.vov-server-row:last-child .vov-cell {
+  border-bottom: 0;
+}
+
+.vov-cell--date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vov-cell--name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Version cell: one combined chip on the pill base
+   (.rkf-pill rkf-pill--outline); full text in the title. */
+.vov-cell--version {
+  white-space: nowrap;
+}
+.vov-ver-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Progress cell: "assessed/total" (tabular figures, no wrapping). */
+.vov-cell--progress {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vov-progress {
+  font-size: 0.82rem;
+  color: var(--text-secondary, #5f5e5a);
+}
+.vov-progress-sep {
+  color: var(--text-tertiary, #8b8f99);
+  padding: 0 1px;
+}
+/* Open gross assessments below "decided/total". */
+.vov-progress-open {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-tertiary, #8b8f99);
+}
+
+/* Compliance cell: compact label/value grid (EU AI Act / GDPR) with a
+   minmax(min-content, ...) guard: min-content reserves the label width
+   instead of letting content run into neighbouring columns; when space gets
+   tighter the pill truncates (ellipsis + title). */
+.vov-comp {
+  display: grid;
+  grid-template-columns: minmax(min-content, 64px) minmax(min-content, 1fr);
+  gap: 3px 8px;
+  align-items: center;
+}
+.vov-comp-key {
+  font-size: 0.66rem;
+  color: var(--text-tertiary, #8b8f99);
+  white-space: nowrap;
+}
+.vov-comp-pill {
+  justify-self: start;
+}
+
+/* Empty note of the filtered view (no match). */
+.vov-filter-empty {
+  margin: 14px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-tertiary, #8b8f99);
+}
+
+/* Version column header: label and clickable info icon side by side; the
+   explanation opens in a popover (read, then dismiss). */
+.vov-th--version {
+  white-space: nowrap;
+}
+.vov-th-label {
+  vertical-align: middle;
+}
+
+/* Info icon of the version column: a 16px pill with a bar-and-dot glyph via
+   ::before/::after; the text is hidden via font-size: 0 (the explanation is
+   in title + aria-label). */
+.vov-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0;
+  margin-left: 5px;
+  border: 1px solid var(--rkf-btn-accent-border, #c6d7ea);
+  border-radius: var(--rkf-btn-radius-pill, 999px);
+  background: var(--rkf-btn-accent-soft, #edf4fb);
+  color: var(--rkf-btn-accent, #315f99);
+  font-size: 0;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+  position: relative;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.vov-info-icon::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 6px;
+  border-radius: var(--rkf-btn-radius-pill, 999px);
+  background: currentColor;
+  transform: translateY(2px);
+}
+.vov-info-icon::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-4px);
+}
+.vov-info-icon:hover,
+.vov-info-icon:focus-visible {
+  border-color: var(--rkf-btn-accent-fill, #315f99);
+  background: var(--rkf-btn-accent-fill, #315f99);
+  color: var(--rkf-btn-accent-text-on-fill, #fff);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft, #eff6ff);
+}
+
+.vov-cell-empty {
+  color: var(--text-tertiary, #8b8f99);
+}
+
+/* The name is a link button without the browser-default grey button chrome:
+   transparent, left-aligned, full cell width. Matches the portfolio name
+   links (--text-primary, accent on hover). */
+.vov-server-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary, #1a1a18);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.vov-server-open:hover {
+  color: var(--rkf-btn-accent, #1d4ed8);
+  text-decoration: underline;
+}
+
+.vov-server-open:focus-visible {
+  outline: 2px solid var(--rkf-btn-primary-bg, #b64a1b);
+  outline-offset: 2px;
+}
+
+/* inline-block rather than inline-flex so the overflow rules yield a real
+   ellipsis; text-overflow does not apply to flex containers. Text-only
+   pill. */
+.vov-pill {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.vov-pill--draft {
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-light, #e2e8f0);
+}
+
+.vov-pill--in-review {
+  /* "In review" is a process state, not a risk level - neutral grey (the
+     same as draft) instead of amber. Theme tokens flip for dark mode. */
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-light, #e2e8f0);
+}
+
+.vov-pill--approved {
+  color: #166534;
+  background: color-mix(in srgb, var(--success, #16a34a) 12%, #ffffff);
+  border-color: color-mix(in srgb, var(--success, #16a34a) 35%, #ffffff);
+}
+
+/* Dark-mode approved pill: the light-mode green mixes toward #ffffff, so
+   flip to the shared dark green treatment (draft/archived/unknown ride theme
+   tokens; in_review is set neutral in the block below). */
+body.dark-mode .vov-pill--approved {
+  color: #4ade80;
+  background: color-mix(in srgb, #4ade80 18%, transparent);
+  border-color: color-mix(in srgb, #4ade80 36%, transparent);
+}
+
+.vov-pill--archived,
+.vov-pill--unknown {
+  color: var(--text-tertiary, #8b8f99);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-light, #e2e8f0);
+}
+
+/* Risk class chip in the risk class column.
+   Inline-block for a real ellipsis (see .vov-pill). */
+.vov-meta {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 0.74rem;
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+/* ── Approval run column of the assessment overview ── */
+.vov-cell--workflow { white-space: nowrap; }
+.vov-wf-link { text-decoration: none; }
+/* Approval run state pills: neutral process pill like "In review", running
+   states dashed; the jump to the case stays a link. */
+.vov-pill--wf-open, .vov-pill--wf-query, .vov-pill--wf-blocked, .vov-pill--wf-ready, .vov-pill--wf-draft, .vov-pill--wf-submitted, .vov-pill--wf-superseded, .vov-pill--wf-expired, .vov-pill--wf-decided, .vov-pill--wf-unknown {
+  color: var(--text-secondary, #5f5e5a);
+  background: var(--bg-secondary, #f5f5f3);
+  border-color: var(--border-med, #cbd2dc);
+}
+.vov-pill--wf-open, .vov-pill--wf-query, .vov-pill--wf-blocked, .vov-pill--wf-ready, .vov-pill--wf-draft, .vov-pill--wf-submitted, .vov-pill--wf-superseded { border-style: dashed; }
+.vov-pill--wf-decided { background: var(--accent-soft, #fdf0e9); border-color: var(--accent); color: var(--accent); }
+.vov-pill--wf-expired, .vov-pill--wf-blocked { border-color: var(--c-med, #b45309); color: var(--c-med, #b45309); }
+
+/* Approval run in the overview: cell with next step, header pill, task card. */
+.vov-wf-cell { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-start; color: inherit; }
+.vov-wf-votes { font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.vov-wf-next { font-size: 11.5px; color: var(--text-secondary); line-height: 1.2; white-space: normal; max-width: 180px; }
+.vov-wf-new { font-size: 12px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.vov-wf-collector { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 11.5px; color: var(--text-secondary); }
+.vov-wf-collector-k { font-weight: 600; }
+.vov-add--intake { margin-left: 8px; text-decoration: none; }
+.vov-wf-tasks { margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--border-light); border-left: 4px solid var(--accent); border-radius: var(--rad-sm, 8px); background: var(--accent-soft, #fdf0e9); }
+.vov-wf-tasks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.vov-wf-tasks-title { margin: 0; font-size: 15px; }
+.vov-wf-tasks-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.vov-wf-task-link { display: grid; grid-template-columns: 240px minmax(0, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 8px 12px; background: var(--bg-primary); border: 1px solid var(--border-light); border-radius: var(--rad-sm, 8px); color: inherit; text-decoration: none; }
+.vov-wf-task-link:hover { border-color: var(--accent); }
+.vov-wf-task-kind { font-weight: 600; }
+.vov-wf-task-title { overflow-wrap: anywhere; }
+.vov-wf-task-unit, .vov-wf-task-due { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+@media (max-width: 720px) { .vov-wf-task-link { grid-template-columns: 1fr; } }

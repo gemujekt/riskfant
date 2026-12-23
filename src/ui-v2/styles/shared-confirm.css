@@ -1,0 +1,229 @@
+/* Shared confirmation component (src/components/confirm.js) inside the interface.
+   The shared persistence, storage and recovery notices ask through this component ("Discard
+   copies", "Saved the file?"). Its own stylesheet is not part of this shell, so without these rules
+   the confirmation is laid out below the viewport and cannot be answered. Look and measures follow dialog.dlg (components.css). Scoped to the confirmation
+   overlay only. */
+.rkf-modal-overlay.rkf-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(26, 40, 32, 0.32);
+  backdrop-filter: blur(1px);
+}
+.rkf-modal-overlay.rkf-confirm-overlay.open {
+  display: flex;
+}
+.rkf-confirm-overlay .rkf-confirm-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.rkf-confirm-overlay .rkf-modal-header {
+  flex: none;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+/* The dialogs of the interface carry no icon in the head; the title states the matter. */
+.rkf-confirm-overlay .rkf-modal-icon {
+  display: none;
+}
+.rkf-confirm-overlay .rkf-modal-title {
+  font-size: var(--fs-l);
+  font-weight: var(--w-title);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.rkf-confirm-overlay .rkf-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 22px;
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.rkf-confirm-overlay .rkf-modal-textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+}
+.rkf-confirm-overlay .rkf-modal-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-2);
+}
+.rkf-confirm-overlay .rkf-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: var(--w-ui);
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.rkf-confirm-overlay .rkf-modal-btn:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.rkf-confirm-overlay .rkf-modal-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.rkf-confirm-overlay .rkf-modal-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: var(--w-title);
+}
+.rkf-confirm-overlay .rkf-modal-btn.primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+.rkf-confirm-overlay .rkf-modal-btn.danger {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+  color: var(--bad);
+}
+.rkf-confirm-overlay .rkf-modal-btn.danger:hover:not(:disabled) {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+
+/* Shared generic modal (src/components/modal.js) inside the interface: storage pressure,
+   import replacement and project-file dialogs of the shared modules open through it. Its frame
+   rules are not part of this shell either; without these the dialog is laid out below the
+   viewport. Only the frame (overlay, box, head, body, footer, buttons) is set here, after the
+   measures of the confirmation above; scoped to boxes of modal.js. */
+.rkf-modal-overlay:has(> .rkf-modal-box--generic) {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(26, 40, 32, 0.32);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.rkf-modal-overlay.open:has(> .rkf-modal-box--generic) {
+  opacity: 1;
+}
+.rkf-modal-box--generic {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.rkf-modal-box--generic > .rkf-modal-header {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--fs-l);
+  font-weight: var(--w-title);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.rkf-modal-box--generic .rkf-modal-close-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.rkf-modal-box--generic .rkf-modal-close-btn::before {
+  content: '\00d7';
+  font-size: 18px;
+  line-height: 1;
+}
+.rkf-modal-box--generic .rkf-modal-close-btn:focus-visible,
+.rkf-modal-box--generic .rkf-modal-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.rkf-modal-box--generic > .rkf-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 22px;
+  font-size: var(--fs-s);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rkf-modal-box--generic > .rkf-modal-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-2);
+}
+.rkf-modal-box--generic .rkf-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: var(--w-ui);
+  cursor: pointer;
+}
+.rkf-modal-box--generic .rkf-modal-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: var(--w-title);
+}
+.rkf-modal-box--generic .rkf-modal-btn.danger {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+  color: var(--bad);
+}

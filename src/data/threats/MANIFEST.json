@@ -1,0 +1,125 @@
+{
+  "name": "riskfant threat catalogue data module",
+  "version": "1.0.0",
+  "schemaVersion": "3.1",
+  "description": "Curated riskfant threat catalogue maintained as an ES-module data source with i18n-keyed texts, structured framework mappings and explicit phase/scoring vocabularies.",
+  "curatedAt": "2026-12-23",
+  "source": {
+    "type": "curated-product-catalog",
+    "file": "src/data/threats/catalog.json",
+    "referenceEvidence": "src/data/threats/reference-evidence.json",
+    "referenceEvidenceVersion": "2026.12.23.1"
+  },
+  "modules": {
+    "catalog": {
+      "file": "catalog.json",
+      "format": "json",
+      "description": "Base threats (schema 3.1). Texts referenced by i18n key; mappings structured per framework (only verified relations); classification (lifecycle, cause, systemContexts, relations) per threat; incidentEvidence with German and English text; a retired mitigation keeps its ID with status retired and names its successorIds.",
+      "dataPoints": 79
+    },
+    "mitigationInfoDetails": {
+      "file": "mitigation-info-details.json",
+      "format": "json",
+      "description": "German and English detail texts per mitigation (title, what, why, implementation, evidence) and per threat (context); used by mitigation-info.js only while the title equals the visible label.",
+      "dataPoints": 616
+    },
+    "phases": {
+      "file": "phases.js",
+      "exports": [
+        "PHASES",
+        "getPhase",
+        "listPhases",
+        "phaseLabel",
+        "LIFECYCLE_PHASES",
+        "getLifecyclePhase",
+        "listLifecyclePhases",
+        "projectLifecyclePhaseToPhaseId",
+        "lifecyclePhaseLabel"
+      ],
+      "description": "3 operative phases with CSS classes, i18n keys, display order, plus the 6 lifecycle phases of schema 3.0 with their projection onto the operative phase.",
+      "dataPoints": 3
+    },
+    "scoring": {
+      "file": "scoring.js",
+      "exports": [
+        "RISK_BANDS",
+        "SCORE_MIN",
+        "SCORE_MAX",
+        "calcScore",
+        "riskBand",
+        "riskLabel",
+        "riskCssClass"
+      ],
+      "description": "LTO+VF+S scoring formula and risk-band vocabulary (low / medium / high / critical).",
+      "dataPoints": 4
+    },
+    "mappings": {
+      "file": "mappings.js",
+      "exports": [
+        "MAPPING_FRAMEWORKS",
+        "listFrameworks",
+        "getFramework",
+        "frameworkLabel"
+      ],
+      "description": "17 compliance/security/privacy frameworks with labels, CSS classes, versions, source references, optional URLs and display flags (detailOnly, displayContext, groupByPublication).",
+      "dataPoints": 17
+    },
+    "index": {
+      "file": "index.js",
+      "exports": [
+        "getCatalog",
+        "setCatalog",
+        "resetCatalog",
+        "listThreats",
+        "getThreat",
+        "findThreatsByMapping",
+        "countThreats",
+        "(re-exports phases/scoring/mappings)"
+      ],
+      "description": "Barrel export with helpers for catalogue access and queries."
+    },
+    "referenceEvidence": {
+      "file": "reference-evidence.json",
+      "schema": "reference-evidence.schema.json",
+      "description": "Primary-source document, official reference and independently reviewed threat-relation records; human release approval tracked separately.",
+      "dataPoints": 1089
+    }
+  },
+  "statistics": {
+    "threats": 79,
+    "phases": 3,
+    "riskTypes": 2,
+    "frameworks": 17,
+    "mitigationsTotal": 616,
+    "mitigationsAvgPerThreat": 7.8,
+    "mappingsTotal": 1089,
+    "mappingCountingMode": "structured-framework-array-entry",
+    "mitigationsRetired": 15
+  },
+  "phaseDistribution": {
+    "supply-chain": 5,
+    "development": 16,
+    "production": 58
+  },
+  "riskTypeDistribution": {
+    "tech": 54,
+    "org": 25
+  },
+  "features": {
+    "i18nKeyed": "Name, description and mitigation labels resolved via threat.*.{name|desc|mit.N} keys",
+    "structuredMappings": "Per-framework arrays instead of concatenated fallback strings",
+    "stableIds": "T-001 … T-079 (gaps allowed, IDs are never reused) with number = T-number (at most 100)",
+    "versionedSchema": "catalog.schemaVersion = 3.1 (phaseId and riskType are projections of lifecycle.primaryPhase and cause.weakness)",
+    "pluggable": "setCatalog() lets brand-loader / user-upload replace the default at runtime"
+  },
+  "verification": {
+    "allModulesImportable": true,
+    "syntaxValid": true,
+    "referenceEvidenceSchemaValid": true,
+    "allBuiltInMappingsResolved": true,
+    "independentReviewArtifactsValid": true,
+    "relationSetSha256": "sha256:400451a443fe4ac4f775ff9e9b9c1c2e36223c8d235bf1306c7556b95f7ae433",
+    "humanApprovalStatus": "approved",
+    "evidenceApprovalBindingSha256": "sha256:d6287bca387381c7fa8d0c0312ece6506270f6033d2baf021c27b380d663c19c"
+  }
+}

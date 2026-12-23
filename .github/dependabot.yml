@@ -1,0 +1,30 @@
+# Weekly update proposals for the pinned GitHub Actions. npm updates are made by hand (limit 0), because
+# each one also needs `node scripts/third-party-notices.mjs`. Security updates are not affected by the
+# limit. yaml is used in both npm folders and has to have the same version there: the build of the MCP
+# server stops otherwise.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      development:
+        dependency-type: development
+    ignore:
+      # The application does not start when it is built with Vite 8.4.
+      - dependency-name: vite
+        versions: ['8.4.x']
+  - package-ecosystem: npm
+    directory: /open-core
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

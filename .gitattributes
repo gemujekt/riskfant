@@ -1,0 +1,7 @@
+# Same bytes on every system: the released files are compared byte for byte with a build from here.
+* text=auto eol=lf
+
+*.jpg binary
+*.png binary
+*.webp binary
+*.pdf binary

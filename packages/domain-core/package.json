@@ -1,0 +1,72 @@
+{
+  "name": "@riskfant/domain-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Headless, isomorphic riskfant domain core (DOM-free business logic): scoring, risk-model, eu-ai-act, threats, gdpr, compare.",
+  "type": "module",
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ports": {
+      "types": "./dist/ports/index.d.ts",
+      "default": "./dist/ports/index.js"
+    },
+    "./content": {
+      "types": "./dist/content/index.d.ts",
+      "default": "./dist/content/index.js"
+    },
+    "./risk-model": {
+      "types": "./dist/risk-model/index.d.ts",
+      "default": "./dist/risk-model/index.js"
+    },
+    "./risk-model/descriptors": {
+      "types": "./dist/risk-model/descriptors/index.d.ts",
+      "default": "./dist/risk-model/descriptors/index.js"
+    },
+    "./risk-model/create": {
+      "types": "./dist/risk-model/create.d.ts",
+      "default": "./dist/risk-model/create.js"
+    },
+    "./threats": {
+      "types": "./dist/threats/index.d.ts",
+      "default": "./dist/threats/index.js"
+    },
+    "./controls": {
+      "types": "./dist/controls/index.d.ts",
+      "default": "./dist/controls/index.js"
+    },
+    "./scoring": {
+      "types": "./dist/scoring/index.d.ts",
+      "default": "./dist/scoring/index.js"
+    },
+    "./eu-ai-act": {
+      "types": "./dist/eu-ai-act/index.d.ts",
+      "default": "./dist/eu-ai-act/index.js"
+    },
+    "./gdpr": {
+      "types": "./dist/gdpr/index.d.ts",
+      "default": "./dist/gdpr/index.js"
+    },
+    "./compare": {
+      "types": "./dist/compare/index.d.ts",
+      "default": "./dist/compare/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

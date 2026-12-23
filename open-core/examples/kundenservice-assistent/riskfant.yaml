@@ -1,0 +1,41 @@
+# Beispiel, kein Kundenbeleg: öffentlicher Kundenservice-Assistent auf der Website.
+# Zeigt eine Prüfung, die rot wird: das Restrisiko der direkten Prompt Injection
+# bleibt hoch, weil die geplanten Maßnahmen noch nicht umgesetzt sind.
+riskfant: 1
+system:
+  id: kundenservice-assistent
+  name: Kundenservice-Assistent
+  description: Chat auf der öffentlichen Website, beantwortet Fragen zu Verträgen und Rechnungen aus der Wissensbasis.
+  owner: Kundenservice, Produktverantwortung Digitale Kanäle
+  language: de
+profile:
+  arch: [rag]
+  purpose: [directInteraction]
+  users: [customersPublic]
+  roles: [deployer]
+  phase: [production]
+protectionNeed: 2
+policy:
+  failOn: high
+  unassessed: warn
+threats:
+  T-009:
+    inherent: { likelihood: 4, exploitability: 4 }
+    residual: { likelihood: 4, exploitability: 3 }
+    justification: Öffentlich erreichbar; Eingabefilter und feste Prompt-Vorlage sind erst geplant.
+    mitigations:
+      T-009.mit.1: planned
+      T-009.mit.2: planned
+      T-009.mit.6: implemented
+  T-011:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 2 }
+    mitigations:
+      T-011.mit.1: implemented
+  T-016:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    protectionNeed: 3
+    justification: Vertragsdaten nur nach Anmeldung und nur für das eigene Kundenkonto.
+    mitigations:
+      T-016.mit.4: implemented

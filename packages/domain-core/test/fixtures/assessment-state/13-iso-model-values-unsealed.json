@@ -1,0 +1,68 @@
+{
+  "id": "13-iso-model-values-unsealed",
+  "description": "Generic model values (ISO 3x3) without block: the axis keys stay, their values read as null.",
+  "model": "iso-3x3",
+  "input": {
+    "relevant": true,
+    "modelValues": {
+      "shared": {
+        "s": 2
+      },
+      "inherent": {
+        "likelihood": 3,
+        "impact": 2
+      },
+      "residual": {
+        "likelihood": 2,
+        "impact": 1
+      }
+    }
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "modelValues": {
+      "shared": {
+        "s": null
+      },
+      "inherent": {
+        "likelihood": null,
+        "impact": null
+      },
+      "residual": {
+        "likelihood": null,
+        "impact": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "06-user-assessed-via-writers",
+  "description": "Fully assessed through the writers: assessed with score.",
+  "model": "riskfant-default",
+  "input": null,
+  "ops": [
+    {
+      "fn": "withRelevant",
+      "value": true
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "s",
+      "value": 2
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "lto",
+      "value": 3
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "vf",
+      "value": 2
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "residual",
+      "axis": "lto",
+      "value": 1
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "residual",
+      "axis": "vf",
+      "value": 0
+    }
+  ],
+  "expect": {
+    "threat": "assessed",
+    "inherent": {
+      "status": "assessed",
+      "score": 7,
+      "origin": "user"
+    },
+    "residual": {
+      "status": "assessed",
+      "score": 3,
+      "origin": "user"
+    },
+    "values": {
+      "s": 2,
+      "brutto": {
+        "lto": 3,
+        "vf": 2
+      },
+      "netto": {
+        "lto": 1,
+        "vf": 0
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": "user"
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

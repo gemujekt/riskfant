@@ -1,0 +1,416 @@
+// Bridge between the interface document (store.doc.euAiAct / store.doc.fria) and the shared
+// EU AI Act runtime (core/eu-ai-act-runtime.js on top of the domain-core engine).
+// The runtime keeps its own module state and mirrors it into the shared state store (core/state.js,
+// slice 'aiact'); after every user action that slice is copied back into the interface document.
+// No classification, visibility, compliance or deadline rule is implemented here.
+import {
+  getModernAiActCurrentQuestion,
+  getModernAiActVisibleOptions,
+  selectModernAiActOption,
+  toggleModernAiActOption,
+  nextModernAiActQuestion,
+  backModernAiActQuestion,
+  jumpModernAiActToSection,
+  restartModernAiActRuntime,
+  restoreModernAiActRuntime,
+  readModernEuAiActRuntimeState,
+  getModernEuAiActProgress,
+} from '../../../core/eu-ai-act-runtime.js';
+import {
+  buildEuAiActComplianceViewState,
+  toggleEuAiActComplianceRequirement,
+  setEuAiActComplianceEvidenceNote,
+  EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH,
+} from '../../../core/eu-ai-act-compliance-state.js';
+import {
+  getQuestion,
+  getSectionProgress,
+  finalizeClassification,
+  gpaiModelClass,
+} from '../../../services/flowchart-engine.js';
+import { rc as QUESTIONS } from '../../../data/eu-ai-act/questions.js';
+import { applyEuAiActLocale } from '../../../data/eu-ai-act/locale-apply.js';
+import {
+  normalizeFriaSlice,
+  resolveFriaApplicabilityFromSlice,
+  friaHasContent,
+  FRIA_FIELDS,
+} from '../../../data/eu-ai-act/fria.js';
+import { openQuestionOfStoredCheck } from '../../../core/eu-ai-act-questionnaire-revision.js';
+import { getState, setState, resetState } from '../../../core/state.js';
+import { normalizeMeasure, canTransition } from '../../../measures/measure-model.js';
+import { lang } from '../../lib/lang.js';
+import { profileRoleForQuestion, needsDerivedResult, writtenByRuntime } from './status-model.js';
+
+export { QUESTIONS, getQuestion, FRIA_FIELDS, EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH };
+
+let syncedDoc = null;
+let localeApplied = false;
+const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+
+function locale() {
+  // The texts of the interface language are applied to the shared catalog (questions, options,
+  // obligations, requirement texts) before every render.
+  try {
+    applyEuAiActLocale(lang());
+    localeApplied = true;
+  } catch (e) {
+    if (!localeApplied) console.warn('[kivo] locale', e);
+  }
+}
+
+function hasPayload(e) {
+  return Boolean(
+    e &&
+    ((Array.isArray(e.answerPath) && e.answerPath.length) ||
+      (e.answers && Object.keys(e.answers).length) ||
+      e.flowchart),
+  );
+}
+
+/** Restores the runtime from the interface document once per document (dataset switch = new doc). */
+export function ensureRuntime(store) {
+  locale();
+  if (syncedDoc === store.doc) return;
+  syncedDoc = store.doc;
+  const e = store.doc.euAiAct || {};
+  if (hasPayload(e)) {
+    // Answers without a result come from an imported file (see below).
+    restoreModernAiActRuntime(clone(e), { imported: !writtenByRuntime(e) });
+    // A document that carries answers only (project file import) gets its result when the runtime
+    // replays them. That result is written to the document once, silently (no re-render), so every
+    // reader of the document sees the class without opening the check (for example the portfolio row
+    // shows the class instead of "begonnen"). Same slice and same write as after any answer; no new field.
+    // The same applies when the stored result is open at an added question: the open state replaces it,
+    // with every stored answer kept in it.
+    if (needsDerivedResult(e, aiact()) || openQuestionOfStoredCheck(e))
+      store.set('euAiAct', clone(aiact()), { silent: true });
+  } else restartModernAiActRuntime();
+  resetState('fria');
+  setState('fria', normalizeFriaSlice(store.doc.fria || e.fria || {}));
+}
+
+/** Current central 'aiact' slice (runtime + compliance setters write here). */
+export const aiact = () => getState('aiact') || {};
+export const friaSlice = () => getState('fria') || {};
+
+function commit(store) {
+  const slice = aiact();
+  store.set('euAiAct', clone(slice));
+}
+
+export const currentQuestion = () => getModernAiActCurrentQuestion();
+export const visibleOptions = (q) => getModernAiActVisibleOptions(q);
+export const progress = () => getModernEuAiActProgress();
+export const sectionProgress = (st) => getSectionProgress(st.flowchart ?? { answers: {} });
+export const runtimeState = () => readModernEuAiActRuntimeState({ includeEmpty: true });
+
+// ── Correction without loss ─────────────────────────────────────────────────
+// The runtime is path based: going back to an earlier question drops the later path (runtime rule,
+// left as is). To let users move freely, the later answers are kept as a pending replay. After every
+// "Weiter" they are given again through the same public runtime calls (select/toggle/next) as long as
+// the tree still asks that question and the answer is still offered. Nothing is decided here: an answer
+// the tree no longer offers stops the replay and the question is asked normally.
+const replayKey = (store) => `${store.activeId}:kivo-replay`;
+// The runtime itself keeps the later answers of a check that is open at an added question; they are
+// given again the same way. Such a replay has no earlier state to return to (no snapshot).
+export function pendingReplay(store) {
+  try {
+    const v = JSON.parse(store.kv.get(replayKey(store)) || 'null');
+    if (v && Array.isArray(v.tail) && v.tail.length) return v;
+  } catch {
+    // unreadable entry: only the answers kept by the runtime count
+  }
+  const kept = aiact().retainedAnswers;
+  return Array.isArray(kept) && kept.length ? { snapshot: null, tail: kept } : null;
+}
+function setReplay(store, v) {
+  if (v && v.tail?.length) store.kv.set(replayKey(store), JSON.stringify(v));
+  else store.kv.del(replayKey(store));
+}
+const answerValues = (a) => (Array.isArray(a) ? a : a == null ? [] : [a]).map(String);
+function offered(q, answer) {
+  const vals = new Set(getModernAiActVisibleOptions(q).map((o) => String(o.value)));
+  const want = answerValues(answer);
+  return want.length > 0 && want.every((v) => vals.has(v));
+}
+function replayForward(store) {
+  const rp = pendingReplay(store);
+  if (!rp) return 0;
+  let tail = [...rp.tail];
+  let given = 0;
+  let guard = 80;
+  while (guard-- > 0) {
+    const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+    const q = getModernAiActCurrentQuestion();
+    if (!q || st.completed) break;
+    const entry = tail.find((e) => e.questionId === q.id);
+    if (!entry || !offered(q, entry.answer)) break;
+    if (q.type === 'multi') {
+      const opts = getModernAiActVisibleOptions(q);
+      for (const v of answerValues(entry.answer)) {
+        const o = opts.find((x) => String(x.value) === v);
+        toggleModernAiActOption(v, o?.exclusive === true);
+      }
+    } else selectModernAiActOption(answerValues(entry.answer)[0]);
+    // Imported answers that need explicit reconfirmation are only preselected: the user confirms with "Weiter".
+    if ((st.importedClassificationReview?.reconfirmationQuestionIds || []).includes(q.id)) {
+      tail = tail.filter((e) => e !== entry);
+      break;
+    }
+    const before = (st.answerPath || []).length;
+    nextModernAiActQuestion();
+    if ((readModernEuAiActRuntimeState({ includeEmpty: true }).answerPath || []).length === before)
+      break; // runtime refused
+    tail = tail.filter((e) => e !== entry);
+    given += 1;
+  }
+  const done = readModernEuAiActRuntimeState({ includeEmpty: true }).completed;
+  setReplay(store, done ? null : { ...rp, tail });
+  return given;
+}
+/** On opening the view: the kept answer of the current question is preselected (nothing is confirmed). */
+export function preselectFromReplay(store) {
+  const rp = pendingReplay(store);
+  const q = getModernAiActCurrentQuestion();
+  if (!rp || !q) return;
+  const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+  if (answerValues(st.selectedAnswer).length) return;
+  const entry = rp.tail.find((e) => e.questionId === q.id);
+  if (!entry || !offered(q, entry.answer)) return;
+  if (q.type === 'multi') {
+    const opts = getModernAiActVisibleOptions(q);
+    for (const v of answerValues(entry.answer))
+      toggleModernAiActOption(v, opts.find((x) => String(x.value) === v)?.exclusive === true);
+  } else selectModernAiActOption(answerValues(entry.answer)[0]);
+  commit(store);
+}
+/** Role named in the system profile when the role question can take it over, else null. */
+export const profileRole = (store) => profileRoleForQuestion(store.doc?.project?.systemProfile);
+
+/**
+ * Role question (E1): when nothing is selected yet and the system profile names exactly one role the
+ * question offers, that role is selected through the same public runtime call as a click. It stays a
+ * selection: the person confirms it with "Weiter" or picks another role. Nothing is answered here.
+ */
+export function preselectRoleFromProfile(store) {
+  const q = getModernAiActCurrentQuestion();
+  if (!q || q.id !== 'E1' || pendingReplay(store)) return;
+  const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+  if (answerValues(st.selectedAnswer).length) return;
+  const role = profileRole(store);
+  if (!role || !offered(q, role)) return;
+  selectModernAiActOption(role);
+  commit(store);
+}
+
+/** Answers that will be given again after "Weiter" (for display), by question id. */
+export const replayTail = (store) => pendingReplay(store)?.tail || [];
+/** True while a re-opened question can be left with the state from before unchanged. */
+export const canCancelRevisit = (store) => Boolean(pendingReplay(store)?.snapshot);
+
+export const actions = {
+  select(store, v) {
+    selectModernAiActOption(v);
+    commit(store);
+  },
+  toggle(store, v, exclusive) {
+    toggleModernAiActOption(v, exclusive);
+    commit(store);
+  },
+  next(store) {
+    const qid = getModernAiActCurrentQuestion()?.id;
+    const before = (readModernEuAiActRuntimeState({ includeEmpty: true }).answerPath || []).length;
+    nextModernAiActQuestion();
+    // The question the user just answered leaves the replay list (their new answer wins).
+    const rp = pendingReplay(store);
+    if (
+      rp &&
+      (readModernEuAiActRuntimeState({ includeEmpty: true }).answerPath || []).length > before
+    )
+      setReplay(store, { ...rp, tail: rp.tail.filter((e) => e.questionId !== qid) });
+    const n = replayForward(store);
+    commit(store);
+    return n;
+  },
+  back(store) {
+    backModernAiActQuestion();
+    commit(store);
+  },
+  /** Re-open an earlier question (or the first one of a section) and keep every later answer for replay. */
+  revisit(store, { qid, section }) {
+    const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+    const path = st.answerPath || [];
+    const idx = qid
+      ? path.findIndex((e) => e.questionId === qid)
+      : path.findIndex((e) => getQuestion(e.questionId)?.section === section);
+    if (idx < 0) return false;
+    const prev = pendingReplay(store);
+    const tail = [...path.slice(idx)]; // includes the re-opened answer, so "Zurück" from here loses nothing
+    for (const e of prev?.tail || [])
+      if (!tail.some((x) => x.questionId === e.questionId)) tail.push(e);
+    setReplay(store, { snapshot: prev?.snapshot || clone(aiact()), tail });
+    if (qid) this.jumpToQuestion(store, qid);
+    else {
+      jumpModernAiActToSection(section);
+      commit(store);
+    }
+    return true;
+  },
+  /** Leave the correction: the state from before the first re-opened question comes back unchanged. */
+  cancelRevisit(store) {
+    const rp = pendingReplay(store);
+    if (!rp?.snapshot) {
+      setReplay(store, null);
+      return;
+    }
+    restoreModernAiActRuntime(clone(rp.snapshot));
+    setReplay(store, null);
+    commit(store);
+  },
+  endRevisit(store) {
+    setReplay(store, null);
+  },
+  jumpSection(store, section) {
+    jumpModernAiActToSection(section);
+    commit(store);
+  },
+  /** Re-opens a specific answered question = repeated runtime "Zurück" (path replay by the runtime). */
+  jumpToQuestion(store, qid) {
+    let guard = 40;
+    while (guard-- > 0) {
+      const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+      const idx = (st.answerPath || []).findIndex((e) => e.questionId === qid);
+      if (idx < 0) break;
+      backModernAiActQuestion();
+      if (idx === (st.answerPath || []).length - 1) break;
+    }
+    commit(store);
+  },
+  restart(store) {
+    setReplay(store, null);
+    restartModernAiActRuntime();
+    commit(store);
+  },
+  /** Import = validated runtime replay (quarantine, migration defaults, review banner). */
+  importPayload(store, payload) {
+    setReplay(store, null);
+    restoreModernAiActRuntime(clone(payload), { imported: true });
+    if (payload.fria) {
+      resetState('fria');
+      setState('fria', normalizeFriaSlice(payload.fria));
+      store.set('fria', clone(getState('fria')));
+    }
+    commit(store);
+  },
+  toggleCheck(store, item, checked) {
+    toggleEuAiActComplianceRequirement({
+      obligationId: item.obligationId,
+      article: item.sectionArticle || '_',
+      step: item.step,
+      checked,
+      key: item.key,
+    });
+    commit(store);
+  },
+  evidence(store, evidenceKey, value) {
+    setEuAiActComplianceEvidenceNote({ evidenceKey, value });
+    commit(store);
+  },
+  friaField(store, id, value) {
+    // Writes field + updatedAt + dsfaComplement to the shared 'fria' slice and the document.
+    const cur = normalizeFriaSlice(friaSlice());
+    const next = {
+      ...cur,
+      fields: { ...cur.fields, [id]: String(value || '') },
+      updatedAt: new Date().toISOString(),
+      dsfaComplement: true,
+    };
+    resetState('fria');
+    setState('fria', next);
+    store.set('fria', clone(next));
+  },
+};
+
+/** Compliance projection (deadlines, layers, attestation, evidence completeness). */
+export const compliance = (st = aiact()) => buildEuAiActComplianceViewState(st);
+export const friaState = () => resolveFriaApplicabilityFromSlice(aiact());
+export { friaHasContent, normalizeFriaSlice };
+
+/** Preview: what finalizeClassification() would yield for the answers given so far. */
+export function previewClass(st) {
+  try {
+    if (st.completed) return gpaiModelClass(st.aiActRiskClass || st.classification || null, st);
+    const f = clone(st.flowchart);
+    if (!f || !f.answers || !Object.keys(f.answers).length) return null;
+    return finalizeClassification(f)?.aiActRiskClass || null;
+  } catch {
+    return null;
+  }
+}
+
+// ── Measures: links of type euAiActObligation (obligation id + checklist key) ──────────
+const ACTIVE = (m) => !['verified', 'rejected', 'risk_accepted'].includes(m.status);
+export function findMeasure(store, obligationId, key) {
+  return (
+    (store.get('measures.items', []) || []).find(
+      (m) =>
+        ACTIVE(m) &&
+        (m.links || []).some(
+          (l) =>
+            l.type === 'euAiActObligation' &&
+            l.obligationId === obligationId &&
+            l.requirementKey === key,
+        ),
+    ) || null
+  );
+}
+export function createMeasure(store, item) {
+  const existing = findMeasure(store, item.obligationId, item.key);
+  if (existing) return { measure: existing, duplicate: true };
+  let created;
+  store.update('measures', (ms) => {
+    ms = ms || { schemaVersion: 1, items: [], idCounter: 0 };
+    ms.idCounter = (ms.idCounter || ms.items.length) + 1;
+    const now = new Date().toISOString();
+    created = normalizeMeasure({
+      id: `MSR-${String(ms.idCounter).padStart(3, '0')}`,
+      title: item.text,
+      origin: { type: 'euAiAct' },
+      links: [
+        { type: 'euAiActObligation', obligationId: item.obligationId, requirementKey: item.key },
+      ],
+      status: 'open',
+      createdAt: now,
+      updatedAt: now,
+    });
+    ms.items = [...(ms.items || []), created];
+    return ms;
+  });
+  return { measure: created, duplicate: false };
+}
+export const canReject = (m) => Boolean(m && canTransition(m.status, 'rejected'));
+export function rejectMeasure(store, id, note) {
+  store.update('measures', (ms) => {
+    ms.items = ms.items.map((m) =>
+      m.id === id && canTransition(m.status, 'rejected')
+        ? {
+            ...m,
+            status: 'rejected',
+            updatedAt: new Date().toISOString(),
+            history: [
+              ...(m.history || []),
+              {
+                type: 'transition',
+                from: m.status,
+                to: 'rejected',
+                note,
+                at: new Date().toISOString(),
+              },
+            ],
+          }
+        : m,
+    );
+    return ms;
+  });
+}

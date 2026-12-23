@@ -1,0 +1,52 @@
+{
+  "id": "04-unsealed-full-values",
+  "description": "No block, fully filled values: relevance and text stay, the scoring values are not trusted and read as null.",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": true,
+    "s": 2,
+    "brutto": {
+      "lto": 3,
+      "vf": 2
+    },
+    "netto": {
+      "lto": 1,
+      "vf": 1
+    },
+    "begruendung": "Assessment text"
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": "Assessment text"
+  }
+}

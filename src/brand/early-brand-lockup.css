@@ -1,0 +1,77 @@
+.rkf-early-brand-lockup {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.rkf-early-brand-mark {
+  display: flex;
+  min-width: 0;
+  max-width: min(13rem, 62vw);
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+}
+
+.rkf-early-brand-mark svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  max-height: 2.75rem;
+  overflow: visible;
+}
+
+.rkf-early-brand-wordmark {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 32rem) {
+  .rkf-early-brand-lockup {
+    align-items: flex-start;
+    font-size: 0.94rem;
+  }
+
+  .rkf-early-brand-mark {
+    max-width: min(10rem, 58vw);
+    height: 2.5rem;
+  }
+}
+
+
+/* riskfant theme for the early screens (Single-Writer lock, boot recovery, storage rescue) of both
+   interfaces. Appended to src/brand/early-brand-lockup.css by scripts/vite-plugins/ui-theme.mjs.
+   These screens replace the application body, so neither body.dark-mode nor the interface
+   stylesheets apply: the wordmark variant follows the system colour scheme like the screens do. */
+.rkf-early-brand-mark .rf-logo-dunkel { display: none; }
+@media (prefers-color-scheme: dark) {
+  .rkf-early-brand-mark .rf-logo-hell { display: none; }
+  .rkf-early-brand-mark .rf-logo-dunkel { display: inline; }
+}
+/* The wordmark (390 x 106) in the 2.75 rem slot; its two nested colour variants keep their box. */
+.rkf-early-brand-mark svg.rf-wordmark { width: auto; height: 100%; max-width: none; }
+.rkf-early-brand-mark svg.rf-wordmark > svg {
+  width: 390px;
+  height: 106px;
+  max-width: none;
+  max-height: none;
+}
+
+/* Secondary action of the lock screen: the base keeps a white fill in dark mode as well; the theme
+   gives it the dark surface with the accent text. More specific than src/styles/single-writer.css. */
+@media (prefers-color-scheme: dark) {
+  .rkf-single-writer-actions .rkf-single-writer-retry--secondary {
+    border-color: #6b3a22;
+    background: transparent;
+    color: #ff8450;
+  }
+  .rkf-single-writer-actions .rkf-single-writer-retry--secondary:hover {
+    background: #3a2419;
+  }
+}

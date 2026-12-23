@@ -1,0 +1,41 @@
+# Example, not a customer record: public customer service assistant on the website.
+# Shows a check that fails: the residual risk of direct prompt injection
+# stays high because the planned measures are not implemented yet.
+riskfant: 1
+system:
+  id: customer-service-assistant
+  name: Customer service assistant
+  description: Chat on the public website, answers questions about contracts and invoices from the knowledge base.
+  owner: Customer service, product owner digital channels
+  language: en
+profile:
+  arch: [rag]
+  purpose: [directInteraction]
+  users: [customersPublic]
+  roles: [deployer]
+  phase: [production]
+protectionNeed: 2
+policy:
+  failOn: high
+  unassessed: warn
+threats:
+  T-009:
+    inherent: { likelihood: 4, exploitability: 4 }
+    residual: { likelihood: 4, exploitability: 3 }
+    justification: Publicly reachable; input filter and fixed prompt template are only planned.
+    mitigations:
+      T-009.mit.1: planned
+      T-009.mit.2: planned
+      T-009.mit.6: implemented
+  T-011:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 2 }
+    mitigations:
+      T-011.mit.1: implemented
+  T-016:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    protectionNeed: 3
+    justification: Contract data only after sign-in and only for the own customer account.
+    mitigations:
+      T-016.mit.4: implemented

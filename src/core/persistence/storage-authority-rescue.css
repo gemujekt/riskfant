@@ -1,0 +1,7 @@
+/* Repository rescue section of the storage-authority screen (imported by
+ * storage-authority-rescue.js). Base layout comes from
+ * storage-authority-screen.css.
+ */
+#storage-authority-filename {
+  overflow-wrap: anywhere;
+}

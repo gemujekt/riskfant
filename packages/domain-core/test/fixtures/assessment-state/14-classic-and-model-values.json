@@ -1,0 +1,91 @@
+{
+  "id": "14-classic-and-model-values",
+  "description": "Both storages written through the writers: each risk model resolves its own storage.",
+  "model": "iso-3x3",
+  "input": null,
+  "ops": [
+    {
+      "fn": "withRelevant",
+      "value": true
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "s",
+      "value": 2,
+      "model": "riskfant-default"
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "lto",
+      "value": 3,
+      "model": "riskfant-default"
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "vf",
+      "value": 2,
+      "model": "riskfant-default"
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "likelihood",
+      "value": 2
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "impact",
+      "value": 3
+    }
+  ],
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "assessed",
+      "score": 6,
+      "origin": "user"
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": 2,
+      "brutto": {
+        "lto": 3,
+        "vf": 2
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "modelValues": {
+      "shared": {},
+      "inherent": {
+        "likelihood": 2,
+        "impact": 3
+      },
+      "residual": {}
+    },
+    "origins": {
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": "",
+    "classicUnderDefault": {
+      "inherent": "assessed",
+      "residual": "unassessed"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+name: Suggest an improvement
+description: A function, export or workflow that would help you assess AI systems.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the suggestion. You can write in English or German.
+
+        The most useful suggestions start from a concrete situation in your work. Please describe it without real assessments or personal data.
+  - type: textarea
+    id: situation
+    attributes:
+      label: What are you trying to do?
+      description: The situation and who is involved, for example information security, data protection, legal, product.
+    validations:
+      required: true
+  - type: textarea
+    id: obstacle
+    attributes:
+      label: What stands in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: An idea is enough. It does not have to be a finished design.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you manage at the moment?
+    validations:
+      required: false

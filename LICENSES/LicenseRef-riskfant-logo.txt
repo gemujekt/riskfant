@@ -1,0 +1,8 @@
+riskfant logo
+
+Copyright 2026 gemujekt UG (haftungsbeschränkt). All rights reserved.
+
+The riskfant logo files are not licensed under the Apache License 2.0, CC BY 4.0
+or any other open license. You may copy and redistribute them unchanged together
+with unmodified releases of riskfant. Every other use needs permission. The rules
+are in TRADEMARKS.md of this repository.

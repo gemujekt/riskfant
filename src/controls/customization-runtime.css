@@ -1,0 +1,112 @@
+.rkf-custom-controls {
+  margin: 0 0 0.875rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #a3410f) 32%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand-primary, #a3410f) 5%, var(--surface, #fff));
+}
+
+.rkf-custom-controls-head,
+.rkf-custom-controls-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.rkf-custom-controls-head {
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.rkf-custom-controls-title .lbl {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rkf-custom-controls-badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #a3410f) 40%, transparent);
+  border-radius: 999px;
+  color: var(--brand-primary, #a3410f);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.rkf-custom-control-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rkf-custom-control-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.35rem 0.15rem 0.35rem 0.55rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rkf-custom-control-add:focus-visible {
+  outline: 2px solid var(--brand-primary, #a3410f);
+  outline-offset: 2px;
+}
+
+.rkf-custom-control-tag.rec-mit-added .rkf-custom-control-add {
+  opacity: 0.65;
+}
+
+.rkf-custom-controls-notice {
+  margin: 0.55rem 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.rkf-custom-controls-empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.rkf-custom-controls--error {
+  border-color: color-mix(in srgb, var(--c-high, #b42318) 45%, transparent);
+  background: color-mix(in srgb, var(--c-high, #b42318) 6%, var(--surface, #fff));
+}
+
+.rkf-custom-controls-error {
+  margin: 0;
+  color: var(--c-high, #b42318);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .rkf-custom-controls-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .rkf-custom-controls-title {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+}

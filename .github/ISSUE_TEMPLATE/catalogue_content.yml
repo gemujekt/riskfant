@@ -1,0 +1,58 @@
+name: Suggest catalogue content
+description: A threat, mitigation, framework reference or legal mapping is wrong, outdated or missing.
+labels: [catalogue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping to keep the catalogue correct. You can write in English or German.
+
+        Every entry of the catalogue rests on a source. Please name yours. Describe things in your own words and do not paste running text from standards or from sources under share-alike licences; identifiers, titles and short quotations with source are fine.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is this about?
+      options:
+        - An existing threat (description, impact, classification)
+        - A mitigation of an existing threat
+        - A framework reference or legal mapping
+        - A new threat
+        - Translation or wording
+    validations:
+      required: true
+  - type: input
+    id: entry
+    attributes:
+      label: Affected entry
+      description: The identifier of the threat, if there is one.
+      placeholder: T-010
+    validations:
+      required: false
+  - type: textarea
+    id: finding
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you propose?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Primary sources with a precise reference, for example article, section or identifier, and a link.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: The text is my own wording and contains no copied running text from standards or share-alike sources.
+          required: true
+        - label: I agree that my proposal may be used in the riskfant threat catalogue under the Creative Commons Attribution 4.0 International license (CC BY 4.0).
+          required: true

@@ -1,0 +1,251 @@
+/* EU-KI-VO-Check: layout specifics only; components come from styles/components.css. */
+.kv-page { max-width: 1680px; }
+.kv-small { font-size: var(--fs-xs); }
+.kv-warn { color: var(--warn); font-weight: var(--w-title); }
+.kv-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.kv-tag { font-size: var(--fs-xs); }
+.kv-art { cursor: pointer; }
+.kv-legal { background: var(--surface-2); }
+
+/* System chip */
+.kv-syschip > summary { font-weight: var(--w-label); }
+.kv-syschip.empty { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); }
+.kv-desc { font-size: var(--fs-s); color: var(--ink-2); max-width: 110ch; white-space: pre-line; }
+
+/* Phase bar */
+.kv-phases { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.kv-ph { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); text-align: left; font: inherit; color: inherit; min-width: 0; }
+button.kv-ph { cursor: pointer; } button.kv-ph:hover { border-color: var(--accent); }
+/* Current phase marked by fill only, never by an underline. */
+.kv-ph.current { border-color: var(--accent); background: var(--accent-soft); }
+.kv-ph.completed .kv-ph-ic { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kv-ph.completed.open-facts .kv-ph-ic { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.kv-ph-ic { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; flex: none; color: var(--muted); }
+.kv-ph-t { display: grid; gap: 1px; min-width: 0; }
+.kv-ph-t b { font-size: var(--fs-s); line-height: 1.25; }
+.kv-ph-c { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.kv-ph-dots { display: flex; gap: 3px; }
+.kv-ph-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.kv-ph-dots i.d { background: var(--accent); } .kv-ph-dots i.c { background: var(--warn); }
+
+/* Einstufung grid */
+.kv-ein { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 16px; align-items: start; }
+.kv-live { display: grid; gap: 12px; }
+.kv-q { padding: 16px 18px; display: grid; gap: 12px; }
+.kv-q h2 { font-size: var(--fs-xl); outline: none; }
+.kv-q-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kv-badge { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-xs); font-weight: var(--w-heading); color: var(--accent); }
+.kv-q-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.kv-kbd { font-size: var(--fs-xs); display: inline-flex; gap: 4px; align-items: center; }
+.kv-opts { display: grid; gap: 6px; }
+.kv-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 2px 8px 2px 2px; }
+.kv-opt:hover { border-color: var(--faint); }
+.kv-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.kv-opt-b { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 0; background: transparent; padding: 9px 10px; cursor: pointer; border-radius: var(--r); width: 100%; }
+.kv-opt-t { display: grid; gap: 2px; }
+.kv-opt-t b { font-weight: var(--w-title); }
+.kv-opt-d { font-size: var(--fs-s); color: var(--muted); }
+.kv-opt-x { font-size: var(--fs-xs); color: var(--ink-2); }
+/* Norm pill and flags of an option stay narrow and wrap, so the option text keeps its width. */
+.kv-opt-m { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 9px; max-width: 13rem; }
+.kv-opt-m .chip, .kv-opt-m .pill { white-space: normal; text-align: right; }
+.kv-ind { width: 17px; height: 17px; flex: none; border: 1.6px solid var(--faint); display: grid; place-items: center; margin-top: 1px; background: var(--surface); }
+.kv-ind.s { border-radius: 50%; } .kv-ind.m { border-radius: 4px; }
+.kv-opt.on .kv-ind { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.kv-hint { font-size: var(--fs-s); color: var(--ink-2); display: grid; gap: 8px; }
+.kv-hr5-l { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.kv-hr5-l li { display: inline-flex; gap: 4px; align-items: center; opacity: .8; } .kv-hr5-l li.ok { opacity: 1; font-weight: var(--w-title); }
+.kv-effect ul { margin: 0; padding-left: 18px; }
+.kv-done { border-color: var(--accent-line); }
+
+/* Live panel */
+.kv-class { display: inline-flex; gap: 6px; align-items: center; border-radius: 13px; padding: 3px 10px; font-weight: var(--w-heading); font-size: var(--fs-s); }
+.kv-class.l { font-size: var(--fs-m); padding: 6px 14px; border-radius: 18px; }
+.kv-class.preview { background: transparent; color: var(--ink-2); border: 1px dashed var(--line-strong); font-weight: var(--w-title); }
+.kv-open { color: var(--muted); font-size: var(--fs-s); }
+.tone-bad.kv-class { background: var(--r-krit-bg); color: var(--r-krit); }
+.tone-high.kv-class { background: var(--r-high-bg); color: var(--r-high); }
+.tone-info.kv-class { background: var(--info-bg); color: var(--info); }
+.tone-ok.kv-class { background: var(--ok-bg); color: var(--ok); }
+.tone-neutral.kv-class { background: var(--sunken); color: var(--ink-2); }
+.kv-dotc { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--faint); }
+.kv-dotc.tone-bad { background: var(--r-krit-bg); } .kv-dotc.tone-high { background: var(--bad); } .kv-dotc.tone-info { background: var(--info); } .kv-dotc.tone-ok { background: var(--ok); }
+.kv-prec { margin: 0; padding-left: 18px; font-size: var(--fs-s); display: grid; gap: 3px; }
+.kv-prec li.on { color: var(--accent); }
+.kv-mini { margin: 0; padding-left: 16px; font-size: var(--fs-s); }
+.kv-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-s); }
+.kv-notes li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: var(--r); background: var(--info-bg); color: var(--info); }
+.kv-notes li.warn { background: var(--bad-bg); color: var(--bad); font-weight: var(--w-title); }
+.kv-notes li svg { flex: none; margin-top: 2px; }
+.kv-basis ul { margin: 4px 0 0; padding-left: 18px; font-size: var(--fs-s); }
+.kv-roles .pill small { font-weight: 400; }
+
+/* Decision path */
+.kv-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kv-path-btn { display: flex; gap: 10px; width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: var(--r); padding: 6px 8px; cursor: pointer; font: inherit; color: inherit; }
+.kv-path-btn:hover { border-color: var(--line); background: var(--surface-2); }
+.kv-path-btn.static { cursor: default; }
+.kv-path-n { width: 20px; height: 20px; border-radius: 50%; background: var(--sunken); display: grid; place-items: center; font-size: 10.5px; font-weight: var(--w-heading); flex: none; }
+.kv-path-b { display: grid; gap: 1px; min-width: 0; }
+.kv-path-l { font-size: var(--fs-xs); font-weight: var(--w-heading); color: var(--accent); }
+.kv-path-q { font-size: var(--fs-s); }
+.kv-path-a { font-size: var(--fs-s); color: var(--ink-2); }
+.kv-path.compact .kv-path-a { font-size: var(--fs-xs); }
+
+/* Catalogue */
+.kv-cat-q { border-bottom: 1px solid var(--line-soft); }
+.kv-cat-q > summary { display: flex; gap: 8px; align-items: center; padding: 6px 4px; cursor: pointer; list-style: none; font-size: var(--fs-s); }
+.kv-cat-q > summary::-webkit-details-marker { display: none; }
+.kv-cat-b { padding: 4px 4px 12px 28px; display: grid; gap: 8px; }
+.kv-cat-o { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-s); }
+.kv-cat-o li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; align-items: start; max-width: 80ch; }
+.kv-cat-o li > .grow { min-width: 0; overflow-wrap: break-word; }
+/* Norm pills and flags on their own line below the text: long citations wrap instead of covering it. */
+.kv-cat-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-start; min-width: 0; }
+.kv-cat-tags .chip, .kv-cat-meta .chip { white-space: normal; max-width: 100%; }
+/* Reference lists: title on its own line, state and counts right below it. */
+.kv-cat-st { display: grid; gap: 3px; min-width: 0; max-width: 80ch; }
+.kv-cat-tt { overflow-wrap: break-word; hyphens: auto; }
+.kv-cat-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+/* Readable line length for legal context and reference texts. */
+.kv-hint, .kv-cat-b > p, .kv-cat .disc-b > p, .kv-obl-sum { max-width: 80ch; }
+.kv-cat-o li.sup { color: var(--muted); }
+.kv-pop-body { max-height: 52vh; overflow: auto; display: grid; gap: 8px; white-space: pre-line; }
+.kv-pop-sec b { display: block; margin-bottom: 2px; }
+
+/* Pflichten */
+.kv-head { padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.kv-head.tone-bad, .kv-head.tone-high { background: color-mix(in srgb, var(--bad-bg) 45%, var(--surface)); border-color: var(--bad-line); }
+.kv-head.tone-info { background: color-mix(in srgb, var(--info-bg) 45%, var(--surface)); border-color: var(--info-line); } .kv-head.tone-ok { background: color-mix(in srgb, var(--ok-bg) 45%, var(--surface)); border-color: var(--ok-line); }
+.kv-head-main { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.kv-head-main > .stack-s { flex: 1 1 0; min-width: 0; }
+.kv-head-kpi { display: grid; flex: none; max-width: 40%; text-align: right; } .kv-head-kpi b { font-size: var(--fs-xxl); line-height: 1; } .kv-head-kpi span { font-size: var(--fs-xs); color: var(--muted); }
+.kv-head-notes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.kv-head-notes:has(> :only-child) { grid-template-columns: 1fr; }
+.kv-ref { font-size: var(--fs-s); color: var(--muted); font-weight: var(--w-title); }
+.kv-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 16px; align-items: start; }
+.kv-side { display: grid; gap: 12px; }
+.kv-filter-row { align-items: center; }
+.kv-filter-row .kv-search { flex: 1 1 230px; max-width: 280px; }
+.kv-filters h2 { font-size: var(--fs-l); }
+.kv-search { width: 220px; padding: 5px 9px; font-size: var(--fs-s); }
+.kv-obl { overflow: hidden; }
+.kv-obl.na { background: var(--surface-2); }
+.kv-obl.flash, .kv-item.flash { outline: 2px solid var(--warn); outline-offset: 2px; }
+.kv-obl-h { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 20px; gap: 12px; align-items: center; padding: 10px 14px 6px 8px; }
+.kv-obl-tg { display: flex; gap: 10px; align-items: center; border: 0; background: transparent; text-align: left; cursor: pointer; padding: 4px 6px; border-radius: var(--r); font: inherit; color: inherit; min-width: 0; }
+.kv-obl-tg:hover { background: var(--surface-2); }
+.kv-obl-p { display: inline-flex; gap: 8px; align-items: center; min-width: 170px; }
+.kv-obl-p .bar { width: 80px; }
+.kv-obl-sum { font-size: var(--fs-s); color: var(--muted); padding: 0 16px 10px 46px; max-width: 120ch; }
+.kv-obl-b { border-top: 1px solid var(--line-soft); padding: 8px 14px 14px; display: grid; gap: 12px; }
+.kv-sec h4 { font-size: var(--fs-s); color: var(--ink-2); margin: 4px 0 6px; }
+.kv-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kv-item { border: 1px solid var(--line-soft); border-radius: var(--r); padding: 8px 10px; display: grid; gap: 6px; background: var(--surface); }
+.kv-item.done { background: color-mix(in srgb, var(--ok-bg) 45%, var(--surface)); }
+.kv-item.ev-open { border-color: var(--warn-line); background: color-mix(in srgb, var(--warn-bg) 30%, var(--surface)); }
+.kv-item.sup { color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+/* Long references and notes wrap inside the entry instead of widening it past the card. */
+.kv-obl-b, .kv-items, .kv-item, .kv-ev { grid-template-columns: minmax(0, 1fr); }
+.kv-item.sup > * { min-width: 0; max-width: 100%; white-space: normal; }
+.kv-it-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; }
+.kv-it-main input { accent-color: var(--accent); width: 16px; height: 16px; margin-top: 2px; }
+.kv-it-t { font-size: var(--fs); cursor: pointer; }
+.kv-it-m { grid-column: 2; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.kv-it-m > :is(.chip, .pill) { max-width: 100%; white-space: normal; }
+.kv-re { color: var(--warn); font-weight: var(--w-heading); }
+.kv-it-re { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; padding-left: 26px; }
+.kv-it-re p { margin: 0; flex: 1 1 320px; min-width: 0; }
+.kv-ev { display: grid; gap: 4px; padding-left: 26px; }
+.kv-ev label { font-size: var(--fs-s); font-weight: var(--w-title); display: flex; gap: 6px; align-items: center; }
+.kv-dl { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-end; font-size: var(--fs-xs); color: var(--muted); text-align: right; position: relative; padding-right: 22px; }
+/* Narrow card: deadline and progress move below the title instead of running over it. */
+.kv-obl { container-type: inline-size; }
+@container (max-width: 640px) {
+  .kv-obl-h { grid-template-columns: minmax(0, 1fr) auto 20px; row-gap: 6px; }
+  .kv-obl-h > .kv-obl-tg { grid-column: 1 / 3; }
+  .kv-obl-h > .kv-obl-pl { grid-column: 3; grid-row: 1; }
+  .kv-obl-h > .kv-dl { grid-column: 1; grid-row: 2; justify-self: start; align-items: flex-start; margin-left: 38px; text-align: left; }
+  .kv-obl-h > :is(.kv-obl-p, .pill) { grid-column: 2 / 4; grid-row: 2; justify-self: end; }
+}
+.kv-dl.overdue { color: var(--bad); font-weight: var(--w-title); }
+.kv-dl-gap { color: var(--bad); font-weight: var(--w-heading); }
+.kv-dl-i { position: absolute; right: 0; top: 0; width: 17px; height: 17px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font: 600 10px/1 var(--font); cursor: pointer; color: var(--muted); }
+.kv-next, .kv-areas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.kv-next-b, .kv-area-b { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 6px; border-radius: var(--r); cursor: pointer; font: inherit; font-size: var(--fs-s); color: inherit; }
+.kv-next-b:hover, .kv-area-b:hover { background: var(--surface-2); }
+.kv-area-b .bar { width: 56px; flex: none; }
+.kv-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kv-tl li { position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; font-size: var(--fs-s); padding-left: 20px; }
+.kv-tl-d { white-space: nowrap; }
+/* Full-width timeline below the work list: entries run down in columns, in date order. */
+.kv-tl-panel .kv-tl { display: block; columns: 300px 3; column-gap: 28px; }
+.kv-tl-panel .kv-tl li { break-inside: avoid; margin-bottom: 10px; }
+.kv-tl li::before { content: ""; position: absolute; left: 0; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); }
+.kv-tl li.past::before { background: var(--faint); border-color: var(--faint); }
+.kv-tl li.rel::before { border-color: var(--accent); background: var(--accent); }
+.kv-tl li.rel.future::before { background: var(--surface); }
+.kv-tl-d { color: var(--muted); }
+.kv-tl-today { display: block !important; color: var(--warn); font-size: var(--fs-xs); }
+.kv-tl-today::before { border-color: var(--warn) !important; background: var(--warn) !important; }
+.kv-below { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+/* Bridge cards of one row have the same height; the action sits at the bottom of each card. */
+.panel.kv-bridge { display: flex; flex-direction: column; }
+.panel.kv-bridge > .btn:last-child { margin-top: auto; align-self: flex-start; }
+.kv-fria { grid-column: 1 / -1; }
+.kv-dora, .kv-cw { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.kv-cw li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: var(--fs-s); }
+.kv-exp { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.kv-restart { padding-top: 4px; }
+.kv-tile .kv-roles { gap: 4px; }
+
+@media (max-width: 1520px) {
+  .kv-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1360px) {
+  .kv-ein, .kv-work { grid-template-columns: minmax(0, 1fr) 320px; }
+  .kv-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.kv-wrap { white-space: normal; }
+.kv-obl-title { font-size: var(--fs-m); }
+.kv-side, .kv-live { min-width: 0; }
+.kv-side .panel, .kv-live .panel { min-width: 0; overflow-wrap: break-word; }
+.kv-work > *, .kv-ein > * { min-width: 0; }
+.kv-next-b { align-items: flex-start; }
+
+.kv-foot { border-top: 1px solid var(--line-soft); padding-top: 12px; }
+
+/* Obligation card head: expand sign at the far right */
+.kv-obl-pl { display: grid; place-items: center; width: 20px; height: 20px; cursor: pointer; }
+.kv-obl-pl.open .tog-sign { transform: rotate(45deg); color: var(--accent); }
+.kv-obl-tg .chip { white-space: normal; }
+
+/* Precedence list: numbers inside the card inset */
+details.disc > ol.disc-b.kv-prec { padding-left: 34px; }
+
+/* Tracker areas: norm chain on its own line above the label */
+.kv-area-l { display: grid; gap: 1px; min-width: 0; }
+.kv-area-a { font-size: var(--fs-xs); }
+
+/* Crosswalk: label in full width beside the status, norm chain below it */
+.kv-cwx li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+.kv-cwx .kv-cw-n { grid-column: 1; grid-row: 2; }
+
+/* More formats */
+.kv-formats { margin: 0; padding-left: 32px; display: grid; gap: 4px; font-size: var(--fs-s); }
+/* Side columns stay in view (lib/stick.js sets the offset): neither column leaves an empty area while the
+   other one scrolls, and a side column never gets a scroll bar of its own. */
+.kv-ein > *, .kv-work > * { position: sticky; }
+
+/* Result sentence, review block, superseded calendar entries */
+.kv-sum { font-weight: var(--w-title); max-width: 80ch; }
+/* No opacity on superseded rows: the muted and faint text has to keep its contrast. */
+.kv-tl li.sup::before { opacity: .6; }
+
+/* Narrow work area: one column, the side column follows the work list. */
+@container outlet (max-width: 860px) {
+  .kv-ein, .kv-work { grid-template-columns: minmax(0, 1fr); }
+  .kv-ein > *, .kv-work > * { position: static; }
+}
+@container outlet (max-width: 700px) { .kv-below { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,78 @@
+{
+  "id": "15-out-of-scale-sealed",
+  "description": "A sealed value outside the scale of the active model: reported in invalidAxes, the panel is not assessed.",
+  "model": "riskfant-default",
+  "input": null,
+  "ops": [
+    {
+      "fn": "withRelevant",
+      "value": true
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "s",
+      "value": 1
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "lto",
+      "value": 2
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "vf",
+      "value": 2
+    },
+    {
+      "fn": "tamper",
+      "set": {
+        "brutto": {
+          "lto": 7
+        }
+      }
+    },
+    {
+      "fn": "reseal"
+    }
+  ],
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "partial",
+      "score": null,
+      "origin": "user",
+      "invalidAxes": [
+        "lto"
+      ]
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": 1,
+      "brutto": {
+        "lto": 7,
+        "vf": 2
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

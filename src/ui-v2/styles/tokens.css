@@ -1,0 +1,191 @@
+/* Design tokens of the interface.
+   Style rules: warm neutrals, forest green accent, radius 12 to 16 px, weights 560/620,
+   no capitals as styling, risk colours as four clearly separate hues. Light + dark, AA contrast targets. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #fbfbf9;
+  --sunken: #f1f1ec;
+  --ink: #1a1a18;
+  --ink-2: #3f423f;
+  --muted: #5f5e5a;
+  --faint: #6b6d68;
+  --line: #dce2e9;
+  --line-strong: #c6d4cc;
+  --line-soft: #ebefeb;
+  --accent: #b64a1b;
+  --accent-hover: #a3410f;
+  --accent-ink: #ffffff;
+  --accent-soft: #fdf0e9;
+  --accent-line: #f1c7b2;
+  --focus: #2f6fb3;
+  /* Accent as text on accent tints: darkened (light) or lightened (dark) towards the ink, so theme
+     accents keep 4.5:1 on --accent-soft as well (status texts of the system profile). */
+  --accent-text: color-mix(in srgb, var(--accent) 65%, var(--ink));
+
+  /* Status: ok green, info blue, warn amber, bad red */
+  --ok: #1f6b3d; --ok-bg: #e6f4ea; --ok-line: #b9dfc4;
+  --info: #24589a; --info-bg: #e9f0fa; --info-line: #c3d5ef;
+  --warn: #8a4b00; --warn-bg: #fdf3dc; --warn-line: #f1d79c;
+  --bad: #a3231f; --bad-bg: #fdecea; --bad-line: #f4c2bd;
+  /* Not relevant by the system profile: calm slate (recommended = accent, optional = warn) */
+  --nr: #475569; --nr-bg: #f1f5f9; --nr-line: #cbd5e1; --nr-dot: #64748b;
+
+  /* Risk levels: niedrig green, mittel amber, hoch orange, kritisch red */
+  --r-low: #1f6b3d; --r-low-bg: #e3f3e8; --r-low-line: #a9d8b8;
+  --r-med: #7a4a00; --r-med-bg: #fcefc7; --r-med-line: #ecd08a;
+  --r-high: #9a3412; --r-high-bg: #fde3d3; --r-high-line: #f3b896;
+  --r-krit: #ffffff; --r-krit-bg: #b4232a; --r-krit-line: #b4232a;
+  --cell-0: #e3f3e8; --cell-1: #fcefc7; --cell-2: #fbd2bb; --cell-3: #d9474a;
+
+  /* Same font stack as the shared styles. No additional or monospace fonts: identifiers use tabular figures. */
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --fs-xs: 12px; --fs-s: 13px; --fs: 14px; --fs-m: 15.5px; --fs-l: 18.5px; --fs-xl: 23px; --fs-xxl: 30px;
+  --w-label: 500; --w-ui: 540; --w-title: 560; --w-heading: 610; --w-display: 620;
+  --r-s: 8px; --r: 10px; --r-l: 14px; --r-xl: 16px;
+  --shadow: 0 1px 2px rgba(26,40,32,.04), 0 6px 18px -10px rgba(26,40,32,.12);
+  --shadow-pop: 0 6px 16px rgba(26,40,32,.08), 0 24px 56px -20px rgba(26,40,32,.28);
+  --rail-w: 256px;
+  --top-h: 60px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161816; --surface: #1e211f; --surface-2: #232724; --sunken: #1a1c1a;
+  --ink: #eef0ec; --ink-2: #cfd4cf; --muted: #a7ada8; --faint: #999f9a; --line: #343a36; --line-strong: #46504a; --line-soft: #2a2f2c;
+  --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22; --focus: #9cc0f5;
+  --ok: #8ad7a3; --ok-bg: #18301f; --ok-line: #2f5a3c; --info: #a5c4f2; --info-bg: #17263b; --info-line: #2c4467;
+  --warn: #f2c46b; --warn-bg: #352a12; --warn-line: #5e4a1c; --bad: #f6a8a3; --bad-bg: #3a1c1b; --bad-line: #6a302d;
+  --nr: #cbd5e1; --nr-bg: #1f2630; --nr-line: #475569; --nr-dot: #94a3b8;
+  --r-low: #9fdcb3; --r-low-bg: #1b3524; --r-low-line: #2f5a3c; --r-med: #f6d27c; --r-med-bg: #3d3010; --r-med-line: #6a5419;
+  --r-high: #fbbf98; --r-high-bg: #4a2412; --r-high-line: #7a3d1f; --r-krit: #ffffff; --r-krit-bg: #c2332f; --r-krit-line: #c2332f;
+  --cell-0: #1b3524; --cell-1: #3d3010; --cell-2: #4a2412; --cell-3: #b52d2a;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #161816; --surface: #1e211f; --surface-2: #232724; --sunken: #1a1c1a;
+  --ink: #eef0ec; --ink-2: #cfd4cf; --muted: #a7ada8; --faint: #999f9a; --line: #343a36; --line-strong: #46504a; --line-soft: #2a2f2c;
+  --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22; --focus: #9cc0f5;
+  --ok: #8ad7a3; --ok-bg: #18301f; --ok-line: #2f5a3c; --info: #a5c4f2; --info-bg: #17263b; --info-line: #2c4467;
+  --warn: #f2c46b; --warn-bg: #352a12; --warn-line: #5e4a1c; --bad: #f6a8a3; --bad-bg: #3a1c1b; --bad-line: #6a302d;
+  --nr: #cbd5e1; --nr-bg: #1f2630; --nr-line: #475569; --nr-dot: #94a3b8;
+  --r-low: #9fdcb3; --r-low-bg: #1b3524; --r-low-line: #2f5a3c; --r-med: #f6d27c; --r-med-bg: #3d3010; --r-med-line: #6a5419;
+  --r-high: #fbbf98; --r-high-bg: #4a2412; --r-high-line: #7a3d1f; --r-krit: #ffffff; --r-krit-bg: #c2332f; --r-krit-line: #c2332f;
+  --cell-0: #1b3524; --cell-1: #3d3010; --cell-2: #4a2412; --cell-3: #b52d2a;
+  color-scheme: dark;
+}
+
+
+/* riskfant theme. It follows the base tokens above, so the same selectors win by order.
+   Risk and status colours stay as they are: they carry meaning, not the theme. */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8f6f3;
+  --sunken: #f6f5f2;
+  --ink: #263244;
+  --ink-2: #354257;
+  --muted: #586578;
+  --faint: #5c6878;
+  --line: #dce2e9;
+  --line-strong: #c4ccd6;
+  --line-soft: #e9edf1;
+  --accent: #b64a1b;
+  --accent-hover: #a3410f;
+  --accent-ink: #ffffff;
+  --accent-soft: #fdf0e9;
+  --accent-line: #f1c7b2;
+  --focus: #c94a14;
+  --w-title: 600; --w-heading: 650; --w-display: 650;
+  --r-s: 8px; --r: 8px;
+  --shadow: 0 1px 2px rgba(27,37,50,.05), 0 6px 18px -10px rgba(27,37,50,.12);
+  --shadow-pop: 0 6px 16px rgba(27,37,50,.08), 0 24px 56px -20px rgba(27,37,50,.28);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161c; --surface: #1c222b; --surface-2: #171c23; --sunken: #171c23;
+  --ink: #e8edf4; --ink-2: #c3cbd6; --muted: #c3cbd6; --faint: #aab4c1;
+  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37;
+  --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22;
+  --focus: #f26b2e; } }
+:root[data-theme="dark"] {
+  --bg: #12161c; --surface: #1c222b; --surface-2: #171c23; --sunken: #171c23;
+  --ink: #e8edf4; --ink-2: #c3cbd6; --muted: #c3cbd6; --faint: #aab4c1;
+  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37;
+  --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22;
+  --focus: #f26b2e;
+}
+
+/* Table headers keep the base weight: they never wrap, so the heavier title weight
+   would widen fixed-width tables (risk comparison at 1280 px). This file is appended to
+   tokens.css, before components.css, so the selector needs more weight than `.tbl th`. */
+.tbl thead th { font-weight: 560; }
+
+/* Wordmark in the top bar: exactly one variant per colour scheme. */
+.rf-logo-dunkel { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rf-logo-hell { display: none; } :root:not([data-theme="light"]) .rf-logo-dunkel { display: inline; } }
+:root[data-theme="dark"] .rf-logo-hell { display: none; }
+:root[data-theme="dark"] .rf-logo-dunkel { display: inline; }
+
+/* Narrow laptop (1024 to 1279 px with the navigation open): the work area is about 700 px wide.
+   Nothing may run out of its box and nothing scrolls sideways, so the dense views get a compact
+   arrangement here. Words never break inside; long sentences wrap between words. Each selector
+   carries one more :root than the rule it replaces, because this file comes before components.css
+   and the module styles. */
+@media (max-width: 1279px) {
+  /* Auswertung: the two matrices one below the other, so the formula and the cell labels fit. */
+  :root .rk-maps { grid-template-columns: minmax(0, 1fr); }
+  /* Auswertung list: narrower fixed columns leave the threat name room for its longest word. */
+  :root .rk-res col.rk-c-tog { width: 36px; }
+  :root .rk-res col.rk-c-nr { width: 66px; }
+  :root .rk-res col.rk-c-risk { width: 108px; }
+  :root .rk-res col.rk-c-meas { width: 124px; }
+  :root .rk-res col.rk-c-act { width: 96px; }
+  :root .rk-res th { white-space: normal; }
+  /* Threat list: the detail gets more of the width; list head and risk pills wrap as whole items. */
+  :root .wb-grid { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); }
+  :root .wb-lh { flex-wrap: wrap; row-gap: 4px; flex: none; }
+  :root .wb-lh .num { white-space: nowrap; }
+  :root .wb-row .rk-flow { flex-wrap: wrap; white-space: normal; row-gap: 4px; }
+  /* Key and value lists: a long label wraps instead of pushing the value out of its box. */
+  :root .kv { grid-template-columns: fit-content(40%) minmax(0, 1fr); }
+  /* Overview: two columns; with three cards the long KI-Risiko-Check card left, the two compact
+     cards stacked right (as from 1200 px). No relational pseudo class (not every target browser supports it). */
+  :root .ov-tiles { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  :root .ov-tiles > .ov-tile:first-child:nth-last-child(3) { grid-row: span 2; }
+  :root .ov-tiles > .ov-tile:only-child { grid-column: 1 / -1; }
+  /* DSGVO report: key figures two by two; answer table columns sized for article and answer pill. */
+  :root .ds-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root .ds-ans-t :is(th, td) { padding-inline: 8px; }
+  :root .ds-ans-t col.ds-ans-no { width: 44px; }
+  :root .ds-ans-t col.ds-ans-art { width: 152px; }
+  :root .ds-ans-t col.ds-ans-a { width: 168px; }
+  :root .ds-ans-t col.ds-ans-c { width: 22%; }
+  /* Header in its last form (narrow system chip): less edge and chip padding, so the error
+     button and the measure counter still fit. */
+  :root .topbar[data-chip="narrow"] { padding-inline: 8px; }
+  :root .topbar[data-chip="narrow"] .syschip { min-width: 60px; padding-inline: 8px; }
+  :root .topbar[data-chip="narrow"] .brand { gap: 6px; }
+  /* Portfolio: compact cells; status texts wrap between words; the class pill without its icon. */
+  :root .pf-table th:first-child { min-width: 116px; }
+  :root .pf-table :is(th, td) { padding-inline: 4px; }
+  :root .pf-table td :is(.num, .muted) { white-space: normal; }
+  :root .pf-table td .kv-class { padding-inline: 6px; font-size: var(--fs-xs); }
+  :root .pf-table td .kv-class > svg { display: none; }
+  /* Vergleich: headers and the old and new residual risk wrap; the change column (the difference
+     of the two shown values) is left out, as in the Auswertung list below 1440 px. */
+  :root .rk-cmp .rk-tbl th { white-space: normal; }
+  :root .rk-cmp .rk-tbl td .row-nw { flex-wrap: wrap; row-gap: 4px; }
+  :root .rk-cmp .rk-tbl tr > :nth-child(6) { display: none; }
+}
+/* Threat detail narrower than 560 px: navigation below the chips, section bar as a two column grid,
+   key and value lists stacked, formulas wrap between words. */
+@container (max-width: 560px) {
+  :root .rk-detail-in { grid-template-columns: minmax(0, 1fr); }
+  :root .rk-dhtop { grid-template-columns: minmax(0, 1fr); }
+  :root .rk-dhtop .rk-dnav { margin-left: 0; justify-self: start; }
+  :root .wb-detail .rk-sec, :root .wb-detail .rk-dh { padding-inline: 14px; }
+  :root .wb-detail .kv { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  :root .wb-detail .kv dd + dt { margin-top: 8px; }
+  :root :is(.rk-sec-h, .rk-score) .nw { white-space: normal; }
+  :root .wb-detail .rk-secnav { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); }
+}
+/* The badge beside the logo in the top bar stays hidden. */
+:root .topbar .brand > .badge { display: none; }

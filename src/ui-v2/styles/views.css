@@ -1,0 +1,304 @@
+/* Cross-module views: Systeminfo, Systemübersicht, Portfolio, Export-Center. */
+.si-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* The shorter side column stays in view while the form scrolls: no empty area beside the long column. */
+.si-grid > * { position: sticky; }
+@container outlet (max-width: 860px) {
+  .si-grid { grid-template-columns: minmax(0, 1fr); }
+  .si-grid > * { position: static; }
+}
+.si-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.type-tile { display: flex; justify-content: space-between; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-l); padding: 8px 8px 8px 10px; background: var(--surface); }
+.type-tile.on { border-color: var(--accent-line); background: var(--accent-soft); }
+/* Info field of a system profile option: name, meaning, then examples, exclusions, legal reference and
+   effect as a calm term list; long texts wrap. */
+.sp-info p { margin: 0; line-height: 1.5; }
+.sp-info-kv { display: grid; gap: 2px 0; margin: 4px 0 0; }
+.sp-info-kv dt { font-weight: var(--w-title); margin-top: 6px; }
+.sp-info-kv dd { margin: 0; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.sp-info-note { font-size: var(--fs-xs); margin-top: 4px; }
+
+/* System profile: stepper. Numbered circles, a check for answered questions, the current step filled in the
+   accent colour on an accent tint. Six steps in one row on a wide panel, else two even rows of three; never scrolling. */
+.si-steps { container-type: inline-size; }
+.si-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+@container (max-width: 560px) { .si-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 1112px) { .si-steps ol { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.si-step { display: flex; gap: 9px; align-items: center; width: 100%; height: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.si-step:hover { border-color: var(--accent-line); background: var(--surface-2); }
+.si-step-no { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: var(--fs-xs); font-weight: var(--w-heading); font-variant-numeric: tabular-nums; }
+.si-step-t { display: grid; gap: 1px; min-width: 0; }
+.si-step-l { font-size: var(--fs-s); font-weight: var(--w-title); line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
+.si-step small { font-size: var(--fs-xs); color: var(--muted); }
+.si-step.is-done .si-step-no { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.si-step.is-done small { color: var(--accent-text); font-weight: var(--w-label); }
+.si-step.is-active { border: 1.5px solid var(--accent); background: var(--accent-soft); }
+.si-step.is-active .si-step-no { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.si-step.is-active .si-step-l { color: var(--accent-text); }
+
+/* System profile: answers of the summary. The edit button sits next to its question; answers are accent chips. */
+.si-answers { display: grid; margin: 0; border-top: 1px solid var(--line-soft); }
+.si-answer { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
+.si-answer dt { display: grid; grid-template-columns: auto minmax(0, max-content) auto; gap: 9px; align-items: center; justify-content: start; }
+.si-answer dt b { font-weight: var(--w-title); overflow-wrap: break-word; }
+.si-answer dd { margin: 0; min-width: 0; gap: 6px; }
+.si-answer.is-done .si-step-no { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.chip.si-ans { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); font-weight: var(--w-label); max-width: 100%; }
+/* Narrow work area: the answers stand below their question. */
+@container outlet (max-width: 700px) { .si-answer { grid-template-columns: minmax(0, 1fr); gap: 8px; } .si-answer dd { padding-left: 35px; } }
+.chip.si-ans.implied { background: transparent; border-style: dashed; }
+
+/* Effect panel while answering: the level dot before each label, the number in the level colour. */
+.kv.si-lv dt { display: inline-flex; align-items: baseline; gap: 7px; color: var(--ink-2); }
+.kv.si-lv dd b:is(.lv-rec, .lv-opt, .lv-nr) { color: var(--lv); }
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.cert { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-l); padding: 8px 10px; }
+.switch { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.switch input { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: var(--line); position: relative; cursor: pointer; flex: none; margin: 0; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: left .15s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { left: 16px; }
+.switch small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.review-list { display: grid; gap: 6px; }
+.rv { border: 1px solid var(--line); border-radius: var(--r-l); padding: 10px 12px; display: grid; gap: 6px; }
+.rv.manual { border-color: var(--info-line); background: color-mix(in srgb, var(--info-bg) 40%, var(--surface)); }
+.rv-h { display: flex; gap: 8px; align-items: center; }
+.rv-why summary { cursor: pointer; font-size: var(--fs-xs); color: var(--muted); }
+.rv .seg > button { font-size: var(--fs-xs); padding: 3px 8px; }
+
+/* Systemübersicht */
+.ov-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+/* Cards hug their content: the action follows the last line, no empty band above it. */
+.ov-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+.ov-tile { display: grid; gap: 10px; align-content: start; }
+/* The three module tiles share one build: title and status on top, action across the full width below. */
+.ov-tile > * { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ov-tile > * > .btn:last-child { width: 100%; justify-content: center; }
+/* Desktop and laptop widths: the KI-Risiko-Check card (longest content) on the left, the two compact
+   cards stacked on the right, so no card stretches into an empty area next to a longer one. From 1200 px
+   on (laptop 1280 included); below, the cards fall back to the even grid. */
+@media (min-width: 1200px) {
+  .ov-tiles:has(> .ov-tile:nth-child(3):last-child) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .ov-tiles:has(> .ov-tile:nth-child(3):last-child) > .ov-tile:first-child { grid-row: span 2; }
+}
+.ov-tile h3 { margin: 0; }
+/* Title and status pill of every module card share the head line and wrap together instead of pushing
+   the pill into the card padding. */
+.ov-tile .spread { flex-wrap: wrap; row-gap: 6px; }
+.next-step { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: var(--r-xl); background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent-line); }
+.next-step > svg { color: var(--accent); }
+.next-step .next-step-l { font-size: var(--fs-s); color: var(--accent); }
+.next-step .btn { margin-left: auto; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.next-step .btn:hover { background: var(--accent-hover); }
+
+/* Export-Center */
+.xc-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+@container outlet (max-width: 700px) { .xc-layout { grid-template-columns: minmax(0, 1fr); } .xc-layout > .xc-filter { position: static; } }
+.xc-filter { position: sticky; top: 0; display: grid; gap: 14px; }
+/* Cards of a row share four row tracks (head, text, contents, buttons) through subgrid: the
+   „Inhalt des Exports“ disclosure and the buttons of neighbouring cards sit at the same height. */
+.xc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); grid-auto-rows: auto; gap: 12px; align-items: stretch; }
+.xc-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 10px; padding: 18px 20px; align-content: start; }
+.xc-card > .xc-body { display: grid; gap: 10px; align-content: start; }
+.xc-card > .xc-foot { display: grid; gap: 10px; align-content: end; }
+/* Buttons of a card: one column, full width, same size, the primary button first. */
+.xc-card > .xc-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; align-content: start; }
+.xc-card > .xc-actions > .btn { width: 100%; justify-content: center; }
+.xc-card .xc-note { margin: 0; }
+.xc-card ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-s); display: grid; gap: 2px; }
+.xc-group h2 { margin: 8px 0 8px; }
+
+/* Portfolio */
+.pf-table td { vertical-align: middle; }
+.pf-name { font-weight: var(--w-title); color: var(--ink); text-decoration: none; }
+.pf-name:hover { color: var(--accent); }
+/* The whole row opens the assessment. */
+.pf-row { cursor: pointer; }
+/* Four tiles in one even row (never 3 + 1). */
+/* Four counters in a side card: two by two at 1280 px, one row when the card is wide enough; labels
+   never break inside a word. */
+.kpi-row.k4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.kpi-row.k4 > * { min-width: 0; }
+.kpi-row.k4 .kpi span { hyphens: manual; overflow-wrap: normal; }
+.kpi-row.k4 .kpi b { font-size: var(--fs-l); }
+
+/* Portfolio flows: step indicator, file selection, check report, import kinds, safeguards */
+.wiz-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+.wiz-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 14px; background: var(--sunken); color: var(--muted); font-size: var(--fs-s); }
+.wiz-steps li.on { background: var(--accent-soft); color: var(--ink); }
+.wiz-steps li.done { color: var(--ink-2); }
+.wiz-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-xs); }
+.wiz-steps li.on .wiz-n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.wiz-drop { width: 100%; cursor: pointer; font: inherit; color: inherit; }
+.wiz-drop:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.wiz-report { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--r-l); background: var(--surface-2); }
+.wiz-report-row { display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-s); }
+.wiz-report-row > b { min-width: 170px; font-weight: var(--w-title); }
+.wiz-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.wiz-mode:disabled { cursor: not-allowed; opacity: .6; }
+.wiz-mode:disabled:hover { border-color: var(--line); background: var(--surface); }
+.wiz-mode-state { font-size: var(--fs-xs); font-weight: var(--w-title); color: var(--accent); }
+.tile-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.wiz-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 14px; }
+.wiz-module { align-items: flex-start; }
+.wiz-decide { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--r); flex-wrap: wrap; }
+.wiz-foot { padding-top: 6px; border-top: 1px solid var(--line-soft); }
+.bad-text { color: var(--bad); font-size: var(--fs-s); }
+.pf-new td { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+.pf-guard { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--r-l); }
+.inv-table td { vertical-align: top; }
+.storage-row { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--r); }
+
+/* State catalogue */
+.state-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 10px; align-items: start; }
+.state-card { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); font-size: var(--fs-s); }
+.state-card h4 { margin: 0; font-size: var(--fs); font-weight: var(--w-heading); }
+.state-card p { margin: 0; color: var(--ink-2); }
+.state-card-h { display: flex; gap: 8px; align-items: center; }
+.state-btns { gap: 6px; }
+.state-btn { cursor: default; pointer-events: none; }
+.state-rest { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: var(--fs-s); color: var(--ink-2); }
+.inv-page, .inv-page > * { min-width: 0; }
+.inv-actions { justify-items: start; }
+.inv-actions .btn { white-space: normal; text-align: left; }
+.inv-table th:last-child { width: 1%; }
+/* Storage banner as a row of its own above the top bar and the content */
+.content:has(> .save-banner) { grid-template-rows: auto var(--top-h) minmax(0, 1fr); }
+.content:has(> .save-banner ~ .save-banner) { grid-template-rows: auto auto var(--top-h) minmax(0, 1fr); }
+.content:has(> .save-banner ~ .save-banner ~ .save-banner) { grid-template-rows: auto auto auto var(--top-h) minmax(0, 1fr); }
+/* Export cards: badge, file chip and module label wrap instead of overflowing at 1280 px */
+.xc-card > .spread, .ds-exp > .spread { flex-wrap: wrap; row-gap: 6px; }
+/* Portfolio table: rows take a light accent tint on hover. */
+.pf-table tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
+/* Portfolio rows: tags with air between them, figures and dates on one line, the name wraps. */
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-table td :is(.num, .muted, .pill, .chip, .badge, .pf-when > span) { white-space: nowrap; }
+.pf-table th:first-child { min-width: 170px; }
+.pf-table :is(th, td) { padding-inline: 8px; }
+.pf-when { display: grid; gap: 2px; }
+.pf-table td .stack-s { gap: 6px; }
+.pf-measures { display: grid; gap: 6px; justify-items: start; }
+/* Long state pills break onto two balanced lines, so the table fits from 1280 px. */
+.pf-table td .pill.wrap { white-space: normal; text-wrap: balance; max-width: 16em; }
+.pf-table td .pf-measures > .num { white-space: normal; text-wrap: balance; max-width: 13em; }
+/* Narrow work area: each assessment takes two lines, its name with the tags above, the figures of the
+   checks below; the head row has the same two lines, so every figure keeps its heading. */
+@container outlet (max-width: 860px) {
+  .pf-table, .pf-table > :is(thead, tbody) { display: block; }
+  .pf-table tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .9fr) 38px; }
+  .pf-table tbody td .pill { white-space: normal; }
+  .pf-table td .stack-s > *, .pf-measures > * { min-width: 0; max-width: 100%; }
+  .pf-table tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
+}
+/* A long assessment name (a long compound without a break opportunity) and the DPIA line must
+   not widen the table past 1280 px and cut off the actions column.
+   The name breaks anywhere when it has to, the DPIA line breaks like the measure line. */
+.pf-name { overflow-wrap: anywhere; }
+.pf-table td .muted.pf-dpia { white-space: normal; text-wrap: balance; max-width: 13em; }
+.flow-pre { white-space: pre-wrap; font-family: inherit; font-size: var(--fs-s); }
+.save-banner[data-real] { border-color: var(--bad-line); }
+.save-banner.reminder { background: var(--warn-bg); color: var(--warn); border-bottom-color: var(--warn-line); }
+/* Legal texts (imprint, privacy notice): clear sections, label and value side by side, readable line length. */
+.rkf-legal-content { display: grid; gap: 22px; max-width: 78ch; }
+.rkf-legal-section { display: grid; gap: 8px; }
+.rkf-legal-section + .rkf-legal-section { padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.rkf-legal-section-heading { margin: 0; font-size: var(--fs-m); font-weight: var(--w-heading); color: var(--ink); }
+.rkf-legal-field { display: grid; grid-template-columns: minmax(150px, 30%) minmax(0, 1fr); gap: 4px 16px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.rkf-legal-field:last-of-type { border-bottom: 0; }
+.rkf-legal-field-label { color: var(--muted); font-size: var(--fs-s); }
+.rkf-legal-field-value { color: var(--ink); overflow-wrap: anywhere; }
+.rkf-legal-para { margin: 0; line-height: 1.65; color: var(--ink-2, var(--ink)); }
+.rkf-legal-content ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
+/* Enumerations of the license terms carry their own letters (a) to (d): no bullet, hanging indent. */
+.rkf-legal-content ul.rkf-license-notice-points { list-style: none; padding-left: 0; }
+.rkf-license-notice-points li { padding-left: 2.1em; text-indent: -2.1em; }
+.rkf-legal-content ul.guide-list { padding-left: 22px; gap: 7px; }
+/* Help centre: a large view with a fixed navigation on the left and the
+   content as the one scrolling area on the right; sections read as calm blocks. */
+dialog.dlg.help-hub .dlg-b { padding: 0; overflow: hidden; display: block; }
+.help { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: 100%; min-height: 0; }
+.help [hidden] { display: none !important; }
+.help-side { display: grid; align-content: start; gap: 12px; padding: 20px 16px 20px 22px; border-right: 1px solid var(--line-soft); background: var(--surface-2); min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.help-hits { margin: -6px 2px 0; font-size: var(--fs-xs); }
+.help-hits:empty { display: none; }
+.help-nav { display: grid; gap: 12px; }
+.help-nav-group { display: grid; gap: 1px; }
+.help-nav-group .eyebrow { padding: 0 8px; margin-bottom: 3px; }
+.guide-toc a { color: var(--ink-2, var(--ink)); text-decoration: none; padding: 4px 8px; border-radius: var(--r-s); font-size: var(--fs-s); line-height: 1.3; }
+.guide-toc a:hover { background: var(--surface); color: var(--ink); }
+.guide-toc a[aria-current="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.help-main { min-height: 0; overflow-y: auto; padding: 28px 44px 56px; }
+.help-main:focus { outline: none; }
+.help-main:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+/* The content fills the whole area beside the navigation; readable
+   line lengths come from the column flow of the sections below, not from a narrow centred column. */
+.guide-body { display: grid; gap: 30px; }
+.guide-sec { display: grid; gap: 10px; scroll-margin-top: 16px; }
+.guide-sec + .guide-sec { padding-top: 26px; border-top: 1px solid var(--line-soft); }
+.guide-sec h3 { margin: 0; font-size: var(--fs-l); }
+/* Headings take the focus only programmatically (tabindex -1, after a jump): no visible frame;
+   visible focus stays with the real controls (:focus-visible). */
+.guide-sec h3[tabindex="-1"]:focus, .guide-sec h3[tabindex="-1"]:focus-visible { outline: none; }
+.guide-h4 { margin: 8px 0 0; font-size: var(--fs); font-weight: var(--w-heading); }
+.guide-p, .guide-list li, .guide-steps li { line-height: 1.6; }
+.guide-p { margin: 0; }
+.guide-list, .guide-steps { margin: 0; padding-left: 22px; display: grid; gap: 7px; }
+.guide-steps { list-style: none; padding-left: 0; counter-reset: gstep; }
+.guide-steps li { counter-increment: gstep; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+.guide-steps li::before { content: counter(gstep); width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-heading); font-size: var(--fs-s); display: grid; place-items: center; }
+.guide-kv { display: grid; grid-template-columns: minmax(140px, 28%) minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+.guide-kv dt { font-weight: var(--w-title); }
+.guide-kv dd { margin: 0; line-height: 1.55; }
+/* Notes: an icon and a bold lead in the running text, no grey or yellow box. */
+.guide-note { display: flex; gap: 8px; align-items: flex-start; margin: 0; line-height: 1.6; color: var(--ink-2); }
+.guide-note > svg { flex: none; margin-top: calc((1lh - 14px) / 2); color: var(--accent); }
+.guide-note.warn > svg { color: var(--warn); }
+.guide-note b { color: var(--ink); font-weight: var(--w-heading); }
+/* Plain tables of the help (exports with their formats as text, keyboard shortcuts). */
+.guide-table { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+.guide-table th { text-align: left; font-weight: var(--w-title); font-size: var(--fs-xs); color: var(--muted); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+.guide-table td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; line-height: 1.5; }
+.guide-table td.nw { white-space: nowrap; }
+.gloss .gloss-row:not([hidden]) { display: contents; }
+.help-faq details.disc > .disc-b { display: grid; gap: 10px; }
+.guide-meta { margin: 0; }
+.legal-points { gap: 0; max-width: 78ch; }
+.legal-points > section { padding: 14px 0; border-top: 1px solid var(--line-soft); }
+.legal-points > section:first-child { border-top: 0; padding-top: 0; }
+.legal-points h4 { margin: 0 0 4px; font-size: var(--fs); }
+.legal-points p { margin: 0; line-height: 1.65; }
+
+.tile-grid.tile-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Legal texts fill their lines normally: "pretty" wrapping would break long paragraphs early. */
+.legal-points p, .rkf-legal-para, .rkf-legal-content li, .rkf-license-notice-points li { text-wrap: wrap; }
+.legal-points { max-width: 78ch; }
+/* FAQ answers: paragraphs, lists and notes with air between them and a readable line length. */
+.faq details.disc > .disc-b { display: grid; gap: 10px; max-width: 74ch; }
+
+/* Export without data yet: a calm line, like the comparison report without a baseline. */
+.xc-card .xc-empty { margin: 0; display: flex; gap: 6px; align-items: flex-start; color: var(--muted); font-size: var(--fs-s); }
+.xc-card .xc-empty svg { flex: none; margin-top: 3px; }
+.pop:has(> .sp-info) { max-height: calc(100vh - 24px); overflow-y: auto; }
+.guide-exports .guide-table { table-layout: fixed; }
+.guide-exports .guide-table th:last-child, .guide-exports .guide-table td:last-child { width: 30%; }
+/* Help over the whole window: each section flows into columns of about 46 characters (two at
+   1280 and 1440 px, three at 1920 px window width), like a reference page; the heading spans all
+   columns. Blocks stay whole (term lists, notes, tables, one step or list item); paragraphs break
+   only with three lines on each side. Document order, headings and focus order are unchanged. FAQ
+   entries and glossary terms read row by row in a grid, so an opened answer never reflows columns. */
+.help-sec { display: block; columns: 46ch; column-gap: 48px; }
+.help-sec > * { margin: 0 0 10px; break-inside: avoid; }
+.help-sec > :last-child { margin-bottom: 0; }
+.help-sec > h3 { column-span: all; margin-bottom: 10px; }
+.help-sec > .guide-h4 { margin-top: 18px; break-after: avoid; }
+.help-sec > h3 + .guide-h4 { margin-top: 8px; }
+.help-sec > .guide-p { break-inside: auto; orphans: 3; widows: 3; }
+.help-sec > .guide-list, .help-sec > .guide-steps { break-inside: auto; }
+.help-sec .guide-list > li, .help-sec .guide-steps > li { break-inside: avoid; }
+.help-sec > .guide-exports { display: block; break-inside: auto; }
+.help-sec > .guide-exports > * { margin-bottom: 18px; break-inside: avoid; }
+.help-sec > .guide-exports > :last-child { margin-bottom: 0; }
+.help-sec > .help-faq, .help-sec > .gloss { column-span: all; }
+.help-sec > .help-faq { grid-template-columns: repeat(auto-fill, minmax(min(100%, 46ch), 1fr)); align-items: start; gap: 8px 16px; }
+.help-sec > .gloss { grid-template-columns: repeat(auto-fill, minmax(min(100%, 56ch), 1fr)); gap: 10px 48px; align-items: start; }
+.help-sec > .gloss .gloss-row:not([hidden]) { display: grid; grid-template-columns: minmax(150px, 36%) minmax(0, 1fr); gap: 16px; }

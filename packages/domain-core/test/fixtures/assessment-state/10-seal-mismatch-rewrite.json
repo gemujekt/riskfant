@@ -1,0 +1,60 @@
+{
+  "id": "10-seal-mismatch-rewrite",
+  "description": "Another writer rewrites a new entry: block kept, null becomes 0, seal mismatch. The zeros are not trusted and read as null.",
+  "model": "riskfant-default",
+  "input": null,
+  "ops": [
+    {
+      "fn": "withRelevant",
+      "value": true
+    },
+    {
+      "fn": "tamper",
+      "set": {
+        "s": 0,
+        "brutto": {
+          "lto": 0,
+          "vf": 0
+        },
+        "netto": {
+          "lto": 0,
+          "vf": 0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

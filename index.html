@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de" class="rkf-boot-pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!--
+    Content Security Policy
+
+    script-src:
+      'self' allows any same-origin external script file. For single-file
+      offline delivery the app ships as one inline [script type=module]
+      block; that block is pinned at build time via SHA-256 by the
+      `rkfCspHashPlugin` in vite.config.js. The source CSP's script-src
+      intentionally lists NO 'unsafe-inline' - the build pipeline rewrites
+      this meta tag in dist/index.html to append the concrete
+      'sha256-<hash>' token. If you build manually (bypassing
+      vite.config.js post-build) the delivered HTML will refuse to run
+      its own bundle; re-run `npm run build` to regenerate the hash.
+
+      Inline event handlers cannot be injected
+      by DOM-XSS and executed, because no inline script is authorised
+      except the exact hash-pinned bundle.
+
+    style-src:
+      The source template keeps 'unsafe-inline' for the dev-server path,
+      because the app still contains static inline style attributes. The
+      delivery build removes it: `rkfCspHashPlugin` and the release
+      sanitizer pin the final inline stylesheet plus deterministic style
+      attributes/templates via SHA-256 hashes and `'unsafe-hashes'`.
+
+    'unsafe-eval' is intentionally NOT allowed on any directive.
+
+    NOTE: 'frame-ancestors' and X-Frame-Options are intentionally NOT set
+    here - browsers ignore them when delivered via <meta> (they only work
+    as HTTP response headers). Set them on your web server / CDN /
+    reverse proxy.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self';
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' data: blob:;
+    font-src 'self' data:;
+    connect-src 'self';
+    object-src 'none';
+    frame-src 'none';
+    base-uri 'self';
+    form-action 'none';
+  ">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="no-referrer">
+  <title>riskfant</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>html.rkf-boot-pending body{visibility:hidden}</style>
+</head>
+<body>
+  <div id="app" aria-busy="true"></div>
+  <script type="module" src="/src/bootstrap.js"></script>
+</body>
+</html>

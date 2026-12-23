@@ -1,0 +1,72 @@
+{
+  "id": "09-alias-null-wins",
+  "description": "Alias rule: with a valid block, a present own key holding null wins against inherent.*.",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": true,
+    "s": 1,
+    "brutto": {
+      "lto": null,
+      "vf": 2
+    },
+    "netto": {
+      "lto": null,
+      "vf": null
+    },
+    "modelValues": {
+      "shared": {},
+      "inherent": {},
+      "residual": {}
+    },
+    "inherent": {
+      "lto": 3
+    },
+    "assessmentState": {
+      "v": 1,
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      },
+      "seal": "fc8a08d4"
+    }
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "partial",
+      "score": null,
+      "origin": "user",
+      "missingAxes": [
+        "lto"
+      ]
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": 1,
+      "brutto": {
+        "lto": null,
+        "vf": 2
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

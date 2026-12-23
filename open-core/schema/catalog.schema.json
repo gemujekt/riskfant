@@ -1,0 +1,842 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:riskfant:schema:catalog:1",
+  "title": "riskfant threat catalogue",
+  "description": "Versioned threat catalogue for AI systems. Format version 1. Stable identifiers: threats T-NNN, mitigations T-NNN.mit.N; identifiers are never reused, retired entries stay in the file with status 'retired' and their successors. Texts are bilingual (de, en). Every threat carries its own licence and provenance. The catalogue is complete, including the legal applicability notes and the EU AI Act legal status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "formatVersion",
+    "catalog",
+    "languages",
+    "scoring",
+    "phases",
+    "groups",
+    "frameworks",
+    "profile",
+    "threats"
+  ],
+  "$defs": {
+    "text": {
+      "type": "object",
+      "description": "Bilingual text. Both languages are required.",
+      "additionalProperties": false,
+      "required": [
+        "de",
+        "en"
+      ],
+      "properties": {
+        "de": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "threatId": {
+      "type": "string",
+      "pattern": "^T-[0-9]{3,}$"
+    },
+    "mitigationId": {
+      "type": "string",
+      "pattern": "^T-[0-9]{3,}\\.mit\\.[0-9]+$"
+    },
+    "spdx": {
+      "type": "string",
+      "description": "SPDX licence identifier or LicenseRef-*.",
+      "pattern": "^(LicenseRef-[A-Za-z0-9.-]+|[A-Za-z0-9.+-]+)$"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "sourceVersion",
+        "sourceId"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Catalogue the entry was exported from."
+        },
+        "sourceVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identifier of the entry in the source catalogue."
+        }
+      }
+    },
+    "mitigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/mitigationId"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "successors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mitigationId"
+          }
+        },
+        "type": {
+          "enum": [
+            "preventive",
+            "detective",
+            "reactive",
+            "corrective",
+            "directive"
+          ]
+        },
+        "evidenceType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownerRole": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maturityLevel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "threat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "status",
+        "phase",
+        "group",
+        "riskType",
+        "name",
+        "summary",
+        "description",
+        "impact",
+        "mitigations",
+        "references",
+        "license",
+        "provenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/threatId"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "retired"
+          ]
+        },
+        "successors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/threatId"
+          }
+        },
+        "phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "riskType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primaryPhase": {
+              "type": "string"
+            },
+            "originPhases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "effectPhases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "cause": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "actors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "intent": {
+              "type": "string"
+            },
+            "weakness": {
+              "type": "string"
+            }
+          }
+        },
+        "systemContexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "impact": {
+          "$ref": "#/$defs/text"
+        },
+        "example": {
+          "$ref": "#/$defs/text"
+        },
+        "mitigations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mitigation"
+          }
+        },
+        "references": {
+          "type": "object",
+          "description": "Framework identifiers per framework id (see frameworks). Identifiers only, no legal assessment.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "legalApplicability": {
+          "type": "array",
+          "description": "Legal applicability per clause: when an obligation of a framework (EU AI Act, GDPR, DORA, GPAI code of practice) applies to this threat, as of the legal status in catalog.legalStatus. Information, not legal advice.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "framework",
+              "clause",
+              "scope",
+              "appliesWhen"
+            ],
+            "properties": {
+              "framework": {
+                "type": "string",
+                "minLength": 1
+              },
+              "clause": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "appliesWhen": {
+                "$ref": "#/$defs/text"
+              },
+              "legalBasis": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "license": {
+          "$ref": "#/$defs/spdx"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "relations": {
+          "type": "array",
+          "description": "Relations to other catalogue threats.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "target"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "overlaps",
+                  "enables",
+                  "see-also",
+                  "shares-mitigation",
+                  "specializes",
+                  "split-from"
+                ]
+              },
+              "target": {
+                "$ref": "#/$defs/threatId"
+              },
+              "strength": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "mirroredFrom": {
+                "$ref": "#/$defs/threatId"
+              }
+            }
+          }
+        },
+        "incidents": {
+          "type": "array",
+          "description": "Documented incidents and studies that show the threat in practice.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "what"
+            ],
+            "properties": {
+              "what": {
+                "$ref": "#/$defs/text",
+                "description": "What happened or what the source shows."
+              },
+              "url": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "verification": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "assessmentNote": {
+          "$ref": "#/$defs/text",
+          "description": "Hint for assessing this threat."
+        },
+        "harm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "assets": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "affectedParties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "fundamentalRights": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "labelled": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "order": {
+          "type": "integer"
+        }
+      }
+    },
+    "profileOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "recommended"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "implies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommended": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/threatId"
+          }
+        },
+        "notRelevant": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/threatId"
+          }
+        },
+        "higherSeverity": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/threatId"
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": "riskfant-catalog"
+    },
+    "formatVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "released",
+        "license",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]{4}\\.[0-9]{2}\\.[0-9]{2}\\.[0-9]+$",
+          "description": "Calendar version of the content (YYYY.MM.DD.N)."
+        },
+        "released": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "format": "date"
+        },
+        "license": {
+          "$ref": "#/$defs/spdx",
+          "description": "Default licence of the catalogue; each threat states its own."
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "catalog",
+            "version",
+            "sha256",
+            "rulesVersion"
+          ],
+          "properties": {
+            "catalog": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "rulesVersion": {
+              "type": "string"
+            }
+          }
+        },
+        "standards": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "legalStatus": {
+          "type": "object",
+          "description": "Legal status the catalogue reflects. euAiAct: the AI Act and its amending acts with publication, entry into force and application dates.",
+          "additionalProperties": false,
+          "required": [
+            "verifiedAt"
+          ],
+          "properties": {
+            "verifiedAt": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "format": "date"
+            },
+            "euAiAct": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instruments"
+              ],
+              "properties": {
+                "consolidatedVersion": {
+                  "type": "string"
+                },
+                "instruments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "title",
+                      "legalStatus",
+                      "entryIntoForce"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      },
+                      "procedure": {
+                        "type": "string"
+                      },
+                      "legalLayer": {
+                        "type": "string"
+                      },
+                      "legalStatus": {
+                        "type": "string"
+                      },
+                      "bindingLevel": {
+                        "type": "string"
+                      },
+                      "ojPublicationDate": {
+                        "type": "string"
+                      },
+                      "ojPublicationVerified": {
+                        "type": "boolean"
+                      },
+                      "entryIntoForce": {
+                        "type": "string"
+                      },
+                      "applicableFrom": {
+                        "type": "string"
+                      },
+                      "verifiedAt": {
+                        "type": "string"
+                      },
+                      "sourceRefs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "applicationSchedule": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "applicableFrom"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "applicableFrom": {
+                              "type": "string"
+                            },
+                            "trigger": {
+                              "type": "string"
+                            },
+                            "replacedBy": {
+                              "type": "object",
+                              "description": "Set when an amending act replaced this date, wholly or for the named scope: the amending instrument, its milestone, the date that applies instead and what it applies to.",
+                              "required": [
+                                "instrument",
+                                "id",
+                                "applicableFrom",
+                                "scope"
+                              ],
+                              "properties": {
+                                "instrument": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "applicableFrom": {
+                                  "type": "string"
+                                },
+                                "scope": {
+                                  "$ref": "#/$defs/text"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "de",
+          "en"
+        ]
+      },
+      "minItems": 1
+    },
+    "scoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "axes",
+        "bands"
+      ],
+      "properties": {
+        "model": {
+          "const": "additive"
+        },
+        "formula": {
+          "type": "string"
+        },
+        "axes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label",
+              "min",
+              "max",
+              "shared"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              },
+              "shared": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "bands": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "max",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "max": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "label": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/labelled"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/labelled"
+      }
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/$defs/text"
+          },
+          "version": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rulesVersion",
+        "axes"
+      ],
+      "properties": {
+        "rulesVersion": {
+          "type": "string"
+        },
+        "axes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "arch",
+            "purpose",
+            "users",
+            "roles",
+            "phase"
+          ],
+          "properties": {
+            "arch": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileOption"
+              }
+            },
+            "purpose": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileOption"
+              }
+            },
+            "users": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileOption"
+              }
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileOption"
+              }
+            },
+            "phase": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/profileOption"
+              }
+            }
+          }
+        }
+      }
+    },
+    "threats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/threat"
+      }
+    }
+  }
+}

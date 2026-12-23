@@ -1,0 +1,54 @@
+{
+  "name": "riskfant",
+  "version": "1.0.0",
+  "description": "riskfant: offline-first AI risk assessment along the EU AI Act, GDPR/DPIA and an AI threat catalogue (single-file web app).",
+  "license": "Apache-2.0 AND CC-BY-4.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/domain-core"
+  ],
+  "engines": {
+    "node": ">=24.22.1 <25",
+    "npm": ">=11.19.1 <12"
+  },
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "build": "npm run build:domain-core && vite build",
+    "build:domain-core": "npm -w @riskfant/domain-core run build",
+    "dev": "vite",
+    "test": "npm run build:domain-core && npm -w @riskfant/domain-core test && node scripts/run-tests.mjs",
+    "test:smoke": "node scripts/smoke-build.mjs",
+    "docs:data-protection": "node scripts/data-protection-notes.mjs",
+    "docs:data-protection:check": "node scripts/data-protection-notes.mjs --check",
+    "test:dev-smoke": "node scripts/smoke-dev-server.mjs",
+    "lint": "eslint --config scripts/eslint.config.js .",
+    "check:imports": "node scripts/check-relative-imports.mjs",
+    "release": "npm run build && node scripts/package-release.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "eslint": "^10.15.0",
+    "picomatch": "4.0.7",
+    "vite": "8.3.7",
+    "yaml": "2.9.1"
+  },
+  "overrides": {
+    "dompurify": "$dompurify",
+    "brace-expansion": "5.0.12",
+    "cross-spawn": "7.1.2",
+    "postcss": "^8.5.31",
+    "fflate": "0.8.3",
+    "js-yaml": "4.3.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gemujekt/riskfant.git"
+  },
+  "homepage": "https://github.com/gemujekt/riskfant"
+}

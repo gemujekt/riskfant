@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "product": {
+    "id": "riskfant",
+    "name": "riskfant",
+    "fullName": "riskfant",
+    "copyright": "Copyright 2026 gemujekt UG (haftungsbeschränkt) and the riskfant contributors. Licensed under the Apache License, Version 2.0."
+  },
+  "provider": {
+    "legalName": "gemujekt UG (haftungsbeschränkt)",
+    "displayName": "riskfant",
+    "postalAddress": "Moselstraße 14, 64683 Einhausen, Deutschland",
+    "email": "Patrick.Thoma@gemujekt.de",
+    "website": "https://www.riskfant.com",
+    "representative": "Patrick Thoma, Geschäftsführer",
+    "register": "Amtsgericht Darmstadt, HRB 109613; USt-IdNr. DE463703074",
+    "vatId": "DE463703074"
+  },
+  "legal": {
+    "governingLaw": "Die Software steht unter der Apache License, Version 2.0. Wer einen eigenen Build weitergibt oder betreibt, ergänzt die eigenen Anbieterangaben."
+  }
+}

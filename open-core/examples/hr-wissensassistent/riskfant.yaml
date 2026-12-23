@@ -1,0 +1,77 @@
+# Beispiel, kein Kundenbeleg: interner HR-Wissensassistent.
+# Beantwortet Fragen der Beschäftigten zu Richtlinien und Betriebsvereinbarungen
+# auf Basis freigegebener Dokumente (RAG). Kein Werkzeugzugriff, kein Gedächtnis.
+riskfant: 1
+system:
+  id: hr-wissensassistent
+  name: HR-Wissensassistent
+  description: Interner Assistent für Richtlinienfragen, Antworten mit Quellenangabe, gehostetes Sprachmodell eines EU-Anbieters.
+  owner: Personalwesen, Fachverantwortung HR-Systeme
+  language: de
+profile:
+  arch: [rag]
+  users: [employees]
+  roles: [deployer]
+  phase: [pilot]
+# Interne Richtlinien, teils personenbezogene Beispiele: Schutzbedarf hoch.
+protectionNeed: 2
+policy:
+  failOn: high
+  # Einführungsphase: noch nicht bewertete empfohlene Bedrohungen melden, aber nicht blockieren.
+  unassessed: warn
+threats:
+  T-009:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Feste Prompt-Vorlage, Berechtigungen im Suchindex, Protokollierung mit Auswertung.
+    mitigations:
+      T-009.mit.2: implemented
+      T-009.mit.5: implemented
+      T-009.mit.6: implemented
+      T-009.mit.7: planned
+  T-010:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    justification: Nur redaktionell freigegebene Dokumente gelangen in die Wissensbasis.
+    mitigations:
+      T-010.mit.1: implemented
+      T-010.mit.5: implemented
+  T-012:
+    inherent: { likelihood: 3, exploitability: 3 }
+    residual: { likelihood: 2, exploitability: 1 }
+    protectionNeed: 1
+    justification: System-Prompt enthält keine vertraulichen Angaben; Sicherheitslogik liegt außerhalb.
+    mitigations:
+      T-012.mit.1: implemented
+      T-012.mit.3: implemented
+  T-016:
+    inherent: { likelihood: 2, exploitability: 3 }
+    residual: { likelihood: 1, exploitability: 2 }
+    protectionNeed: 3
+    justification: Antworten nur aus Dokumenten, für die die anfragende Person berechtigt ist.
+    mitigations:
+      T-016.mit.4: implemented
+  T-034:
+    inherent: { likelihood: 3, exploitability: 2 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Antworten mit Quellenangabe; Hinweis in der Oberfläche auf Prüfpflicht.
+    mitigations:
+      T-034.mit.1: implemented
+      T-034.mit.2: implemented
+      T-034.mit.5: implemented
+  T-037:
+    inherent: { likelihood: 2, exploitability: 2 }
+    residual: { likelihood: 1, exploitability: 1 }
+    justification: Schreibrechte auf die Wissensbasis nur für die HR-Redaktion, Änderungen versioniert.
+    mitigations:
+      T-037.mit.3: implemented
+  T-058:
+    inherent: { likelihood: 2, exploitability: 2 }
+    residual: { likelihood: 2, exploitability: 1 }
+    justification: Versionierter Modellendpunkt, Regressionstests mit Referenzfragen.
+    mitigations:
+      T-058.mit.1: implemented
+      T-058.mit.4: implemented
+  T-046:
+    relevant: false
+    justification: Der Assistent speichert keine Gesprächsinhalte über die Sitzung hinaus; es gibt kein dauerhaftes Gedächtnis.

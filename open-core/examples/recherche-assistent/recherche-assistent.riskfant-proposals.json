@@ -1,0 +1,106 @@
+{
+  "format": "riskfant-proposals",
+  "formatVersion": "1.0.0",
+  "catalog": {
+    "id": "riskfant.threats",
+    "version": "2026.12.23.1",
+    "sha256": "sha256:d07f0a25da03d21fe39efba5ca5922755f6500897143e3996ff50c85c41fbda7"
+  },
+  "rulesVersion": "2026.12.23.1",
+  "generator": "Example agent",
+  "createdAt": "2026-12-10T09:00:00.000Z",
+  "system": {
+    "id": "recherche-assistent",
+    "name": "Recherche-Assistent (eingekaufter Dienst)",
+    "description": "Fertiger Chat-Dienst eines Anbieters. Beschäftigte nutzen ihn im Browser für Recherchen. Keine eigene Anwendung, keine Schnittstelle, kein eigenes Repository.",
+    "language": "de"
+  },
+  "profile": {
+    "arch": [
+      "llmApp"
+    ],
+    "purpose": [
+      "directInteraction"
+    ],
+    "users": [
+      "employees"
+    ],
+    "roles": [
+      "deployer"
+    ],
+    "phase": [
+      "production"
+    ]
+  },
+  "protectionNeed": 2,
+  "proposals": [
+    {
+      "threatId": "T-017",
+      "relevant": true,
+      "inherent": {
+        "likelihood": 3,
+        "exploitability": 2
+      },
+      "residual": {
+        "likelihood": 2,
+        "exploitability": 2
+      },
+      "justification": "Beschäftigte können vertrauliche Inhalte in Anfragen eingeben. Der Vertrag schließt ein Training mit Kundendaten aus; eine technische Kontrolle der Eingaben gibt es nicht.",
+      "mitigations": {
+        "T-017.mit.1": "open",
+        "T-017.mit.3": "implemented"
+      },
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "Auftragsverarbeitungsvertrag mit dem Anbieter",
+          "locator": "Abschnitt 5",
+          "note": "Kein Training mit Kundendaten, Verschlüsselung bei Speicherung und Übertragung."
+        },
+        {
+          "kind": "person",
+          "source": "Informationssicherheitsbeauftragte",
+          "date": "2026-12-01",
+          "note": "Eingaben werden nicht technisch gefiltert; es gilt die Nutzungsrichtlinie."
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "threatId": "T-058",
+      "relevant": true,
+      "inherent": {
+        "likelihood": 2,
+        "exploitability": 1
+      },
+      "justification": "Der Dienst wird vom Anbieter ohne Ankündigung weiterentwickelt. Wie stark Recherchen davon abhängen, ist nicht erhoben.",
+      "mitigations": {
+        "T-058.mit.2": "planned"
+      },
+      "evidence": [
+        {
+          "kind": "assumption",
+          "note": "Recherchen lassen sich bei einem Ausfall ohne den Dienst fortsetzen; das hat noch niemand bestätigt."
+        }
+      ],
+      "confidence": "low"
+    },
+    {
+      "threatId": "T-001",
+      "relevant": false,
+      "justification": "Die Organisation betreibt keine eigene Infrastruktur für den Dienst und baut keine Software dafür.",
+      "evidence": [
+        {
+          "kind": "document",
+          "source": "Systembeschreibung Recherche-Assistent",
+          "note": "Nutzung ausschließlich im Browser, keine Anbindung an eigene Systeme."
+        }
+      ],
+      "confidence": "high"
+    }
+  ],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "payloadHash": "8c3e05c4c10348b103e65714ed6286620188ec6c5ccb5a5c53805134c5ac97b0"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "riskfant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "riskfant open core: threat catalogue as versioned JSON, assessment CLI for CI pipelines and a read-only MCP server for agents and IDEs.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "riskfant": "bin/riskfant.mjs",
+    "riskfant-mcp": "bin/riskfant-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./catalog.json": "./catalog/riskfant-catalog.json",
+    "./schema/catalog.json": "./schema/catalog.schema.json",
+    "./schema/system.json": "./schema/system.schema.json",
+    "./schema/report.json": "./schema/report.schema.json",
+    "./schema/proposals.json": "./schema/proposals.schema.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schema",
+    "catalog",
+    "examples",
+    "docs",
+    "README.md",
+    "README.de.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "catalog:export": "node scripts/export-catalog.mjs",
+    "catalog:check": "node scripts/export-catalog.mjs --check",
+    "assess:example": "node bin/riskfant.mjs assess examples/customer-service-assistant/riskfant.yaml"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
+  }
+}

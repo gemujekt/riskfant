@@ -1,0 +1,270 @@
+html.rkf-boot-pending body.rkf-boot-recovery-body,
+body.rkf-boot-recovery-body {
+  --text-primary: #263244;
+  --text-secondary: #586578;
+  --bg-primary: #fff;
+  --border-light: #c4ccd6;
+  visibility: visible;
+  min-height: 100vh;
+  margin: 0;
+  color: #263244;
+  background: #f8f6f3;
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    'Noto Sans',
+    sans-serif;
+}
+
+.rkf-boot-recovery {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.rkf-boot-recovery-card {
+  box-sizing: border-box;
+  width: min(100%, 46rem);
+  padding: clamp(1.35rem, 4vw, 2.5rem);
+  border: 1px solid #dce2e9;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1.25rem 3rem rgb(27 37 50 / 12%);
+}
+
+.rkf-boot-recovery-card > .rkf-early-brand-lockup {
+  margin-bottom: 1.75rem;
+  color: #263244;
+}
+
+.rkf-boot-recovery-mark {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #9b2c21;
+  font-weight: 620;
+}
+
+.rkf-boot-recovery-kicker {
+  margin: 0 0 0.25rem;
+  color: #8b251c;
+  font-size: 0.82rem;
+  font-weight: 620;
+}
+
+.rkf-boot-recovery h1 {
+  margin: 0;
+  color: #263244;
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  font-weight: 620;
+  line-height: 1.15;
+}
+
+.rkf-boot-recovery-lead {
+  margin: 1rem 0;
+  color: #586578;
+}
+
+.rkf-boot-recovery-assurance {
+  padding: 0.9rem 1rem;
+  border: 1px solid #d5c589;
+  border-radius: 0.65rem;
+  background: #fff9df;
+}
+
+.rkf-boot-recovery-assurance[data-preservation-verified='true'] {
+  border-color: #e8a888;
+  background: #fdf5f0;
+}
+
+.rkf-boot-recovery ol {
+  padding-left: 1.4rem;
+}
+
+.rkf-boot-recovery-code code {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.rkf-boot-recovery-actions,
+.rkf-boot-recovery-language {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.rkf-boot-recovery button {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid #c4ccd6;
+  border-radius: 0.55rem;
+  color: #354257;
+  background: #fff;
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.rkf-boot-recovery button.is-primary,
+.rkf-boot-recovery button.primary {
+  border-color: #a3410f;
+  color: #fff;
+  background: #a3410f;
+}
+
+.rkf-boot-recovery button:focus-visible {
+  outline: 3px solid #c94a14;
+  outline-offset: 3px;
+}
+
+.rkf-boot-recovery button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.rkf-boot-recovery-status {
+  min-height: 1.55rem;
+  margin: 0.75rem 0 0;
+}
+
+.rkf-boot-recovery-language {
+  padding-top: 1rem;
+  border-top: 1px solid #e9edf1;
+}
+
+.rkf-boot-recovery-language button {
+  min-width: 3.25rem;
+  border-color: var(--rkf-btn-border, #d5dbe1);
+  background: var(--rkf-btn-bg, #fff);
+  color: var(--rkf-btn-text, #303842);
+}
+
+.rkf-boot-recovery-language button:hover {
+  background: var(--rkf-btn-bg-hover, #f6f8f8);
+  color: var(--rkf-btn-text, #303842);
+}
+
+.rkf-boot-recovery-language button[aria-pressed='true'],
+.rkf-boot-recovery-language button[aria-pressed='true']:hover {
+  border-color: var(--rkf-btn-success-border, #f1c7b2);
+  background: var(--rkf-btn-success-soft, #fdf0e9);
+  color: var(--rkf-btn-success, #b64a1b);
+}
+
+.rkf-boot-recovery-language button:focus-visible {
+  outline-color: var(--rkf-btn-primary-bg, #b64a1b);
+}
+
+/* Restart lock after a doubly failed project switch
+ * (src/portfolio/portfolio-restart-lock.js): the recovery card laid over the
+ * inert application. */
+.rkf-boot-recovery.rkf-restart-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: auto;
+  color: #263244;
+  background: rgb(248 246 243 / 97%);
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    'Noto Sans',
+    sans-serif;
+}
+
+.rkf-restart-lock h1:focus {
+  outline: none;
+}
+
+.rkf-restart-lock h1:focus-visible {
+  outline: 3px solid #c94a14;
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  body.rkf-boot-recovery-body {
+    --text-primary: #e8edf4;
+    --text-secondary: #c3cbd6;
+    --bg-primary: #1c222b;
+    --border-light: #313a46;
+    color: #e8edf4;
+    background: #12161c;
+  }
+
+  .rkf-boot-recovery-card {
+    border-color: #313a46;
+    background: #1c222b;
+  }
+
+  .rkf-boot-recovery-card > .rkf-early-brand-lockup {
+    color: #e8edf4;
+  }
+
+  .rkf-boot-recovery h1,
+  .rkf-boot-recovery button {
+    color: #e8edf4;
+  }
+
+  .rkf-boot-recovery-lead {
+    color: #c3cbd6;
+  }
+
+  .rkf-boot-recovery-assurance {
+    color: #fff2bd;
+    background: #3b3319;
+  }
+
+  .rkf-boot-recovery-assurance[data-preservation-verified='true'] {
+    color: #ffd2bc;
+    background: #3a2419;
+  }
+
+  .rkf-boot-recovery button {
+    border-color: #46515f;
+    background: #232a34;
+  }
+
+  /* The selected language defines foreground and background together;
+     the general dark button foreground must not sit on its light fallback. */
+  .rkf-boot-recovery-language button {
+    border-color: var(--rkf-btn-border, #4b5563);
+    background: var(--rkf-btn-bg, #20272f);
+    color: var(--rkf-btn-text, #eef2f4);
+  }
+
+  .rkf-boot-recovery-language button:hover {
+    background: var(--rkf-btn-bg-hover, #28323a);
+    color: var(--rkf-btn-text, #eef2f4);
+  }
+
+  .rkf-boot-recovery-language button[aria-pressed='true'],
+  .rkf-boot-recovery-language button[aria-pressed='true']:hover {
+    border-color: var(--rkf-btn-success-border, #2d6b49);
+    background: var(--rkf-btn-success-soft, #3a2419);
+    color: var(--rkf-btn-success, #bbf7d0);
+  }
+
+  .rkf-boot-recovery-language button:focus-visible {
+    outline-color: var(--rkf-btn-primary-bg, #f26b2e);
+  }
+
+  .rkf-boot-recovery.rkf-restart-lock {
+    color: #e8edf4;
+    background: rgb(18 22 28 / 97%);
+  }
+}

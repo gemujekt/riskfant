@@ -1,0 +1,70 @@
+{
+  "id": "07-sealed-explicit-zero",
+  "description": "Sealed entry with deliberately set zeros: assessed, score 0 (seal golden value).",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": true,
+    "s": 0,
+    "brutto": {
+      "lto": 0,
+      "vf": 0
+    },
+    "netto": {
+      "lto": null,
+      "vf": null
+    },
+    "modelValues": {
+      "shared": {},
+      "inherent": {},
+      "residual": {}
+    },
+    "begruendung": "",
+    "neinBegruendung": "",
+    "plannedItems": [],
+    "assessmentState": {
+      "v": 1,
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      },
+      "seal": "54b2dd0a"
+    }
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "assessed",
+      "score": 0,
+      "origin": "user"
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": 0,
+      "brutto": {
+        "lto": 0,
+        "vf": 0
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "seal": "54b2dd0a",
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

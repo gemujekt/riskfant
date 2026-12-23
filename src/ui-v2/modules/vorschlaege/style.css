@@ -1,0 +1,421 @@
+/* Assessment proposals (riskfant theme): workbench banner, proposal block in the detail, import dialog. */
+.ai-banner {
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.ai-banner-h {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ai-banner h3 {
+  margin: 0;
+  font-size: var(--fs-m, 1rem);
+}
+.ai-count {
+  font-size: var(--fs-s);
+  color: var(--ink-2);
+}
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ai-chips .chip {
+  white-space: normal;
+}
+.ai-detail {
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+  margin: 14px 18px 0;
+  min-width: 0;
+}
+.ai-detail p {
+  margin: 0;
+}
+.ai-chip {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.ai-body {
+  min-width: 0;
+}
+.ai-body h5 {
+  margin: 6px 0 0;
+  font-size: var(--fs-s);
+}
+.ai-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ai-kv {
+  margin: 0;
+}
+.ai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.ai-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: var(--fs-s);
+}
+.ai-list li > .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-path {
+  font-weight: var(--w-ui);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ai-actions {
+  flex-wrap: wrap;
+}
+.ai-origin {
+  display: grid;
+  gap: 6px;
+  padding: 12px 18px 0;
+  font-size: var(--fs-s);
+  min-width: 0;
+}
+.ai-origin-h {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ai-view > summary,
+.ai-all > summary {
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: var(--fs-s);
+  width: fit-content;
+}
+.ai-view > summary,
+.ai-all > summary {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ai-view[open] > summary,
+.ai-all[open] > summary {
+  margin-bottom: 8px;
+}
+.ai-view p {
+  margin: 0 0 6px;
+}
+.ai-all {
+  min-width: 0;
+}
+.ai-all .ai-list li {
+  display: block;
+}
+.ai-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-m, 6px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ai-row:hover,
+.ai-row:focus-visible {
+  background: var(--sunken);
+}
+.ai-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-row .chip {
+  flex: none;
+}
+.ai-overview {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ai-overview > .grow {
+  min-width: 0;
+}
+.ai-err ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.ai-import .row {
+  flex-wrap: wrap;
+}
+/* Evidence kinds, proposal next to an assessment, collective adoption, drop and paste. */
+.ai-parts {
+  display: contents;
+}
+.ai-evidence li {
+  align-items: baseline;
+}
+.ai-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1 1 12rem;
+}
+.ai-assumption {
+  color: var(--warn-ink, var(--ink));
+  border-color: currentColor;
+}
+.ai-row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ai-row-chips .chip {
+  white-space: normal;
+}
+.ai-filter {
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.ai-register {
+  align-items: flex-start;
+}
+.ai-check {
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.ai-check input {
+  accent-color: var(--accent);
+  margin-top: 3px;
+  flex: none;
+}
+.ai-check > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-drop {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  min-width: 0;
+}
+.ai-drop.on {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.ai-file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-paste {
+  min-height: 6rem;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.ai-import .kv dd,
+.ai-kv dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ai-batch {
+  min-width: 0;
+}
+.ai-batch-h {
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.ai-batch-h h4 {
+  margin: 0;
+}
+.ai-batch-pre {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 10px 16px;
+  align-items: end;
+  padding: 12px;
+  background: var(--sunken);
+  border-radius: var(--r);
+}
+.ai-batch-pre > .ai-check,
+.ai-batch-pre > .row {
+  grid-column: 1 / -1;
+}
+.ai-batch-field select {
+  width: 100%;
+}
+.ai-batch-list {
+  max-height: 44vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 4px;
+}
+.ai-batch-list li {
+  display: block;
+}
+.ai-batch-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border-radius: var(--r-m, 6px);
+  cursor: pointer;
+}
+.ai-batch-row:hover {
+  background: var(--sunken);
+}
+.ai-batch-row input {
+  accent-color: var(--accent);
+}
+.ai-batch-review {
+  max-height: 52vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.ai-batch-review h4 {
+  margin: 0;
+}
+.ai-batch-item {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.ai-batch-name {
+  margin: 0;
+  font-size: var(--fs-m, 1rem);
+  overflow-wrap: anywhere;
+}
+.ai-batch-end {
+  padding: 4px 0;
+}
+.ai-batch-confirm {
+  font-weight: var(--w-ui);
+}
+
+/* Ways to hand a file over: three tiles of equal rank, the checked source apart from them. */
+.ai-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-way {
+  flex: 1 1 11rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ai-way-drop {
+  padding: 6px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+.ai-drop.on .ai-way-drop {
+  border-color: var(--accent-line);
+  color: var(--ink);
+}
+.ai-result {
+  min-width: 0;
+  scroll-margin-top: 8px;
+}
+.ai-result:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 4px;
+  border-radius: var(--r);
+}
+.ai-source {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.ai-guide-link {
+  justify-content: flex-end;
+}
+/* Guide for the MCP server: numbered steps, texts to copy set apart. */
+.ai-guide,
+.ai-guide-body {
+  min-width: 0;
+}
+.ai-guide-body h3,
+.ai-guide-body h4 {
+  margin: 0;
+}
+.ai-guide-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai-guide-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.ai-guide-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.ai-code {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.ai-code-h {
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-code-label {
+  min-width: 0;
+  font-weight: var(--w-title);
+  overflow-wrap: anywhere;
+}
+.ai-code-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}

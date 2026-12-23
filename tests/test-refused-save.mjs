@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// A save that is refused (storage full) and then taken back leaves nothing behind that is written later:
+// the interface alone knows and saves the state of its document.
+import assert from 'node:assert/strict';
+import { AUTOSAVE_KEY } from '../src/contracts.js';
+import { GDPR_STORAGE_KEY } from '../src/core/dsgvo-state.js';
+import { refusedCellsOfOthers } from '../src/core/persistence/assessment-lifecycle.js';
+import { createReleaseBackend } from '../src/ui-v2/lib/release-backend.js';
+import {
+  autoSaveToLocal,
+  hasPendingAnalysisAutosave,
+  leaveSavingToInterface,
+} from '../src/core/analysis-state-adapter.js';
+
+let source = null;
+let full = false;
+const backend = createReleaseBackend({
+  getStore: () => ({ hasPending: false, flush: async () => ({ ok: true }) }),
+  schedule: () => {},
+  port: {
+    captureWorkingAssessmentAutosave: () => ({ missing: true, value: null }),
+    readWorkingCell: () => null,
+    readWorkingJson: () => null,
+    registerWorkingStateSource: (value) => {
+      source = value;
+    },
+    submitWorkingCells: async () => (full ? { ok: false, reason: 'quota' } : { ok: true }),
+    lifecycle: () => null,
+  },
+});
+const doc = (name) => ({ project: { name }, system: { name }, assessments: {}, gdpr: {} });
+const workspace = (document) => ({ activeId: 'a', items: [{ id: 'a', doc: document }] });
+assert.equal((await backend.saveWorkspace(workspace(doc('Bestand')))).ok, true);
+assert.deepEqual(source.captureUnsavedCells(), []);
+full = true;
+assert.equal((await backend.saveWorkspace(workspace(doc('Import')))).ok, false);
+assert.ok(source.captureUnsavedCells().some(([key]) => key === AUTOSAVE_KEY));
+assert.equal(backend.saveWorkspace(workspace(doc('Bestand'))).unchanged, true);
+assert.deepEqual(source.captureUnsavedCells(), []);
+
+// The refused value of a cell the interface owns is dropped, one of another writer is kept.
+const refused = new Map([
+  [AUTOSAVE_KEY, { value: 'import' }],
+  [GDPR_STORAGE_KEY, { value: 'import' }],
+  ['other', { value: 'kept' }],
+]);
+assert.deepEqual(refusedCellsOfOthers(refused, source.ownedKeys()), [['other', 'kept']]);
+assert.equal(refusedCellsOfOthers(refused).length, 3);
+
+// The runtime of the reports never saves on its own.
+leaveSavingToInterface();
+assert.equal(autoSaveToLocal('state:threats'), true);
+assert.equal(hasPendingAnalysisAutosave(), false);
+console.log('Refused save: ok');

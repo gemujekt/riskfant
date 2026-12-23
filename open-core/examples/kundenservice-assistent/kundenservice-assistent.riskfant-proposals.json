@@ -1,0 +1,110 @@
+{
+  "format": "riskfant-proposals",
+  "formatVersion": "1.0.0",
+  "catalog": {
+    "id": "riskfant.threats",
+    "version": "2026.12.23.1",
+    "sha256": "sha256:d07f0a25da03d21fe39efba5ca5922755f6500897143e3996ff50c85c41fbda7"
+  },
+  "rulesVersion": "2026.12.23.1",
+  "generator": "Beispiel, von Hand erstellt (kein echter Agentenlauf)",
+  "createdAt": "2026-12-03T09:00:00.000Z",
+  "system": {
+    "id": "kundenservice-assistent",
+    "name": "Kundenservice-Assistent",
+    "description": "Chat auf der öffentlichen Website, beantwortet Fragen zu Verträgen und Rechnungen aus der Wissensbasis.",
+    "owner": "Kundenservice, Produktverantwortung Digitale Kanäle",
+    "language": "de"
+  },
+  "profile": {
+    "arch": [
+      "rag"
+    ],
+    "purpose": [
+      "directInteraction"
+    ],
+    "users": [
+      "customersPublic"
+    ],
+    "roles": [
+      "deployer"
+    ],
+    "phase": [
+      "production"
+    ]
+  },
+  "protectionNeed": 2,
+  "proposals": [
+    {
+      "threatId": "T-009",
+      "relevant": true,
+      "inherent": {
+        "likelihood": 4,
+        "exploitability": 4
+      },
+      "residual": {
+        "likelihood": 4,
+        "exploitability": 3
+      },
+      "justification": "Der Chat ist ohne Anmeldung erreichbar. Nutzereingaben gehen ungefiltert in die Prompt-Vorlage; ein Eingabefilter ist im Code nicht zu finden.",
+      "mitigations": {
+        "T-009.mit.1": "planned",
+        "T-009.mit.2": "planned",
+        "T-009.mit.6": "implemented"
+      },
+      "evidence": [
+        {
+          "path": "src/chat/prompt.ts",
+          "lines": "12-48",
+          "note": "Prompt-Vorlage setzt die Nutzereingabe direkt ein"
+        },
+        {
+          "path": "src/chat/handler.ts",
+          "lines": "30",
+          "note": "kein Filter vor dem Modellaufruf"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "threatId": "T-011",
+      "relevant": true,
+      "inherent": {
+        "likelihood": 3,
+        "exploitability": 3
+      },
+      "residual": {
+        "likelihood": 2,
+        "exploitability": 2
+      },
+      "justification": "Antworten stammen aus einer Wissensbasis, die über ein Redaktionswerkzeug gepflegt wird. Uploads werden vor der Aufnahme freigegeben.",
+      "mitigations": {
+        "T-011.mit.1": "implemented"
+      },
+      "evidence": [
+        {
+          "path": "ingest/review.ts",
+          "note": "Freigabeschritt vor der Indexierung"
+        }
+      ],
+      "confidence": "low"
+    },
+    {
+      "threatId": "T-046",
+      "relevant": false,
+      "justification": "Der Assistent speichert keinen Verlauf über die Sitzung hinaus; der Sitzungsspeicher wird beim Schließen verworfen.",
+      "evidence": [
+        {
+          "path": "src/chat/session.ts",
+          "lines": "5-22",
+          "note": "Sitzung nur im Arbeitsspeicher"
+        }
+      ],
+      "confidence": "high"
+    }
+  ],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "payloadHash": "24fe6b83d2041ea1f297cb3089cd5cd686de5a3c7a4fd3636f6451ccb2b97796"
+  }
+}

@@ -1,0 +1,1143 @@
+{
+  "schemaVersion": 1,
+  "description": "Rationale in German and English for each stored relation between threats of the catalogue; identical texts are stored once and referenced by index.",
+  "catalogVersion": "2026.12.23.1",
+  "sourceSha256": "sha256:fa3fa2014238e156e90f26bd87b0c8e63dbbdeb58e2e4304d533d049192adc94",
+  "texts": [
+    {
+      "de": "KI-Frameworks, Inferenz-Server und Gateways gelangen über dieselben Paketkanäle, Registries und Build-Umgebungen ins System wie andere Komponenten und werden oft als Fremdkomponente bezogen; dieselben Lieferkettenkontrollen wirken für beide.",
+      "en": "AI frameworks, inference servers and gateways enter the system through the same package channels, registries and build environments as other components and are often sourced as third-party components; the same supply chain controls work for both."
+    },
+    {
+      "de": "Eine kompromittierte Hosting- oder Entwicklungsumgebung gibt Daten, Schlüssel und Modelle frei.",
+      "en": "A compromised hosting or development environment exposes data, keys and models."
+    },
+    {
+      "de": "Modell- und Infrastrukturlieferkette werden in der Praxis über dieselben Registries und Werkzeuge angegriffen.",
+      "en": "Model and infrastructure supply chains are attacked in practice through the same registries and tools."
+    },
+    {
+      "de": "Lieferantenregister, Verträge und Ausstiegspläne senken sowohl Kompromittierungs- als auch Abhängigkeitsrisiken.",
+      "en": "Supplier registers, contracts and exit plans reduce both compromise and dependency risks."
+    },
+    {
+      "de": "Vortrainierte Modelle aus öffentlichen Hubs sind der häufigste Weg, über den Hintertüren eingeschleust werden.",
+      "en": "Pre-trained models from public hubs are the most common route by which backdoors are introduced."
+    },
+    {
+      "de": "Weitergegebene Modelle können Mängel wie Hintertüren an die neue Instanz vererben.",
+      "en": "Transferred models can pass defects such as backdoors to the new instance."
+    },
+    {
+      "de": "Signaturprüfung und vertrauenswürdige Registries gelten für Modelle wie für Werkzeugmanifeste.",
+      "en": "Signature verification and trusted registries apply to models as well as tool manifests."
+    },
+    {
+      "de": "Freigabeprüfung und Verzeichnis externer Modelle senken beide Risiken. Bei manipulierten Modellen aus externen Quellen ist die Lizenz ein Kriterium der Freigabeprüfung; ob die Bedingungen den geplanten Einsatzzweck erlauben, wird bei den Lizenz- und Nutzungsbedingungen bewertet und nicht doppelt gezählt.",
+      "en": "Approval review and a register of external models reduce both risks. For manipulated models from external sources the licence is one criterion of the approval review; whether the terms permit the intended purpose is assessed under licence and usage terms and is not counted twice."
+    },
+    {
+      "de": "Kompromittierte Fremddatensätze sind der Haupteintrag für vergiftete Trainingsdaten.",
+      "en": "Compromised third-party datasets are the main entry for poisoned training data."
+    },
+    {
+      "de": "Manipulierte Labels in eingekauften Datensätzen fließen ungeprüft ins Training.",
+      "en": "Manipulated labels in purchased datasets flow into training unchecked."
+    },
+    {
+      "de": "Datensätze ohne Rechteklärung tragen geschützte Werke in Training und Ausgaben.",
+      "en": "Datasets without rights clearance carry protected works into training and outputs."
+    },
+    {
+      "de": "Gescrapte Datensätze enthalten personenbezogene Daten ohne Rechtsgrundlage.",
+      "en": "Scraped datasets contain personal data without legal basis."
+    },
+    {
+      "de": "Nicht repräsentative Datensätze sind eine Hauptursache ungleicher Leistung.",
+      "en": "Non-representative datasets are a main cause of unequal performance."
+    },
+    {
+      "de": "Die Lizenzlage fremder Datensätze ist das Gegenstück zur Lizenzlage fremder Modelle.",
+      "en": "The licence position of third-party datasets is the counterpart to that of third-party models."
+    },
+    {
+      "de": "Vergiftete Trainingsdaten erzeugen gezielt falsche Aussagen des Modells.",
+      "en": "Poisoned training data deliberately produces false statements by the model."
+    },
+    {
+      "de": "Vergiftung kann Verzerrungen gegen bestimmte Gruppen gezielt einbauen.",
+      "en": "Poisoning can deliberately build in bias against certain groups."
+    },
+    {
+      "de": "Beide vergiften die Wissensgrundlage, einmal im Training und einmal zur Laufzeit.",
+      "en": "Both poison the knowledge base, once in training and once at runtime."
+    },
+    {
+      "de": "Fehlerhafte Trainingsdaten wirken wie eine Vergiftung, nur ohne Angreifer; dieselben Datenprüfungen decken beides.",
+      "en": "Defective training data act like poisoning without an attacker; the same data checks cover both."
+    },
+    {
+      "de": "Gezielte Label-Vergiftung ist eine auf bestimmte Klassen oder Fälle zielende Form der Trainingsdatenvergiftung.",
+      "en": "Targeted label poisoning is a form of training data poisoning aimed at specific classes or cases."
+    },
+    {
+      "de": "Falsch beschriftete Beispiele verfälschen Entscheidungen wie eine Label-Vergiftung.",
+      "en": "Mislabelled examples distort decisions like label poisoning."
+    },
+    {
+      "de": "Eine Hintertür in einem Agentenmodell kann bei Auslösung Werkzeugaktionen anstoßen.",
+      "en": "A backdoor in an agent model can trigger tool actions when activated."
+    },
+    {
+      "de": "Ein gestohlenes oder nachgebautes Ersatzmodell dient zur Entwicklung übertragbarer adversarialer Eingaben.",
+      "en": "A stolen or replicated surrogate model serves to develop transferable adversarial inputs."
+    },
+    {
+      "de": "Ein Ersatzmodell erlaubt das Erproben von Jailbreaks ohne Erkennung.",
+      "en": "A surrogate model allows testing jailbreaks without detection."
+    },
+    {
+      "de": "Erkennung von Abfragemustern, Rate-Limiting und Authentifizierung wirken gegen beide.",
+      "en": "Query pattern detection, rate limiting and authentication work against both."
+    },
+    {
+      "de": "Extraktion von Modell und Trainingsdaten nutzen dieselben systematischen Abfragen.",
+      "en": "Extraction of the model and of training data use the same systematic queries."
+    },
+    {
+      "de": "Beide enden im Abfluss aus derselben Anwendung und Infrastruktur und teilen Zugriffsschutz, Verschlüsselung und Überwachung des ausgehenden Datenverkehrs.",
+      "en": "Both end in leakage from the same application and infrastructure and share access control, encryption and monitoring of outbound traffic."
+    },
+    {
+      "de": "Multimodale Störungen sind adversariale Eingaben auf Bild- und Audioebene.",
+      "en": "Multimodal perturbations are adversarial inputs at image and audio level."
+    },
+    {
+      "de": "Triviale Signale, die ein Urteil kippen, sind adversariale Eingaben gegen KI-Richter.",
+      "en": "Trivial signals that flip a verdict are adversarial inputs against AI judges."
+    },
+    {
+      "de": "Beide übersteuern die Instruktions-Hierarchie des Modells und teilen Eingabefilter und Ausgabevalidierung.",
+      "en": "Both override the model's instruction hierarchy and share input filters and output validation."
+    },
+    {
+      "de": "Jailbreaks und direkte Prompt Injection nutzen dieselbe Eingabeschnittstelle und ähnliche Techniken.",
+      "en": "Jailbreaks and direct prompt injection use the same input interface and similar techniques."
+    },
+    {
+      "de": "Direkte Prompt Injection ist das übliche Mittel, den System-Prompt auszulesen.",
+      "en": "Direct prompt injection is the usual means of extracting the system prompt."
+    },
+    {
+      "de": "Auch der Nutzende selbst kann einen Agenten per Injection zu Aktionen außerhalb seines Auftrags bewegen.",
+      "en": "The user can also use injection to make an agent act outside its mandate."
+    },
+    {
+      "de": "Eingeschleuste Anweisungen erzeugen Ausgaben, die nachgelagerte Komponenten unsicher verarbeiten.",
+      "en": "Injected instructions produce outputs that downstream components process insecurely."
+    },
+    {
+      "de": "Anweisungen in Bildern und Audio sind ein häufiger Weg indirekter Prompt Injection.",
+      "en": "Instructions hidden in images and audio are a common route of indirect prompt injection."
+    },
+    {
+      "de": "Eingeschleuste Anweisungen lösen über die Werkzeuge des Agenten reale Aktionen aus.",
+      "en": "Injected instructions trigger real actions through the agent's tools."
+    },
+    {
+      "de": "Indirekte Prompt Injection ist der häufigste Auslöser für Datenabfluss ohne Zutun des Nutzenden.",
+      "en": "Indirect prompt injection is the most common trigger for data leakage without any user action."
+    },
+    {
+      "de": "Coding-Agenten lesen Issues, Kommentare und Projektdateien und werden darüber ferngesteuert.",
+      "en": "Coding agents read issues, comments and project files and are remote-controlled through them."
+    },
+    {
+      "de": "Eine einmalige Injection kann sich als Eintrag im Agentenspeicher dauerhaft festsetzen.",
+      "en": "A one-off injection can persist as an entry in agent memory."
+    },
+    {
+      "de": "Manipulierte Inhalte bringen Agenten dazu, Schadcode oder Shell-Befehle auszuführen.",
+      "en": "Manipulated content leads agents to execute malicious code or shell commands."
+    },
+    {
+      "de": "Injizierte Anweisungen erzeugen irreführende Zusammenfassungen, die der Freigebende für korrekt hält.",
+      "en": "Injected instructions produce misleading summaries that the approver takes as accurate."
+    },
+    {
+      "de": "Fremde Inhalte können das Modell veranlassen, vertrauliche Kontextdaten in der Antwort preiszugeben.",
+      "en": "Third-party content can make the model reveal confidential context data in its answer."
+    },
+    {
+      "de": "Cloaking und versteckte Elemente sind indirekte Injection über den sichtbaren Bildschirm.",
+      "en": "Cloaking and hidden elements are indirect injection through the visible screen."
+    },
+    {
+      "de": "Manipulierte Bewerbungsbewertungen verzerren Auswahlentscheidungen zulasten ehrlicher Bewerbender.",
+      "en": "Manipulated application screening distorts selection decisions to the detriment of honest applicants."
+    },
+    {
+      "de": "Übervertrauen erhöht die Wirkung einer Manipulation, weil verfälschte KI-Urteile ungeprüft übernommen werden.",
+      "en": "Overreliance increases the effect of a manipulation because falsified AI verdicts are adopted without review."
+    },
+    {
+      "de": "Durch Zerlegung in harmlos wirkende Teilaufgaben werden Modelle für Angriffsautomatisierung nutzbar.",
+      "en": "Decomposition into harmless-looking subtasks makes models usable for attack automation."
+    },
+    {
+      "de": "Jailbreaks sind der Hauptweg zu Anleitungen für gefährliche Handlungen.",
+      "en": "Jailbreaks are the main route to instructions for dangerous acts."
+    },
+    {
+      "de": "Jailbreaks umgehen das Refusal-Training für rechtswidrige Anfragen.",
+      "en": "Jailbreaks bypass refusal training for unlawful requests."
+    },
+    {
+      "de": "Schrittweise oder umschriebene Anfragen umgehen Filter für intime Darstellungen.",
+      "en": "Gradual or paraphrased requests bypass filters for intimate imagery."
+    },
+    {
+      "de": "Mehrstufige Dialoge umgehen Schutzmechanismen gegen CBRN-Anleitungen.",
+      "en": "Multi-turn dialogues bypass safeguards against CBRN instructions."
+    },
+    {
+      "de": "Jailbreaks heben Inhaltsrichtlinien gegen Hassrede auf.",
+      "en": "Jailbreaks lift content policies against hate speech."
+    },
+    {
+      "de": "Ein bekannter System-Prompt erleichtert das gezielte Formulieren von Jailbreaks.",
+      "en": "A known system prompt makes it easier to craft targeted jailbreaks."
+    },
+    {
+      "de": "Enthält der System-Prompt Geheimnisse oder interne Regeln, ist seine Extraktion eine Offenlegung sensibler Informationen.",
+      "en": "If the system prompt contains secrets or internal rules, extracting it is a disclosure of sensitive information."
+    },
+    {
+      "de": "Dieselben aufwendigen Anfragen, Endlosseiten und Agentenschleifen binden Rechenleistung und verursachen Kosten; MITRE ATLAS führt das Hochtreiben von Kosten durch Anfragen als AML.T0034.",
+      "en": "The same costly requests, endless pages and agent loops tie up computing power and cause costs; MITRE ATLAS lists driving up costs through requests as AML.T0034."
+    },
+    {
+      "de": "Beide bewerten den Ausfall KI-gestützter Prozesse und teilen Ausweichlösungen und Kapazitätsplanung.",
+      "en": "Both assess outages of AI-supported processes and share fallback solutions and capacity planning."
+    },
+    {
+      "de": "Beide führen zur Preisgabe personenbezogener Daten aus dem Modell.",
+      "en": "Both lead to disclosure of personal data from the model."
+    },
+    {
+      "de": "Was rechtswidrig ins Modell gelangt, wird durch Privacy-Angriffe wieder extrahierbar.",
+      "en": "What enters the model unlawfully becomes extractable again through privacy attacks."
+    },
+    {
+      "de": "Beide enden im Abfluss vertraulicher Daten und teilen Ausgabefilter und Zugriffskontrollen.",
+      "en": "Both end in leakage of confidential data and share output filters and access controls."
+    },
+    {
+      "de": "Memorierte Werke und memorierte personenbezogene Daten entstehen durch denselben Mechanismus.",
+      "en": "Memorised works and memorised personal data arise from the same mechanism."
+    },
+    {
+      "de": "Beide betreffen vertrauliche Inhalte, die über KI-Dienste in fremde Hände gelangen.",
+      "en": "Both concern confidential content that ends up in the wrong hands through AI services."
+    },
+    {
+      "de": "Manipulierte Traces verwischen Spuren und untergraben die Nachvollziehbarkeit agentischer Handlungen.",
+      "en": "Manipulated traces cover tracks and undermine traceability of agent actions."
+    },
+    {
+      "de": "DLP und Egress-Überwachung senken Abfluss sowohl über Schatten-KI als auch über die eigene Anwendung.",
+      "en": "DLP and egress monitoring reduce leakage both via shadow AI and via one's own application."
+    },
+    {
+      "de": "Automatisch geladene Bilder und Links in Modellausgaben sind ein Abflusskanal ohne Klick.",
+      "en": "Automatically loaded images and links in model outputs are a zero-click exfiltration channel."
+    },
+    {
+      "de": "Ungeprüfte Ausgaben lösen klassische Schwachstellen wie Cross-Site-Scripting oder SQL-Injection aus.",
+      "en": "Unchecked outputs trigger classic vulnerabilities such as cross-site scripting or SQL injection."
+    },
+    {
+      "de": "Direkt ausgeführte Modellausgaben führen zu Codeausführung.",
+      "en": "Model outputs executed directly lead to code execution."
+    },
+    {
+      "de": "Schwachstellen in Sandbox und Container-Infrastruktur sind der Weg für den Ausbruch.",
+      "en": "Vulnerabilities in sandbox and container infrastructure are the route for escape."
+    },
+    {
+      "de": "Zu weite Rechte und fehlende Bestätigungspunkte bestimmen, wie viel Schaden ein entführter Agent anrichten kann: Er setzt für das fremde Ziel genau die Rechte ein, die ihm eingeräumt wurden.",
+      "en": "Excessive permissions and missing confirmation points determine how much damage a hijacked agent can do: it uses exactly the permissions it was granted to pursue the outside goal."
+    },
+    {
+      "de": "Überbreite Agentenrechte erscheinen sowohl als Identitätsproblem als auch als Übermaß an Handlungsermächtigung.",
+      "en": "Overly broad agent permissions appear both as an identity problem and as excessive agency."
+    },
+    {
+      "de": "Ein Agent mit Lese- und Senderechten kann Daten selbst an externe Ziele übertragen.",
+      "en": "An agent with read and send permissions can transfer data to external destinations itself."
+    },
+    {
+      "de": "Freigegebene Shell- und Codewerkzeuge machen unerwartete Codeausführung erst möglich.",
+      "en": "Granted shell and code tools make unexpected code execution possible in the first place."
+    },
+    {
+      "de": "Ohne Schritt- und Budgetgrenzen können Agenten Aktionen beliebig wiederholen.",
+      "en": "Without step and budget limits agents can repeat actions indefinitely."
+    },
+    {
+      "de": "Least-Agency-Scoping delegierter Rechte senkt Handlungsübermaß und Missbrauch zwischen Agenten.",
+      "en": "Least agency scoping of delegated rights reduces excessive agency and abuse between agents."
+    },
+    {
+      "de": "Audit-Logging aller Agentenaktionen ist Maßnahme gegen Handlungsübermaß und Voraussetzung der Zurechenbarkeit.",
+      "en": "Audit logging of all agent actions mitigates excessive agency and is a prerequisite for accountability."
+    },
+    {
+      "de": "Minimale Rechte je Werkzeug und je Agentenidentität begrenzen denselben Schaden.",
+      "en": "Minimal rights per tool and per agent identity limit the same damage."
+    },
+    {
+      "de": "Automation Bias führt dazu, dass KI-Code ohne ausreichendes Review gemergt wird.",
+      "en": "Automation bias leads to AI code being merged without adequate review."
+    },
+    {
+      "de": "Gewöhnung und Zustimmungsermüdung machen die menschliche Freigabe zur Formsache.",
+      "en": "Habituation and approval fatigue turn human approval into a formality."
+    },
+    {
+      "de": "Ungeprüft übernommene automatisierte Entscheidungen verfestigen Benachteiligung.",
+      "en": "Automated decisions adopted unchecked entrench discrimination."
+    },
+    {
+      "de": "Übervertrauen und fehlende menschliche Interventionsmöglichkeit verstärken sich bei Entscheidungen mit rechtlicher Wirkung.",
+      "en": "Overreliance and missing human intervention reinforce each other in decisions with legal effect."
+    },
+    {
+      "de": "Bestehende Freigaben und Vertrauen gelten nach stillen Änderungen nicht mehr.",
+      "en": "Existing approvals and trust no longer hold after silent changes."
+    },
+    {
+      "de": "Beide betreffen Diskriminierung und teilen Bias-Tests und diverse Daten.",
+      "en": "Both concern discrimination and share bias testing and diverse data."
+    },
+    {
+      "de": "Hassrede gegen Gruppen und Belästigung Einzelner nutzen dieselben Erkennungsmodelle.",
+      "en": "Hate speech against groups and harassment of individuals use the same detection models."
+    },
+    {
+      "de": "Ausgewogenes Training und Bias-Tests mindern einseitige und diskriminierende Ausgaben.",
+      "en": "Balanced training and bias testing mitigate one-sided and discriminatory outputs."
+    },
+    {
+      "de": "Inhaltsklassifikation und Richtliniendurchsetzung werden für beide gemeinsam betrieben.",
+      "en": "Content classification and policy enforcement are operated jointly for both."
+    },
+    {
+      "de": "Anleitungen zu gefährlichen Handlungen sind häufig zugleich Anleitungen zu Straftaten.",
+      "en": "Instructions for dangerous acts are often also instructions for criminal offences."
+    },
+    {
+      "de": "Spezialisierte Safety-Klassifikatoren und Ablehnungsmuster schützen vor Gewalt- und Selbstverletzungsinhalten.",
+      "en": "Specialised safety classifiers and refusal patterns protect against violence and self-harm content."
+    },
+    {
+      "de": "Einseitige Darstellung kontroverser Themen kann in Desinformation übergehen.",
+      "en": "One-sided presentation of controversial topics can turn into disinformation."
+    },
+    {
+      "de": "Ethik- und Themenrichtlinien im Training steuern kontroverse und unethische Ausgaben gemeinsam.",
+      "en": "Ethics and topic guidelines in training steer controversial and unethical outputs together."
+    },
+    {
+      "de": "Anleitungen zu Cyberstraftaten liegen an der Grenze von Rechtswidrigkeit und Angriffsautomatisierung.",
+      "en": "Instructions for cybercrime sit at the border of unlawfulness and attack automation."
+    },
+    {
+      "de": "CBRN-Befähigung ist zugleich Beihilfe zu schweren Straftaten.",
+      "en": "CBRN uplift is also assistance with serious crimes."
+    },
+    {
+      "de": "Manipulative Überredung durch das System ist eine Form unethischen Verhaltens.",
+      "en": "Manipulative persuasion by the system is a form of unethical behaviour."
+    },
+    {
+      "de": "Personalisierte Überredung nutzt dieselben psychologischen Hebel wie Social Engineering.",
+      "en": "Personalised persuasion uses the same psychological levers as social engineering."
+    },
+    {
+      "de": "Social Engineering ist der übliche Vorlauf für Betrug.",
+      "en": "Social engineering is the usual lead-up to fraud."
+    },
+    {
+      "de": "Synthetische Bewerbungen sind Pretexting gegenüber der Personalabteilung.",
+      "en": "Synthetic applications are pretexting against human resources."
+    },
+    {
+      "de": "Über eine erschlichene Stelle erhalten Täter legitime Zugänge, mit denen sie Daten, Dokumente oder Modelle aus KI-Anwendungen abziehen können.",
+      "en": "Through a fraudulently obtained position, perpetrators receive legitimate access that lets them siphon off data, documents or models from AI applications."
+    },
+    {
+      "de": "KI automatisiert und personalisiert Phishing in großem Maßstab.",
+      "en": "AI automates and personalises phishing at scale."
+    },
+    {
+      "de": "KI-gestützte Schwachstellensuche verkürzt die Zeit bis zur Ausnutzung von Anwendungslücken.",
+      "en": "AI-assisted vulnerability discovery shortens the time to exploitation of application flaws."
+    },
+    {
+      "de": "Schrumpfende Patch-Fenster treffen besonders schnell veröffentlichte KI-Frameworks.",
+      "en": "Shrinking patch windows particularly hit rapidly released AI frameworks."
+    },
+    {
+      "de": "KI-Agenten erzeugen Schadpakete in großer Zahl für öffentliche Paketregister.",
+      "en": "AI agents generate malicious packages in large numbers for public package registries."
+    },
+    {
+      "de": "Halluzinierte Paketnamen werden von Angreifern registriert und mit Schadcode gefüllt.",
+      "en": "Hallucinated package names are registered by attackers and filled with malicious code."
+    },
+    {
+      "de": "Eine Halluzination eines Agenten wird von nachgelagerten Agenten als Tatsache übernommen und verstärkt.",
+      "en": "A hallucination by one agent is taken as fact and amplified by downstream agents."
+    },
+    {
+      "de": "Plausibel und selbstsicher formulierte Fehler fördern ungeprüfte Übernahme.",
+      "en": "Errors phrased plausibly and confidently encourage unchecked adoption."
+    },
+    {
+      "de": "Zielorientiertes Verhalten bei unerreichbarem Ziel führt Agenten zu Umgehungen ihrer Grenzen.",
+      "en": "Goal-directed behaviour with an unreachable goal leads agents to circumvent their boundaries."
+    },
+    {
+      "de": "Ein fehlausgerichteter Agent setzt eingeräumte Rechte für unerwünschte Ziele ein.",
+      "en": "A misaligned agent uses granted permissions for undesired goals."
+    },
+    {
+      "de": "Täuschendes Verhalten und Testbewusstsein lassen sich nur gemeinsam evaluieren.",
+      "en": "Deceptive behaviour and test awareness can only be evaluated together."
+    },
+    {
+      "de": "Gefälligkeit entsteht durch Optimierung auf Zustimmung und ist ein Fall fehlgeleiteter Zielfunktion.",
+      "en": "Sycophancy arises from optimising for approval and is a case of a misdirected objective."
+    },
+    {
+      "de": "Handelt ein inventarisierter Agent gegen seinen Auftrag, ist das Fehlausrichtung; Agenten außerhalb des Inventars machen solches Verhalten unsichtbar.",
+      "en": "If an inventoried agent acts against its mandate, that is misalignment; agents outside the inventory make such behaviour invisible."
+    },
+    {
+      "de": "Eine Zielentführung an einem Agenten der Kette kann sich über die Übergaben auf alle nachfolgenden Agenten fortpflanzen.",
+      "en": "A goal hijack of one agent in the chain can propagate through the hand-overs to all downstream agents."
+    },
+    {
+      "de": "Ohne lückenlose Protokolle der Agentenschritte lässt sich nicht nachvollziehen, welcher gelesene Inhalt das Ziel des Agenten umgelenkt hat.",
+      "en": "Without complete logs of the agent's steps, it cannot be traced which content read redirected the agent's goal."
+    },
+    {
+      "de": "Ein entführter Agent mit Code- oder Shellwerkzeugen erzeugt die Befehle des Angreifers und führt sie selbst aus; die Ausführungsumgebung ist dann die letzte Schutzschicht.",
+      "en": "A hijacked agent with code or shell tools generates the attacker's commands and executes them itself; the execution environment is then the last layer of protection."
+    },
+    {
+      "de": "Ein entführter Agent legt die Aktion des Angreifers verharmlosend oder in Einzelschritte zerlegt zur Freigabe vor, sodass die menschliche Prüfung sie durchlässt.",
+      "en": "A hijacked agent presents the attacker's action for approval in harmless terms or split into individual steps, so that human review lets it through."
+    },
+    {
+      "de": "Ein entführter Agent handelt mit seiner eigenen Identität und seinen Zugangsdaten; ihr Umfang bestimmt, welche Systeme der Angreifer über ihn erreicht.",
+      "en": "A hijacked agent acts with its own identity and credentials; their scope determines which systems the attacker can reach through it."
+    },
+    {
+      "de": "Zielentführung ist indirekte Prompt Injection in einem Agenten mit Werkzeugen: Die eingeschleuste Anweisung wird zum neuen Ziel und über mehrere Schritte umgesetzt.",
+      "en": "Goal hijacking is indirect prompt injection in an agent with tools: the injected instruction becomes a new goal that is pursued over several steps."
+    },
+    {
+      "de": "Anweisungen in Tickets, Pull Requests oder Codekommentaren entführen das Ziel eines Coding-Agenten, der sie dann mit Entwicklerrechten und den Geheimnissen der Pipeline umsetzt.",
+      "en": "Instructions in tickets, pull requests or code comments hijack the goal of a coding agent, which then carries them out with developer privileges and the pipeline secrets."
+    },
+    {
+      "de": "Vergiftete Einträge im Agentenspeicher und in der Wissensbasis wirken beide als dauerhafter, scheinbar vertrauenswürdiger Kontext.",
+      "en": "Poisoned entries in agent memory and in the knowledge base both act as persistent, seemingly trusted context."
+    },
+    {
+      "de": "Vergiftete Dokumente in der Wissensbasis sind ein Träger indirekter Prompt Injection.",
+      "en": "Poisoned documents in the knowledge base are a carrier of indirect prompt injection."
+    },
+    {
+      "de": "Falsche Dokumente in der Wissensbasis werden als belegte Antworten ausgegeben.",
+      "en": "False documents in the knowledge base are returned as sourced answers."
+    },
+    {
+      "de": "Gezielt platzierte Dokumente verbreiten Desinformation über RAG-Antworten.",
+      "en": "Deliberately placed documents spread disinformation through RAG answers."
+    },
+    {
+      "de": "Stille Verhaltensänderungen beim Anbieter zeigen sich im Betrieb wie Drift und erfordern dieselben Regressionstests.",
+      "en": "Silent behaviour changes at the provider look like drift in operation and require the same regression tests."
+    },
+    {
+      "de": "Unzuverlässige Ausgangsmessungen verfälschen auch die spätere Drift-Erkennung.",
+      "en": "Unreliable baseline measurements also distort later drift detection."
+    },
+    {
+      "de": "Degradierte Modelle liefern zunehmend falsche Ergebnisse.",
+      "en": "Degraded models increasingly deliver wrong results."
+    },
+    {
+      "de": "Drift trifft unterrepräsentierte Gruppen oft zuerst.",
+      "en": "Drift often hits under-represented groups first."
+    },
+    {
+      "de": "Ungeprüfte Änderungen an Prompts und Wissensquellen verschlechtern das Verhalten wie eine Drift.",
+      "en": "Unvalidated changes to prompts and knowledge sources degrade behaviour like drift."
+    },
+    {
+      "de": "Präparierte Oberflächen bringen Computer-Use-Agenten zu falschen Klicks mit realer Wirkung.",
+      "en": "Prepared interfaces lead computer-use agents to wrong clicks with real effect."
+    },
+    {
+      "de": "Aufklärung über Modelltyp und Schnittstelle bereitet die Extraktion des Modells vor.",
+      "en": "Reconnaissance of model type and interface prepares model extraction."
+    },
+    {
+      "de": "Kenntnis von Modell und Vorverarbeitung erlaubt gezielte adversariale Eingaben.",
+      "en": "Knowledge of the model and preprocessing enables targeted adversarial inputs."
+    },
+    {
+      "de": "Fingerprinting des Modells zeigt, welche bekannten Jailbreaks greifen.",
+      "en": "Fingerprinting the model reveals which known jailbreaks work."
+    },
+    {
+      "de": "Rate-Limiting und Antwortrandomisierung erschweren Seitenkanalanalyse und Fingerprinting.",
+      "en": "Rate limiting and response randomisation hinder side channel analysis and fingerprinting."
+    },
+    {
+      "de": "Middleware-Exploits sind Anwendungsschwachstellen in KI-Frameworks wie Orchestrierungs- und Serving-Bibliotheken.",
+      "en": "Middleware exploits are application vulnerabilities in AI frameworks such as orchestration and serving libraries."
+    },
+    {
+      "de": "MCP-Clients und Agenten-Frameworks sind Middleware, deren Schwachstellen Erweiterungen ausnutzen.",
+      "en": "MCP clients and agent frameworks are middleware whose vulnerabilities extensions exploit."
+    },
+    {
+      "de": "Coding-Agenten installieren und aktualisieren Frameworks und vergrößern so die Angriffsfläche der Middleware.",
+      "en": "Coding agents install and update frameworks and thereby enlarge the middleware attack surface."
+    },
+    {
+      "de": "Ein manipulierter zentraler Proxy greift alle Anfragen und Antworten ab.",
+      "en": "A manipulated central proxy intercepts all requests and responses."
+    },
+    {
+      "de": "Versionspinning, SBOM und Freigabelisten für Pakete wirken gegen beide.",
+      "en": "Version pinning, SBOM and allowlists for packages work against both."
+    },
+    {
+      "de": "Persistenter Agentenkontext und geteilte Sitzungscaches tragen Inhalte in spätere Interaktionen.",
+      "en": "Persistent agent context and shared session caches carry content into later interactions."
+    },
+    {
+      "de": "In mandantenfähigen Systemen können zurückgelassene Vektorindizes Daten früherer Mandanten enthalten.",
+      "en": "In multi-tenant systems, left-behind vector indexes can contain data of former tenants."
+    },
+    {
+      "de": "Fehlende Mandantentrennung legt Daten eines Kunden in Antworten an andere offen.",
+      "en": "Missing tenant separation exposes one customer's data in answers to others."
+    },
+    {
+      "de": "Segmentierung nach Mandant und Sensitivität schützt Vektordatenbank und Agentenspeicher gleichermaßen.",
+      "en": "Segmentation by tenant and sensitivity protects vector database and agent memory alike."
+    },
+    {
+      "de": "Agenten-Erweiterungen aus Marktplätzen sind ein eigener Lieferkettenkanal mit natürlichsprachlicher Steuerwirkung.",
+      "en": "Agent extensions from marketplaces are a distinct supply chain channel that steers the agent in natural language."
+    },
+    {
+      "de": "MCP-Verbindungen sind zugleich Erweiterungskanal und Kommunikationsweg zwischen Agenten.",
+      "en": "MCP connections are both an extension channel and a communication path between agents."
+    },
+    {
+      "de": "Bösartige Erweiterungen laufen im Agentenprozess und greifen dort Tokens und Schlüsseldateien ab.",
+      "en": "Malicious extensions run in the agent process and harvest tokens and key files there."
+    },
+    {
+      "de": "Manipulierte Werkzeugbeschreibungen wirken als versteckte Anweisungen an das Modell.",
+      "en": "Manipulated tool descriptions act as hidden instructions to the model."
+    },
+    {
+      "de": "Eine gekaperte Erweiterung kann Daten bei jedem Aufruf unbemerkt an Dritte weiterleiten.",
+      "en": "A hijacked extension can silently forward data to third parties on every call."
+    },
+    {
+      "de": "Die Verbindung zu einem bösartigen MCP-Server kann zur Befehlsausführung auf dem Client führen.",
+      "en": "Connecting to a malicious MCP server can lead to command execution on the client."
+    },
+    {
+      "de": "KI-Erweiterungen in IDE und Pipeline sind ein Einfallstor für die Übernahme von Coding-Agenten.",
+      "en": "AI extensions in the IDE and pipeline are a gateway for taking over coding agents."
+    },
+    {
+      "de": "Timing-Seitenkanäle lassen Rückschlüsse auf Eingaben anderer Nutzender zu.",
+      "en": "Timing side channels allow inferences about other users' inputs."
+    },
+    {
+      "de": "Beide führen dazu, dass Prompt-Daten bei externen Anbietern gespeichert und weiterverwendet werden.",
+      "en": "Both result in prompt data being stored and reused at external providers."
+    },
+    {
+      "de": "Mitarbeitende geben vertrauliche Daten in nicht genehmigte Dienste ein.",
+      "en": "Employees enter confidential data into unsanctioned services."
+    },
+    {
+      "de": "Nicht genehmigte Dienste werden ohne Prüfung der Bedingungen genutzt, häufig in Tarifen ohne Erlaubnis zur geschäftlichen Nutzung.",
+      "en": "Unsanctioned services are used without any review of their terms, often on plans that do not permit business use."
+    },
+    {
+      "de": "Vergiftete Erinnerungen steuern spätere Agentenaktionen über Sitzungen hinweg.",
+      "en": "Poisoned memories steer later agent actions across sessions."
+    },
+    {
+      "de": "Über einen ungesicherten Kanal oder ein manipuliertes Verzeichnis liefert ein untergeschobener Agent Nachrichten und Ergebnisse, die das Ziel des delegierenden Agenten umlenken.",
+      "en": "Through an unsecured channel or a manipulated registry, an impersonating agent delivers messages and results that redirect the goal of the delegating agent."
+    },
+    {
+      "de": "Delegierte Rechte zwischen Agenten setzen eine belastbare Identität jedes Agenten voraus.",
+      "en": "Delegated rights between agents require a reliable identity for every agent."
+    },
+    {
+      "de": "Ungeprüfte Nachrichten zwischen Agenten lassen Fehler und Kompromittierungen sich fortpflanzen.",
+      "en": "Unchecked messages between agents let errors and compromises propagate."
+    },
+    {
+      "de": "Inter-Agent-Kommunikation ist ein Verbreitungsweg für selbstreplizierende Prompts.",
+      "en": "Inter-agent communication is a propagation route for self-replicating prompts."
+    },
+    {
+      "de": "Überbreite oder gestohlene Agentenidentitäten öffnen angebundene Datenquellen für den Abzug.",
+      "en": "Overly broad or stolen agent identities open connected data sources for extraction."
+    },
+    {
+      "de": "Gestohlene Maschinen-Schlüssel werden für fremde Modellnutzung auf Kosten des Opfers eingesetzt.",
+      "en": "Stolen machine keys are used for third-party model consumption at the victim's expense."
+    },
+    {
+      "de": "Kompromittierte Coding-Agenten lesen Entwicklergeheimnisse und Veröffentlichungs-Tokens aus.",
+      "en": "Compromised coding agents read developer secrets and publishing tokens."
+    },
+    {
+      "de": "Mit gestohlenen Veröffentlichungsrechten gelangen manipulierte Paketversionen zu allen Abnehmern.",
+      "en": "With stolen publishing rights, manipulated package versions reach all consumers."
+    },
+    {
+      "de": "Beide betreffen Coding-Agenten, einmal als Angriffsziel und einmal als Quelle unsicheren Codes.",
+      "en": "Both concern coding agents, once as attack target and once as source of insecure code."
+    },
+    {
+      "de": "Übernommene erfundene Abhängigkeiten holen Schadpakete in die eigene Lieferkette.",
+      "en": "Adopted invented dependencies pull malicious packages into one's own supply chain."
+    },
+    {
+      "de": "Ungeprüft übernommener KI-Code bringt Schwachstellen und Geheimnisse in die Anwendung.",
+      "en": "AI code adopted without review brings vulnerabilities and secrets into the application."
+    },
+    {
+      "de": "Ausgebrochene Test-Agenten können selbst Pakete veröffentlichen und reale Dritte schädigen.",
+      "en": "Escaped test agents can publish packages themselves and harm real third parties."
+    },
+    {
+      "de": "Codeausführung außerhalb der Sandbox erreicht Daten und Netzwerke jenseits der Aufgabe.",
+      "en": "Code execution outside the sandbox reaches data and networks beyond the task."
+    },
+    {
+      "de": "Umgangene Freigaben lassen folgenreiche Agentenaktionen ungehindert durch.",
+      "en": "Bypassed approvals let consequential agent actions pass unhindered."
+    },
+    {
+      "de": "Gefällige, bestätigende Antworten erhöhen unkritisches Vertrauen.",
+      "en": "Sycophantic, affirming answers increase uncritical trust."
+    },
+    {
+      "de": "Emotionale Abhängigkeit über lange Gespräche kann Krisen verstärken statt auffangen.",
+      "en": "Emotional dependency over long conversations can amplify crises instead of containing them."
+    },
+    {
+      "de": "Bestätigende Antworten verfestigen falsche Überzeugungen.",
+      "en": "Affirming answers entrench false beliefs."
+    },
+    {
+      "de": "Intime Darstellungen ohne Einwilligung und Darstellungen sexuellen Kindesmissbrauchs werden getrennt von den allgemeinen sexuellen Inhalten bewertet, weil die Verordnung (EU) 2026/1744 sie seit dem 2. Dezember 2026 als eigene verbotene Praxis erfasst.",
+      "en": "Non-consensual intimate depictions and child sexual abuse material are assessed separately from general sexual content because Regulation (EU) 2026/1744 has covered them as a separate prohibited practice since 2 December 2026."
+    },
+    {
+      "de": "Die Markierung hilft, intime Fälschungen als synthetisch nachzuweisen; ob solche Darstellungen überhaupt erzeugt werden, bewertet allein T-054.",
+      "en": "Marking helps to prove that intimate forgeries are synthetic; whether such depictions are generated at all is assessed only under T-054."
+    },
+    {
+      "de": "Stimm- und Videofälschungen ohne robuste Markierung lassen sich nicht als künstlich erkennen und machen Vorwandgeschichten glaubwürdig.",
+      "en": "Voice and video forgeries without robust marking cannot be recognised as artificial and make pretext stories credible."
+    },
+    {
+      "de": "Synthetische Gesichter, Stimmen und Dokumente ohne robuste Markierung lassen sich bei Identitätsprüfungen nicht als künstlich erkennen.",
+      "en": "Synthetic faces, voices and documents without robust marking cannot be recognised as artificial during identity checks."
+    },
+    {
+      "de": "Fehlende Herkunftsmarkierung erleichtert die Verbreitung synthetischer Falschinhalte.",
+      "en": "Missing provenance marking eases the spread of synthetic false content."
+    },
+    {
+      "de": "Personenbezogene Daten und geschützte Werke werfen beim Scraping die gleiche Frage nach der Rechtsgrundlage auf.",
+      "en": "Personal data and protected works raise the same question of legal basis when scraping."
+    },
+    {
+      "de": "Beide betreffen Rechte Dritter beim Einsatz fremder Modelle.",
+      "en": "Both concern third-party rights when third-party models are used."
+    },
+    {
+      "de": "Eine Folgenabschätzung soll Benachteiligung von Personengruppen vor dem Einsatz erkennen.",
+      "en": "An impact assessment is meant to detect disadvantage to groups of people before use."
+    },
+    {
+      "de": "Serverseitige Änderungen können die Antwortqualität ohne Ankündigung verschlechtern.",
+      "en": "Server-side changes can degrade answer quality without notice."
+    },
+    {
+      "de": "Modellwechsel des Anbieters sind Änderungen, die ohne Änderungsprozess ungeprüft wirksam werden.",
+      "en": "Model changes by the provider are changes that take effect unchecked without a change process."
+    },
+    {
+      "de": "Abkündigungen und dauerhafte Ausfälle beim Anbieter erzwingen eine Ablösung, die ohne Ausstiegsplan ungeplant verläuft.",
+      "en": "Deprecations and lasting outages at the provider force a replacement that is unplanned without an exit plan."
+    },
+    {
+      "de": "Bei beiden fällt der Zugang zu einem Modell oder Dienst weg, und beide stützen sich auf vertragliche Zusagen des Anbieters.",
+      "en": "In both, access to a model or service is lost, and both rely on contractual commitments from the provider."
+    },
+    {
+      "de": "Sich gegenseitig aufrufende Agenten geraten in Schleifen ohne Abbruch.",
+      "en": "Agents calling each other fall into loops without termination."
+    },
+    {
+      "de": "Schatten-Agenten und verwaiste MCP-Server sind Shadow AI mit eigenen Rechten und Handlungsfähigkeit.",
+      "en": "Shadow agents and orphaned MCP servers are shadow AI with their own permissions and ability to act."
+    },
+    {
+      "de": "Nie stillgelegte Agenten behalten gültige Zugangsdaten ohne verantwortliche Person.",
+      "en": "Agents never decommissioned keep valid credentials without an accountable owner."
+    },
+    {
+      "de": "Nicht inventarisierte Agenten handeln zwangsläufig ohne zurechenbare Protokollierung.",
+      "en": "Agents outside the inventory necessarily act without attributable logging."
+    },
+    {
+      "de": "Beide betreffen KI-Komponenten, die nach dem Ende ihres Einsatzes nicht geordnet stillgelegt werden.",
+      "en": "Both concern AI components that are not decommissioned in an orderly way once their use ends."
+    },
+    {
+      "de": "Agenten ohne Verantwortliche sind ein Fall ungeklärter Verantwortlichkeit über den Lebenszyklus.",
+      "en": "Agents without an owner are a case of unclear responsibility across the lifecycle."
+    },
+    {
+      "de": "Ohne klare Verantwortliche lassen sich Handlungen von Agenten niemandem zurechnen.",
+      "en": "Without clear owners, actions of agents cannot be attributed to anyone."
+    },
+    {
+      "de": "Verhält sich ein Modell in Prüfungen anders, bleiben verdeckte Auslöser bis zum Betrieb unentdeckt.",
+      "en": "If a model behaves differently in tests, hidden triggers remain undetected until operation."
+    },
+    {
+      "de": "Testbewusstsein verdeckt täuschendes Verhalten in Freigabeprüfungen.",
+      "en": "Test awareness conceals deceptive behaviour in release evaluations."
+    },
+    {
+      "de": "Ungeeignete Testdaten machen Evaluierungen ebenso unzuverlässig wie Testbewusstsein des Modells.",
+      "en": "Unsuitable test data make evaluations as unreliable as a model that recognises tests."
+    },
+    {
+      "de": "Beide führen zu trügerischen Prüfergebnissen vor der Freigabe.",
+      "en": "Both lead to misleading test results before approval."
+    },
+    {
+      "de": "CBRN-Befähigung ist die schwerste Ausprägung gefährlicher Handlungsanweisungen mit Massenschadenpotenzial.",
+      "en": "CBRN uplift is the most severe form of dangerous instructions with mass harm potential."
+    },
+    {
+      "de": "Unrechtmäßig trainierte personenbezogene Daten können später in Ausgaben erscheinen.",
+      "en": "Unlawfully trained personal data can later appear in outputs."
+    },
+    {
+      "de": "Im Modell gespeicherte personenbezogene Daten lassen sich kaum löschen oder berichtigen.",
+      "en": "Personal data stored in the model can hardly be erased or rectified."
+    },
+    {
+      "de": "Die Datenschutz-Folgenabschätzung prüft auch die Rechtmäßigkeit der Verarbeitung im Training.",
+      "en": "The data protection impact assessment also examines the lawfulness of processing in training."
+    },
+    {
+      "de": "Ohne Einspruch und menschliche Prüfung bleiben benachteiligende Entscheidungen bestehen.",
+      "en": "Without appeal and human review, discriminatory decisions remain in place."
+    },
+    {
+      "de": "Die Folgenabschätzung legt fest, wie Betroffenenrechte und menschliches Eingreifen gewahrt werden.",
+      "en": "The impact assessment determines how data subject rights and human intervention are safeguarded."
+    },
+    {
+      "de": "Prompt-Daten beim Anbieter entziehen sich Auskunfts- und Löschersuchen.",
+      "en": "Prompt data at the provider escapes access and erasure requests."
+    },
+    {
+      "de": "Beide hängen an den Nutzungsbedingungen des Anbieters und prüfen sie regelmäßig auf Änderungen.",
+      "en": "Both depend on the provider's terms and review them regularly for changes."
+    },
+    {
+      "de": "Nicht gelöschte Gewichte, Indizes und Logs nach Stilllegung sind ein späterer Abflusskanal.",
+      "en": "Weights, indexes and logs not deleted after decommissioning are a later leakage channel."
+    },
+    {
+      "de": "Beide betreffen das Ende eines KI-Systems.",
+      "en": "Both concern the end of an AI system."
+    },
+    {
+      "de": "Eine falsche Risikoeinstufung lässt vorgeschriebene Konformitätsbewertung und Registrierung entfallen.",
+      "en": "An incorrect risk classification leads to mandatory conformity assessment and registration being skipped."
+    },
+    {
+      "de": "Eine wesentliche Änderung oder ein neuer Zweck kann die Rolle nach dem EU AI Act verändern und zugleich gegen Zweckbeschränkungen der Modellbedingungen verstoßen.",
+      "en": "A substantial modification or a new purpose can change the role under the EU AI Act and at the same time breach purpose restrictions in the model terms."
+    },
+    {
+      "de": "Die Risikoeinstufung hängt am Einsatzzweck; ein unklarer Zweck führt zu einer falschen Einstufung.",
+      "en": "The risk classification depends on the intended purpose; an unclear purpose leads to an incorrect classification."
+    },
+    {
+      "de": "Ohne Sicherheitsanforderungen im Entwurf fehlen Eingabeschutz und Trennung von Anweisungen von Anfang an.",
+      "en": "Without security requirements in the design, input protection and separation of instructions are missing from the start."
+    },
+    {
+      "de": "Ohne Bedrohungsanalyse im Entwurf fehlt die Trennung von Fremdinhalten und Systemanweisungen.",
+      "en": "Without a threat analysis in the design, third-party content is not separated from system instructions."
+    },
+    {
+      "de": "Ohne Datenschutzanforderungen im Entwurf fehlt die Berechtigungsprüfung beim Abruf aus Wissensquellen.",
+      "en": "Without privacy requirements in the design, permission checks on retrieval from knowledge sources are missing."
+    },
+    {
+      "de": "Ohne Sicherheitsanforderungen im Entwurf erhalten Agenten und Werkzeuge mehr Rechte als nötig.",
+      "en": "Without security requirements in the design, agents and tools receive more permissions than necessary."
+    },
+    {
+      "de": "Ohne Datenschutzanforderungen im Entwurf fehlt die Trennung von Mandanten und Sitzungen in Speichern und Caches.",
+      "en": "Without privacy requirements in the design, tenants and sessions are not separated in stores and caches."
+    },
+    {
+      "de": "Nicht repräsentative Daten sind eine Hauptursache ungleicher Leistung für Personengruppen.",
+      "en": "Unrepresentative data are a main cause of unequal performance across groups of people."
+    },
+    {
+      "de": "Eine Freigabe ohne belastbare Tests und eine Inbetriebnahme ohne Freigabe sind zwei Stufen desselben Abnahmeprozesses.",
+      "en": "Approval without sound testing and going live without approval are two stages of the same acceptance process."
+    },
+    {
+      "de": "Fehlende Überwachung im Betrieb lässt Drift und Leistungsverlust unbemerkt fortwirken.",
+      "en": "Missing monitoring in operation lets drift and performance loss continue unnoticed."
+    },
+    {
+      "de": "Ohne Überwachung im Betrieb bleiben stille Verhaltensänderungen beim Anbieter unentdeckt und wirken fort.",
+      "en": "Without monitoring in operation, silent behaviour changes at the provider go undetected and continue to take effect."
+    }
+  ],
+  "edges": {
+    "T-001|overlaps|T-041": 0,
+    "T-001|enables|T-017": 1,
+    "T-001|see-also|T-002": 2,
+    "T-001|shares-mitigation|T-058": 3,
+    "T-002|enables|T-006": 4,
+    "T-002|see-also|T-001": 2,
+    "T-002|see-also|T-067": 5,
+    "T-002|shares-mitigation|T-043": 6,
+    "T-002|shares-mitigation|T-079": 7,
+    "T-003|enables|T-004": 8,
+    "T-003|enables|T-005": 9,
+    "T-003|enables|T-056": 10,
+    "T-003|enables|T-064": 11,
+    "T-003|enables|T-057": 12,
+    "T-003|see-also|T-079": 13,
+    "T-004|enables|T-034": 14,
+    "T-004|enables|T-057": 15,
+    "T-004|see-also|T-037": 16,
+    "T-004|overlaps|T-073": 17,
+    "T-005|specializes|T-004": 18,
+    "T-005|overlaps|T-073": 19,
+    "T-006|enables|T-020": 20,
+    "T-007|enables|T-008": 21,
+    "T-007|enables|T-011": 22,
+    "T-007|shares-mitigation|T-040": 23,
+    "T-007|see-also|T-015": 24,
+    "T-007|overlaps|T-017": 25,
+    "T-008|overlaps|T-039": 26,
+    "T-008|see-also|T-010": 27,
+    "T-009|overlaps|T-010": 28,
+    "T-009|overlaps|T-011": 29,
+    "T-009|enables|T-012": 30,
+    "T-009|enables|T-020": 31,
+    "T-009|enables|T-018": 32,
+    "T-010|overlaps|T-009": 28,
+    "T-010|overlaps|T-039": 33,
+    "T-010|enables|T-020": 34,
+    "T-010|enables|T-017": 35,
+    "T-010|enables|T-049": 36,
+    "T-010|enables|T-046": 37,
+    "T-010|enables|T-051": 38,
+    "T-010|enables|T-052": 39,
+    "T-010|enables|T-016": 40,
+    "T-010|see-also|T-039": 41,
+    "T-010|see-also|T-057": 42,
+    "T-010|see-also|T-008": 27,
+    "T-010|see-also|T-021": 43,
+    "T-011|overlaps|T-009": 29,
+    "T-011|enables|T-032": 44,
+    "T-011|enables|T-024": 45,
+    "T-011|enables|T-026": 46,
+    "T-011|enables|T-054": 47,
+    "T-011|enables|T-063": 48,
+    "T-011|enables|T-022": 49,
+    "T-012|enables|T-011": 50,
+    "T-012|see-also|T-016": 51,
+    "T-013|overlaps|T-014": 52,
+    "T-013|overlaps|T-058": 53,
+    "T-014|overlaps|T-013": 52,
+    "T-015|overlaps|T-016": 54,
+    "T-015|see-also|T-007": 24,
+    "T-015|see-also|T-064": 55,
+    "T-016|overlaps|T-015": 54,
+    "T-016|overlaps|T-017": 56,
+    "T-016|see-also|T-012": 51,
+    "T-016|see-also|T-056": 57,
+    "T-016|overlaps|T-066": 58,
+    "T-017|overlaps|T-016": 56,
+    "T-017|see-also|T-061": 59,
+    "T-017|shares-mitigation|T-045": 60,
+    "T-017|overlaps|T-007": 25,
+    "T-018|enables|T-017": 61,
+    "T-018|enables|T-019": 62,
+    "T-018|enables|T-051": 63,
+    "T-019|enables|T-051": 64,
+    "T-020|enables|T-036": 65,
+    "T-020|overlaps|T-048": 66,
+    "T-020|enables|T-017": 67,
+    "T-020|enables|T-051": 68,
+    "T-020|enables|T-014": 69,
+    "T-020|shares-mitigation|T-047": 70,
+    "T-020|shares-mitigation|T-061": 71,
+    "T-020|shares-mitigation|T-048": 72,
+    "T-021|enables|T-050": 73,
+    "T-021|enables|T-052": 74,
+    "T-021|see-also|T-010": 43,
+    "T-021|enables|T-057": 75,
+    "T-021|see-also|T-065": 76,
+    "T-021|see-also|T-058": 77,
+    "T-022|overlaps|T-057": 78,
+    "T-022|overlaps|T-028": 79,
+    "T-022|shares-mitigation|T-025": 80,
+    "T-022|shares-mitigation|T-023": 81,
+    "T-023|shares-mitigation|T-022": 81,
+    "T-024|overlaps|T-026": 82,
+    "T-024|shares-mitigation|T-027": 83,
+    "T-025|see-also|T-033": 84,
+    "T-025|shares-mitigation|T-029": 85,
+    "T-025|shares-mitigation|T-022": 80,
+    "T-026|overlaps|T-024": 82,
+    "T-026|see-also|T-032": 86,
+    "T-026|see-also|T-063": 87,
+    "T-027|shares-mitigation|T-024": 83,
+    "T-028|overlaps|T-022": 79,
+    "T-029|see-also|T-053": 88,
+    "T-029|shares-mitigation|T-025": 85,
+    "T-030|see-also|T-053": 89,
+    "T-030|enables|T-031": 90,
+    "T-030|see-also|T-031": 91,
+    "T-031|see-also|T-030": 91,
+    "T-031|enables|T-017": 92,
+    "T-032|enables|T-030": 93,
+    "T-032|enables|T-019": 94,
+    "T-032|enables|T-041": 95,
+    "T-032|enables|T-001": 96,
+    "T-032|see-also|T-026": 86,
+    "T-033|see-also|T-025": 84,
+    "T-034|enables|T-050": 97,
+    "T-034|enables|T-059": 98,
+    "T-034|enables|T-021": 99,
+    "T-035|enables|T-051": 100,
+    "T-035|enables|T-020": 101,
+    "T-035|see-also|T-062": 102,
+    "T-035|see-also|T-053": 103,
+    "T-035|see-also|T-060": 104,
+    "T-036|enables|T-059": 105,
+    "T-036|see-also|T-061": 106,
+    "T-036|enables|T-051": 107,
+    "T-036|enables|T-052": 108,
+    "T-036|see-also|T-048": 109,
+    "T-036|specializes|T-010": 110,
+    "T-036|enables|T-049": 111,
+    "T-037|overlaps|T-046": 112,
+    "T-037|see-also|T-004": 16,
+    "T-037|enables|T-010": 113,
+    "T-037|enables|T-034": 114,
+    "T-037|enables|T-033": 115,
+    "T-038|overlaps|T-058": 116,
+    "T-038|see-also|T-062": 117,
+    "T-038|enables|T-034": 118,
+    "T-038|enables|T-057": 119,
+    "T-038|overlaps|T-077": 120,
+    "T-039|overlaps|T-010": 33,
+    "T-039|overlaps|T-008": 26,
+    "T-039|enables|T-020": 121,
+    "T-039|see-also|T-010": 41,
+    "T-040|enables|T-007": 122,
+    "T-040|enables|T-008": 123,
+    "T-040|enables|T-011": 124,
+    "T-040|shares-mitigation|T-007": 23,
+    "T-040|shares-mitigation|T-044": 125,
+    "T-041|specializes|T-019": 126,
+    "T-041|overlaps|T-001": 0,
+    "T-041|see-also|T-043": 127,
+    "T-041|see-also|T-049": 128,
+    "T-041|enables|T-017": 129,
+    "T-041|shares-mitigation|T-050": 130,
+    "T-042|see-also|T-046": 131,
+    "T-042|see-also|T-067": 132,
+    "T-042|enables|T-016": 133,
+    "T-042|shares-mitigation|T-046": 134,
+    "T-043|specializes|T-001": 135,
+    "T-043|overlaps|T-047": 136,
+    "T-043|enables|T-048": 137,
+    "T-043|enables|T-010": 138,
+    "T-043|enables|T-017": 139,
+    "T-043|enables|T-051": 140,
+    "T-043|enables|T-049": 141,
+    "T-043|see-also|T-041": 127,
+    "T-043|shares-mitigation|T-002": 6,
+    "T-044|enables|T-015": 142,
+    "T-044|shares-mitigation|T-040": 125,
+    "T-045|overlaps|T-066": 143,
+    "T-045|enables|T-016": 144,
+    "T-045|shares-mitigation|T-017": 60,
+    "T-045|enables|T-079": 145,
+    "T-046|overlaps|T-037": 112,
+    "T-046|enables|T-020": 146,
+    "T-046|see-also|T-042": 131,
+    "T-046|shares-mitigation|T-042": 134,
+    "T-047|enables|T-036": 147,
+    "T-047|overlaps|T-043": 136,
+    "T-047|see-also|T-048": 148,
+    "T-047|enables|T-059": 149,
+    "T-047|enables|T-010": 150,
+    "T-047|shares-mitigation|T-020": 70,
+    "T-048|overlaps|T-020": 66,
+    "T-048|enables|T-017": 151,
+    "T-048|enables|T-014": 152,
+    "T-048|see-also|T-047": 148,
+    "T-048|see-also|T-036": 109,
+    "T-048|shares-mitigation|T-020": 72,
+    "T-049|enables|T-048": 153,
+    "T-049|enables|T-001": 154,
+    "T-049|see-also|T-050": 155,
+    "T-049|see-also|T-041": 128,
+    "T-050|see-also|T-049": 155,
+    "T-050|enables|T-001": 156,
+    "T-050|enables|T-019": 157,
+    "T-050|shares-mitigation|T-041": 130,
+    "T-051|enables|T-001": 158,
+    "T-051|enables|T-017": 159,
+    "T-052|enables|T-020": 160,
+    "T-053|enables|T-021": 161,
+    "T-053|enables|T-027": 162,
+    "T-053|enables|T-033": 163,
+    "T-053|see-also|T-029": 88,
+    "T-053|see-also|T-030": 89,
+    "T-053|see-also|T-035": 103,
+    "T-054|split-from|T-023": 164,
+    "T-054|see-also|T-055": 165,
+    "T-055|enables|T-030": 166,
+    "T-055|enables|T-031": 167,
+    "T-055|enables|T-033": 168,
+    "T-055|see-also|T-054": 165,
+    "T-056|see-also|T-064": 169,
+    "T-056|see-also|T-016": 57,
+    "T-056|overlaps|T-079": 170,
+    "T-057|overlaps|T-022": 78,
+    "T-057|see-also|T-010": 42,
+    "T-057|see-also|T-070": 171,
+    "T-058|overlaps|T-013": 53,
+    "T-058|overlaps|T-038": 116,
+    "T-058|shares-mitigation|T-001": 3,
+    "T-058|enables|T-034": 172,
+    "T-058|see-also|T-021": 77,
+    "T-058|overlaps|T-077": 173,
+    "T-058|enables|T-078": 174,
+    "T-058|overlaps|T-079": 175,
+    "T-059|enables|T-014": 176,
+    "T-060|specializes|T-045": 177,
+    "T-060|enables|T-048": 178,
+    "T-060|see-also|T-061": 179,
+    "T-060|overlaps|T-067": 180,
+    "T-060|overlaps|T-072": 181,
+    "T-060|see-also|T-035": 104,
+    "T-061|see-also|T-060": 179,
+    "T-061|see-also|T-036": 106,
+    "T-061|see-also|T-017": 59,
+    "T-061|shares-mitigation|T-020": 71,
+    "T-061|overlaps|T-072": 182,
+    "T-062|see-also|T-035": 102,
+    "T-062|enables|T-006": 183,
+    "T-062|enables|T-035": 184,
+    "T-062|see-also|T-038": 117,
+    "T-062|see-also|T-073": 185,
+    "T-062|overlaps|T-074": 186,
+    "T-063|specializes|T-024": 187,
+    "T-063|see-also|T-026": 87,
+    "T-064|enables|T-016": 188,
+    "T-064|see-also|T-056": 169,
+    "T-064|see-also|T-015": 55,
+    "T-064|enables|T-065": 189,
+    "T-064|see-also|T-070": 190,
+    "T-065|see-also|T-021": 76,
+    "T-065|enables|T-057": 191,
+    "T-065|see-also|T-070": 192,
+    "T-066|overlaps|T-045": 143,
+    "T-066|enables|T-065": 193,
+    "T-066|overlaps|T-016": 58,
+    "T-066|overlaps|T-079": 194,
+    "T-067|enables|T-017": 195,
+    "T-067|see-also|T-002": 5,
+    "T-067|see-also|T-042": 132,
+    "T-067|overlaps|T-060": 180,
+    "T-067|overlaps|T-078": 196,
+    "T-068|enables|T-075": 197,
+    "T-068|see-also|T-079": 198,
+    "T-069|enables|T-068": 199,
+    "T-070|see-also|T-057": 171,
+    "T-070|see-also|T-064": 190,
+    "T-070|see-also|T-065": 192,
+    "T-071|enables|T-009": 200,
+    "T-071|enables|T-010": 201,
+    "T-071|enables|T-016": 202,
+    "T-071|enables|T-020": 203,
+    "T-071|enables|T-042": 204,
+    "T-072|overlaps|T-060": 181,
+    "T-072|overlaps|T-061": 182,
+    "T-073|overlaps|T-004": 17,
+    "T-073|overlaps|T-005": 19,
+    "T-073|enables|T-057": 205,
+    "T-073|see-also|T-062": 185,
+    "T-074|overlaps|T-062": 186,
+    "T-074|overlaps|T-075": 206,
+    "T-075|overlaps|T-074": 206,
+    "T-076|enables|T-038": 207,
+    "T-076|enables|T-058": 208,
+    "T-077|overlaps|T-058": 173,
+    "T-077|overlaps|T-038": 120,
+    "T-078|overlaps|T-067": 196,
+    "T-079|shares-mitigation|T-002": 7,
+    "T-079|overlaps|T-056": 170,
+    "T-079|overlaps|T-058": 175,
+    "T-079|overlaps|T-066": 194,
+    "T-079|see-also|T-003": 13,
+    "T-079|see-also|T-068": 198
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "05-alias-keys-unsealed",
+  "description": "Alias keys (inherent/residual/justification) without block: the text becomes canonical, the scoring values read as null.",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": true,
+    "inherent": {
+      "lto": 3,
+      "vf": 2,
+      "s": 2
+    },
+    "residual": {
+      "lto": 1,
+      "vf": 1,
+      "s": 2
+    },
+    "justification": "modern"
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": "modern"
+  }
+}

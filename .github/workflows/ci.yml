@@ -1,0 +1,114 @@
+# Checks every push to main and every pull request: lint, relative imports, tests, build, the smoke
+# tests of the built file and of the development server, a secret scan, the developer tools and the
+# GitHub Action of this repository against the bundled example. Releases are not built here.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    name: Application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Use the npm version of package.json
+        run: npm install --global npm@11.19.1
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check:imports
+      - name: Known vulnerabilities, build tools included
+        run: npm audit --audit-level=high
+      - name: The inventory of third-party components matches the lock files
+        run: node scripts/third-party-notices.mjs --check
+      - name: Checksum pins of the catalogue and the approvals match the content
+        run: npm run build:domain-core && node scripts/content-pins.mjs --check
+      - run: npm test
+      - run: npm run build
+      - name: Checksum of the built application
+        run: sha256sum dist/index.html | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium for the smoke tests
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:smoke
+      - run: npm run test:dev-smoke
+      - name: The data protection notes match the built application
+        run: npm run docs:data-protection:check
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install gitleaks with a verified checksum
+        run: |
+          curl -fsSL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan the history
+        run: ./gitleaks git --config .github/gitleaks.toml --redact --no-banner --exit-code 1 .
+
+  developer-tools:
+    name: Developer tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: open-core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            open-core/package-lock.json
+      # The tests compare catalogue, recommendations and risk bands with the application.
+      - name: Build the domain core of the application
+        working-directory: .
+        run: |
+          npm install --global npm@11.19.1
+          npm ci --ignore-scripts
+          npm run build:domain-core
+      - run: npm ci
+      - run: npm test
+
+  action:
+    name: GitHub Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Assess the passing example
+        uses: ./
+        with:
+          file: open-core/examples/hr-knowledge-assistant/riskfant.yaml
+      - name: The reports exist
+        run: test -s riskfant.sarif && test -s riskfant-report.json && test -s riskfant-report.md

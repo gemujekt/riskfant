@@ -1,0 +1,24 @@
+# gitleaks configuration of riskfant: default rules plus narrow allowlists for identifiers that the
+# generic-api-key rule mistakes for secrets (translation keys, storage keys, algorithm names, file
+# checksums in manifests). Real credentials never belong in this repository.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Identifiers: dotted translation keys, snake_case and kebab-case storage keys, camelCase names"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_{}-]+)+$''',
+  '''^[a-z0-9]+(_[a-z0-9]+)+$''',
+  '''^[a-z0-9]+(-[a-z0-9]+)+$''',
+  '''^[a-z]+([A-Z][a-z0-9]+)+$''',
+  '''^RSA-OAEP-[0-9]+-SHA-[0-9]+$''',
+]
+
+[[allowlists]]
+description = "SHA-256 checksums of files in manifests"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
+paths = ['''(^|/)MANIFEST\.json$''', '''SHA256SUMS\.txt$''']

@@ -1,0 +1,73 @@
+{
+  "id": "11-seal-mismatch-rewrite-assessed",
+  "description": "Assessed entry whose residual values were set by another writer: the seal covers the whole entry, so every scoring value reads as null.",
+  "model": "riskfant-default",
+  "input": null,
+  "ops": [
+    {
+      "fn": "withRelevant",
+      "value": true
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "s",
+      "value": 1
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "lto",
+      "value": 2
+    },
+    {
+      "fn": "withPanelAxisValue",
+      "panel": "inherent",
+      "axis": "vf",
+      "value": 3
+    },
+    {
+      "fn": "tamper",
+      "set": {
+        "netto": {
+          "lto": 0,
+          "vf": 0
+        }
+      }
+    }
+  ],
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

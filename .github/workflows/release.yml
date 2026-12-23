@@ -1,0 +1,73 @@
+# Rebuilds the files of a published release on GitHub and records which of them come from this source.
+#
+# The release package is assembled by the maintainer with `npm run release`. This workflow checks out
+# the tag of the release, builds the package again with the locked dependencies and compares every
+# file it can build byte for byte with the file attached to the release: the application, the MCP
+# server with the catalogue inside it, the licence files, the SBOM and the VEX. Only if all of them
+# are identical does it create a build provenance attestation, and only for these files. The HTML and
+# PDF editions of the user manual are not built here and carry no attestation. Verify a file with
+#   gh attestation verify index.html --repo gemujekt/riskfant
+name: Release provenance
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to check and attest, for example v1.0.0.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Use the npm version of package.json
+        run: npm install --global npm@11.19.1
+      - run: npm ci
+      - run: npm run build
+
+      - name: Download the release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir package
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir package
+          (cd package && sha256sum --check --strict SHA256SUMS.txt)
+
+      - name: Exported catalogue and checksum pins match the source
+        run: |
+          node open-core/scripts/export-catalog.mjs --check
+          node scripts/content-pins.mjs --check
+
+      - name: The release files equal the build from the tag
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            echo '```'
+            node scripts/verify-release.mjs package --out=verified.sha256
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest the files that were compared
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: verified.sha256

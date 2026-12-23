@@ -1,0 +1,217 @@
+/* Storage status, browser hint and backup reminder. No inline styles
+ * anywhere. */
+
+/* Storage status section inside the storage dialog. */
+.rkf-safeguard {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 8px;
+  background: var(--bg-secondary, #f5f5f3);
+}
+
+.rkf-safeguard__title {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.rkf-safeguard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.rkf-safeguard__hint,
+.rkf-safeguard__result,
+.rkf-safeguard__no-removal {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Kept in the accessibility tree while empty: a status region that appears
+ * only together with its text is often not announced. */
+.rkf-safeguard__result:empty {
+  margin: 0;
+}
+
+.rkf-safeguard__result {
+  font-weight: 600;
+}
+
+.rkf-safeguard__no-removal {
+  font-weight: 600;
+}
+
+.rkf-safeguard__facts {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rkf-safeguard__facts li {
+  overflow-wrap: anywhere;
+}
+
+.rkf-safeguard__facts li[data-fact='level'] {
+  font-weight: 600;
+}
+
+.rkf-safeguard__facts li[data-persisted='false'],
+.rkf-safeguard__facts li[data-fact='browser'] {
+  font-weight: 600;
+}
+
+/* No secure context (plain http): storage not persistable, connection
+   without transport protection. Marked amber, independent of the space. */
+.rkf-safeguard__facts li[data-fact='persisted'][data-level='amber'],
+.rkf-safeguard__facts li[data-fact='connection'][data-level='amber'] {
+  font-weight: 600;
+  color: #92400e;
+}
+
+body.dark-mode .rkf-safeguard__facts li[data-fact='persisted'][data-level='amber'],
+body.dark-mode .rkf-safeguard__facts li[data-fact='connection'][data-level='amber'] {
+  color: #fbbf24;
+}
+
+/* Permanent, compact hint outside the Chromium family. A strip of its own below the application,
+ * so that it covers neither links nor fields. */
+.rkf-browser-hint {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 18px;
+  border-top: 1px solid #b45309;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #1a1a18);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+body:has(> .rkf-browser-hint) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+body:has(> .rkf-browser-hint) > #app {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+body:has(> .rkf-browser-hint) .frame {
+  height: 100%;
+}
+
+body:has(> .rkf-browser-hint) .rkf-backup-reminder {
+  bottom: 64px;
+}
+
+.rkf-browser-hint__text {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.rkf-browser-hint__action {
+  padding: 5px 10px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 6px;
+  background: var(--bg-secondary, #f5f5f3);
+  color: var(--text-primary, #1a1a18);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rkf-browser-hint__action:focus-visible,
+.rkf-backup-reminder button:focus-visible {
+  outline: none;
+  box-shadow: var(--rkf-btn-focus);
+  outline-offset: 2px;
+}
+
+/* Non-modal backup reminder. */
+.rkf-backup-reminder {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9991;
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--rkf-btn-primary-bg);
+  border-radius: 10px;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #1a1a18);
+  box-shadow: 0 10px 28px rgb(15 23 42 / 18%);
+}
+
+.rkf-backup-reminder__title {
+  display: block;
+  font-size: 14px;
+}
+
+.rkf-backup-reminder__text {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rkf-backup-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.dark-mode .rkf-safeguard {
+  border-color: var(--border-dark, #3a3a3a);
+  background: var(--bg-card, #252525);
+  color: var(--text-primary, #f5f5f3);
+}
+
+body.dark-mode .rkf-browser-hint,
+body.dark-mode .rkf-backup-reminder {
+  background: var(--bg-card, #252525);
+  color: var(--text-primary, #f5f5f3);
+}
+
+body.dark-mode .rkf-browser-hint__action {
+  background: var(--bg-secondary, #2f2f2f);
+  color: var(--text-primary, #f5f5f3);
+}
+
+/* Note above the localStorage gauge: it covers settings, the writer lease and the marker. */
+.rkf-safeguard__gauge-note {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Overview notice (origin quota, missing assessments); like the
+ * localStorage gauge rendered only when amber or red. */
+.rkf-storage-origin-notice {
+  margin: 12px 0 0;
+}
+
+.rkf-storage-origin-notice .rkf-storage-gauge__level {
+  font-weight: 600;
+  color: var(--text-primary, #1a1a18);
+}
+
+.rkf-storage-origin-notice button {
+  margin-left: auto;
+}
+
+@media print {
+  .rkf-browser-hint,
+  .rkf-backup-reminder,
+  .rkf-storage-origin-notice {
+    display: none;
+  }
+}

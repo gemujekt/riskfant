@@ -1,0 +1,43 @@
+riskfant
+Copyright 2026 gemujekt UG (haftungsbeschränkt) and the riskfant contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The threat catalogue content (the data files in src/data/threats/, the
+catalogue texts in src/i18n/ and open-core/catalog/) is
+licensed under the Creative Commons Attribution 4.0 International license
+(see LICENSE-CONTENT.md).
+
+The name "riskfant" and the riskfant logo, including the logo files in
+brands/riskfant/themes/riskfant/ and .github/assets/, are not licensed
+under these terms (Apache License 2.0, section 6). See TRADEMARKS.md.
+
+This product bundles third-party software. The inventory is in
+THIRD_PARTY_NOTICES.md; the full license texts of all components inside the
+application are in THIRD_PARTY_LICENSES.md of every release package.
+- Feather icons, Copyright (c) 2013-2023 Cole Bemis, MIT (scripts/lib/feather.LICENSE)
+- vite-plugin-singlefile (adapted), Copyright (c) 2021-present Richard S. Tallent II, MIT (scripts/vite-plugins/singlefile.LICENSE)
+- Fonts Outfit and Rubik used for the logo outlines, SIL Open Font License 1.1
+  (brands/riskfant/themes/riskfant/OFL-outfit.txt, OFL-rubik.txt)
+- Font Inter embedded in the manual PDFs, Copyright (c) The Inter Project
+  Authors, SIL Open Font License 1.1
+
+The catalogue refers to and paraphrases the following sources. Identifiers and
+short titles are quoted for reference only; the sources keep their own terms:
+- EU AI Act (Regulation (EU) 2024/1689) and GDPR (Regulation (EU) 2016/679):
+  (c) European Union, https://eur-lex.europa.eu. Only the Official Journal
+  version is authentic. Reuse under Commission Decision 2011/833/EU.
+- NIST AI RMF 1.0, NIST AI 600-1, NIST AI 100-2: works of the U.S. Government.
+- MITRE ATLAS(TM), (c) The MITRE Corporation, Apache License 2.0. ATLAS is a
+  trademark of The MITRE Corporation.
+- CoSAI risk map, Apache License 2.0.
+- OWASP Top 10 for LLM Applications and OWASP Top 10 for Agentic Applications,
+  OWASP Foundation, CC BY-SA 4.0 (identifiers and titles only).
+- OWASP AI Exchange, CC0 1.0.
+- Berryville Institute of Machine Learning (BIML) architectural risk analyses,
+  CC BY-SA 3.0 / 4.0 (risk identifiers and names only).
+- MIT AI Risk Repository and ENISA publications, CC BY 4.0.
+- International AI Safety Report, Open Government Licence v3.0.
+- ISO/IEC standards are cited by number and title only; no standard text is
+  included.
+- Further cited publications (BSI, BaFin, EDPB, ETSI, GPAI Code of Practice,
+  German data protection authorities) are referenced by title and section.

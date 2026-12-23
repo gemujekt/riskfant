@@ -1,0 +1,524 @@
+/* Offline customization manager and its guided editor inside the interface.
+   The manager (src/portfolio/customization-ui.js) and the editor are shared modules. This sheet maps
+   their tokens to the tokens of the interface and lays the manager out as a full-size workspace.
+   Every rule is scoped to the dialog of the interface (.cust-dlg). */
+
+.cust-dlg .rkf-customization-shell {
+  --bg-primary: var(--surface);
+  --bg-secondary: var(--surface-2);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --text-tertiary: var(--faint);
+  --border-light: var(--line);
+  --border-med: var(--line-strong);
+  --danger: var(--bad);
+  --danger-bg: var(--bad-bg);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --rkf-btn-primary-bg: var(--accent);
+  --rkf-btn-primary-text: var(--accent-ink);
+  --rkf-btn-primary-soft: var(--accent-soft);
+  --rkf-btn-primary-border: var(--accent-line);
+  --rkf-btn-radius: var(--r);
+  --rkf-btn-radius-tight: var(--r-s);
+  --rkf-btn-md: 36px;
+  --rkf-btn-focus: 0 0 0 3px color-mix(in srgb, var(--focus) 32%, transparent);
+  --rkf-focus-ring: var(--focus);
+  --rkf-fw-regular: 400;
+  --rkf-fw-medium: var(--w-label);
+  --rkf-fw-semibold: var(--w-title);
+  --rkf-fw-strong: var(--w-display);
+  --rkf-risk-1-bg: var(--r-low-bg);
+  --rkf-risk-2-bg: var(--r-med-bg);
+  --rkf-risk-3-bg: var(--r-high-bg);
+  /* The preview scale carries dark text on every step: the critical step is a tint, not the solid red. */
+  --rkf-risk-4-bg: color-mix(in srgb, var(--r-krit-bg) 24%, var(--surface));
+  color: var(--ink);
+  font-size: var(--fs);
+  line-height: 1.5;
+}
+
+/* Dialog frame: calm page background, the cards carry the content. */
+dialog.dlg.cust-dlg .dlg-b {
+  padding: 18px 22px 22px;
+  background: var(--bg);
+  scrollbar-gutter: stable;
+}
+dialog.dlg.cust-dlg .dlg-b:has(.rkf-customization-editor-host:not([hidden])) {
+  overflow: hidden;
+}
+.cust-confirm-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Buttons of manager and editor look and behave like the buttons of the interface. */
+.cust-dlg .rkf-modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-s);
+  font-weight: var(--w-ui);
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.cust-dlg .rkf-modal-btn:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.cust-dlg .rkf-modal-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cust-dlg .rkf-modal-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: var(--w-title);
+}
+.cust-dlg .rkf-modal-btn.primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+.cust-dlg .rkf-modal-btn.danger {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+  color: var(--bad);
+}
+.cust-dlg .rkf-modal-btn.danger:hover:not(:disabled) {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.cust-dlg .rkf-modal-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.cust-dlg .rkf-modal-btn[hidden] {
+  display: none;
+}
+
+/* Workspace: profile and management on the left, import, create and assign on the right. */
+.cust-dlg .rkf-customization-root--workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.cust-dlg .rkf-customization-aside {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.cust-dlg .rkf-customization-main {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  min-width: 0;
+}
+.cust-dlg .rkf-customization-root--workspace .rkf-customization-section {
+  grid-column: auto;
+  grid-row: auto;
+  gap: 12px;
+  padding: 18px 20px 20px;
+  border-color: var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.cust-dlg .rkf-customization-root--workspace .rkf-customization-section--assignment {
+  grid-column: 1 / -1;
+}
+
+/* Section heading: area name above the title, no step counters (the areas are not a sequence here). */
+.cust-dlg .rkf-customization-step {
+  display: none;
+}
+.cust-dlg .rkf-customization-eyebrow {
+  margin-bottom: 2px;
+  color: var(--accent-text);
+  font-weight: var(--w-title);
+}
+.cust-dlg .rkf-customization-section h3 {
+  font-weight: var(--w-heading);
+}
+.cust-dlg .rkf-customization-help,
+.cust-dlg .rkf-customization-status {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.cust-dlg .rkf-customization-help {
+  max-width: 78ch;
+}
+.cust-dlg .rkf-customization-label {
+  color: var(--ink-2);
+}
+.cust-dlg .rkf-customization-actions {
+  gap: 8px;
+}
+
+/* Active profile: a plain list of facts instead of boxed tiles. */
+.cust-dlg .rkf-customization-aside .rkf-customization-profile {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-profile.is-error {
+  padding: 12px 14px;
+  border: 1px solid var(--bad-line);
+  border-radius: var(--r);
+  background: var(--bad-bg);
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-definition {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-definition-item {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 14fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  background: none;
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-definition-item:last-child {
+  border-bottom: 0;
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-definition dt {
+  margin: 0;
+}
+.cust-dlg .rkf-customization-aside .rkf-customization-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cust-dlg .rkf-customization-aside .rkf-modal-btn {
+  width: 100%;
+  white-space: normal;
+}
+
+/* Facts in the working areas: quiet tiles that fill the row. */
+.cust-dlg .rkf-customization-definition {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.cust-dlg .rkf-customization-definition-item {
+  padding: 9px 12px;
+  border-color: var(--line-soft);
+  border-radius: var(--r-s);
+  background: var(--surface);
+}
+.cust-dlg .rkf-customization-definition-item.is-wide {
+  grid-column: 1 / -1;
+}
+.cust-dlg .rkf-customization-definition-item.is-wide dd {
+  max-width: 78ch;
+  font-weight: var(--w-label);
+}
+.cust-dlg .rkf-customization-definition dt {
+  margin-bottom: 2px;
+  color: var(--muted);
+}
+.cust-dlg .rkf-customization-definition dd {
+  font-weight: var(--w-title);
+}
+
+/* Import */
+.cust-dlg .rkf-customization-dropzone {
+  min-height: 96px;
+  padding: 16px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-l);
+  background: var(--surface-2);
+}
+.cust-dlg .rkf-customization-dropzone:hover,
+.cust-dlg .rkf-customization-dropzone.is-dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.cust-dlg .rkf-customization-dropzone:has(.rkf-customization-file:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cust-dlg .rkf-customization-browse-action {
+  min-height: 36px;
+  padding: 0 14px;
+  border-color: var(--line-strong);
+  border-radius: var(--r);
+  color: var(--ink);
+  font-weight: var(--w-ui);
+}
+.cust-dlg .rkf-customization-file-details {
+  padding: 10px 12px;
+  border-radius: var(--r);
+}
+.cust-dlg .rkf-customization-file-icon {
+  width: 44px;
+  height: 36px;
+  border-radius: var(--r-s);
+}
+.cust-dlg .rkf-customization-alert {
+  padding: 12px 14px;
+  border-color: var(--bad-line);
+  border-radius: var(--r);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+/* Create: the area is short, its action sits at the bottom of the card next to the import actions. */
+.cust-dlg .rkf-customization-section--builder {
+  align-content: start;
+}
+
+/* Assignment */
+.cust-dlg .rkf-customization-select {
+  min-height: 38px;
+  margin-top: 4px;
+  padding: 8px 34px 8px 12px;
+  border-color: var(--line);
+  border-radius: var(--r);
+  background-color: var(--surface);
+  font-size: var(--fs);
+}
+.cust-dlg .rkf-customization-select:hover {
+  border-color: var(--line-strong);
+}
+.cust-dlg .rkf-customization-select:focus-visible {
+  border-color: transparent;
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: none;
+}
+.cust-dlg .rkf-customization-section--assignment > .rkf-customization-label {
+  max-width: 640px;
+}
+.cust-dlg .rkf-customization-assignment-instruction {
+  padding: 10px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--sunken);
+  color: var(--ink-2);
+}
+.cust-dlg .rkf-customization-assignment-comparison {
+  gap: 12px;
+}
+.cust-dlg .rkf-customization-assignment-panel {
+  gap: 10px;
+  padding: 14px;
+  border-color: var(--line-soft);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+.cust-dlg .rkf-customization-assignment-panel--target {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.cust-dlg .rkf-customization-assignment-review {
+  gap: 12px;
+  padding: 18px 20px;
+  border-color: var(--accent-line);
+  border-radius: var(--r-l);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.cust-dlg .rkf-customization-assignment-review-kicker {
+  color: var(--accent-text);
+}
+.cust-dlg .rkf-customization-assignment-review-title {
+  font-size: var(--fs-l);
+  font-weight: var(--w-heading);
+}
+.cust-dlg .rkf-customization-assignment-review-identity {
+  gap: 8px;
+}
+.cust-dlg .rkf-customization-assignment-review-identity .rkf-customization-definition-item {
+  background: var(--surface);
+}
+.cust-dlg .rkf-customization-assignment-review-identity dt {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.cust-dlg .rkf-customization-assignment-review-identity dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-s);
+  font-weight: var(--w-title);
+}
+.cust-dlg .rkf-customization-assignment-review-changes {
+  gap: 6px;
+}
+/* No stripe at the edge: the assurance is a quiet filled note. */
+.cust-dlg .rkf-customization-assignment-review-assurance {
+  padding: 10px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+/* Editor */
+.cust-dlg .rkf-customization-editor {
+  border-color: var(--line);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow);
+}
+.cust-dlg .rkf-customization-editor-topbar {
+  min-height: 60px;
+  padding: 12px 16px;
+}
+.cust-dlg .rkf-customization-editor-footer {
+  padding: 12px 16px;
+}
+/* The actions stay at the right edge, also while there is no status text beside them. */
+.cust-dlg .rkf-customization-editor-footer > :last-child {
+  grid-column: 2;
+}
+/* No stripe at the edge. */
+.cust-dlg .rkf-customization-review-warning {
+  padding: 10px 14px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--r);
+  background: var(--warn-bg);
+}
+.cust-dlg .rkf-customization-editor input:not([type='checkbox'], [type='radio']),
+.cust-dlg .rkf-customization-editor select,
+.cust-dlg .rkf-customization-editor textarea {
+  font-size: var(--fs);
+}
+
+/* Model preview: the level names are shown in full (wrapped, never cut off). */
+.cust-dlg .rkf-customization-risk-simulator-value {
+  align-content: start;
+  gap: 3px;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+.cust-dlg .rkf-customization-risk-simulator-caption {
+  overflow: visible;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+@media (max-width: 1180px) {
+  .cust-dlg .rkf-customization-root--workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cust-dlg .rkf-customization-aside {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 820px) {
+  .cust-dlg .rkf-customization-aside,
+  .cust-dlg .rkf-customization-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cust-dlg .rkf-customization-root--workspace .rkf-customization-section--assignment {
+    grid-column: auto;
+  }
+}
+
+/* Type scale of the interface (12 / 13 / 14 / 15.5 px) for every text of manager and editor. */
+.cust-dlg .rkf-customization-assignment-review-kicker,
+.cust-dlg .rkf-customization-eyebrow,
+.cust-dlg .rkf-customization-upload-hint,
+.cust-dlg .rkf-customization-file-icon,
+.cust-dlg .rkf-customization-file-meta,
+.cust-dlg .rkf-customization-definition dt,
+.cust-dlg .rkf-customization-editor-validation,
+.cust-dlg .rkf-customization-editor-nav-issues,
+.cust-dlg .rkf-customization-editor-nav-number,
+.cust-dlg .rkf-customization-editor-field-hint,
+.cust-dlg .rkf-customization-editor-field-error,
+.cust-dlg .rkf-customization-info-trigger,
+.cust-dlg .rkf-customization-risk-simulator-tag,
+.cust-dlg .rkf-customization-risk-simulator-axis-note,
+.cust-dlg .rkf-customization-risk-simulator-axis h6,
+.cust-dlg .rkf-customization-risk-simulator-caption,
+.cust-dlg .rkf-customization-risk-simulator-result,
+.cust-dlg .rkf-customization-risk-simulator-band,
+.cust-dlg .rkf-customization-risk-simulator-calculation,
+.cust-dlg .rkf-customization-guidance-card-header span,
+.cust-dlg .rkf-customization-control-list-number,
+.cust-dlg .rkf-customization-threat-option,
+.cust-dlg .rkf-customization-review-summary span,
+.cust-dlg .rkf-customization-review-error-link::after,
+.cust-dlg .rkf-customization-json-preview pre {
+  font-size: var(--fs-xs);
+}
+
+.cust-dlg .rkf-customization-assignment-review-intro,
+.cust-dlg .rkf-customization-assignment-review-assurance,
+.cust-dlg .rkf-customization-assignment-review-subtitle,
+.cust-dlg .rkf-customization-assignment-review-changes,
+.cust-dlg .rkf-customization-step,
+.cust-dlg .rkf-customization-label,
+.cust-dlg .rkf-customization-browse-action,
+.cust-dlg .rkf-customization-file-name,
+.cust-dlg .rkf-customization-file-ready,
+.cust-dlg .rkf-customization-definition dd,
+.cust-dlg .rkf-customization-status,
+.cust-dlg .rkf-customization-editor-nav-item,
+.cust-dlg .rkf-customization-editor-section-header p,
+.cust-dlg .rkf-customization-editor-field,
+.cust-dlg .rkf-customization-editor-field input,
+.cust-dlg .rkf-customization-editor-field textarea,
+.cust-dlg .rkf-customization-editor-field select,
+.cust-dlg .rkf-customization-threat-picker > input,
+.cust-dlg .rkf-customization-editor-system-note p,
+.cust-dlg .rkf-customization-risk-simulator-intro,
+.cust-dlg .rkf-customization-risk-simulator-footnote,
+.cust-dlg .rkf-customization-risk-simulator-empty,
+.cust-dlg .rkf-customization-risk-simulator-panel h5,
+.cust-dlg .rkf-customization-risk-option-copy strong,
+.cust-dlg .rkf-customization-risk-option-copy span,
+.cust-dlg .rkf-customization-control-list-item,
+.cust-dlg .rkf-customization-control-details > summary,
+.cust-dlg .rkf-customization-json-preview > summary,
+.cust-dlg .rkf-customization-editor-empty p,
+.cust-dlg .rkf-customization-review-summary strong,
+.cust-dlg .rkf-customization-review-result p,
+.cust-dlg .rkf-customization-review-error-link,
+.cust-dlg .rkf-customization-errors-more,
+.cust-dlg .rkf-customization-review-warning strong {
+  font-size: var(--fs-s);
+}
+
+.cust-dlg .rkf-customization-upload-copy strong,
+.cust-dlg .rkf-customization-select,
+.cust-dlg .rkf-customization-info-panel-body {
+  font-size: var(--fs);
+}
+
+.cust-dlg .rkf-customization-assignment-review-title,
+.cust-dlg .rkf-customization-section h3,
+.cust-dlg .rkf-customization-editor-title h2,
+.cust-dlg .rkf-customization-editor-section-header h3,
+.cust-dlg .rkf-customization-editor-subheading h4,
+.cust-dlg .rkf-customization-guidance-card h4,
+.cust-dlg .rkf-customization-editor-empty h4,
+.cust-dlg .rkf-customization-info-panel-header h3,
+.cust-dlg .rkf-customization-risk-simulator-header h4,
+.cust-dlg .rkf-customization-risk-simulator-number {
+  font-size: var(--fs-m);
+}

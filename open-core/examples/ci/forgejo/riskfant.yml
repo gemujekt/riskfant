@@ -1,0 +1,28 @@
+# Forgejo Actions: .forgejo/workflows/riskfant.yml
+# Checks riskfant.yaml on every push and pull request. The pipeline fails when
+# a residual risk reaches the threshold (exit code 1) or the system description
+# is invalid (exit code 2).
+name: riskfant
+on:
+  push:
+  pull_request:
+jobs:
+  assess:
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Install riskfant
+        run: git clone --quiet --depth 1 --branch v1.0.0 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
+      - name: riskfant assess
+        run: node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
+      - name: Store reports
+        if: always()
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: riskfant-report
+          path: |
+            riskfant-report.json
+            riskfant.sarif
+            riskfant-report.md

@@ -1,0 +1,52 @@
+{
+  "id": "03-unsealed-not-relevant",
+  "description": "No block, marked not relevant with zeros: relevance and text stay, the axes read as null.",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": false,
+    "s": 0,
+    "brutto": {
+      "lto": 0,
+      "vf": 0
+    },
+    "netto": {
+      "lto": 0,
+      "vf": 0
+    },
+    "neinBegruendung": "kein Bezug"
+  },
+  "expect": {
+    "threat": "not_applicable",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}

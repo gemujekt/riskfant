@@ -1,0 +1,40 @@
+{
+  "id": "01-empty-object",
+  "description": "An empty object yields an unassessed, sealed entry.",
+  "model": "riskfant-default",
+  "input": {},
+  "expect": {
+    "threat": "undecided",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": false,
+    "justification": ""
+  }
+}

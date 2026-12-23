@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:riskfant:schema:report:1",
+  "title": "riskfant assessment report",
+  "description": "Machine-readable result of 'riskfant assess --format json'. status passed (exit 0), failed (exit 1), invalid (exit 2). Deterministic for the same input; evaluationDate appears only when risk acceptances are evaluated.",
+  "type": "object",
+  "required": ["format", "formatVersion", "status", "exitCode", "language", "catalog", "findings"],
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "level", "gate", "message"],
+      "properties": {
+        "ruleId": { "type": "string" },
+        "level": { "enum": ["error", "warning", "note"] },
+        "gate": { "type": "boolean", "description": "true when the finding fails the check." },
+        "threatId": { "type": "string" },
+        "path": { "type": "string", "description": "JSON pointer into the system description." },
+        "message": { "type": "string" }
+      }
+    },
+    "panel": {
+      "type": "object",
+      "required": ["likelihood", "exploitability", "score", "band"],
+      "properties": {
+        "likelihood": { "type": "integer" },
+        "exploitability": { "type": "integer" },
+        "score": { "type": "integer" },
+        "band": { "type": "string" },
+        "derived": { "type": "boolean" }
+      }
+    }
+  },
+  "properties": {
+    "format": { "const": "riskfant-report" },
+    "formatVersion": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "status": { "enum": ["passed", "failed", "invalid"] },
+    "exitCode": { "enum": [0, 1, 2] },
+    "language": { "enum": ["de", "en"] },
+    "evaluationDate": { "type": "string" },
+    "catalog": {
+      "type": "object",
+      "required": ["id", "version", "sha256"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" },
+        "sha256": { "type": "string" }
+      }
+    },
+    "system": { "type": ["object", "null"] },
+    "profile": { "type": "object" },
+    "policy": { "type": "object" },
+    "summary": { "type": "object" },
+    "errors": { "type": "array" },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "threats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["threatId", "name", "status"],
+        "properties": {
+          "threatId": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "enum": ["assessed", "not-relevant", "unassessed"] },
+          "inherent": { "$ref": "#/$defs/panel" },
+          "residual": { "$ref": "#/$defs/panel" }
+        }
+      }
+    }
+  }
+}

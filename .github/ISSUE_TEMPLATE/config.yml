@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability (private)
+    url: https://github.com/gemujekt/riskfant/security/policy
+    about: Please never report vulnerabilities in a public issue. The security policy describes the private channel.
+  - name: Questions about using riskfant
+    url: https://github.com/gemujekt/riskfant/blob/main/manual/USER-MANUAL.md
+    about: The user manual explains every view and function, in English and German.

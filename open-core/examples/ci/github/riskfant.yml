@@ -1,0 +1,34 @@
+# GitHub Actions: .github/workflows/riskfant.yml
+# Checks riskfant.yaml on every push and pull request. Also uploads the SARIF
+# report to code scanning and the Markdown report to the job summary.
+# Shorter alternative on GitHub: the action of this repository, `uses: gemujekt/riskfant@v1.0.0`
+# (see the README of the repository). This file shows the same steps spelled out. The actions are
+# pinned to commits, because a tag can be moved to other code later.
+name: riskfant
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  assess:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install riskfant
+        run: git clone --quiet --depth 1 --branch v1.0.0 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
+      - name: riskfant assess
+        run: node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
+      - name: Job summary
+        if: always()
+        run: cat riskfant-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: riskfant.sarif
+          category: riskfant

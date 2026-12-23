@@ -1,0 +1,62 @@
+{
+  "id": "12-invalid-block-extra-key",
+  "description": "A structurally invalid block (extra key) is ignored and the entry is treated like an entry without block.",
+  "model": "riskfant-default",
+  "input": {
+    "relevant": true,
+    "s": 1,
+    "brutto": {
+      "lto": 1,
+      "vf": 1
+    },
+    "netto": {
+      "lto": null,
+      "vf": null
+    },
+    "assessmentState": {
+      "v": 1,
+      "inherent": {
+        "origin": "user"
+      },
+      "residual": {
+        "origin": null
+      },
+      "seal": "00000000",
+      "confirmed": true
+    }
+  },
+  "expect": {
+    "threat": "open",
+    "inherent": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "residual": {
+      "status": "unassessed",
+      "score": null,
+      "origin": null
+    },
+    "values": {
+      "s": null,
+      "brutto": {
+        "lto": null,
+        "vf": null
+      },
+      "netto": {
+        "lto": null,
+        "vf": null
+      }
+    },
+    "origins": {
+      "inherent": {
+        "origin": null
+      },
+      "residual": {
+        "origin": null
+      }
+    },
+    "hasThreatAssessmentData": true,
+    "justification": ""
+  }
+}
