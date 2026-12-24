@@ -18,6 +18,7 @@ import { emptyDoc, store } from './store.js';
 import { toast } from '../shell/services.js';
 import { foldAiActCopies } from './ai-act-slice.js';
 import { t } from './rkf.js';
+import { sourceKindOfFormat } from './source-kinds.js';
 import { buildPortfolioFilename } from '../../export/utils.js';
 import { exportFileLabel } from '../../export/export-file-names.js';
 // Registers the export freshness barrier (flushAnalysisStateNow) the app's builders call first.
@@ -112,16 +113,6 @@ async function recoveryContext(extra = {}) {
   return { ...currentContractContext(), ...extra };
 }
 
-const FORMAT_KIND = {
-  'full-backup': 'full',
-  'offline-repository': 'startup',
-  'rkf-project': 'project',
-  'portfolio-export': 'portfolio',
-  'combined-assessment': 'assessment',
-  'assessment-package': 'package',
-  'encrypted-vault': 'vault',
-};
-
 /**
  * Check a file with the app's recovery reader. `{ ok: true, kind, inspection, context }`,
  * `{ ok: false, needsKey: true }` for a vault without private key, or `{ ok: false, reason, details }`.
@@ -147,7 +138,7 @@ export async function inspectSource(text, { privateKey = '' } = {}) {
       details: inspection,
     };
   }
-  return { ok: true, kind: FORMAT_KIND[inspection.format] || 'full', inspection, context };
+  return { ok: true, kind: sourceKindOfFormat(inspection.format), inspection, context };
 }
 
 /** Restore one checked entry as a new assessment of the portfolio (the app's copy restore). */

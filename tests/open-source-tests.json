@@ -127,5 +127,10 @@
   "tests/test-text-patterns.mjs",
   "tests/test-linear-text-rules.mjs",
   "tests/test-step2-markup-safety.mjs",
-  "tests/test-brand-logo-styles.mjs"
+  "tests/test-brand-logo-styles.mjs",
+  "tests/test-source-kind-names.mjs",
+  "tests/test-checkpoint-names.mjs",
+  "tests/test-us-spelling.mjs",
+  "tests/test-export-local-date.mjs",
+  "tests/test-license-files.mjs"
 ]

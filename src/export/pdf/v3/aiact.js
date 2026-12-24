@@ -78,7 +78,7 @@ import {
   docInfoIdentifierRows,
   docInfoGlyphRow,
   fmtLongDateTime,
-  pdfDateUtc,
+  pdfDay,
   drawCoverFrame,
   fitsCoverMargin,
   coverTagsBlock,
@@ -185,7 +185,7 @@ function buildData(model, locale) {
   const prv = model.provenance || {};
   const sys = getSystemData();
   const art = (value) => sanitizePdfText(localizeArticleRef(value, locale));
-  const iso = (value) => (value ? pdfDateUtc(value, locale) : '');
+  const iso = (value) => (value ? pdfDay(value, locale) : '');
   const classified = !!(base.riskClass || String(base.riskClassRaw || '').trim());
   const role = clean(base.entityTypeLabel);
   const bodyKey =
@@ -399,7 +399,7 @@ function buildData(model, locale) {
       inForce: iso(prv.legalStatus?.entryIntoForce),
       verified: iso(prv.legalStatus?.verifiedAt),
       asOf: iso(prv.legalAsOf) || sanitizePdfText(prv.legalAsOf || ''),
-      calendar: prv.calendarCheckedAt ? iso(new Date(prv.calendarCheckedAt).toISOString()) : '',
+      calendar: prv.calendarCheckedAt ? iso(prv.calendarCheckedAt) : '',
       pack: prv.contentAssurance?.packVersion
         ? sanitizePdfText(contentVersionLabel(prv.contentAssurance.packVersion, locale))
         : '',
@@ -1297,7 +1297,7 @@ export async function generateAiActReportV3(lang = 'de', options = {}) {
       versionLabel: sanitizePdfText(readVersionLabel() || 'v1.0'),
       revision: readReportRevision(),
       asOf: fmtLongDateTime(locale),
-      asOfDate: pdfDateUtc(pdfNow(), locale),
+      asOfDate: pdfDay(pdfNow(), locale),
       classification: sanitizePdfText(confidentialityLabel(locale) || ''),
       flow: !D.path.length && !D.obligations.length,
       numbers: {},

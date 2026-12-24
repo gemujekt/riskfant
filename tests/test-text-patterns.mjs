@@ -9,7 +9,6 @@ import {
   PUNCTUATION_DASH,
   WORD_HYPHEN,
   cutEnd,
-  listAfterColon,
   sentenceLeadReader,
   listEntries,
   trimEndOf,
@@ -56,23 +55,6 @@ check('trimEndOf: characters at the end', () => {
 check('cutEnd: a closing part with the spaces in front of it', () => {
   sameEverywhere('a (1)', 7, (text) => text.replace(/\s*\(\d+\)\s*$/, ''), (text) => cutEnd(text, /\(\d+\)\s*$/));
   assertLinear('spaces', () => cutEnd(`a${SPACES}b`, /\(\d+\)\s*$/));
-});
-
-check('listAfterColon: the entries of "Supported: a, b und c. More."', () => {
-  const simple = (text) => {
-    const m = /:\s*(.+?)\.\s/.exec(text);
-    return m ? m[1].split(/,\s*|\s+(?:und|and)\s+/).map((x) => x.trim()).filter(Boolean) : [];
-  };
-  for (const text of TEXTS.filter((entry) => !entry.includes('\n')))
-    assert.deepEqual(listAfterColon(text), simple(text), JSON.stringify(text));
-  assert.deepEqual(listAfterColon('Unterstützt: Vollsicherung, Paket und Vault. Mehr.'), [
-    'Vollsicherung',
-    'Paket',
-    'Vault',
-  ]);
-  assertLinear('spaces', () => listAfterColon(`a:${SPACES}b`));
-  assertLinear('colons', () => listAfterColon(longRun(': ')));
-  assertLinear('spaces in an entry', () => listAfterColon(`a: b${SPACES}c. d`));
 });
 
 check('MIDDLE_DOT_SEPARATOR: a middle dot with the spaces around it', () => {

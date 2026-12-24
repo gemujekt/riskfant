@@ -57,15 +57,6 @@ export function cutEnd(text, closing) {
   return at < 0 ? text : text.slice(0, at).trimEnd();
 }
 
-/** The entries of a sentence such as "Supported: full backup, project file and package. ...". */
-export function listAfterColon(text) {
-  const colon = text.indexOf(':');
-  if (colon < 0) return [];
-  const [list, rest] = text.slice(colon + 1).split(/\.\s/, 2);
-  if (rest === undefined) return [];
-  return listEntries(list, /,\s*|(?<!\s)\s+(?:und|and)\s+/);
-}
-
 const SENTENCE_MARKS = '.:;!?';
 const SPACE = /\s/;
 

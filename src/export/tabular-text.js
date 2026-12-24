@@ -30,6 +30,7 @@ import {
   PUNCTUATION_DASH,
   sentenceLeadReader,
 } from '../utils/text-patterns.js';
+import { usSpelling } from '../utils/us-spelling.js';
 
 // The dictionaries are read directly (as data/risk-model/axis-label.js does),
 // so the export language never depends on the boot order of the i18n system.
@@ -154,7 +155,7 @@ function applyTableRules(value, lang) {
   if (/[\u2013\u2014]|\s-\s/.test(text)) text = replaceDashes(text);
   // Any dash that is left over (unspaced between letters) reads as a hyphen.
   text = text.replace(/[\u2013\u2014]/g, '-');
-  return text;
+  return lang === 'en' ? usSpelling(text) : text;
 }
 
 const verbatim = createVerbatimGuard((text) =>
