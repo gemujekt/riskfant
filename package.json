@@ -1,6 +1,6 @@
 {
   "name": "riskfant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "riskfant: offline-first AI risk assessment along the EU AI Act, GDPR/DPIA and an AI threat catalogue (single-file web app).",
   "license": "Apache-2.0 AND CC-BY-4.0",
   "private": true,

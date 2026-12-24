@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Getting started](GETTING-STARTED.md) | [User manual](../manual/USER-MANUAL.md) | [Risk model](RISK-MODEL.md) | [Glossary](GLOSSARY.md) | [Frequent questions](FAQ.md)
 
-This page describes every area of riskfant 1.0.0: what it is for, how you work with it, what you see and what you get out of it. It also explains the reasoning behind each area, so that readers who are new to AI risk assessment can follow why a step exists. The [user manual](../manual/USER-MANUAL.md) is the reference for every view; [Getting started](GETTING-STARTED.md) walks through a first assessment.
+This page describes every area of riskfant 1.0.1: what it is for, how you work with it, what you see and what you get out of it. It also explains the reasoning behind each area, so that readers who are new to AI risk assessment can follow why a step exists. The [user manual](../manual/USER-MANUAL.md) is the reference for every view; [Getting started](GETTING-STARTED.md) walks through a first assessment.
 
 > [!NOTE]
 > riskfant is guidance for self-assessment. It is not legal advice and does not make a binding conformity determination. Answered questions and planned measures are not evidence of legal compliance.

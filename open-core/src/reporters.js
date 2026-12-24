@@ -7,7 +7,7 @@ import { pick } from './catalog.js';
 import { markdown as md, markdownCode as code, plain, sarifText } from './safe-text.js';
 
 export const FORMATS = Object.freeze(['json', 'sarif', 'markdown', 'text']);
-export const TOOL_VERSION = '1.0.0';
+export const TOOL_VERSION = '1.0.1';
 
 const L = {
   de: {

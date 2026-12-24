@@ -128,7 +128,7 @@ Der Ordner [`open-core/`](../open-core/README.de.md) bringt denselben Katalog un
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: gemujekt/riskfant@v1.0.0
+- uses: gemujekt/riskfant@v1.0.1
   with:
     file: riskfant.yaml
     lang: de

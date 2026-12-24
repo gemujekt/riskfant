@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [Architecture and security](ARCHITECTURE.md) | [Frequent questions](FAQ.md)
 
-Every risk value in riskfant can be recalculated by hand. This page explains the three factors and their scales, how the sum becomes a risk level, how inherent and residual risk relate to measures, how the results view is derived from the individual ratings, and where the model ends. It describes the standard model of version 1.0.0. riskfant also offers two further reviewed models, a 3 × 3 matrix and a compact model, which your organization can assign to an assessment and adapt with its own assessment notes and standard measures; see [Other risk models](#other-risk-models). How the ratings reach the measures register, the reports and the exports is described in [Measures register, reports and exports](#measures-register-reports-and-exports).
+Every risk value in riskfant can be recalculated by hand. This page explains the three factors and their scales, how the sum becomes a risk level, how inherent and residual risk relate to measures, how the results view is derived from the individual ratings, and where the model ends. It describes the standard model of version 1.0.1. riskfant also offers two further reviewed models, a 3 × 3 matrix and a compact model, which your organization can assign to an assessment and adapt with its own assessment notes and standard measures; see [Other risk models](#other-risk-models). How the ratings reach the measures register, the reports and the exports is described in [Measures register, reports and exports](#measures-register-reports-and-exports).
 
 ## Contents
 

@@ -10,6 +10,30 @@ Three version numbers appear in a release:
 - **Catalogue version** (for example 2026.12.23.1): the content of the threat catalogue, dated by its editorial state. It changes when threats, mitigations or references change, and it is shown in the application, in reports and in the output of `riskfant assess`.
 - **File format versions** (for example `riskfant: 1` in `riskfant.yaml` or 1.0.0 for proposal files): they change only when the format changes. The release notes say which earlier formats a release reads.
 
+## 1.0.1 (December 2026)
+
+### Changed
+
+- GDPR reports in PDF, Word, Excel and CSV use the same names for checkpoints and recommended actions as the application.
+- Three checkpoints have more precise names: "Safeguards under Art. 22(2)(b) or (3) missing", "Processor duties not documented" and, in German only, "Speicher- und Löschfristen fehlen".
+- The English question on retention and deletion periods now asks, like the German one, whether the periods are defined and technically implemented. Check your answer if you assessed in English.
+- English texts in reports and tables follow the US spelling of the application. Your own input, German texts and official titles stay as they are.
+
+### Fixed
+
+- "Back up & restore" names the kind of the chosen file, for example "Assessment package", instead of an internal word.
+- PDF and Word reports carry the local date. Shortly after midnight they showed the previous day.
+- The English interface no longer mixes "organisation" and "organization" in assessments with a comparison baseline.
+- Texts with very long runs of spaces, dots, hyphens or brackets no longer slow down the import, the start and the exports.
+- `THIRD_PARTY_LICENSES.md` lists each license file once, so the release package is the same whether it is built on macOS or Linux.
+
+### Security
+
+- The row of a threat accepts only a whole number as its number, independent of the checks during import.
+- The build reads style attributes for the Content Security Policy as a browser does: each character reference is decoded once.
+
+Assessments and files from 1.0.0 open unchanged. The threat catalogue is still version 2026.12.23.1.
+
 ## 1.0.0, first release (December 2026)
 
 The first release describes what the application can do.

@@ -4,9 +4,9 @@
 
 **riskfant in the browser.** riskfant takes you through the risk assessment of an AI system in a structured way: from describing the system and assessing the AI threats to the classification under the EU AI Act and the GDPR assessment with DPIA screening. The application runs entirely in your browser, with no sign-up and no data transfer. This manual explains every view and every function in the order in which you work on an assessment.
 
-riskfant version 1.0.0, as of December 23, 2026
+riskfant version 1.0.1, as of December 24, 2026
 
-> The screenshots show fictitious example systems with fictitious assessments. The version of the application (1.0.0) and the version of an assessment (for example v2.0) refer to different things. Answered questions and planned measures are not evidence of legal compliance.
+> The screenshots show fictitious example systems with fictitious assessments. The version of the application (for example 1.0.0) and the version of an assessment (for example v2.0) refer to different things. Answered questions and planned measures are not evidence of legal compliance.
 
 - **In the browser:** no installation, account or server
 - **One system profile:** shared basis for the AI Risk Check, the EU AI Act Check and the GDPR Check

@@ -1,6 +1,6 @@
 {
   "name": "riskfant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "riskfant open core: threat catalogue as versioned JSON, assessment CLI for CI pipelines and a read-only MCP server for agents and IDEs.",
   "type": "module",

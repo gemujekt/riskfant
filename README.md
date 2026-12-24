@@ -128,7 +128,7 @@ The folder [`open-core/`](open-core/README.md) brings the same catalogue and the
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: gemujekt/riskfant@v1.0.0
+- uses: gemujekt/riskfant@v1.0.1
   with:
     file: riskfant.yaml
 ```
