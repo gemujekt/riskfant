@@ -2,6 +2,11 @@ import { css } from './css.js';
 import { locale } from './lang.js';
 import { emptyText } from './empty.js';
 import { createVerbatimGuard } from '../../core/verbatim-text.js';
+import {
+  INTERFACE_DASH,
+  MIDDLE_DOT_SEPARATOR,
+  sentenceLeadReader,
+} from '../../utils/text-patterns.js';
 // DOM helpers shared by all views. No innerHTML with data: text goes through textContent.
 
 /**
@@ -46,7 +51,6 @@ const RAW_TEXT = new Set([
 const TEXT_ATTRS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'data-tip']);
 // Product rule: no middle-dot separators anywhere in the interface. Texts from the shared dictionaries
 // and lists built in code that join with " · " are shown as plain comma lists.
-const DOTS = /\s*\u00b7\s*/g;
 // A step number in front of a title ("1 · Sicherung") reads "1. Sicherung", never "1, Sicherung".
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
 // No em dashes either (same rule): a dash after a short label reads as a colon ("Art. 3(1): AI system
@@ -54,12 +58,11 @@ const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
 // Also a spaced en dash used as a sentence dash ("Auswertung – kein Rechtsrat"); ranges like 9–10 stay.
 // A spaced hyphen between words ("Threat Catalog - Initial", "Absatz 4 - Anbieter") is a dash as
 // well; only a hyphen between two numbers ("9 - 10") stays.
-const EM = /\s*\u2014\s*|\s+\u2013\s+|(?<!\d)\s+-\s+|\s+-\s+(?!\d)/g;
-const SENTENCE_START = /[.:;!?]\s+(?=[^.:;!?]*$)/;
+const EM = INTERFACE_DASH;
 function noEmDash(s) {
-  return s.replace(EM, (m, at, all) => {
-    const before = all.slice(0, at);
-    const lead = before.slice(before.search(SENTENCE_START) + 1).trim();
+  const leadAt = sentenceLeadReader(s);
+  return s.replace(EM, (m, at) => {
+    const { lead } = leadAt(at);
     if (!lead) return '';
     return lead.length <= 48 && !lead.includes(',') ? ': ' : ', ';
   });
@@ -210,7 +213,7 @@ function keepUnits(s, appLocale) {
   return out;
 }
 function textRules(s, appLocale) {
-  let out = s.includes('\u00b7') ? s.replace(STEP_NO, '$1. ').replace(DOTS, ', ') : s;
+  let out = s.includes('\u00b7') ? s.replace(STEP_NO, '$1. ').replace(MIDDLE_DOT_SEPARATOR, ', ') : s;
   out = keepUnits(out, appLocale);
   if (out.includes('\u2014') || out.includes(' \u2013 ') || out.includes(' - '))
     out = noEmDash(out);
@@ -228,7 +231,7 @@ export const noDots = (s) => verbatim.run(s, (text) => textRules(text, locale())
 // Module names never break inside ("KI-Risiko-Check", "EU-KI-VO-Check", "DSGVO-Check"; "AI Risk Check",
 // "EU AI Act Check", "GDPR Check").
 const NOBREAK =
-  /[^\s,:;()]+(?:\s[+×=]\s[^\s,:;()]+)+|\b(?:KI-Risiko|EU-KI-VO|DSGVO)-Check(?:s)?\b|\b(?:AI Risk|EU AI Act|GDPR) Check(?:s)?\b/g;
+  /(?<![^\s,:;()])[^\s,:;()]+(?:\s[+×=]\s[^\s,:;()]+)+|\b(?:KI-Risiko|EU-KI-VO|DSGVO)-Check(?:s)?\b|\b(?:AI Risk|EU AI Act|GDPR) Check(?:s)?\b/g;
 
 /**
  * Line breaks that follow the content: separator lists become comma lists whose short parts stay

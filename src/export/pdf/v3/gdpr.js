@@ -127,6 +127,7 @@ import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { drawMeasureRegisterBody, measureTraceRows } from './measures.js';
 import { takeGdprReportV2Extras } from '../gdpr-report-v2-extras.js';
 import { localizeLegalSource, localizeArtifactTitle } from './lexicon.js';
+import { cutEnd } from '../../../utils/text-patterns.js';
 
 export { DSFA_CONTENT_QUESTION_IDS };
 // Re-export: the canonical WP 248 status derivation lives in the data module.
@@ -272,9 +273,10 @@ function buildData(model, locale) {
     const t = tPdf(m.titleKey);
     return {
       no: m.listNo,
-      title: sanitizePdfText(t && t !== m.titleKey ? t : m.title)
-        .replace(/\s*\((DSK-Muss-Liste|DSK must-list) (Nr\.|No\.) \d+\)\.?$/, '')
-        .replace(/\.$/, ''),
+      title: cutEnd(
+        sanitizePdfText(t && t !== m.titleKey ? t : m.title),
+        /\((DSK-Muss-Liste|DSK must-list) (Nr\.|No\.) \d+\)\.?$/,
+      ).replace(/\.$/, ''),
     };
   });
   // Legal basis of the determination in the report language (the model carries it in German)

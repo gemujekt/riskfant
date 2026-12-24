@@ -736,7 +736,7 @@ function referenceMappingEntries(value, { joinedRecord = false } = {}) {
   const items = Array.isArray(value) ? value.flat(Infinity) : [value];
   return items
     .flatMap((item) =>
-      joinedRecord && typeof item === 'string' ? item.split(/\s+\|\s+/g) : [item],
+      joinedRecord && typeof item === 'string' ? item.split(/(?<!\s)\s+\|\s+/g) : [item],
     )
     .map((item) => String(item ?? '').trim())
     .filter((item) => item && item !== '-' && item.toUpperCase() !== 'N/A');

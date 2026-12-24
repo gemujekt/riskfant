@@ -72,6 +72,7 @@ import { AUTOSAVE_KEY } from '../../contracts.js';
 import { readBackupReminderState } from '../../core/backup-reminder.js';
 import { hasEnteredWork } from '../views/portfolio-status.js';
 import { emptyText } from '../lib/empty.js';
+import { cutEnd, listAfterColon } from '../../utils/text-patterns.js';
 
 // File formats of the shared modules (adapter lib/release-files.js, loaded on demand).
 const releaseFiles = () => import('../lib/release-files.js');
@@ -489,13 +490,7 @@ export async function readSourceFile(file) {
 // ── 1. Backup and restore ───────────────────────────────────────────────────
 // Source kinds are parsed from the recovery text „Unterstützt: Vollsicherung, …, Paket und Vault.“
 function sourceKinds() {
-  const m = /:\s*(.+?)\.\s/.exec(R('formats'));
-  const labels = m
-    ? m[1]
-        .split(/,\s*|\s+(?:und|and)\s+/)
-        .map((x) => x.trim())
-        .filter(Boolean)
-    : [];
+  const labels = listAfterColon(R('formats'));
   const ids = ['full', 'startup', 'project', 'portfolio', 'assessment', 'package', 'vault'];
   return labels.map((label, i) => ({
     id: /vault/i.test(label) ? 'vault' : ids[i] || `k${i}`,
@@ -1078,9 +1073,9 @@ export function restoreDialog() {
         ? h(
             'p',
             { class: 'faint' },
-            R(single ? 'standaloneUnchanged' : 'unchanged').replace(
-              /\s*(?:Bitte versuchen Sie es erneut|Please try again)\.$/,
-              '',
+            cutEnd(
+              R(single ? 'standaloneUnchanged' : 'unchanged'),
+              /(?:Bitte versuchen Sie es erneut|Please try again)\.$/,
             ),
           )
         : null,

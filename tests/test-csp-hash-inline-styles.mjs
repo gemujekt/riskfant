@@ -24,7 +24,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { collectInlineElements, rkfCspHashPlugin } from '../scripts/vite-plugins/csp-hash.mjs';
+import {
+  collectInlineElements,
+  collectStyleAttributes,
+  rkfCspHashPlugin,
+} from '../scripts/vite-plugins/csp-hash.mjs';
 import { findCspMeta } from '../scripts/lib/csp-meta.mjs';
 
 const sha = (body) =>
@@ -129,6 +133,35 @@ const FIXTURE = `<!doctype html>
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+// 3) style="..." attributes: values as the browser reads them, none from comments.
+{
+  assert.deepEqual(
+    collectStyleAttributes(
+      `<p style="color:red"><p style='margin:0'><p STYLE = "a:b"><!-- <p style="x:y"> --><p style="">`,
+    ),
+    ['color:red', 'margin:0', 'a:b'],
+    'double and single quotes, any case, no comments, no empty values',
+  );
+  assert.deepEqual(
+    collectStyleAttributes(
+      '<p style="font-family:&quot;A&#34;,&apos;B&#39;,&#x27;C&#X22;;content:&lt;&amp;&gt;">',
+    ),
+    [`font-family:"A",'B','C";content:<&>`],
+    'character references are decoded',
+  );
+  assert.deepEqual(
+    collectStyleAttributes('<p style="content:&amp;quot;&amp;lt;">'),
+    ['content:&quot;&lt;'],
+    'each character reference is decoded once, as the HTML parser does',
+  );
+  assert.deepEqual(
+    collectStyleAttributes('<!-- a --><p <!-- b --> style="top:0"><!-<!-- c -->- <p style="left:0"> -->'),
+    ['top:0', 'left:0'],
+    'text around a comment is never joined to a new comment',
+  );
+  console.log('  ok style attributes are read as the browser reads them');
 }
 
 console.log('CSP hash inline styles: ok');

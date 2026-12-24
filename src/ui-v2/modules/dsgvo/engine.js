@@ -148,7 +148,7 @@ export const dispText = (s) =>
     String(s ?? '')
       // German texts name the board in German (EDSA), as the citations do.
       .replace(/\bEDPB\b/g, (m) => (lang() === 'en' ? m : 'EDSA'))
-      .replace(/\s+-\s+/g, (m, at, all) => {
+      .replace(/(?<!\s)\s+-\s+/g, (m, at, all) => {
         const lead = all.slice(0, at);
         return lead.length <= 48 && !lead.includes(',') ? ': ' : ', ';
       }),
@@ -191,7 +191,10 @@ export const qText = (q) => tx(q.textKey, q.text || q.id);
  */
 export const qTitle = (q) =>
   String(q?.id || '').startsWith('dsfa-muss-')
-    ? qText(q).replace(/\s*\((?:DSK-Muss-Liste |DSK must-list )?(?:Nr|No)\.\s?\d+\)(\.?)\s*$/, '$1')
+    ? qText(q).replace(
+        /(?:(?<!\s)\s+)?\((?:DSK-Muss-Liste |DSK must-list )?(?:Nr|No)\.\s?\d+\)(\.?)\s*$/,
+        '$1',
+      )
     : qText(q);
 export const qHelp = (q) => tx(q.helpKey, q.help || '');
 export const optText = (o) =>
@@ -1302,7 +1305,7 @@ export function pdfExtras(doc, lang) {
   };
   const ref = (v) => {
     const r = localizeDsgvoArticleRef(String(v || ''), L);
-    return L === 'en' ? enCite(r.replace(/\s+und\s+/g, ' and ')) : deCite(r);
+    return L === 'en' ? enCite(r.replace(/(?<!\s)\s+und\s+/g, ' and ')) : deCite(r);
   };
   const m = model(doc);
   if (!m.answeredAny) return { noAnswers: true };

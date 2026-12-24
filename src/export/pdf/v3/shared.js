@@ -1440,7 +1440,7 @@ export function v2FitLine(doc, text, width) {
   if (doc.getTextWidth(value) <= max) return value;
   while (value.length > 1 && doc.getTextWidth(`${value}…`) > max)
     value = value.slice(0, -1).trimEnd();
-  return `${value.replace(/[,;:\s]+$/, '')}…`;
+  return `${value.replace(/(?<![,;:\s])[,;:\s]+$/, '')}…`;
 }
 
 /** At most max lines; the last one visibly shortened when text is missing. */

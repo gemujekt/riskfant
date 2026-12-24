@@ -22,6 +22,7 @@ import { gpaiModelClass } from '../../../services/flowchart-engine.js';
 import { getQuestion } from './runtime.js';
 import { answerLabelOverlayKey } from './status-model.js';
 import { emptyText } from '../../lib/empty.js';
+import { PUNCTUATION_DASH, WORD_HYPHEN, sentenceLeadReader } from '../../../utils/text-patterns.js';
 
 /** i18n with fallback: the translation when the key exists, otherwise the fallback with {params} filled in. */
 export const wt = (key, fallback = '', params = {}) => {
@@ -31,7 +32,7 @@ export const wt = (key, fallback = '', params = {}) => {
   } catch {
     /* fallthrough */
   }
-  return String(fallback).replace(/\{([^}]+)\}/g, (_, n) =>
+  return String(fallback).replace(/\{([^{}]+)\}/g, (_, n) =>
     n in params ? String(params[n]) : `{${n}}`,
   );
 };
@@ -178,7 +179,7 @@ export const qTitle = (q) => (q ? own(`v2.kivo.qTitle.${q.id}`) || q.title || q.
 // dash rule of the interface reads the second dash as part of a sentence ("Transparency, Synthetic…").
 export const plainTitle = (s) =>
   String(s || '')
-    .replace(/\s*\u2014\s*|\s+[\u2013-]\s+/g, ': ')
+    .replace(PUNCTUATION_DASH, ': ')
     .trim();
 
 // DISPLAY OVERLAY: the decision-path labels in PATH_OVERLAY have no German key in the shared texts.
@@ -289,7 +290,7 @@ const SRC_KEYS = {
 export function sourceTitle(ref) {
   if (SRC_KEYS[ref]) return wt(SRC_KEYS[ref], ref);
   const title = AI_ACT_NORM_CALENDAR_SOURCES[ref]?.title;
-  return title ? String(title).replace(/\s+[\u2013\u2014-]\s+/g, ', ') : String(ref || '');
+  return title ? String(title).replace(/(?<!\s)\s+[\u2013\u2014-]\s+/g, ', ') : String(ref || '');
 }
 /** Tooltip lines of the deadline "i" as an array of [label, value]. */
 export function deadlineDetails(info) {
@@ -771,18 +772,18 @@ const EN_PLAIN_CAND =
   /FRIA|NCII|CSAM|VLOP|routing|Routing|in-force|gate|Gate|flow|M2M|fail-closed|GPAI|signed text|Omnibus|WARNING|transparencyNaturalPersons|R5|ll(?:ing|ed)\b|ence|fulfil|is(?:e|es|ed|ing|ation)\b|ement|our|trade-mark/;
 // A spaced hyphen used as a dash ("Art. 111(2) - Legacy …", "… Art. 27) - Prüfung offen") reads like
 // every other dash of the interface: a colon after a short label, a comma inside a sentence.
-const SPACED_HYPHEN = /(?<!\d)\s+-\s+|\s+-\s+(?!\d)/g;
 function plainText(s, L = lang()) {
   let out = s;
   const de = L === 'de';
   if ((de ? DE_PLAIN_CAND : EN_PLAIN_CAND).test(out))
     for (const [r, to] of de ? DE_PLAIN : EN_PLAIN) out = out.replace(r, to);
-  if (out.includes(' - '))
-    out = out.replace(SPACED_HYPHEN, (m, at, all) => {
-      const before = all.slice(0, at);
-      const lead = before.slice(before.search(/[.:;!?]\s+(?=[^.:;!?]*$)/) + 1).trim();
+  if (out.includes(' - ')) {
+    const leadAt = sentenceLeadReader(out);
+    out = out.replace(WORD_HYPHEN, (m, at) => {
+      const { lead } = leadAt(at);
       return lead.length <= 48 && !lead.includes(',') ? ': ' : ', ';
     });
+  }
   return out;
 }
 const LOC_ATTRS = ['title', 'aria-label'];
@@ -817,7 +818,7 @@ export function basisOf(v, { short = false } = {}) {
       ? v.basis || v.basisDe
       : v.basisDe || uiText(v.basis).replace(/^VO\u00a0\(EU\)/, 'Verordnung (EU)');
   const s = String(raw || '');
-  return short ? s.split(/\s+[-\u2013\u2014]\s+/)[0] : s;
+  return short ? s.split(/(?<!\s)\s+[-\u2013\u2014]\s+/)[0] : s;
 }
 
 export const fmtIso = (iso) => {

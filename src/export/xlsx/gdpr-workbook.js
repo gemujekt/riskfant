@@ -25,6 +25,7 @@ import { appendModuleMeasureSheets } from './measure-register-sheet.js';
 import { readSystemData } from '../../core/system-data.js';
 import { resolveDocumentVersionLabel, resolveExportAssessmentId } from '../utils.js';
 import { exportEmptyValue, exportSheetName, finalizeReportWorkbook } from '../tabular-text.js';
+import { listEntries } from '../../utils/text-patterns.js';
 
 function currentLang() {
   try {
@@ -97,7 +98,7 @@ export function gdprAnswerLabel(answer, q, lang = currentLang()) {
   if (q.type === 'multi' && Array.isArray(q.options)) {
     // Multi-select answers are stored as a list of option keys; the export
     // shows the option texts, never the keys.
-    const values = Array.isArray(answer) ? answer : String(answer).split(/\s*,\s*/);
+    const values = Array.isArray(answer) ? answer : listEntries(answer, ',');
     return values
       .filter(Boolean)
       .map((value) => gdprAnswerLabel(value, { ...q, type: 'select' }, lang))

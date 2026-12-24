@@ -15,6 +15,7 @@
  */
 
 import { sealUserText } from '../../export-text-rules.js';
+import { MIDDLE_DOT_SEPARATOR } from '../../../utils/text-patterns.js';
 
 /** The six permitted type sizes in points. */
 export const FONT_SIZES = Object.freeze([7.5, 8, 9, 10.5, 13, 20]);
@@ -99,7 +100,7 @@ function installFlowTracking(doc) {
 function houseStyleLine(line) {
   return typeof line === 'string'
     ? sealUserText(line)
-        .replace(/\s*\u00b7\s*/g, ', ')
+        .replace(MIDDLE_DOT_SEPARATOR, ', ')
         .replace(/[\u2013\u2014\u2212]/g, '-')
         .replace(/(^|[\s(=:/])-(?=\d)/g, '$1-\u2060')
     : line;

@@ -64,6 +64,7 @@ import {
 } from './eu-ai-act-labels.js';
 import { summarizeAiActPdfClassificationReview } from '../pdf/report-aiact-public-details.js';
 import { getContentSource } from '../../data/content-sources.js';
+import { listEntries } from '../../utils/text-patterns.js';
 
 const AI_ACT_XLSX_SCHEMA_VERSION = 'eu-ai-act-xlsx/v1';
 
@@ -1011,7 +1012,7 @@ function srcSystem() {
 
 /** System types in the report language (stored values are internal tokens). */
 function systemTypesLabel(value) {
-  const list = Array.isArray(value) ? value : String(value || '').split(/\s*,\s*/);
+  const list = Array.isArray(value) ? value : listEntries(value || '', ',');
   return list
     .map((item) => String(item || '').trim())
     .filter(Boolean)

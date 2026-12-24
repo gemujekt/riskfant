@@ -43,6 +43,7 @@ import { matchesThreat } from './threat-search.js';
 import { baselineCatalogOf } from '../../lib/version-baseline.js';
 import { baselineCatalogOfFile } from './baseline-catalog.js';
 import { resolveCatalogTextKey } from '../../../data/threats/catalog-texts.js';
+import { listEntries } from '../../../utils/text-patterns.js';
 
 const ui = () => store.ui('risiko.cmp', () => ({ q: '' }));
 const FILE_MAX = 10 * 1024 * 1024;
@@ -767,11 +768,7 @@ function build(ctx, draw) {
       { class: 'kv' },
       meta(
         M.tt('comparison.sysTypeLabel', {}, 'Systemtyp'),
-        String(baseline.systemType || '')
-          .split(/\s*,\s*/)
-          .filter(Boolean)
-          .map(sysTypeLabel)
-          .join(', '),
+        listEntries(baseline.systemType, ',').map(sysTypeLabel).join(', '),
       ),
       meta(t('step1.deploymentPhase'), valueLabel('phase.', baseline.deploymentPhase)),
       meta(t('step1.userGroup'), valueLabel('userGroup.', baseline.userGroup)),

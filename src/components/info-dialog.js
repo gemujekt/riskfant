@@ -9,6 +9,7 @@
 
 import { getCurrentLanguage, t } from '../core/i18n.js';
 import { showModal } from './modal.js';
+import { listEntries } from '../utils/text-patterns.js';
 
 const DIALOG_ID = 'rkf-context-info-dialog';
 
@@ -94,10 +95,7 @@ export function buildInfoDialogContent(rawText) {
     return content;
   }
 
-  const rows = String(rawText || '')
-    .split(/\s*\|\s*/)
-    .map((row) => row.trim())
-    .filter(Boolean);
+  const rows = listEntries(rawText || '', '|');
 
   if (rows.length > 1) {
     const paragraph = document.createElement('p');

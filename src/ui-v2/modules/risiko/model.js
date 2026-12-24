@@ -52,6 +52,7 @@ import { SYSTEM_PROFILE_STATE_KEY } from '../../../core/system-profile-state.js'
 import { lang, pick } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
 import { revertEntries, revertItems } from '../../lib/undo.js';
+import { cutEnd } from '../../../utils/text-patterns.js';
 
 export { EV, MM, NP, TH, t };
 
@@ -130,17 +131,20 @@ export function axisTooltip(a) {
       : tx({ lto: 'lto.tooltip', vf: 'vf.tooltip', s: 'threat.protectionTooltip' }[a?.key], '');
   // Shared help texts carry abbreviations in brackets and dashes as punctuation; the interface shows neither.
   return String(raw || '')
-    .replace(/\s*\((?:SB|EW|AN|LTO|VF|S)\)/g, '')
-    .replace(/\s+[\u2013\u2014]\s+([^\u2013\u2014]+?)\s+[\u2013\u2014]\s+/g, ', $1, ')
-    .replace(/\s+[\u2013\u2014]\s+/g, ': ');
+    .replace(/(?:(?<!\s)\s+)?\((?:SB|EW|AN|LTO|VF|S)\)/g, '')
+    .replace(
+      /(?<!\s)\s+[\u2013\u2014]\s+([^\s\u2013\u2014](?:[^\u2013\u2014]*[^\s\u2013\u2014])?)\s+[\u2013\u2014]\s+/g,
+      ', $1, ',
+    )
+    .replace(/(?<!\s)\s+[\u2013\u2014]\s+/g, ': ');
 }
 /** Formula with full axis names, for labels (abbreviations stay in compact matrix headers only). */
 /** Level text without the axis code prefix (shared labels read „SB2 – Hoch / Vertraulich (2)“). */
 // Level text without code prefix ("SB2 – ") and without the repeated value suffix (" (2)").
 export const levelText = (l) => {
   const t = String(levelLabel(l));
-  const m = t.match(/^\s*(?:[A-ZÄÖÜ]{1,4}\d*|\d+)\s*[-–:]\s*(.*)$/);
-  return (m ? m[1] : t).replace(/\s*\(\d+\)\s*$/, '');
+  const m = t.match(/^\s*(?:[A-ZÄÖÜ]{1,4}\d*|\d+)\s*[-–:]\s*(\S.*|)$/);
+  return cutEnd(m ? m[1] : t, /\(\d+\)\s*$/);
 };
 export const formulaLong = () => {
   const m = model();

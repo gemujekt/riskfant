@@ -46,6 +46,11 @@
 
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import {
+  MIDDLE_DOT_SEPARATOR,
+  PUNCTUATION_DASH,
+  sentenceLeadReader,
+} from '../utils/text-patterns.js';
 
 const MIDDLE_DOT = '\u00b7';
 const MINUS = '\u2212';
@@ -243,32 +248,31 @@ export function exportStatusSentence(status, details = []) {
 const ISO_DATE =
   /(?<![\w\-./])(20\d\d|19\d\d)-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?Z?)?(?![\w\-])/g;
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
-const DOTS = /\s*\u00b7\s*/g;
 const RANGE_DASH = /(\d|\))\s*[\u2013\u2014]\s*(?=\d|\()|(\d|\))\s+-\s+(?=\d|\()/g;
 const BULLET = /^(\s*)[\u2013\u2014-]\s+(?=\S)/;
 const MINUS_DASH = /(^|[\s(=:/])[\u2013-](?=\d)/g;
 // Ranges are replaced first, so every spaced hyphen that is left is punctuation.
-const PUNCT_DASH = /\s*\u2014\s*|\s+\u2013\s+|\s+-\s+/g;
-const SENTENCE_START = /[.:;!?]\s+(?=[^.:;!?]*$)/;
+const PUNCT_DASH = PUNCTUATION_DASH;
 const ONLY_DASH = /^\s*[\u2013\u2014-]\s*$/;
 const CANDIDATE = /[\u00b7\u2012-\u2015%-]|\d\.\d/;
 
 function punctuationDash(s) {
   // Two dashes in one sentence enclose an insertion ("and - after sign-in -
   // the"): both read as commas, never as two colons.
-  const sentenceStarts = [];
-  s.replace(PUNCT_DASH, (m, at, all) => {
-    const before = all.slice(0, at);
-    sentenceStarts.push(before.search(SENTENCE_START));
+  const leadAt = sentenceLeadReader(s);
+  const leads = [];
+  const dashesOfSentence = new Map();
+  s.replace(PUNCT_DASH, (m, at) => {
+    const found = leadAt(at);
+    leads.push(found);
+    dashesOfSentence.set(found.start, (dashesOfSentence.get(found.start) || 0) + 1);
     return m;
   });
   let index = 0;
   return s.replace(PUNCT_DASH, (m, at, all) => {
-    const start = sentenceStarts[index];
+    const { start, lead } = leads[index];
     index += 1;
-    const paired = sentenceStarts.filter((value) => value === start).length > 1;
-    const before = all.slice(0, at);
-    const lead = before.slice(start + 1).trim();
+    const paired = dashesOfSentence.get(start) > 1;
     if (!lead) return ' ';
     // A dash in front of a new sentence ("bejaht - Die Beschreibung") ends
     // the sentence; a comma there would read as a grammatical error.
@@ -290,7 +294,7 @@ function applyRules(value, l) {
   if (s.includes(MIDDLE_DOT)) {
     s = s
       .replace(STEP_NO, '$1. ')
-      .replace(DOTS, ', ')
+      .replace(MIDDLE_DOT_SEPARATOR, ', ')
       .replace(/^(\s*), /, '$1')
       .replace(/, (\s*)$/, '$1');
   }
@@ -384,7 +388,7 @@ export function exportTextViolations(text, { pdf = false, lang = null, minus = '
   const hyphenMinus = pdf && minus === 'hyphen';
   const dashes = pdf && !hyphenMinus ? s.replace(/(^|[\s(=:/])\u2013(?=\d)/g, '$1') : s;
   if (/[\u2013\u2014]/.test(dashes)) out.push('dash');
-  if (/(?<!\d)\s+-\s+(?!\d)/.test(s) || /\S\s+-\s+\S/.test(s)) out.push('spaced-hyphen');
+  if (/(?<!\d)\s-\s(?!\d)/.test(s) || /\S\s+-\s+\S/.test(s)) out.push('spaced-hyphen');
   if (/(?<![\w\-./])20\d\d-\d\d-\d\d(?![\w\-])/.test(s)) out.push('iso-date');
   if (/[a-z]-20\d\d-\d\d-\d\d\b/.test(s)) out.push('raw-version');
   if (

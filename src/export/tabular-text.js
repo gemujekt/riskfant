@@ -25,6 +25,11 @@ import de from '../i18n/de.js';
 import en from '../i18n/en.js';
 import { exportInternalTerms } from './export-text-rules.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import {
+  MIDDLE_DOT_SEPARATOR,
+  PUNCTUATION_DASH,
+  sentenceLeadReader,
+} from '../utils/text-patterns.js';
 
 // The dictionaries are read directly (as data/risk-model/axis-label.js does),
 // so the export language never depends on the boot order of the i18n system.
@@ -102,29 +107,25 @@ export function exportEmptyValue(lang = 'de') {
   return word('export.table.emptyValue', lang);
 }
 
-const DOTS = /\s*\u00b7\s*/g;
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
 // Numeric range written with an en or em dash ("Art. 37\u201339", "0\u20135"): "bis"/"to".
 const RANGE = /(\d)\s*[\u2013\u2014]\s*(?=\d)/g;
 // Sentence dash: em dash, spaced en dash, spaced hyphen. A spaced hyphen
 // between two numbers ("9 - 10") is a range and handled separately.
-const DASH = /\s*\u2014\s*|\s+\u2013\s+|\s+-\s+/g;
+const DASH = PUNCTUATION_DASH;
 const NUMERIC_HYPHEN_RANGE = /(\d)\s+-\s+(?=\d)/g;
 // A calendar date written as ISO date ("2024-01-24") inside a text; not part
 // of a longer token ("last-updated-2026-08-03", "2026-11-07T10:00").
 const ISO_DATE = /(?<![\w-])(\d{4})-(\d{2})-(\d{2})(?![\w:-])/g;
-const SENTENCE_START = /[.:;!?]\s+(?=[^.:;!?]*$)/;
 const LONE_DASH = /^\s*[-\u2013\u2014]\s*$/;
 
 function replaceDashes(text) {
+  const leadAt = sentenceLeadReader(text);
   return text.replace(DASH, (match, at, all) => {
     const numericRange =
-      /^\s+-\s+$/.test(match) &&
-      /\d$/.test(all.slice(0, at)) &&
-      /^\d/.test(all.slice(at + match.length));
+      match.trim() === '-' && /\d/.test(all.charAt(at - 1)) && /\d/.test(all.charAt(at + match.length));
     if (numericRange) return match;
-    const before = all.slice(0, at);
-    const lead = before.slice(before.search(SENTENCE_START) + 1).trim();
+    const { lead } = leadAt(at);
     if (!lead) return '';
     // A dash after a short label reads as a colon ("Lieferkette: Infrastruktur",
     // "Ja: KI-System"); inside a longer sentence it becomes a comma.
@@ -139,7 +140,7 @@ function localDate(year, month, day, lang) {
 function applyTableRules(value, lang) {
   let text = value;
   if (text.includes('\u00b7')) {
-    text = text.replace(STEP_NO, '$1. ').replace(DOTS, ', ');
+    text = text.replace(STEP_NO, '$1. ').replace(MIDDLE_DOT_SEPARATOR, ', ');
   }
   if (/[\u2013\u2014]/.test(text)) {
     text = text.replace(RANGE, lang === 'en' ? '$1 to ' : '$1 bis ');

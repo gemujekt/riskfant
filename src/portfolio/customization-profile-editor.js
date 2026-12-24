@@ -1171,7 +1171,7 @@ function riskModelDisplayLabel(model) {
 function simulatorLevelLabel(level) {
   const raw = localizedDescriptorText(level) || String(level?.value ?? '');
   return raw
-    .replace(/^\s*[A-Za-z]{0,3}\s*\d+\s*[-–:]\s*/u, '')
+    .replace(/^\s*(?:[A-Za-z]{1,3}\s*)?\d+\s*[-–:]\s*/u, '')
     .replace(/^\s*\d+\s*[-–:]\s*/u, '')
     .trim();
 }

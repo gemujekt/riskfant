@@ -134,7 +134,7 @@ function normalizeArticleId(articleRef: any): string {
     .toLowerCase()
     .replace(/\s+/g, '-')
     .replace(/[^a-z0-9.-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-+|(?<!-)-+$/g, '');
 }
 
 function impactFlagsForAnswer(question: any, answer: any): string[] {

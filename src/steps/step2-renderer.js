@@ -129,6 +129,17 @@ function esc(s) {
 }
 
 /**
+ * The number of a threat for ids and data attributes of its row. Only a whole number reaches the
+ * markup, so the row stays safe whatever an imported file holds in this field.
+ * @param {{number?: unknown}} threat
+ * @returns {number|''}
+ */
+function rowNumber(threat) {
+  const number = Number(threat?.number);
+  return Number.isInteger(number) && number > 0 ? number : '';
+}
+
+/**
  * Resolve an i18n key with a fallback string if the key is missing.
  * Returns the fallback when the lookup returns the key itself (miss) or null.
  * @param {string} key
@@ -259,7 +270,7 @@ function referenceMappings(threat) {
  * Build the clickable header bar (id/name/phase badge/2 risk pills/link/chevron).
  */
 function renderHeader(threat) {
-  const id = threat.number;
+  const id = rowNumber(threat);
   const phaseId = normalizePhaseId(threat.phaseId || threat.phase || threat.phaseLabel);
   const phase = getPhase(phaseId);
   const phaseCss = phase ? phase.cssClass : fallbackPhaseCss(threat.phase);
@@ -478,7 +489,7 @@ function renderCustomMeasureRow(threatId) {
  * Build the "Recommended Mitigations (Catalog)" tag block.
  */
 function renderRecommendedMitigations(threat) {
-  const id = threat.number;
+  const id = rowNumber(threat);
   const mits = threat.recommendedMitigations || threat.mit || [];
 
   // Delegated data-action instead of an inline onclick.
@@ -992,7 +1003,7 @@ export function renderThreatRelationsHTML(threat) {
  * comments, mappings).
  */
 function renderBody(threat) {
-  const id = threat.number;
+  const id = rowNumber(threat);
   const descResolved = catalogText(
     threat.descKey,
     [threat.description, threat.desc, threat.summary],
@@ -1103,7 +1114,7 @@ export function renderStep2RiskLegend() {
 export function renderThreatRowHTML(threat) {
   ensureThreatCatalogueTranslations();
 
-  const id = threat.number;
+  const id = rowNumber(threat);
   const kindClass = threat.custom ? 'custom-threat' : 'base-threat';
   const rowTabStop = isThreatProfileLabBuild() ? '' : ' tabindex="0"';
   return `<div class="threat-row ${kindClass}" id="tr${id}"${rowTabStop}>${renderHeader(threat)}${renderBody(threat)}

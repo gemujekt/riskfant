@@ -762,7 +762,7 @@ export async function verifyBundle({ files, verifier = null } = {}) {
     .filter(Boolean);
   const sumPaths = new Set();
   for (const line of lines) {
-    const match = line.match(/^([0-9a-f]{64})\s+(.+)$/i);
+    const match = line.match(/^([0-9a-f]{64})\s+(\S.*)$/i);
     if (!match) return { ok: false, reason: 'sums-fail' };
     const [, hex, path] = match;
     if (sumPaths.has(path)) {

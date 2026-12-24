@@ -123,5 +123,9 @@
   "tests/test-refused-save.mjs",
   "tests/test-high-risk-start-clause.mjs",
   "tests/test-profile-measures.mjs",
-  "tests/test-saved-messages.mjs"
+  "tests/test-saved-messages.mjs",
+  "tests/test-text-patterns.mjs",
+  "tests/test-linear-text-rules.mjs",
+  "tests/test-step2-markup-safety.mjs",
+  "tests/test-brand-logo-styles.mjs"
 ]

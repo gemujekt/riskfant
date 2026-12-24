@@ -136,7 +136,7 @@ export function keepHyphens(text) {
   const str = String(text ?? '');
   const out = [];
   let last = 0;
-  for (const mt of str.matchAll(/[\p{L}\d]+(?:-[\p{L}\d]+)+/gu)) {
+  for (const mt of str.matchAll(/(?<![\p{L}\d])[\p{L}\d]+(?:-[\p{L}\d]+)+/gu)) {
     if (mt[0].length > 16) continue;
     if (mt.index > last) out.push(str.slice(last, mt.index));
     out.push(h('span', { class: 'nw' }, mt[0]));
