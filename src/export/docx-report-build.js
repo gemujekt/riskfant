@@ -124,7 +124,7 @@ import {
   stableThreatIdFromNumber,
 } from '../data/threats/index.js';
 import { buildMatrixItem } from '../services/threat-assessment-status.js';
-import { exportEmptyValue, formatExportDate } from './export-text-rules.js';
+import { exportEmptyValue, formatExportDay } from './export-text-rules.js';
 import { readSystemData } from '../core/system-data.js';
 import { legalSourceVersionLabel, provenanceStateLabel } from './legal-source-text.js';
 import { formatAiActPdfPublicStatus } from './pdf/report-aiact-public-details.js';
@@ -424,17 +424,12 @@ function deriveWidths(count, weights, landscape) {
 function measureScopeSummaryRows(metadataRows, report, ctx, lang) {
   const items = Array.isArray(report?.items) ? report.items : [];
   const asOf = ctx.measureSnapshot?.asOf || report?.scope?.asOf || '';
-  const asOfMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(asOf));
+  const asOfDay = formatExportDay(asOf, lang);
   const sourceCount = Array.isArray(ctx.measureSnapshot?.items)
     ? ctx.measureSnapshot.items.length
     : Number(report?.sourceCount) || 0;
   const rows = [];
-  if (asOfMatch) {
-    rows.push([
-      tFor('export.docx.measures.asOf', lang),
-      formatExportDate(Number(asOfMatch[1]), Number(asOfMatch[2]), Number(asOfMatch[3]), lang),
-    ]);
-  }
+  if (asOfDay) rows.push([tFor('export.docx.measures.asOf', lang), asOfDay]);
   rows.push([tFor('export.docx.measures.registerCount', lang), String(sourceCount)]);
   rows.push([tFor('export.docx.measures.moduleCount', lang), String(items.length)]);
   return rows;
@@ -736,7 +731,7 @@ function referenceMappingEntries(value, { joinedRecord = false } = {}) {
   const items = Array.isArray(value) ? value.flat(Infinity) : [value];
   return items
     .flatMap((item) =>
-      joinedRecord && typeof item === 'string' ? item.split(/\s+\|\s+/g) : [item],
+      joinedRecord && typeof item === 'string' ? item.split(/(?<!\s)\s+\|\s+/g) : [item],
     )
     .map((item) => String(item ?? '').trim())
     .filter((item) => item && item !== '-' && item.toUpperCase() !== 'N/A');
@@ -1915,7 +1910,7 @@ function coverDescriptor(combined, modules, lang) {
       : exportEmptyValue(lang);
 
   const createdLabel = tFor('export.docx.cover.created', lang);
-  const createdValue = coverDate(combined && combined.exportDate, lang);
+  const createdValue = formatExportDay(combined?.exportDate, lang) || exportEmptyValue(lang);
 
   return {
     title,
@@ -1945,17 +1940,6 @@ function coverDescriptor(combined, modules, lang) {
       })(),
     ],
   };
-}
-
-/**
- * Cover date in words ("6. November 2026" / "6 November 2026"), the format of
- * the PDF cover; the spoken empty value on failure.
- */
-function coverDate(value, lang) {
-  const text = value == null ? '' : String(value);
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (!match) return exportEmptyValue(lang);
-  return formatExportDate(Number(match[1]), Number(match[2]), Number(match[3]), lang);
 }
 
 /**

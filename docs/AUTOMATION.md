@@ -331,7 +331,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: gemujekt/riskfant@v1.0.0
+      - uses: gemujekt/riskfant@v1.0.1
         with:
           file: riskfant.yaml
           fail-on: high
@@ -345,7 +345,7 @@ jobs:
 
 `if: always()` keeps the upload step running when the check fails, which is the case you want to see in code scanning. The JSON and Markdown reports are written to the workspace of the job under the paths given by the inputs. `security-events: write` is needed for the SARIF upload only. Configurations for other CI systems are in [`open-core/examples/ci/`](../open-core/examples/ci).
 
-The actions in the example are pinned to commits, because a tag can be moved to other code later. For the same protection, replace `v1.0.0` of this action with the commit of the release; the [release page](https://github.com/gemujekt/riskfant/releases) shows it.
+The actions in the example are pinned to commits, because a tag can be moved to other code later. For the same protection, replace `v1.0.1` of this action with the commit of the release; the [release page](https://github.com/gemujekt/riskfant/releases) shows it.
 
 ### Who may change the verdict
 

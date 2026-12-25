@@ -5,6 +5,8 @@
  * Modern tooltip display for delegated heatmap/help hover actions.
  */
 
+import { listEntries } from '../utils/text-patterns.js';
+
 let hideTimer = null;
 
 function tooltipElement() {
@@ -20,8 +22,9 @@ function tooltipElement() {
 
 function formatTooltip(rawText) {
   const raw = String(rawText || '').trim();
-  const isThreatScoreTip = /#\d+\s+.*\([^:()]+:\s*\d+\)/.test(raw);
-  const rows = raw.split(/\s*\|\s*/).map(row => row.trim()).filter(Boolean);
+  const firstNumber = raw.search(/#\d+\s/);
+  const isThreatScoreTip = firstNumber >= 0 && /\([^:()]+:\s*\d+\)/.test(raw.slice(firstNumber));
+  const rows = listEntries(raw, '|');
 
   if (isThreatScoreTip) {
     return {
@@ -59,7 +62,7 @@ function clearTooltip(tip) {
 
 function splitRow(row) {
   const text = String(row || '').trim();
-  const match = text.match(/^([A-Za-z]{1,5}\d{0,2}|\d{1,2})\s*(?:[-:\u2013]\s*)?(.+)$/);
+  const match = text.match(/^([A-Za-z]{1,5}\d{0,2}|\d{1,2})\s*(?:[-:\u2013]\s*)?(\S.*)$/);
   if (!match) return { badge: '', text };
   return { badge: match[1], text: match[2].trim() };
 }

@@ -33,7 +33,7 @@ import {
   drawTag,
   makeDict,
   newPage,
-  pdfDateUtc,
+  pdfDay,
   pdfDateTimeLocal,
   v2FitLine,
   v2Lines,
@@ -283,7 +283,7 @@ export function drawMeasureRegisterBody(
       const details = [
         accepted.reason,
         accepted.acceptedBy,
-        accepted.acceptedAt ? pdfDateUtc(accepted.acceptedAt, locale) : '',
+        accepted.acceptedAt ? pdfDay(accepted.acceptedAt, locale) : '',
       ]
         .map((value) => sanitizePdfText(String(value || '')))
         .filter(Boolean);
@@ -361,7 +361,7 @@ export function drawMeasureRegisterBody(
           inner(idx.status),
           8,
         );
-    const dueText = hasDue && measure.dueDate ? pdfDateUtc(measure.dueDate, locale) : '';
+    const dueText = hasDue && measure.dueDate ? pdfDay(measure.dueDate, locale) : '';
     const dueLines = dueText ? wrapText(doc, dueText, inner(idx.due), 8) : [];
     const threatLines = threatLayout(measure);
     const descLines = detailTextOf(measure).flatMap((part) => wrapText(doc, part, descW, 8));

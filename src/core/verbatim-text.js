@@ -21,6 +21,8 @@
  *    is drawn. `unsealVerbatim` runs directly before the drawing call.
  */
 
+import { replaceBritishWords } from '../utils/us-spelling.js';
+
 // Containers with texts of the product (law, catalogue references, results
 // derived from the answers) and technical values.
 const SKIPPED_KEYS = new Set([
@@ -40,6 +42,10 @@ const SKIPPED_KEYS = new Set([
   'legalApplicability',
   'incidentEvidence',
   'mappings',
+  // Fixed vocabulary of a catalogue copy (actors, weakness, affected parties): the value
+  // "organisation" is no input and must not keep that word in every text of the assessment.
+  'cause',
+  'harm',
 ]);
 const DATE_ONLY = /^\s*\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\s*$/;
 const HAS_WORD = /[\p{L}\p{N}]/u;
@@ -140,11 +146,23 @@ const SEALED = {
   '\u2014': '\ufddb',
   '.': '\ufddc',
   '%': '\ufddd',
+  // Only inside a word in British spelling, so the spelling rule no longer finds it.
+  a: '\ufdde',
+  e: '\ufddf',
+  i: '\ufde0',
+  o: '\ufde1',
+  u: '\ufde2',
 };
 const UNSEALED = Object.fromEntries(Object.entries(SEALED).map(([plain, sealed]) => [sealed, plain]));
 const SEALABLE = /[-\u00b7\u2013\u2014.%]/g;
-const SEALED_CHAR = /[\ufdd8-\ufddd]/;
-const SEALED_CHARS = /[\ufdd8-\ufddd]/g;
+const SEALED_CHAR = /[\ufdd8-\ufde2]/;
+const SEALED_CHARS = /[\ufdd8-\ufde2]/g;
+
+const sealCharacters = (text) =>
+  replaceBritishWords(text, (word) => word.replace(/(?<=.)[aeiou]/, (ch) => SEALED[ch])).replace(
+    SEALABLE,
+    (ch) => SEALED[ch],
+  );
 
 export function hasSealedText(text) {
   return SEALED_CHAR.test(text);
@@ -245,7 +263,7 @@ export function createVerbatimGuard(changes) {
       let out = '';
       let at = 0;
       for (const [start, end] of hits) {
-        out += text.slice(at, start) + text.slice(start, end).replace(SEALABLE, (ch) => SEALED[ch]);
+        out += text.slice(at, start) + sealCharacters(text.slice(start, end));
         at = end;
       }
       return out + text.slice(at);

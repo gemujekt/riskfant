@@ -4,7 +4,7 @@ riskfant:
   stage: test
   image: node:24-bookworm
   script:
-    - git clone --quiet --depth 1 --branch v1.0.0 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
+    - git clone --quiet --depth 1 --branch v1.0.1 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
     - node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
   artifacts:
     when: always

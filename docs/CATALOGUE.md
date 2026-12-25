@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [The risk model](RISK-MODEL.md) | [Frequent questions](FAQ.md)
 
-The threat catalogue is the content that riskfant works with: threats to AI systems, each with a description, recommended measures, references to frameworks and notes on legal applicability. This page explains how the catalogue is built, how the system profile turns it into a recommendation for one system, how it is versioned and licensed, how you add your own threats or replace the catalogue, and how to propose changes. It describes catalogue version 2026.12.23.1, shipped with riskfant 1.0.0.
+The threat catalogue is the content that riskfant works with: threats to AI systems, each with a description, recommended measures, references to frameworks and notes on legal applicability. This page explains how the catalogue is built, how the system profile turns it into a recommendation for one system, how it is versioned and licensed, how you add your own threats or replace the catalogue, and how to propose changes. It describes catalogue version 2026.12.23.1, shipped with riskfant 1.0.1.
 
 ## Contents
 

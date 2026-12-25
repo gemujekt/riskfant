@@ -891,19 +891,6 @@ export function buildCycloneDxVex({
   };
 }
 
-const LICENSE_FILE_NAMES = [
-  'LICENSE',
-  'LICENSE.md',
-  'LICENSE.txt',
-  'LICENCE',
-  'LICENCE.md',
-  'COPYING',
-  'COPYING.md',
-  'NOTICE',
-  'NOTICE.md',
-  'FEEL-FREE.md',
-];
-
 function scopeLabel(classification) {
   return classification?.dependencyScope === 'runtime-bundle'
     ? 'Runtime-Bundle'
@@ -921,42 +908,20 @@ function repositoryUrl(manifest) {
   return repo.url || '';
 }
 
-function normalizeLicenseFileName(name) {
-  return String(name || '').toUpperCase();
-}
+const LICENSE_FILE = /^(?:(?:notice|copying|licen[sc]e)(?:\..*)?|licen[sc]e-.*|feel-free\.md)$/is;
 
-function findPackageLicenseFiles(projectRoot, key) {
+/**
+ * License and notice files of an installed package. The names come from the directory itself: asking
+ * for fixed names would find `license.txt` a second time as `LICENSE.txt` on a file system that
+ * ignores letter case.
+ */
+export function findPackageLicenseFiles(projectRoot, key) {
   const dir = resolve(projectRoot, key);
+  // Optional platform packages may be present only in package-lock.json.
   if (!existsSync(dir)) return [];
-  const direct = new Set();
-  for (const name of LICENSE_FILE_NAMES) {
-    const full = resolve(dir, name);
-    if (existsSync(full)) direct.add(full);
-  }
-  try {
-    for (const entry of readdirSync(dir)) {
-      const normalized = normalizeLicenseFileName(entry);
-      if (
-        normalized === 'NOTICE' ||
-        normalized.startsWith('NOTICE.') ||
-        normalized === 'COPYING' ||
-        normalized.startsWith('COPYING.') ||
-        normalized === 'LICENSE' ||
-        normalized.startsWith('LICENSE.') ||
-        // e.g. stackblur-canvas ships LICENSE-MIT.txt
-        normalized.startsWith('LICENSE-') ||
-        normalized === 'LICENCE' ||
-        normalized.startsWith('LICENCE.') ||
-        normalized.startsWith('LICENCE-')
-      ) {
-        direct.add(resolve(dir, entry));
-      }
-    }
-  } catch {
-    // Optional platform packages may be present only in package-lock.json.
-  }
-
-  return Array.from(direct)
+  return readdirSync(dir)
+    .filter((entry) => LICENSE_FILE.test(entry))
+    .map((entry) => resolve(dir, entry))
     .filter((file) => {
       try {
         const st = statSync(file);

@@ -85,7 +85,7 @@ import {
   docInfoIdentifierRows,
   docInfoGlyphRow,
   fmtNum,
-  pdfDateUtc,
+  pdfDay,
   confidentialityLabel as sharedConfidentialityLabel,
   applyReportMetadata,
   downloadPdfDocument,
@@ -2769,7 +2769,7 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
     versionLabel: sanitizePdfText(readVersionLabel() || 'v1.0'),
     revision: readReportRevision(),
     asOf: pdfDateTimeLocal(pdfNow(), locale),
-    asOfDate: pdfDateUtc(pdfNow(), locale),
+    asOfDate: pdfDay(pdfNow(), locale),
     classification: sanitizePdfText(confidentialityLabel(locale) || ''),
     basisValue,
     modelLabel: sanitizePdfText([modelName, formula].filter(Boolean).join(': ')),
@@ -2788,7 +2788,7 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
     baseline: baselineData
       ? {
           version: exportValueOrEmpty(baselineData.version, locale),
-          date: baselineData.exportDate ? pdfDateUtc(baselineData.exportDate, locale) : '',
+          date: baselineData.exportDate ? pdfDay(baselineData.exportDate, locale) : '',
         }
       : null,
     catalogTotal: stats.catalogTotal,

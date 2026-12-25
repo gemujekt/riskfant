@@ -1,6 +1,6 @@
 {
   "name": "@riskfant/domain-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Headless, isomorphic riskfant domain core (DOM-free business logic): scoring, risk-model, eu-ai-act, threats, gdpr, compare.",
   "type": "module",

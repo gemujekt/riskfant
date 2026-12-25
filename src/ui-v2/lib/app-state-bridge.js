@@ -30,6 +30,7 @@ import { withCurrentGdprRiskLevel } from '../../services/scoring.js';
 import { buildFilename, registerExportIdentityProvider } from '../../export/utils.js';
 import { ensureDocExportIdentity } from './export-identity.js';
 import { getBuildInfo } from '../../core/build-info.js';
+import { trimEndOf } from '../../utils/text-patterns.js';
 
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const BRAND = 'riskfant';
@@ -242,7 +243,7 @@ export async function runReal(fn) {
       e?.code === EU_AI_ACT_STATE_UNREADABLE
         ? t('v2.views.bridge.aiActUnreadable')
         : t('v2.views.bridge.installFailed', {
-            detail: String(e?.message || e).replace(/\.+$/, ''),
+            detail: trimEndOf(String(e?.message || e), '.'),
           }),
       { kind: 'error', ms: 8000 },
     );

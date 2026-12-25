@@ -220,13 +220,23 @@ export function dropDsfaVerdictLead(reason) {
   const lead = text.match(/^(?:DSFA|DPIA)\b[^:]{0,90}?:\s+/u);
   if (!lead) return text;
   const head = lead[0];
-  const article =
-    head.match(/\b(?:gemäß|under)\s+(.+?):\s*$/u)?.[1] ||
-    head.match(/\(([^)]+)\):\s*$/u)?.[1] ||
-    '';
+  const article = articleOfVerdictLead(head.slice(0, head.indexOf(':')));
   const rest = text.slice(head.length);
   const body = rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : rest;
   return article ? `${article}: ${rest}` : body;
+}
+
+/** The article a verdict names: after "gemäß"/"under", otherwise in brackets at the end. */
+function articleOfVerdictLead(label) {
+  const named = label.search(/\b(?:gemäß|under)\s/u);
+  if (named >= 0) {
+    const article = label.slice(named).replace(/^\S+\s+/, '');
+    if (article) return article;
+  }
+  if (!label.endsWith(')')) return '';
+  const inner = label.slice(0, -1);
+  const open = inner.indexOf('(', inner.lastIndexOf(')') + 1);
+  return open < 0 ? '' : inner.slice(open + 1);
 }
 
 /** Catalogue rules that ask to carry out the DPIA (act13 required, act43 presumed required). */

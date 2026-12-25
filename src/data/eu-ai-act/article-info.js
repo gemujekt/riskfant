@@ -522,7 +522,7 @@ const ARTICLE_INFO_LOCALES = {
 
 function splitCompoundRef(ref) {
   return String(ref || '')
-    .split(/(?:\s*;\s*|\s*,\s*)(?=(?:Art\.|Annex\b|Recital\b|Reg\.|Dir\.|Recommendation\b))/)
+    .split(/[;,](?=\s*(?:Art\.|Annex\b|Recital\b|Reg\.|Dir\.|Recommendation\b))/)
     .map((part) => part.trim())
     .filter(Boolean);
 }

@@ -12,6 +12,7 @@
  */
 
 import { formatAiActPdfPublicStatus } from '../pdf/report-aiact-public-details.js';
+import { listEntries } from '../../utils/text-patterns.js';
 
 const LABELS = Object.freeze({
   legalStatus: {
@@ -145,7 +146,7 @@ export function aiActTokenLabel(kind, token, lang = 'de') {
 
 /** Review reasons ("ref:reason" or "reason") as one readable, de-duplicated list. */
 export function aiActReviewReasonsLabel(reasons, lang = 'de') {
-  const list = Array.isArray(reasons) ? reasons : String(reasons || '').split(/\s*\|\s*/);
+  const list = Array.isArray(reasons) ? reasons : listEntries(reasons || '', '|');
   const labels = list
     .map((reason) => String(reason || '').trim())
     .filter(Boolean)

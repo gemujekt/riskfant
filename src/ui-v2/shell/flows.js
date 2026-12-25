@@ -72,6 +72,8 @@ import { AUTOSAVE_KEY } from '../../contracts.js';
 import { readBackupReminderState } from '../../core/backup-reminder.js';
 import { hasEnteredWork } from '../views/portfolio-status.js';
 import { emptyText } from '../lib/empty.js';
+import { cutEnd } from '../../utils/text-patterns.js';
+import { sourceKindName } from '../lib/source-kinds.js';
 
 // File formats of the shared modules (adapter lib/release-files.js, loaded on demand).
 const releaseFiles = () => import('../lib/release-files.js');
@@ -404,15 +406,6 @@ export async function downloadRawBackup() {
 }
 
 // ── Reading sources (restore, imports) ──────────────────────────────────────
-const RELEASE_SOURCE_KIND = {
-  full: 'full',
-  startup: 'startup',
-  project: 'project',
-  portfolio: 'portfolio',
-  assessment: 'assessment',
-  package: 'package',
-  vault: 'vault',
-};
 /** Candidates of a source, checked by the shared recovery reader (format-router.js). */
 async function releaseSource(text, { privateKey = '' } = {}) {
   const rf = await releaseFiles();
@@ -455,7 +448,7 @@ async function releaseSource(text, { privateKey = '' } = {}) {
     };
   });
   return {
-    kind: RELEASE_SOURCE_KIND[out.kind] || 'full',
+    kind: out.kind,
     name:
       candidates.length === 1
         ? candidates[0].name
@@ -487,21 +480,6 @@ export async function readSourceFile(file) {
 }
 
 // ── 1. Backup and restore ───────────────────────────────────────────────────
-// Source kinds are parsed from the recovery text „Unterstützt: Vollsicherung, …, Paket und Vault.“
-function sourceKinds() {
-  const m = /:\s*(.+?)\.\s/.exec(R('formats'));
-  const labels = m
-    ? m[1]
-        .split(/,\s*|\s+(?:und|and)\s+/)
-        .map((x) => x.trim())
-        .filter(Boolean)
-    : [];
-  const ids = ['full', 'startup', 'project', 'portfolio', 'assessment', 'package', 'vault'];
-  return labels.map((label, i) => ({
-    id: /vault/i.test(label) ? 'vault' : ids[i] || `k${i}`,
-    label,
-  }));
-}
 export function restoreDialog() {
   const s = {
     mode: 'copy',
@@ -526,8 +504,6 @@ export function restoreDialog() {
     newId: null,
   };
   const root = h('div', { class: 'stack flow' });
-  const kinds = sourceKinds();
-  const kindLabel = (id) => kinds.find((k) => k.id === id)?.label || id;
   const isVault = () => s.source?.kind === 'vault';
   const candidates = () => s.source?.candidates || [];
   const sel = () => candidates().find((c) => c.id === s.selected) || null;
@@ -600,7 +576,7 @@ export function restoreDialog() {
     const out = await readSourceFile(file);
     if (out.fail) fail = out.fail;
     else if (out.failText) failText = out.failText;
-    else src = { ...out, label: kindLabel(out.kind) };
+    else src = { ...out, label: sourceKindName(out.kind) };
     s.checking = false;
     if (fail || failText) {
       s.sourceErr = failText || recoveryFailureText(fail[0], lang(), fail[1] || {});
@@ -1078,9 +1054,9 @@ export function restoreDialog() {
         ? h(
             'p',
             { class: 'faint' },
-            R(single ? 'standaloneUnchanged' : 'unchanged').replace(
-              /\s*(?:Bitte versuchen Sie es erneut|Please try again)\.$/,
-              '',
+            cutEnd(
+              R(single ? 'standaloneUnchanged' : 'unchanged'),
+              /(?:Bitte versuchen Sie es erneut|Please try again)\.$/,
             ),
           )
         : null,

@@ -11,6 +11,7 @@ import {
 import { validateCombinedAssessmentPayload } from '../combined-assessment-contract.js';
 import { validateCatalog } from '../../data/threats/catalog-validate.js';
 import { isOwnCatalogTextKey } from '../../data/threats/catalog-texts.js';
+import { listEntries } from '../../utils/text-patterns.js';
 
 const SNAPSHOT_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -149,7 +150,7 @@ function validateStoredCatalog(raw, field, { allowDefaultPointer = false } = {})
     const mitigations =
       threat.recommendedMitigations ?? threat.recommended_mitigations ?? threat.mit;
     const entries =
-      typeof mitigations === 'string' ? mitigations.split(/\s*;\s*/).filter(Boolean) : mitigations;
+      typeof mitigations === 'string' ? mitigations.split(/(?:(?<!\s)\s+)?;\s*/).filter(Boolean) : mitigations;
     if (entries != null) {
       if (!Array.isArray(entries) || entries.length !== normalized.recommendedMitigations.length) {
         return failure('recovery-catalog-normalization-required', { field });
@@ -171,10 +172,7 @@ function validateStoredCatalog(raw, field, { allowDefaultPointer = false } = {})
         if (rawEntries.some((item) => typeof item !== 'string'))
           return failure('recovery-catalog-invalid', { field });
         const values = rawEntries.flatMap((item) =>
-          item
-            .split(/\s*;\s*/)
-            .map((part) => part.trim())
-            .filter(Boolean),
+          listEntries(item, ';'),
         );
         if (JSON.stringify(values) !== JSON.stringify(normalized.mappings[framework] || [])) {
           return failure('recovery-catalog-normalization-required', { field });

@@ -21,6 +21,7 @@ import { tFor } from '../core/i18n.js';
 import { registerAction } from '../core/event-delegation.js';
 import { downloadProjectFile } from '../core/project-file-ui.js';
 import { beginLocalWorkingDataReset } from '../core/analysis-state-adapter.js';
+import { formatExportTimestamp } from '../export/utils.js';
 import { showModal, closeModal } from './modal.js';
 import {
   RESET_MARKER_SYNC_DIGEST,
@@ -192,7 +193,7 @@ async function exportRawBeforeDeletion(lang) {
     await notifyRawExport('rawExportFailed', 'error', lang);
     return false;
   }
-  const filename = `riskfant-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+  const filename = `riskfant-data-export-${formatExportTimestamp().slice(0, 10)}.json`;
   triggerJsonDownload(json, filename);
   if (isEmergencyStorageExport(json)) {
     _exportedOnce = _exportedOnce && deletionExportMode() === 'portfolioFullBackup';

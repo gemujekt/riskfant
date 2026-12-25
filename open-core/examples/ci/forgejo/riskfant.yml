@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v4
       - name: Install riskfant
-        run: git clone --quiet --depth 1 --branch v1.0.0 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
+        run: git clone --quiet --depth 1 --branch v1.0.1 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
       - name: riskfant assess
         run: node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
       - name: Store reports

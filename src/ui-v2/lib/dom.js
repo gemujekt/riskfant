@@ -2,6 +2,12 @@ import { css } from './css.js';
 import { locale } from './lang.js';
 import { emptyText } from './empty.js';
 import { createVerbatimGuard } from '../../core/verbatim-text.js';
+import {
+  INTERFACE_DASH,
+  MIDDLE_DOT_SEPARATOR,
+  sentenceLeadReader,
+} from '../../utils/text-patterns.js';
+import { looksGerman, usSpelling } from '../../utils/us-spelling.js';
 // DOM helpers shared by all views. No innerHTML with data: text goes through textContent.
 
 /**
@@ -46,7 +52,6 @@ const RAW_TEXT = new Set([
 const TEXT_ATTRS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'data-tip']);
 // Product rule: no middle-dot separators anywhere in the interface. Texts from the shared dictionaries
 // and lists built in code that join with " · " are shown as plain comma lists.
-const DOTS = /\s*\u00b7\s*/g;
 // A step number in front of a title ("1 · Sicherung") reads "1. Sicherung", never "1, Sicherung".
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
 // No em dashes either (same rule): a dash after a short label reads as a colon ("Art. 3(1): AI system
@@ -54,90 +59,14 @@ const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
 // Also a spaced en dash used as a sentence dash ("Auswertung – kein Rechtsrat"); ranges like 9–10 stay.
 // A spaced hyphen between words ("Threat Catalog - Initial", "Absatz 4 - Anbieter") is a dash as
 // well; only a hyphen between two numbers ("9 - 10") stays.
-const EM = /\s*\u2014\s*|\s+\u2013\s+|(?<!\d)\s+-\s+|\s+-\s+(?!\d)/g;
-const SENTENCE_START = /[.:;!?]\s+(?=[^.:;!?]*$)/;
+const EM = INTERFACE_DASH;
 function noEmDash(s) {
-  return s.replace(EM, (m, at, all) => {
-    const before = all.slice(0, at);
-    const lead = before.slice(before.search(SENTENCE_START) + 1).trim();
+  const leadAt = sentenceLeadReader(s);
+  return s.replace(EM, (m, at) => {
+    const { lead } = leadAt(at);
     if (!lead) return '';
     return lead.length <= 48 && !lead.includes(',') ? ': ' : ', ';
   });
-}
-// English follows US spelling (glossary of the interface); texts of the shared English dictionary
-// that use British spelling are shown in US spelling. German text (e.g. own data) is left untouched.
-// -ise/-isation stems, with an optional prefix ("unauthorised", "reorganise").
-const BRITISH_IS =
-  /\b((?:[Uu]n|[Rr]e|[Dd]e|[Pp]re|[Nn]on-)?(?:[Oo]rganis|[Aa]uthoris|[Rr]ecognis|[Pp]rioritis|[Cc]ategoris|[Hh]armonis|[Mm]inimis|[Mm]aximis|[Oo]ptimis|[Ss]ummaris|[Vv]isualis|[Nn]ormalis|[Cc]haracteris|[Aa]nonymis|[Pp]seudonymis|[Ss]tandardis|[Uu]tilis|[Ff]inalis|[Mm]aterialis|[Jj]eopardis|[Ll]egalis|[Mm]emoris|[Cc]ustomis|[Dd]igitalis|[Cc]entralis|[Mm]odernis|[Pp]enalis|[Rr]ealis|[Ss]pecialis|[Ss]tabilis|[Ss]ynchronis|[Ii]nitialis|[Ss]erialis|[Ll]ocalis|[Pp]ersonalis|[Rr]ationalis|[Ss]anitis|[Nn]eutralis|[Mm]onetis|[Ii]temis|[Oo]perationalis|[Cc]ontextualis|[Cc]riticis|[Aa]pologis|[Cc]apitalis|[Ff]amiliaris|[Ss]ymbolis|[Cc]riminalis|[Mm]obilis|[Ee]mphasis(?=e)|[Aa]nalys(?=ed?\b)))(e|es|ed|ing|ation|ations|ational|ationally|er|ers|able)\b/g;
-// Whole words (with simple endings) that differ between British and US spelling.
-const US = {
-  behaviour: 'behavior',
-  catalogue: 'catalog',
-  licence: 'license',
-  centre: 'center',
-  colour: 'color',
-  programme: 'program',
-  favour: 'favor',
-  honour: 'honor',
-  labour: 'labor',
-  endeavour: 'endeavor',
-  rigour: 'rigor',
-  vigour: 'vigor',
-  humour: 'humor',
-  neighbour: 'neighbor',
-  harbour: 'harbor',
-  defence: 'defense',
-  offence: 'offense',
-  pretence: 'pretense',
-  judgement: 'judgment',
-  acknowledgement: 'acknowledgment',
-  labelling: 'labeling',
-  labelled: 'labeled',
-  modelling: 'modeling',
-  modelled: 'modeled',
-  travelling: 'traveling',
-  cancelled: 'canceled',
-  cancelling: 'canceling',
-  fulfil: 'fulfill',
-  fulfilment: 'fulfillment',
-  enrol: 'enroll',
-  enrolment: 'enrollment',
-  instalment: 'installment',
-  ageing: 'aging',
-  favourable: 'favorable',
-  unfavourable: 'unfavorable',
-  favourite: 'favorite',
-  sceptical: 'skeptical',
-  'trade-mark': 'trademark',
-};
-const BRITISH_WORD = new RegExp(
-  `\\b(${Object.keys(US)
-    .map((k) => `[${k[0].toUpperCase()}${k[0]}]${k.slice(1)}`)
-    .join('|')})(s|al|ed|ing|less)?\\b`,
-  'g',
-);
-const GERMAN_WORDS =
-  /\b(der|die|das|und|nicht|ist|mit|für|eine?|wird|werden|oder|auf|bei|noch|keine|nach|den|dem|des|zu|von|im)\b/g;
-// German text (own data, catalog quotes) is left as it is: two German function words, or an umlaut
-// together with one. A single German term inside an English sentence does not block the conversion.
-function looksGerman(s) {
-  const n = (s.match(GERMAN_WORDS) || []).length;
-  return n >= 2 || (n >= 1 && /[äöüÄÖÜß]/.test(s));
-}
-function usSpelling(s) {
-  BRITISH_IS.lastIndex = 0;
-  BRITISH_WORD.lastIndex = 0;
-  if (!(BRITISH_IS.test(s) || BRITISH_WORD.test(s)) || looksGerman(s)) return s;
-  BRITISH_IS.lastIndex = 0;
-  BRITISH_WORD.lastIndex = 0;
-  return s
-    .replace(BRITISH_IS, (m, stem, suf) => stem.slice(0, -1) + 'z' + suf)
-    .replace(BRITISH_WORD, (m, word, suf) => {
-      const us = US[word.toLowerCase()];
-      return (
-        (word[0] === word[0].toUpperCase() ? us[0].toUpperCase() + us.slice(1) : us) + (suf || '')
-      );
-    });
 }
 // Units that never break apart: ranges (9–10), percentages (100 %), legal citations (Art. 35, Abs. 4,
 // Nr. 11, lit. a, § 37a, WP 248, Art. 35(7)(d)), counts with their slash (52 / 52 stays together through
@@ -210,7 +139,7 @@ function keepUnits(s, appLocale) {
   return out;
 }
 function textRules(s, appLocale) {
-  let out = s.includes('\u00b7') ? s.replace(STEP_NO, '$1. ').replace(DOTS, ', ') : s;
+  let out = s.includes('\u00b7') ? s.replace(STEP_NO, '$1. ').replace(MIDDLE_DOT_SEPARATOR, ', ') : s;
   out = keepUnits(out, appLocale);
   if (out.includes('\u2014') || out.includes(' \u2013 ') || out.includes(' - '))
     out = noEmDash(out);
@@ -228,7 +157,7 @@ export const noDots = (s) => verbatim.run(s, (text) => textRules(text, locale())
 // Module names never break inside ("KI-Risiko-Check", "EU-KI-VO-Check", "DSGVO-Check"; "AI Risk Check",
 // "EU AI Act Check", "GDPR Check").
 const NOBREAK =
-  /[^\s,:;()]+(?:\s[+×=]\s[^\s,:;()]+)+|\b(?:KI-Risiko|EU-KI-VO|DSGVO)-Check(?:s)?\b|\b(?:AI Risk|EU AI Act|GDPR) Check(?:s)?\b/g;
+  /(?<![^\s,:;()])[^\s,:;()]+(?:\s[+×=]\s[^\s,:;()]+)+|\b(?:KI-Risiko|EU-KI-VO|DSGVO)-Check(?:s)?\b|\b(?:AI Risk|EU AI Act|GDPR) Check(?:s)?\b/g;
 
 /**
  * Line breaks that follow the content: separator lists become comma lists whose short parts stay

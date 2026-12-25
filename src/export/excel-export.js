@@ -95,6 +95,7 @@ import {
 } from './xlsx/measure-register-sheet.js';
 import { resolveAxisLabel } from '../data/risk-model/axis-label.js';
 import { exportModuleName, exportSheetName, finalizeReportWorkbook } from './tabular-text.js';
+import { listEntries } from '../utils/text-patterns.js';
 
 // ─── Shared Data Builder ──────────────────────────────────────────────────────
 
@@ -268,7 +269,7 @@ function activeThreatsForExport(storeState, runtimeState, catalog = getCatalog()
 
 /** System types in the export language (stored values are internal tokens). */
 function systemTypesLabel(value) {
-  const list = Array.isArray(value) ? value : String(value || '').split(/\s*,\s*/);
+  const list = Array.isArray(value) ? value : listEntries(value || '', ',');
   return list
     .map((item) => String(item || '').trim())
     .filter(Boolean)
@@ -439,7 +440,7 @@ function asArray(value) {
 
 function splitList(value) {
   return String(value || '')
-    .split(/\s+\|\s+|\n/g)
+    .split(/(?<!\s)\s+\|\s+|\n/g)
     .map((item) => item.trim())
     .filter(Boolean);
 }

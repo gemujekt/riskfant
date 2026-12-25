@@ -25,10 +25,9 @@ export function measureLinkName(link, { lang, translate }) {
   return name.replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ');
 }
 
-/** Wording of the checkpoint list: the text of the interface first, without the closing full stop. */
+/** `gdpr.flag.*` is the one wording: checkpoint list, register, PDF, Word and CSV read it. */
 function checkpointName(flagId, translate) {
   const key = gdprCheckpointLabelKey(flagId);
-  if (!key) return '';
-  const text = [`v2.dsgvo.app.${key}`, key].map((k) => [k, translate(k)]).find(([k, v]) => v && v !== k);
-  return text ? noDots(text[1].replace(/\.$/, '')) : '';
+  const text = key ? translate(key) : '';
+  return text && text !== key ? noDots(text.replace(/\.$/, '')) : '';
 }

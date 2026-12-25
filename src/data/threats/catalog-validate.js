@@ -522,7 +522,7 @@ function normalizeMappingEntries(value) {
     const raw = safeString(entry, 4000);
     if (!raw) return;
     raw
-      .split(/\s*;\s*/g)
+      .split(';')
       .map((s) => safeString(s, 400))
       .filter(Boolean)
       .forEach((s) => out.push(s));

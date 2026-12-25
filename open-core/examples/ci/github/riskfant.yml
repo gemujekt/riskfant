@@ -1,7 +1,7 @@
 # GitHub Actions: .github/workflows/riskfant.yml
 # Checks riskfant.yaml on every push and pull request. Also uploads the SARIF
 # report to code scanning and the Markdown report to the job summary.
-# Shorter alternative on GitHub: the action of this repository, `uses: gemujekt/riskfant@v1.0.0`
+# Shorter alternative on GitHub: the action of this repository, `uses: gemujekt/riskfant@v1.0.1`
 # (see the README of the repository). This file shows the same steps spelled out. The actions are
 # pinned to commits, because a tag can be moved to other code later.
 name: riskfant
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
       - name: Install riskfant
-        run: git clone --quiet --depth 1 --branch v1.0.0 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
+        run: git clone --quiet --depth 1 --branch v1.0.1 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
       - name: riskfant assess
         run: node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
       - name: Job summary

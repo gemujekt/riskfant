@@ -7,7 +7,7 @@
  */
 
 function normalizeRange(value) {
-  return String(value || '').replace(/\s*[\u2013-]\s*/g, '-');
+  return String(value || '').replace(/(?:(?<!\s)\s+)?[\u2013-]\s*/g, '-');
 }
 
 function formatParenRange(value) {
@@ -66,10 +66,10 @@ export function localizeDsgvoArticleRef(articleRef, lang = 'de') {
         /(\([a-z]\)) (und|oder) ([a-z])\b/g,
         (_m, first, word, letter) => `${first} ${word === 'und' ? 'and' : 'or'} (${letter})`,
       )
-      .replace(/\s+und\s+/g, ' and ')
-      .replace(/\s+sowie\s+/g, ' and ')
-      .replace(/\s+oder\s+/g, ' or ')
-      .replace(/\s+bis\s+/g, ' to ')
+      .replace(/(?<!\s)\s+und\s+/g, ' and ')
+      .replace(/(?<!\s)\s+sowie\s+/g, ' and ')
+      .replace(/(?<!\s)\s+oder\s+/g, ' or ')
+      .replace(/(?<!\s)\s+bis\s+/g, ' to ')
   );
 }
 

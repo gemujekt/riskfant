@@ -56,19 +56,34 @@ export function applyBrandTheme() {
   }
 }
 
+/**
+ * Separates the <style> blocks of a logo from its markup. Cutting repeats until no block is left,
+ * so the text around a block cannot form a new one.
+ * @param {string} svgText
+ * @returns {{markup: string, rules: string[]}}
+ */
+export function splitLogoStyles(svgText) {
+  const rules = [];
+  let markup = svgText;
+  let before;
+  do {
+    before = markup;
+    markup = markup.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_, css) => {
+      rules.push(css.replace(/<!\[CDATA\[|\]\]>/g, ''));
+      return '';
+    });
+  } while (markup !== before);
+  return { markup, rules };
+}
+
 /** The logo of a custom brand as an SVG element (build-time asset of the brand folder), or null. */
 export function brandLogoNode(height = 28) {
   const svgText = brandLogoSvg();
   if (!svgText || typeof DOMParser !== 'function') return null;
   // A parsed document inherits the page's CSP: the logo's <style> blocks are cut from the text before
   // parsing (their rules move into an adopted stylesheet below), and style attributes are dropped.
-  const styleBlocks = [];
-  const cleanText = svgText
-    .replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_, css) => {
-      styleBlocks.push(css.replace(/<!\[CDATA\[|\]\]>/g, ''));
-      return '';
-    })
-    .replace(INLINE_STYLE_ATTR, (_, v) => ` data-logo-decl=${v}`);
+  const { markup, rules: styleBlocks } = splitLogoStyles(svgText);
+  const cleanText = markup.replace(INLINE_STYLE_ATTR, (_, v) => ` data-logo-decl=${v}`);
   const parsed = new DOMParser().parseFromString(cleanText, 'image/svg+xml');
   const svg = parsed.documentElement;
   if (!svg || svg.nodeName.toLowerCase() !== 'svg' || parsed.querySelector('parsererror'))

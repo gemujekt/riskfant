@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [Getting started](GETTING-STARTED.md) | [Risk model](RISK-MODEL.md) | [User manual](../manual/USER-MANUAL.md)
 
-This glossary defines the terms used in riskfant 1.0.0 and in these documents, in the sense in which the application uses them. Terms from the EU AI Act and the GDPR are summarised for orientation; the legal texts are authoritative, and riskfant does not give legal advice. Each entry links to the document that explains the term in context. The application has a glossary of its own under "Help & guide".
+This glossary defines the terms used in riskfant 1.0.1 and in these documents, in the sense in which the application uses them. Terms from the EU AI Act and the GDPR are summarised for orientation; the legal texts are authoritative, and riskfant does not give legal advice. Each entry links to the document that explains the term in context. The application has a glossary of its own under "Help & guide".
 
 ## Contents
 
@@ -234,7 +234,7 @@ This glossary defines the terms used in riskfant 1.0.0 and in these documents, i
 
 ## V
 
-**Version.** Named state of an assessment with a change note, created with "Save version …". Saving a version raises the version number, captures the state as the comparison baseline and downloads a backup file. The version of an assessment (for example v2.0) and the version of the application (1.0.0) refer to different things. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
+**Version.** Named state of an assessment with a change note, created with "Save version …". Saving a version raises the version number, captures the state as the comparison baseline and downloads a backup file. The version of an assessment (for example v2.0) and the version of the application (1.0.1) refer to different things. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 ## W
 

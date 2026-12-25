@@ -20,6 +20,7 @@ import de from '../../i18n/de.js';
 import en from '../../i18n/en.js';
 import { getReferencePublicationIdentity } from './reference-publication-identity.js';
 import { threatSemanticsMatch } from './threat-semantic-binding.js';
+import { listEntries } from '../../utils/text-patterns.js';
 
 export const REFERENCE_EVIDENCE_SCHEMA_VERSION = '1.0.0';
 export const EXTERNAL_REFERENCE_EVIDENCE_PROVENANCE = 'external-unreviewed';
@@ -86,7 +87,7 @@ function relationKey(threatId, frameworkId, clause) {
 function normalizedMappingEntries(value) {
   const values = Array.isArray(value) ? value.flat(Infinity) : [value];
   return values
-    .flatMap((entry) => String(entry ?? '').split(/\s*;\s*/g))
+    .flatMap((entry) => listEntries(entry, ';'))
     .map(normalizeText)
     .filter((entry) => entry && entry !== '-' && entry.toUpperCase() !== 'N/A');
 }

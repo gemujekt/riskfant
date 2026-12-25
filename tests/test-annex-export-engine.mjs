@@ -1006,7 +1006,7 @@ test('control-implementation.source resolves to a catalog resource that referenc
     'catalog resource resolves to the bundled catalog document',
   );
   assert.ok(
-    hrefs.includes('https://eur-lex.europa.eu/eli/reg/2024/1689/oj'),
+    hrefs.some((href) => href === 'https://eur-lex.europa.eu/eli/reg/2024/1689/oj'),
     'catalog resource names the legal source',
   );
 });

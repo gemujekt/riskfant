@@ -4,9 +4,9 @@
 
 **riskfant im Browser.** riskfant führt Sie strukturiert durch die Risikobewertung eines KI-Systems: von der Beschreibung des Systems über die Bewertung der KI-Bedrohungen bis zur Einordnung nach der EU-KI-Verordnung und zur DSGVO-Bewertung mit DSFA-Vorprüfung. Die Anwendung läuft vollständig in Ihrem Browser, ohne Anmeldung und ohne Datenübertragung. Dieses Handbuch erklärt jede Ansicht und jede Funktion in der Reihenfolge, in der Sie ein Assessment bearbeiten.
 
-riskfant Version 1.0.0, Stand: 23. Dezember 2026
+riskfant Version 1.0.1, Stand: 24. Dezember 2026
 
-> Die Bildschirmfotos zeigen erfundene Beispielsysteme mit erfundenen Bewertungen. Die Version der Anwendung (1.0.0) und die Version eines Assessments (zum Beispiel v2.0) bezeichnen unterschiedliche Stände. Beantwortete Fragen und geplante Maßnahmen sind kein Nachweis rechtlicher Erfüllung.
+> Die Bildschirmfotos zeigen erfundene Beispielsysteme mit erfundenen Bewertungen. Die Version der Anwendung (zum Beispiel 1.0.0) und die Version eines Assessments (zum Beispiel v2.0) bezeichnen unterschiedliche Stände. Beantwortete Fragen und geplante Maßnahmen sind kein Nachweis rechtlicher Erfüllung.
 
 - **Im Browser:** ohne Installation, Konto und Server
 - **Ein Systemprofil:** gemeinsame Grundlage für KI-Risiko-Check, EU-KI-VO-Check und DSGVO-Check

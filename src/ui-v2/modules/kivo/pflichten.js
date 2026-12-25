@@ -12,6 +12,7 @@ import {
   isAiActDateInEffect,
 } from '../../../data/eu-ai-act/norm-calendar.js';
 import { START_DATE_OPEN_STATUS } from '../../../data/eu-ai-act/annex-iii-exception-start.js';
+import { toEuAiActLegalCalendarDate } from '../../../data/eu-ai-act/legal-date.js';
 import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
 import { SOURCE_REPLACED_REASON } from '../../../core/eu-ai-act-compliance-state.js';
 import { getEuAiActLocalizedEvidenceField } from '../../../data/eu-ai-act/evidence-i18n.js';
@@ -1191,7 +1192,7 @@ function timeline(ctx, comp, st = {}) {
       [o.deadlineKey, o.deadlineInfo?.key, o.deadlineInfo?.statutoryBaseline?.key].filter(Boolean),
     ),
   );
-  const today = comp.currentLegalAsOf || new Date().toISOString().slice(0, 10);
+  const today = comp.currentLegalAsOf || toEuAiActLegalCalendarDate();
   const statusOf = (v) =>
     supersededEntry(v)
       ? 'superseded'

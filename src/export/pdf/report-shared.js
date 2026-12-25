@@ -265,7 +265,7 @@ export function formatDateTime(locale, options = {}) {
 export function normaliseDescription(text, maxChars = Infinity) {
   if (!text) return '';
   const cleaned = String(text)
-    .replace(/\s*\n+\s*/g, ' ')
+    .replace(/(?<!\s)\s*\n\s*/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
   if (!Number.isFinite(maxChars) || cleaned.length <= maxChars) return cleaned;

@@ -60,13 +60,13 @@ function isAllowedCodePoint(cp) {
   if (cp >= 0xa0 && cp <= 0xff) return true;
   // Sealed characters of user input (core/verbatim-text.js); the document guard below puts the
   // originals back before anything is measured or drawn.
-  if (cp >= 0xfdd8 && cp <= 0xfddd) return true;
+  if (cp >= 0xfdd8 && cp <= 0xfde2) return true;
   return CP1252_SPECIALS.has(cp);
 }
 
 // Fast path: a string made only of allowed characters is returned unchanged.
 const SAFE_STRING_RE =
-  /^[\t\n\r -~\u00a0-\u00ac\u00ae-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178\ufdd8-\ufddd]*$/;
+  /^[\t\n\r -~\u00a0-\u00ac\u00ae-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178\ufdd8-\ufde2]*$/;
 
 /** Invisible format characters that are dropped. */
 const INVISIBLE_RE =

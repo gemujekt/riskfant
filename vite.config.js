@@ -26,7 +26,7 @@ const version = String(packageJson.version).replace(/^v/i, '');
 
 // Build date recorded in the embedded SBOM/VEX, as a Unix timestamp: the date of the published
 // release, so every build of a checkout yields the same file. SOURCE_DATE_EPOCH overrides it.
-const RELEASE_DATE_EPOCH = '1797206400';
+const RELEASE_DATE_EPOCH = '1798070400';
 const builtAt = buildTimestamp({ SOURCE_DATE_EPOCH: process.env.SOURCE_DATE_EPOCH ?? RELEASE_DATE_EPOCH });
 
 // Release version for the client bundle as import.meta.env.VITE_RKF_VERSION (footer, diagnostics,

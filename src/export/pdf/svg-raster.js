@@ -55,7 +55,7 @@ export function parseSvgDimensions(svgString) {
   const height = numericSvgAttribute(svgString, 'height');
   if (width && height) return { width, height };
 
-  const viewBoxMatch = String(svgString || '').match(/\bviewBox\s*=\s*["']\s*([^"']+?)\s*["']/i);
+  const viewBoxMatch = String(svgString || '').match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
   if (viewBoxMatch) {
     const values = viewBoxMatch[1]
       .trim()

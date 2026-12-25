@@ -362,7 +362,10 @@ await test('cleaner: strips C0/C1 controls AND unpaired surrogates, keeps valid 
   const cleaned = cleanXmlText(dirty);
   assert.ok(!/[\uD800-\uDBFF]/.test(cleaned), 'no lone high surrogate remains');
   assert.ok(!/[\uDC00-\uDFFF]/.test(cleaned), 'no lone low surrogate remains');
-  assert.ok(!/[ ---]/.test(cleaned), 'no C0/C1 controls remain');
+  const isControl = (code) =>
+    (code < 0x20 && ![0x09, 0x0a, 0x0d].includes(code)) || (code >= 0x7f && code <= 0x9f);
+  assert.ok(isControl(0x00) && isControl(0x1f) && isControl(0x9f) && !isControl(0x0a) && !isControl(0x41));
+  assert.ok(![...cleaned].some((ch) => isControl(ch.codePointAt(0))), 'no C0/C1 controls remain');
   // A valid astral pair (emoji) survives intact.
   const emoji = '\u{1F600}'; // grinning face
   assert.equal(cleanXmlText(`x${emoji}y`), `x${emoji}y`, 'valid surrogate pair preserved');

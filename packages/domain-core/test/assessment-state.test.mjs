@@ -28,6 +28,8 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function deepAssign(target, patch) {
   for (const [key, value] of Object.entries(patch)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype')
+      throw new Error(`fixture key not allowed: ${key}`);
     if (value && typeof value === 'object' && !Array.isArray(value) && target[key]) {
       deepAssign(target[key], value);
     } else {

@@ -29,7 +29,7 @@ body:
     attributes:
       label: Version
       description: The application shows its version at the bottom left. For the command line and the MCP server, the output of `riskfant --version`.
-      placeholder: 1.0.0
+      placeholder: 1.0.1
     validations:
       required: true
   - type: dropdown

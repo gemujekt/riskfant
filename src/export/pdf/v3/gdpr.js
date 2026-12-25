@@ -89,7 +89,7 @@ import {
   docInfoIdentifierRows,
   docInfoGlyphRow,
   fmtLongDateTime,
-  pdfDateUtc,
+  pdfDay,
   drawCoverFrame,
   fitsCoverMargin,
   coverTagsBlock,
@@ -127,6 +127,7 @@ import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { drawMeasureRegisterBody, measureTraceRows } from './measures.js';
 import { takeGdprReportV2Extras } from '../gdpr-report-v2-extras.js';
 import { localizeLegalSource, localizeArtifactTitle } from './lexicon.js';
+import { cutEnd } from '../../../utils/text-patterns.js';
 
 export { DSFA_CONTENT_QUESTION_IDS };
 // Re-export: the canonical WP 248 status derivation lives in the data module.
@@ -164,7 +165,7 @@ const clean = (value) => {
 function buildData(model, locale) {
   const sys = getSystemData();
   const art = (a) => (a ? sanitizePdfText(localizeDsgvoArticleRef(a, locale)) : '');
-  const iso = (value) => (value ? pdfDateUtc(value, locale) : '');
+  const iso = (value) => (value ? pdfDay(value, locale) : '');
   const yesNo = (v) =>
     v === 'yes'
       ? T('yes', locale)
@@ -272,9 +273,10 @@ function buildData(model, locale) {
     const t = tPdf(m.titleKey);
     return {
       no: m.listNo,
-      title: sanitizePdfText(t && t !== m.titleKey ? t : m.title)
-        .replace(/\s*\((DSK-Muss-Liste|DSK must-list) (Nr\.|No\.) \d+\)\.?$/, '')
-        .replace(/\.$/, ''),
+      title: cutEnd(
+        sanitizePdfText(t && t !== m.titleKey ? t : m.title),
+        /\((DSK-Muss-Liste|DSK must-list) (Nr\.|No\.) \d+\)\.?$/,
+      ).replace(/\.$/, ''),
     };
   });
   // Legal basis of the determination in the report language (the model carries it in German)
@@ -979,7 +981,7 @@ function drawDpia(doc, D, y) {
             ? 'friaBridgeApplicable'
             : 'friaBridgeApplicableLater',
         locale,
-        pdfDateUtc(friaStart.date, locale),
+        pdfDay(friaStart.date, locale),
       ),
       { after: 0 },
     );
@@ -1368,7 +1370,7 @@ export async function generateGdprReportV3(lang = 'de', options = {}) {
       versionLabel: sanitizePdfText(readVersionLabel() || 'v1.0'),
       revision: readReportRevision(),
       asOf: fmtLongDateTime(locale),
-      asOfDate: pdfDateUtc(pdfNow(), locale),
+      asOfDate: pdfDay(pdfNow(), locale),
       classification: sanitizePdfText(confidentialityLabel(locale) || ''),
       flow: !D.hasData,
       numbers: {},

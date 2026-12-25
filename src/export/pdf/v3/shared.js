@@ -17,7 +17,7 @@
  * @module export/pdf/v3/shared
  */
 
-import { sealedExportText, formatExportDateTime } from '../../export-text-rules.js';
+import { sealedExportText, formatExportDateTime, formatExportDay } from '../../export-text-rules.js';
 import { getCurrentLanguage, tFor as tForBase } from '../../../core/i18n.js';
 import { buildPdfCreator } from '../../../core/build-info.js';
 import { brandPdfConfig } from '../../../brand/brand-loader.js';
@@ -267,9 +267,9 @@ export function pdfDateTimeUtc(value, locale) {
   return text ? `${text} UTC` : '';
 }
 
-/** Date only, read in UTC (deterministic for timestamps near midnight). */
-export function pdfDateUtc(value, locale) {
-  return formatExportDateTime(value, locale === 'en' ? 'en' : 'de', { utc: true, time: false });
+/** Date only: the local day of a point in time, or the plain day of a deadline. */
+export function pdfDay(value, locale) {
+  return formatExportDay(value, locale === 'en' ? 'en' : 'de');
 }
 
 /**
@@ -1440,7 +1440,7 @@ export function v2FitLine(doc, text, width) {
   if (doc.getTextWidth(value) <= max) return value;
   while (value.length > 1 && doc.getTextWidth(`${value}…`) > max)
     value = value.slice(0, -1).trimEnd();
-  return `${value.replace(/[,;:\s]+$/, '')}…`;
+  return `${value.replace(/(?<![,;:\s])[,;:\s]+$/, '')}…`;
 }
 
 /** At most max lines; the last one visibly shortened when text is missing. */

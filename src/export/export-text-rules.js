@@ -35,6 +35,7 @@
  *     so a document uses one date style.
  *  9. Percentages follow the document language: "100 %" in German (with a
  *     space), "100%" in English.
+ * 10. English follows US spelling like the interface (utils/us-spelling.js).
  *
  * One date style per language: "7. November 2026" and "7 November 2026"
  * (day before month, as the British locale of the PDF cover; never the
@@ -46,6 +47,12 @@
 
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import {
+  MIDDLE_DOT_SEPARATOR,
+  PUNCTUATION_DASH,
+  sentenceLeadReader,
+} from '../utils/text-patterns.js';
+import { hasBritishSpelling, usSpelling } from '../utils/us-spelling.js';
 
 const MIDDLE_DOT = '\u00b7';
 const MINUS = '\u2212';
@@ -179,6 +186,23 @@ export function formatExportDateTime(value, lang, { time = true, utc = false } =
   return `${text}, ${hh}:${mm}`;
 }
 
+const UTC_MIDNIGHT = /T00:00:00(?:\.0+)?Z$/;
+
+/**
+ * The calendar day of a value in words. A point in time reads as the local day, like in the
+ * interface: a report made at 00:30 in Berlin carries the new day although UTC still has the old one.
+ * A plain day ("2026-08-02", in the reference data also midnight UTC) never moves with the time zone.
+ * @param {Date|string|number} value
+ * @param {'de'|'en'} [lang]
+ * @returns {string} '' for an invalid value
+ */
+export function formatExportDay(value, lang) {
+  if (value == null || value === '') return '';
+  const date = value instanceof Date ? value : new Date(value);
+  const utc = !Number.isNaN(date.getTime()) && UTC_MIDNIGHT.test(date.toISOString());
+  return formatExportDateTime(value, lang, { time: false, utc });
+}
+
 /** Signed number with the real minus sign (U+2212) and an explicit plus. */
 export function formatSignedNumber(value, { plus = true } = {}) {
   const n = Number(value);
@@ -241,34 +265,34 @@ export function exportStatusSentence(status, details = []) {
 }
 
 const ISO_DATE =
-  /(?<![\w\-./])(20\d\d|19\d\d)-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?Z?)?(?![\w\-])/g;
+  /(?<![\w\-./])(20\d\d|19\d\d)-(\d\d)-(\d\d)(?:[ T](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z?))?(?![\w\-])/g;
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;
-const DOTS = /\s*\u00b7\s*/g;
 const RANGE_DASH = /(\d|\))\s*[\u2013\u2014]\s*(?=\d|\()|(\d|\))\s+-\s+(?=\d|\()/g;
 const BULLET = /^(\s*)[\u2013\u2014-]\s+(?=\S)/;
 const MINUS_DASH = /(^|[\s(=:/])[\u2013-](?=\d)/g;
 // Ranges are replaced first, so every spaced hyphen that is left is punctuation.
-const PUNCT_DASH = /\s*\u2014\s*|\s+\u2013\s+|\s+-\s+/g;
-const SENTENCE_START = /[.:;!?]\s+(?=[^.:;!?]*$)/;
+const PUNCT_DASH = PUNCTUATION_DASH;
 const ONLY_DASH = /^\s*[\u2013\u2014-]\s*$/;
 const CANDIDATE = /[\u00b7\u2012-\u2015%-]|\d\.\d/;
+const isCandidate = (text) => CANDIDATE.test(text) || hasBritishSpelling(text);
 
 function punctuationDash(s) {
   // Two dashes in one sentence enclose an insertion ("and - after sign-in -
   // the"): both read as commas, never as two colons.
-  const sentenceStarts = [];
-  s.replace(PUNCT_DASH, (m, at, all) => {
-    const before = all.slice(0, at);
-    sentenceStarts.push(before.search(SENTENCE_START));
+  const leadAt = sentenceLeadReader(s);
+  const leads = [];
+  const dashesOfSentence = new Map();
+  s.replace(PUNCT_DASH, (m, at) => {
+    const found = leadAt(at);
+    leads.push(found);
+    dashesOfSentence.set(found.start, (dashesOfSentence.get(found.start) || 0) + 1);
     return m;
   });
   let index = 0;
   return s.replace(PUNCT_DASH, (m, at, all) => {
-    const start = sentenceStarts[index];
+    const { start, lead } = leads[index];
     index += 1;
-    const paired = sentenceStarts.filter((value) => value === start).length > 1;
-    const before = all.slice(0, at);
-    const lead = before.slice(start + 1).trim();
+    const paired = dashesOfSentence.get(start) > 1;
     if (!lead) return ' ';
     // A dash in front of a new sentence ("bejaht - Die Beschreibung") ends
     // the sentence; a comma there would read as a grammatical error.
@@ -280,7 +304,8 @@ function punctuationDash(s) {
 function applyRules(value, l) {
   let s = value;
   if (ONLY_DASH.test(s)) return exportEmptyValue(l);
-  s = s.replace(ISO_DATE, (m, y, mo, d, hh, mm) => {
+  s = s.replace(ISO_DATE, (m, y, mo, d, hh, mm, zulu) => {
+    if (zulu && !UTC_MIDNIGHT.test(m)) return formatExportDateTime(m.replace(' ', 'T'), l);
     const text = formatExportDate(Number(y), Number(mo), Number(d), l);
     return hh ? `${text}, ${hh}:${mm}` : text;
   });
@@ -290,7 +315,7 @@ function applyRules(value, l) {
   if (s.includes(MIDDLE_DOT)) {
     s = s
       .replace(STEP_NO, '$1. ')
-      .replace(DOTS, ', ')
+      .replace(MIDDLE_DOT_SEPARATOR, ', ')
       .replace(/^(\s*), /, '$1')
       .replace(/, (\s*)$/, '$1');
   }
@@ -300,13 +325,13 @@ function applyRules(value, l) {
   s = s.replace(MINUS_DASH, `$1${MINUS}`);
   s = s.replace(VALUE_DASH, (m, lead) => `${lead}${exportEmptyValue(l)}`);
   s = punctuationDash(s);
-  s = s.replace(/[\u2012-\u2015]/g, '-');
-  return s.replace(/ {2,}/g, ' ');
+  s = s.replace(/[\u2012-\u2015]/g, '-').replace(/ {2,}/g, ' ');
+  return l === 'en' ? usSpelling(s) : s;
 }
 
 // Input of the user is never rewritten: only strings the rules would change need protection.
 const verbatim = createVerbatimGuard(
-  (text) => CANDIDATE.test(text) && ['de', 'en'].some((l) => applyRules(text, l) !== text),
+  (text) => isCandidate(text) && ['de', 'en'].some((l) => applyRules(text, l) !== text),
 );
 
 /**
@@ -319,14 +344,14 @@ const verbatim = createVerbatimGuard(
 export function exportText(value, lang) {
   if (value == null) return '';
   const s = String(value);
-  if (!s || !CANDIDATE.test(s)) return s;
+  if (!s || !isCandidate(s)) return s;
   const l = normLang(lang);
   return verbatim.run(s, (text) => applyRules(text, l));
 }
 
 /** The text with every user input sealed (core/verbatim-text.js), for PDF code that rewrites lines. */
 export function sealUserText(text) {
-  return CANDIDATE.test(text) ? verbatim.seal(text) : text;
+  return isCandidate(text) ? verbatim.seal(text) : text;
 }
 
 /**
@@ -337,7 +362,7 @@ export function sealUserText(text) {
 export function sealedExportText(value, lang) {
   if (value == null) return '';
   const s = String(value);
-  if (!s || !CANDIDATE.test(s)) return s;
+  if (!s || !isCandidate(s)) return s;
   const l = normLang(lang);
   const ruled = applyRules(s, l);
   return ruled === s ? s : applyRules(verbatim.seal(s), l);
@@ -384,7 +409,7 @@ export function exportTextViolations(text, { pdf = false, lang = null, minus = '
   const hyphenMinus = pdf && minus === 'hyphen';
   const dashes = pdf && !hyphenMinus ? s.replace(/(^|[\s(=:/])\u2013(?=\d)/g, '$1') : s;
   if (/[\u2013\u2014]/.test(dashes)) out.push('dash');
-  if (/(?<!\d)\s+-\s+(?!\d)/.test(s) || /\S\s+-\s+\S/.test(s)) out.push('spaced-hyphen');
+  if (/(?<!\d)\s-\s(?!\d)/.test(s) || /\S\s+-\s+\S/.test(s)) out.push('spaced-hyphen');
   if (/(?<![\w\-./])20\d\d-\d\d-\d\d(?![\w\-])/.test(s)) out.push('iso-date');
   if (/[a-z]-20\d\d-\d\d-\d\d\b/.test(s)) out.push('raw-version');
   if (

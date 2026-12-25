@@ -76,6 +76,42 @@ export function collectInlineElements(html) {
   return { scripts, styles };
 }
 
+const CHARACTER_REFERENCES = {
+  '&quot;': '"',
+  '&#34;': '"',
+  '&#x22;': '"',
+  '&apos;': "'",
+  '&#39;': "'",
+  '&#x27;': "'",
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+};
+
+/** Attribute value as the HTML parser reads it: every character reference is decoded once. */
+function decodeAttributeValue(value) {
+  return value.replace(
+    /&(?:quot|apos|amp|lt|gt|#34|#39|#[xX]2[27]);/g,
+    (reference) => CHARACTER_REFERENCES[reference.toLowerCase()],
+  );
+}
+
+/**
+ * Reads the values of all `style="..."` attributes. This is a flat scan over the whole document on
+ * purpose, so bundled renderer templates are pinned too. HTML comments are left out: the parts
+ * between them are read one by one.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function collectStyleAttributes(html) {
+  return String(html ?? '')
+    .split(/<!--[\s\S]*?-->/)
+    .flatMap((part) => [...part.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)])
+    .map((m) => decodeAttributeValue(m[1] ?? m[2] ?? ''))
+    .filter(Boolean);
+}
+
 export function rkfCspHashPlugin() {
   let outPath = null;
   return {
@@ -127,23 +163,8 @@ export function rkfCspHashPlugin() {
         // collectInlineElements reads the inline <script> and <style> elements (without src=) as the
         // HTML parser does. The single-file plugin emits exactly one script; any number is handled.
         //
-        // style="..." attributes are matched with a flat scan over the whole document on purpose, so
-        // bundled renderer templates are pinned too. HTML comments are stripped for this matching
-        // only; the HTML written to disk stays unchanged apart from the CSP.
-        const htmlForMatching = html.replace(/<!--[\s\S]*?-->/g, '');
         const hashBody = (content) =>
           `'sha256-${crypto.createHash('sha256').update(content, 'utf8').digest('base64')}'`;
-        const decodeAttr = (value) =>
-          String(value ?? '')
-            .replace(/&quot;/g, '"')
-            .replace(/&#34;/g, '"')
-            .replace(/&apos;/g, "'")
-            .replace(/&#39;/g, "'")
-            .replace(/&#x27;/gi, "'")
-            .replace(/&#x22;/gi, '"')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>');
 
         // Sequential reading matters: a flat regex over the whole document would match the bundled
         // string `/<style\b[^>]*>...<\/style>/` of src/ui-v2/lib/brand.js, run to the `</style>` of
@@ -151,11 +172,7 @@ export function rkfCspHashPlugin() {
         const inline = collectInlineElements(html);
         const scriptHashes = inline.scripts.map((el) => hashBody(el.body));
         const styleBodies = inline.styles.map((el) => el.body);
-        const styleAttributes = [
-          ...htmlForMatching.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi),
-        ]
-          .map((m) => decodeAttr(m[1] ?? m[2] ?? ''))
-          .filter(Boolean);
+        const styleAttributes = collectStyleAttributes(html);
         const styleHashes = [...new Set([...styleBodies, ...styleAttributes].map(hashBody))];
 
         // Rewrite the script and style directives of the CSP meta tag: remove every `'unsafe-inline'`
