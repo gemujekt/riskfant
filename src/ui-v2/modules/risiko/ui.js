@@ -1,7 +1,7 @@
 // Small UI building blocks of the KI-Risiko-Check module (no domain logic).
 import { h, icon, clear } from '../../lib/dom.js';
 import { captureFocus, restoreFocus } from '../../lib/focus.js';
-import { popover, closePopover } from '../../shell/services.js';
+import { popover, closePopover, toast } from '../../shell/services.js';
 import * as M from './model.js';
 import { t } from '../../lib/rkf.js';
 
@@ -59,6 +59,27 @@ export function kpiTile({ value, label, sub, hint, cls = '', onclick, pressed, e
     h('span', {}, label),
     sub ? h('small', {}, sub) : null,
     extra || null,
+  );
+}
+
+/**
+ * Key figures on one grid: equal columns, one row on a wide window, and the last tile fills its row, so
+ * no tile is wider by chance and no gap remains.
+ */
+export function kpiGrid(...tiles) {
+  const list = tiles.flat().filter(Boolean);
+  const cols = list.length > 8 ? 5 : 4;
+  return h(
+    'div',
+    {
+      class: `rk-kpis rk-grid${list.length > 8 ? '' : ' is-row'}`,
+      css: {
+        '--tiles': list.length,
+        '--cols': cols,
+        '--rest': cols * Math.ceil(list.length / cols) - list.length + 1,
+      },
+    },
+    list,
   );
 }
 
@@ -411,3 +432,17 @@ export function emptyState(title, text, action) {
 }
 
 export { h, icon, clear };
+
+/**
+ * The address names a threat or measure this assessment does not hold: says so and takes it out of the
+ * address, so the view that is shown instead is not reported again.
+ * @param {string} name parameter of the address
+ * @param {string} key text with the placeholder {id}
+ */
+export function unknownTarget(ctx, route, name, key) {
+  const { [name]: id, ...rest } = ctx.params;
+  ctx.params = rest;
+  const query = new URLSearchParams(rest).toString();
+  history.replaceState(history.state, '', `#/${route}${query ? `?${query}` : ''}`);
+  toast(t(key, { id: String(id).slice(0, 20) }), { kind: 'warning', ms: 8000 });
+}

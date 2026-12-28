@@ -472,6 +472,26 @@ await test('logo-less cover stays a 9-part package (no media/png drift)', async 
   );
 });
 
+await test('pages change their orientation without a blank page; tables stay apart; lines break', async () => {
+  const doc = createDoc();
+  doc.paragraph('cover').startPage().startPage({ landscape: true });
+  doc.table({ headers: ['A'], rows: [['one\ntwo']] }).keyValue([['K', { text: 'V', bold: true }]]);
+  doc.startPage().startPage().paragraph('text').startPage().paragraph('end');
+  assert.deepEqual(
+    doc.blocks.map((b) => b.t),
+    ['p', 'sect-portrait', 'table', 'kv', 'sect-landscape', 'p', 'pb', 'p'],
+  );
+  assert.equal(doc.landscape, false);
+  const docXml = docxParts(doc, { now: FIXED_NOW }).find((p) => p.path === 'word/document.xml').data;
+  assertBalancedXml(docXml, 'document.xml');
+  // A table takes the width of its page; Word would join two tables without a paragraph between them.
+  assert.equal((docXml.match(/<w:tblW w:w="14600"/g) || []).length, 2);
+  assert.ok(!docXml.includes('</w:tbl><w:tbl>'), 'paragraph between the tables');
+  assert.ok(docXml.includes('one</w:t><w:br/><w:t xml:space="preserve">two'), 'line break in a cell');
+  const last = createDoc().startPage({ landscape: true }).paragraph('x');
+  assert.ok(/orient="landscape"/.test(docxParts(last, { now: FIXED_NOW })[2].data), 'last pages');
+});
+
 await test('E2: settings.xml triggers updateFields, footer carries PAGE/NUMPAGES + Kennung', async () => {
   const doc = createDoc({ footerText: 'ASMT-4711' });
   doc.paragraph('x');
@@ -518,6 +538,12 @@ await test('E2: coreProps land as dc:title/dc:subject/cp:keywords in schema orde
     (p) => p.path === 'docProps/core.xml',
   ).data;
   assert.ok(!bare.includes('<dc:title>'), 'no empty dc:title without coreProps');
+});
+
+await test('styles.xml: borders of a header cell stand before its shading, as the schema requires', async () => {
+  const styles = docxParts(createDoc(), { now: FIXED_NOW }).find((p) => p.path === 'word/styles.xml').data;
+  const cell = styles.match(/<w:tblStylePr w:type="firstRow">.*?<w:tcPr>(.*?)<\/w:tcPr>/s)[1];
+  assert.ok(cell.indexOf('<w:tcBorders>') < cell.indexOf('<w:shd '), 'w:tcBorders before w:shd');
 });
 
 await test('E2: RkfFriaNote named style exists and is usable via paragraph styleId', async () => {

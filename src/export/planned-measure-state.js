@@ -5,24 +5,27 @@
  *
  * The register leads: a planned measure taken over as a register measure shows that measure's status
  * and due date. Without a register entry the values of the planned measure itself apply, e.g. of an
- * adopted AI proposal. Both sides are compared by control id and by title in German and English, so the
- * language of the report or of the stored text makes no difference.
+ * adopted AI proposal. Which register measure that is decides the rule of the plausibility check
+ * (isTakenOverAs), asked here with what only the threat knows: the control id behind a stored text and
+ * the titles in German and English, so the language of the report or of the stored text makes no
+ * difference.
  * @module export/planned-measure-state
  */
 
 import { tFor } from '../core/i18n.js';
 import { resolveShippedPlannedControlId } from '../data/threats/planned-mitigation-display.js';
 import { profileControlIdOf } from '../data/threats/profile-control.js';
-import { measureDisplayTitle } from '../measures/measure-display-title.js';
 import {
   MEASURE_TERMINAL_STATUSES,
   PLANNED_ITEM_STATUS_TO_MEASURE_STATUS,
 } from '../measures/measure-model.js';
+import { isTakenOverAs } from '../measures/netto-plausibility.js';
 import { resolvePlannedMeasureText } from './catalog-measure-text.js';
 
 const LANGS = Object.freeze(['de', 'en']);
-const normalized = (texts) =>
-  texts.map((text) => String(text ?? '').trim().toLowerCase()).filter(Boolean);
+const normalized = (texts) => [
+  ...new Set(texts.map((text) => String(text ?? '').trim().toLowerCase()).filter(Boolean)),
+];
 
 function plannedIdentity(item, threat) {
   const controlId =
@@ -39,27 +42,21 @@ function plannedIdentity(item, threat) {
   };
 }
 
-function registerIdentity(measure) {
-  return {
-    controlId: measure?.origin?.catalogMitigationId || '',
-    titles: normalized([
-      measure?.title,
-      ...LANGS.map((lang) => measureDisplayTitle(measure, lang)),
-    ]),
-  };
-}
-
-const isSame = (a, b) =>
-  (a.controlId && a.controlId === b.controlId) || a.titles.some((t) => b.titles.includes(t));
+const matches = ({ controlId, titles }, measure) =>
+  isTakenOverAs({ controlId, text: '' }, measure) ||
+  titles.some((text) => isTakenOverAs({ text }, measure));
 
 /** Whether a register measure is the one a planned measure of the threat was taken over into. */
 export const isRegisterMeasureOf = (item, threat, measure) =>
-  isSame(plannedIdentity(item, threat), registerIdentity(measure));
+  matches(plannedIdentity(item, threat), measure);
 
 /** Whether a catalogue recommendation is already among the planned measures of the threat. */
 export const isPlannedRecommendation = (recommendation, threat, plannedItems) => {
-  const identity = plannedIdentity(recommendation, threat);
-  return plannedItems.some((item) => isSame(identity, plannedIdentity(item, threat)));
+  const a = plannedIdentity(recommendation, threat);
+  return plannedItems.some((item) => {
+    const b = plannedIdentity(item, threat);
+    return (a.controlId && a.controlId === b.controlId) || a.titles.some((t) => b.titles.includes(t));
+  });
 };
 
 /**
@@ -71,11 +68,11 @@ export const isPlannedRecommendation = (recommendation, threat, plannedItems) =>
  */
 export function plannedMeasureState(item, threat, linkedMeasures) {
   const identity = plannedIdentity(item, threat);
-  const matches = linkedMeasures.filter((measure) => isSame(identity, registerIdentity(measure)));
+  const found = linkedMeasures.filter((measure) => matches(identity, measure));
   // A rejected measure that was created anew counts with its open successor.
   const measure =
-    matches.find((candidate) => !MEASURE_TERMINAL_STATUSES.includes(candidate.status)) ||
-    matches[0] ||
+    found.find((candidate) => !MEASURE_TERMINAL_STATUSES.includes(candidate.status)) ||
+    found[0] ||
     null;
   return {
     measure,
@@ -84,6 +81,6 @@ export function plannedMeasureState(item, threat, linkedMeasures) {
   };
 }
 
-/** Status wording of the register; a planned measure without any status is not in the register. */
+/** Status in the words of the register; '' without one, a report does not name what was not recorded. */
 export const plannedMeasureStatusText = ({ status }, lang) =>
-  tFor(status ? `measures.status.${status}` : 'export.plannedMeasure.notInRegister', lang);
+  status ? tFor(`measures.status.${status}`, lang) : '';

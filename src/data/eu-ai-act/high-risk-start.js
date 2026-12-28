@@ -3,6 +3,7 @@
  * depends on the recorded high-risk basis: Annex III or Annex I, Section A (Art. 113(c)). For
  * products under Annex I, Section B, Chapter III does not apply directly (Art. 2(2)).
  */
+import { isSectionBOnlyHighRisk } from '@riskfant/domain-core/eu-ai-act';
 import { resolveClassificationContext } from './classification-context.js';
 import { toEuAiActLegalCalendarDate } from './legal-date.js';
 import {
@@ -15,15 +16,22 @@ import {
   withAiActDeadlineInfo,
 } from './norm-calendar.js';
 import {
+  SCOPE_OPEN_BASIS,
+  SCOPE_OPEN_GROUPS,
+  SCOPE_OPEN_LABELS,
+  SCOPE_OPEN_NOTE_DE,
+  SCOPE_OPEN_NOTE_EN,
+  SCOPE_OPEN_STATUS,
+} from './section-b-scope.js';
+import {
   DESIGN_CHANGE_LABELS,
   DESIGN_CHANGE_STATUS,
   PUBLIC_AUTHORITY_DATE,
-  PUBLIC_AUTHORITY_NOTE_DE,
-  PUBLIC_AUTHORITY_NOTE_EN,
   TRANSITION_BASIS,
+  transitionNotes,
 } from './transition-rule.js';
 
-/** Start dates of Chapter III (Art. 113(c)). None of them binds a system under the transition rule. */
+/** Start dates of Chapter III (Art. 113(c)). Neither binds a system under the transition rule. */
 const CHAPTER_III_START_DATES = [
   AI_ACT_ANNEX_III_AMENDED_BASELINE.date,
   AI_ACT_ANNEX_I_AMENDED_BASELINE.date,
@@ -63,14 +71,43 @@ export function resolveHighRiskStart(aiactSlice = {}, asOfDate = toEuAiActLegalC
   };
 }
 
+/** True while the system is high-risk only under Annex I, Section B (Art. 2(2)). */
+export const isSectionBOnly = (aiactSlice) =>
+  aiactSlice?.highRisk === true &&
+  isSectionBOnlyHighRisk({ ...aiactSlice.flowchart, ...aiactSlice });
+
+/** Groups of the slice, given as ids, catalogue entries or a set. */
+const hasGroup = (aiactSlice, id) =>
+  [...(aiactSlice?.obligations || aiactSlice?.flowchart?.obligations || [])].some(
+    (entry) => (entry?.id ?? entry) === id,
+  );
+
 /**
- * Transition rule of Art. 111(2): start dates of Chapter III that do not bind the assessed system,
- * because a first unit of its type and model was placed on the market or put into service before
- * them and no significant design change is recorded. Empty when the rule does not apply.
- * @param {object} aiactSlice - getState('aiact')
- * @returns {string[]} YYYY-MM-DD
+ * High-risk start dates the system falls under, the earliest first. The impact assessment under
+ * Art. 27 is assigned for uses under Annex III only, so its group stands for Annex III as well.
  */
-export function transitionStartDates(aiactSlice = {}) {
+function startDatesOf(aiactSlice) {
+  const { annexIII, annexI } = resolveHighRiskStart(aiactSlice);
+  const usedUnderAnnexIII =
+    annexIII || (annexI && hasGroup(aiactSlice, 'fundamentalRightsImpactAssessment'));
+  return [
+    usedUnderAnnexIII ? AI_ACT_ANNEX_III_AMENDED_BASELINE.date : null,
+    annexI?.date ?? null,
+  ].filter(Boolean);
+}
+
+/** True when the system falls under both start dates of Chapter III. */
+export const fallsUnderBothAnnexes = (aiactSlice) => startDatesOf(aiactSlice).length > 1;
+
+/**
+ * Transition rule of Art. 111(2): start date of Chapter III that does not bind the assessed system,
+ * because a first unit of its type and model was placed on the market or put into service before it
+ * and no significant design change is recorded. A system under both annexes is a legacy system only
+ * if that unit predates the earlier date, so the earlier one counts. Null when the rule does not apply.
+ * @param {object} aiactSlice - getState('aiact')
+ * @returns {string|null} YYYY-MM-DD
+ */
+export function transitionStartDate(aiactSlice = {}) {
   const facts =
     aiactSlice?.assessmentFacts?.regulatoryContext ??
     aiactSlice?.flowchart?.assessmentFacts?.regulatoryContext;
@@ -80,17 +117,38 @@ export function transitionStartDates(aiactSlice = {}) {
     !facts.includes('article111LegacyTypeModel') ||
     facts.includes('significantDesignChange')
   ) {
-    return [];
+    return null;
   }
-  const { annexIII, annexI } = resolveHighRiskStart(aiactSlice);
-  return [annexIII, annexI].filter(Boolean).map((entry) => entry.date);
+  return startDatesOf(aiactSlice)[0] ?? null;
 }
 
+/** Deadline of the calendar replaced by a state that names no start date. */
+const withoutStartDate = (info, state) => ({
+  ...info,
+  ...state,
+  key: state.status,
+  date: null,
+  statusLabelEn: state.labelEn,
+  statusLabelDe: state.labelDe,
+  scope: [],
+  legalLayer: AI_ACT_LEGAL_LAYER.inForce,
+  activeLegalLayer: AI_ACT_LEGAL_LAYER.inForce,
+  bindingLevel: AI_ACT_BINDING_LEVEL.bindingAmendingLaw,
+  statutoryBaseline: null,
+  dualStatutoryBaselines: [],
+  applicableFrom: null,
+  isLegallyEffective: false,
+  isApplicable: false,
+  operativeDeadline: null,
+  operativeDeadlineDate: null,
+  legalLayers: {},
+});
+
 /**
- * Deadline of an obligation group for the assessed system: the entry of the norm calendar or, where
- * the transition rule replaces its start date, the state "only after a significant design change".
- * The one place that applies the rule to obligations; `transition.startDates` keeps the replaced
- * dates, the earliest first.
+ * Deadline of an obligation group for the assessed system: the entry of the norm calendar or a state
+ * in its place, "only after a significant design change" under the transition rule and "applicability
+ * open" for Art. 4 and Art. 50 of a system under Annex I, Section B only. The one place that applies
+ * the two rules to obligations; `transition.startDate` and `scopeOpen.startDate` keep the replaced date.
  * @param {object} obligation - catalogue entry
  * @param {object} aiactSlice - getState('aiact')
  * @param {object} [options] - as for enrichAiActObligationDeadline()
@@ -98,47 +156,48 @@ export function transitionStartDates(aiactSlice = {}) {
 export function enrichAssessedObligationDeadline(obligation, aiactSlice = {}, options = {}) {
   const enriched = enrichAiActObligationDeadline(obligation, aiactSlice, options);
   const info = enriched?.deadlineInfo;
-  if (
-    !transitionStartDates(aiactSlice).length ||
-    !CHAPTER_III_START_DATES.includes(resolveAiActOperativeApplicationDate(info))
-  ) {
-    return enriched;
+  if (SCOPE_OPEN_GROUPS.has(obligation?.id) && isSectionBOnly(aiactSlice)) {
+    return withAiActDeadlineInfo(
+      obligation,
+      withoutStartDate(info, {
+        ...SCOPE_OPEN_LABELS,
+        ...SCOPE_OPEN_BASIS,
+        status: SCOPE_OPEN_STATUS,
+        reviewStatus: 'applicability-open',
+        review: {
+          reason: SCOPE_OPEN_NOTE_EN,
+          reasonDe: SCOPE_OPEN_NOTE_DE,
+          owner: 'legal-product-review',
+        },
+        scopeOpen: { startDate: resolveAiActOperativeApplicationDate(info) },
+      }),
+    );
   }
-  const dates = info.dualStatutoryBaselines.length
-    ? info.dualStatutoryBaselines.map((baseline) => baseline.date)
-    : [info.date];
-  return withAiActDeadlineInfo(obligation, {
-    ...info,
-    ...DESIGN_CHANGE_LABELS,
-    ...TRANSITION_BASIS,
-    key: DESIGN_CHANGE_STATUS,
-    date: null,
-    status: DESIGN_CHANGE_STATUS,
-    statusLabelEn: DESIGN_CHANGE_LABELS.labelEn,
-    statusLabelDe: DESIGN_CHANGE_LABELS.labelDe,
-    scope: [],
-    reviewStatus: '',
-    legalLayer: AI_ACT_LEGAL_LAYER.inForce,
-    activeLegalLayer: AI_ACT_LEGAL_LAYER.inForce,
-    bindingLevel: AI_ACT_BINDING_LEVEL.bindingAmendingLaw,
-    statutoryBaseline: null,
-    dualStatutoryBaselines: [],
-    applicableFrom: null,
-    isLegallyEffective: false,
-    isApplicable: false,
-    operativeDeadline: null,
-    operativeDeadlineDate: null,
-    legalLayers: {},
-    review: {
-      reason: PUBLIC_AUTHORITY_NOTE_EN,
-      reasonDe: PUBLIC_AUTHORITY_NOTE_DE,
-      owner: 'assessment-owner',
-    },
-    transition: {
-      startDates: dates.sort(),
-      publicAuthoritiesBy: PUBLIC_AUTHORITY_DATE,
-    },
-  });
+  const startDate = transitionStartDate(aiactSlice);
+  if (!startDate || !CHAPTER_III_START_DATES.includes(resolveAiActOperativeApplicationDate(info)))
+    return enriched;
+  const bothAnnexes = fallsUnderBothAnnexes(aiactSlice);
+  return withAiActDeadlineInfo(
+    obligation,
+    withoutStartDate(info, {
+      ...DESIGN_CHANGE_LABELS,
+      ...TRANSITION_BASIS,
+      status: DESIGN_CHANGE_STATUS,
+      reviewStatus: bothAnnexes ? 'case-specific-legal-review-required' : '',
+      review: {
+        reason: transitionNotes('en', { bothAnnexes }),
+        reasonDe: transitionNotes('de', { bothAnnexes }),
+        owner: bothAnnexes ? 'legal-product-review' : 'assessment-owner',
+      },
+      transition: {
+        startDate,
+        // The date of the provision itself: confirmations are stored with it.
+        provisionDate: resolveAiActOperativeApplicationDate(info),
+        bothAnnexes,
+        publicAuthoritiesBy: PUBLIC_AUTHORITY_DATE,
+      },
+    }),
+  );
 }
 
 /**
@@ -149,6 +208,6 @@ export function enrichAssessedObligationDeadline(obligation, aiactSlice = {}, op
  */
 export function resolveFriaStart(asOfDate = toEuAiActLegalCalendarDate(), aiactSlice = {}) {
   const entry = start(AI_ACT_ANNEX_III_AMENDED_BASELINE, asOfDate);
-  const designChangeOnly = transitionStartDates(aiactSlice).length > 0;
+  const designChangeOnly = transitionStartDate(aiactSlice) !== null;
   return { ...entry, applies: entry.applies && !designChangeOnly, designChangeOnly };
 }

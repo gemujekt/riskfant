@@ -102,6 +102,32 @@ test('banner, reason and recommendation name the missing answers', () => {
   assert.ok(run({ ...COMPLETE, 'dsfa-1': 'yes' }).actions.includes('gdpr.action.57t'));
 });
 
+test('a recommended DPIA with an open fact asks for it and never says that no trigger was found', async () => {
+  const [ASK, WAIVE, KEEP] = ['gdpr.action.57t', 'gdpr.action.54t', 'gdpr.action.keepDpiaT'];
+  const health = { ...COMPLETE, 'daten-1': 'yes', 'dsfa-10': 'no' };
+  assert.equal(run(health).status, 'recommended');
+  assert.ok(run(health).actions.includes(WAIVE) && !run(health).actions.includes(ASK));
+  for (const id of ['daten-4', 'dsfa-10', 'dsfa-6', 'rechte-4']) {
+    const answers = without(health, new RegExp(`^${id}$`));
+    const { status, openFacts, actions, level } = run(answers);
+    assert.deepEqual([status, openFacts], ['recommended', [id]], id);
+    assert.ok(actions.includes(ASK) && !actions.includes(WAIVE), id);
+    assert.notEqual(level, 'low', id);
+    for (const [lang, denied] of [
+      ['de', /Pflichttatbestand ist nicht festgestellt|[Kk]ein Pflichttatbestand|Verzicht begründen/],
+      ['en', /No mandatory trigger|justify not conducting/i],
+    ])
+      assertReport(await gdprReportText(answers, lang), {
+        has: [lang === 'de' ? /Angaben zur DSFA-Pflicht ergänzen/ : /Complete the answers on the DPIA obligation/],
+        not: [denied],
+      });
+  }
+  // A documented DPIA is kept up to date, whatever is open.
+  const documented = run(without({ ...health, ...DPIA_IN_PLACE }, /^daten-4$/));
+  assert.ok(documented.actions.includes(ASK) && !documented.actions.includes(WAIVE));
+  assert.ok(documented.actions.includes(KEEP), documented.actions.join());
+});
+
 test('a list that is checked outside the application does not hide the open facts', () => {
   for (const extra of [{ 'scope-sector-type': 'public' }, { 'scope-jurisdiction-country': 'other' }]) {
     const answers = { ...without(COMPLETE, /^daten-4$/), ...extra };
@@ -116,11 +142,11 @@ test('the report states no negative result while facts are open', async () => {
   assertReport(await gdprReportText(answers, 'de'), {
     has: [
       /DSFA-Pflichtprüfung offen: Es fehlen 14 Angaben/,
-      /Verarbeitungsrisiko: Nicht bewertet, weil Angaben fehlen/,
+      /Datenschutz-Risiko vorläufig: Nicht bewertet, weil Angaben fehlen/,
       /nicht alle Kriterien sind beantwortet/,
       /Angaben zur DSFA-Pflicht ergänzen/,
     ],
-    not: [/vollständig geprüften Kriterien/, /Verarbeitungsrisiko: Niedrig/, /Kein Kriterium nach WP 248/],
+    not: [/vollständig geprüften Kriterien/, /Datenschutz-Risiko: Niedrig/, /Kein Kriterium nach WP 248/],
   });
   assertReport(await gdprReportText(answers, 'en'), {
     has: [/DPIA obligation review open: 14 answers are missing/],

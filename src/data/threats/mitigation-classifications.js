@@ -6,6 +6,14 @@
  * how a standard mitigation is explained in the UI and does not change risk scoring.
  * Assignments are static and keyed by catalogue identity. Unknown/custom controls
  * fail closed and receive no inferred classification.
+ *
+ * Rule for `effects`: `preventive` if the mitigation keeps the event from occurring (a filter
+ * that blocks before output, a check before adoption), `detective` if it makes the event
+ * visible, `impact-limiting`, `corrective` or `restorative` if it reduces or repairs the
+ * consequences. A mitigation can have several effects. A correction, incident or escalation
+ * process always has one of the last three. The field `type` of catalog.json names the main effect
+ * and is one of the effects listed here; `reactive` stands for the last three
+ * (tests/test-catalog-content-rules.mjs).
  */
 
 import MITIGATION_CLASSIFICATION_LEVELS_BY_ID from './mitigation-classification-levels.js';
@@ -97,8 +105,8 @@ const RATIONALE_OVERRIDES = Object.freeze({
     en: '{{subject}} is primarily a contracts and third-party management control: Contractual audit, information, and remediation rights enable control; binding audit workflows put those rights into practice.',
   }),
   'T-017.mit.1': Object.freeze({
-    de: '{{subject}} ist primär technisch: Automatisierte Prüf-, Blockier- und Schwärzungsregeln an Datenausgängen verhindern Datenabfluss; Datenklassen, Ausnahmen und Zuständigkeiten ergänzen die Umsetzung.',
-    en: '{{subject}} is primarily technical: Automated inspection, blocking, and redaction rules at data egress points prevent data loss; data classes, exceptions, and ownership complement implementation.',
+    de: '{{subject}} ist primär technisch: Automatisierte Prüf-, Blockier- und Schwärzungsregeln an Datenausgängen halten erkannte vertrauliche Daten zurück; Datenklassen, Ausnahmen und Zuständigkeiten ergänzen die Umsetzung.',
+    en: '{{subject}} is primarily technical: Automated inspection, blocking, and redaction rules at data egress points hold back detected confidential data; data classes, exceptions, and ownership complement implementation.',
   }),
   'T-030.mit.4': Object.freeze({
     de: '{{subject}} ist primär der Maßnahmenart Mensch & Kompetenz zugeordnet: Geschulte Nutzer erkennen Täuschungs- und Missbrauchsmuster; Zielgruppen, Wiederholung und Wirksamkeitskontrolle sichern die Anwendung.',
@@ -113,6 +121,18 @@ const RATIONALE_OVERRIDES = Object.freeze({
   'T-043.mit.4': Object.freeze({
     de: '{{subject}} ist primär technisch: Eine erzwungene Freigabeliste blockiert nicht geprüfte Erweiterungen und Versionen; Regeln und Aufsicht ergänzen sie.',
     en: '{{subject}} is primarily technical: An enforced allowlist blocks unreviewed extensions and versions; rules and oversight complement it.',
+  }),
+  'T-009.mit.4': Object.freeze({
+    de: '{{subject}} ist primär technisch: Das Modell ist auf den Vorrang der Betreibervorgaben trainiert; kritische Regeln setzt zusätzlich die Anwendung durch.',
+    en: "{{subject}} is primarily technical: The model is trained to give precedence to the operator's rules; the application additionally enforces critical rules.",
+  }),
+  'T-038.mit.10': Object.freeze({
+    de: '{{subject}} ist primär technisch: Überwachte Schwellenwerte lösen Alarm und Umschaltung in einen sicheren Betrieb aus; ergänzt durch verbindliche Abläufe.',
+    en: '{{subject}} is primarily technical: Monitored thresholds trigger an alert and a switch to a safe operating mode; complemented by binding workflows.',
+  }),
+  'T-058.mit.6': Object.freeze({
+    de: '{{subject}} ist primär technisch: Ein geprüftes Ausweichmodell und eine getestete Umschaltung erhalten den Betrieb bei Ausfall; ergänzt durch verbindliche Abläufe.',
+    en: '{{subject}} is primarily technical: A verified fallback model and a tested switchover keep operations running during an outage; complemented by binding workflows.',
   }),
   'T-036.mit.2': Object.freeze({
     de: '{{subject}} ist primär organisatorisch & prozessual: Ein verbindliches Freigabe-Gate stoppt kritische Agentenaktionen vor der Ausführung; menschliches Urteil entscheidet über Freigabe oder Ablehnung.',
@@ -354,7 +374,7 @@ const RAW_CLASSIFICATIONS = {
     primaryType: 'technical',
     secondaryTypes: [],
     effects: ['preventive', 'corrective'],
-    levels: ['application-api-agent'],
+    levels: ['model', 'application-api-agent'],
   },
   'T-010.mit.1': {
     primaryType: 'technical',
@@ -1700,6 +1720,18 @@ const RAW_CLASSIFICATIONS = {
     effects: ['preventive'],
     levels: ['model', 'data'],
   },
+  'T-004.mit.8': {
+    primaryType: 'organizational-process',
+    secondaryTypes: ['technical'],
+    effects: ['preventive'],
+    levels: ['data', 'usage-operations'],
+  },
+  'T-004.mit.9': {
+    primaryType: 'technical',
+    secondaryTypes: ['organizational-process'],
+    effects: ['preventive', 'detective'],
+    levels: ['data', 'infrastructure'],
+  },
   'T-004.mit.7': {
     primaryType: 'organizational-process',
     secondaryTypes: ['technical'],
@@ -2285,7 +2317,7 @@ const RAW_CLASSIFICATIONS = {
   'T-038.mit.10': {
     primaryType: 'technical',
     secondaryTypes: ['organizational-process'],
-    effects: ['restorative', 'corrective', 'impact-limiting'],
+    effects: ['detective', 'impact-limiting', 'corrective', 'restorative'],
     levels: ['model', 'usage-operations'],
   },
   'T-039.mit.7': {
@@ -2718,7 +2750,7 @@ const RAW_CLASSIFICATIONS = {
     primaryType: 'organizational-process',
     secondaryTypes: ['human-competence', 'technical'],
     effects: ['detective'],
-    levels: ['model', 'application-api-agent', 'usage-operations'],
+    levels: ['application-api-agent', 'usage-operations'],
   },
   'T-054.mit.6': {
     primaryType: 'organizational-process',
@@ -3929,11 +3961,12 @@ const REVIEWED_CLASSIFICATION_OVERRIDES = Object.freeze({
     primaryType: 'organizational-process',
     secondaryTypes: ['technical'],
   },
+  'T-002.mit.3': { effects: ['preventive', 'detective'] },
   'T-003.mit.1': {
     primaryType: 'organizational-process',
     secondaryTypes: ['technical'],
   },
-  'T-003.mit.4': { effects: ['detective'] },
+  'T-003.mit.4': { effects: ['preventive'] },
   'T-005.mit.3': { effects: ['detective'] },
   'T-005.mit.4': {
     primaryType: 'organizational-process',
@@ -3976,12 +4009,20 @@ const REVIEWED_CLASSIFICATION_OVERRIDES = Object.freeze({
     secondaryTypes: ['technical', 'human-competence'],
     effects: ['detective'],
   },
-  'T-023.mit.4': { effects: ['preventive'] },
+  'T-010.mit.4': { effects: ['preventive', 'impact-limiting'] },
+  'T-012.mit.3': { effects: ['preventive', 'impact-limiting'] },
+  'T-023.mit.2': { effects: ['preventive', 'detective'] },
+  'T-023.mit.4': {
+    primaryType: 'organizational-process',
+    secondaryTypes: ['technical'],
+    effects: ['preventive', 'corrective'],
+  },
   'T-023.mit.5': { effects: ['detective'] },
-  'T-024.mit.1': { effects: ['detective'] },
+  'T-024.mit.1': { effects: ['preventive', 'detective'] },
+  'T-024.mit.2': { effects: ['preventive', 'detective'] },
   'T-024.mit.5': {
     secondaryTypes: ['governance-compliance'],
-    effects: ['detective'],
+    effects: ['detective', 'corrective'],
   },
   'T-025.mit.2': { effects: ['preventive', 'detective'] },
   'T-025.mit.5': {
@@ -3995,7 +4036,7 @@ const REVIEWED_CLASSIFICATION_OVERRIDES = Object.freeze({
     effects: ['detective'],
   },
   'T-026.mit.5': { effects: ['preventive', 'detective'] },
-  'T-027.mit.1': { effects: ['detective'] },
+  'T-027.mit.1': { effects: ['preventive', 'detective'] },
   'T-027.mit.4': {
     primaryType: 'organizational-process',
     secondaryTypes: ['human-competence'],
@@ -4005,17 +4046,20 @@ const REVIEWED_CLASSIFICATION_OVERRIDES = Object.freeze({
     secondaryTypes: ['human-competence', 'technical'],
     effects: ['detective'],
   },
+  'T-028.mit.1': { effects: ['preventive', 'detective'] },
   'T-028.mit.4': {
     primaryType: 'organizational-process',
     secondaryTypes: ['technical', 'human-competence'],
     effects: ['detective'],
   },
+  'T-032.mit.3': { effects: ['preventive'] },
   'T-031.mit.5': { effects: ['detective'] },
   'T-032.mit.5': {
     primaryType: 'organizational-process',
     secondaryTypes: ['human-competence', 'technical'],
     effects: ['detective'],
   },
+  'T-034.mit.4': { effects: ['preventive', 'detective'] },
   'T-034.mit.5': {
     primaryType: 'technical',
     secondaryTypes: ['human-competence'],
@@ -4028,18 +4072,21 @@ const REVIEWED_CLASSIFICATION_OVERRIDES = Object.freeze({
   'T-036.mit.6': { effects: ['preventive', 'detective'] },
   'T-037.mit.2': { effects: ['detective'] },
   'T-037.mit.6': { effects: ['detective'] },
+  'T-037.mit.7': { effects: ['preventive', 'detective'] },
   'T-038.mit.3': {
     primaryType: 'organizational-process',
     secondaryTypes: ['technical'],
     effects: ['corrective'],
   },
-  'T-038.mit.6': { effects: ['detective', 'impact-limiting'] },
+  'T-038.mit.4': { effects: ['preventive', 'detective'] },
+  'T-038.mit.6': { effects: ['preventive', 'detective', 'impact-limiting'] },
   'T-038.mit.7': {
     primaryType: 'organizational-process',
     secondaryTypes: ['technical', 'human-competence'],
     effects: ['detective', 'corrective'],
   },
   'T-039.mit.2': { effects: ['detective'] },
+  'T-039.mit.4': { effects: ['preventive', 'detective'] },
   'T-041.mit.1': { secondaryTypes: [] },
   'T-041.mit.2': { secondaryTypes: [] },
   'T-041.mit.3': {
@@ -4114,6 +4161,7 @@ const RATIONALE_MECHANISM_GROUPS = Object.freeze({
     'T-052.mit.8',
     'T-047.mit.6',
     'T-004.mit.6',
+    'T-004.mit.9',
     'T-007.mit.7',
     'T-016.mit.5',
     'T-035.mit.6',
@@ -4158,7 +4206,6 @@ const RATIONALE_MECHANISM_GROUPS = Object.freeze({
     'T-018.mit.3',
     'T-022.mit.1',
     'T-023.mit.1',
-    'T-023.mit.4',
     'T-024.mit.4',
     'T-025.mit.2',
     'T-025.mit.4',
@@ -4545,6 +4592,7 @@ const RATIONALE_MECHANISM_GROUPS = Object.freeze({
     'T-079.mit.7',
   ],
   approval: [
+    'T-004.mit.8',
     'T-020.mit.2',
     'T-021.mit.3',
     'T-025.mit.5',
@@ -4565,6 +4613,7 @@ const RATIONALE_MECHANISM_GROUPS = Object.freeze({
   ],
   reporting: [
     'T-022.mit.4',
+    'T-023.mit.4',
     'T-024.mit.5',
     'T-028.mit.4',
     'T-028.mit.5',
@@ -4720,7 +4769,7 @@ function technicalMechanismRationale(subject, language, mechanism) {
     language === 'de'
       ? {
           access: `${subject} ist primär technisch: Maschinell erzwungene Identitäts-, Berechtigungs- oder Bereichsregeln begrenzen unzulässige Zugriffe und Aktionen.`,
-          filter: `${subject} ist primär technisch: Systemseitige Prüf-, Transformations- oder Blockierregeln stoppen oder neutralisieren unzulässige Inhalte vor der Weiterverarbeitung.`,
+          filter: `${subject} ist primär technisch: Systemseitige Prüf-, Transformations- oder Blockierregeln filtern oder entschärfen erkannte unzulässige Inhalte vor der Weiterverarbeitung.`,
           integrity: `${subject} ist primär technisch: Kryptografische oder maschinenprüfbare Merkmale sichern Vertraulichkeit, Integrität oder Herkunft.`,
           isolation: `${subject} ist primär technisch: Architektur- und Laufzeitgrenzen trennen Daten, Ausführung oder Mandanten und begrenzen die Fehlerausbreitung.`,
           resilience: `${subject} ist primär technisch: Automatisierte Ressourcensteuerung, Budget- oder Laufzeitgrenzen begrenzen Überlastung, Missbrauch, Kosten und Fehlerketten.`,
@@ -4733,7 +4782,7 @@ function technicalMechanismRationale(subject, language, mechanism) {
         }
       : {
           access: `${subject} is primarily technical: Machine-enforced identity, permission, or scope rules constrain unauthorized access and actions.`,
-          filter: `${subject} is primarily technical: System-enforced inspection, transformation, or blocking rules stop or neutralize disallowed content before further processing.`,
+          filter: `${subject} is primarily technical: System-enforced inspection, transformation, or blocking rules filter out or defuse detected disallowed content before further processing.`,
           integrity: `${subject} is primarily technical: Cryptographic or machine-verifiable properties protect confidentiality, integrity, or provenance.`,
           isolation: `${subject} is primarily technical: Architectural and runtime boundaries separate data, execution, or tenants and limit the spread of failures.`,
           resilience: `${subject} is primarily technical: Automated resource controls, budget limits, or runtime boundaries constrain overload, abuse, cost, and cascading failures.`,

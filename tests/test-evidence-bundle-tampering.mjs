@@ -9,6 +9,7 @@ import en from '../src/i18n/en.js';
 import {
   assembleBundle,
   EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS,
+  renderReadme,
   verifyBundleArchive,
 } from '../src/export/evidence-bundle.js';
 import { crc32, unzip, zipStored } from '../src/export/zip-store.js';
@@ -24,9 +25,11 @@ const state = {
   contentVersion: { catalog: { id: 'c', version: '1' }, fingerprint: 'f', sources: 's' },
   riskModel,
 };
-const build = (signer) =>
+const STATE = 'data/assessment-state.json';
+const build = (signer, { paths = EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS, contents = null } = {}) =>
   assembleBundle({
-    contentFiles: EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS.map((path) => ({
+    contents,
+    contentFiles: paths.map((path) => ({
       path,
       role: path.startsWith('data') ? 'data' : 'report',
       format: 'x',
@@ -79,6 +82,33 @@ const forged = signed.map((f) =>
   f.path.startsWith('signature/') ? { ...f, data: enc.encode('{"alg":"test","value":"x"}') } : f,
 );
 assert.equal((await verify(forged)).reason, 'checksum-fail');
+
+// A package holds the reports its manifest states, possibly none; the state is always there.
+const [pdf, xlsx] = ['reports/dsgvo.pdf', 'reports/dsgvo.xlsx'];
+const contents = [{ report: 'gdpr', name: 'GDPR Check', files: [pdf, xlsx], chapters: ['answers'], chapterNames: ['Detailed answers'] }];
+const chosen = await build(null, { paths: [pdf, xlsx, STATE], contents });
+assert.notEqual(chosen.manifest.completenessProfile, bundle.manifest.completenessProfile);
+assert.deepEqual(chosen.manifest.contents, [{ report: 'gdpr', files: [pdf, xlsx], chapters: ['answers'] }]);
+assert.equal((await verify(members(chosen))).ok, true, 'chosen reports');
+const readmeOf = (b) => new TextDecoder().decode(b.files.find((f) => f.path === 'README.txt').bytes);
+for (const text of ['GDPR Check: dsgvo.pdf, dsgvo.xlsx', 'Detailed answers']) assert.ok(readmeOf(chosen).includes(text), text);
+const none = await build(null, { paths: [STATE], contents: [] });
+assert.equal((await verify(members(none))).ok, true, 'state only');
+for (const lang of ['de', 'en'])
+  assert.doesNotMatch(renderReadme(lang, {}, { contents: [] }), /reports\/|Berichte \(|PDF|not included|nicht enthalten/);
+// A stated report that is missing and one that is not stated are no package.
+await assert.rejects(build(null, { paths: [pdf, STATE], contents }), /required content path missing/);
+await assert.rejects(build(null, { paths: [pdf, xlsx, 'reports/threats.pdf', STATE], contents }), /not stated/);
+const manifestOf = (change) =>
+  members(chosen).map((f) => (f.path === 'manifest.json' ? { ...f, data: enc.encode(JSON.stringify(change(structuredClone(chosen.manifest)))) } : f));
+for (const [reason, change] of [
+  ['unlisted-file', (m) => ({ ...m, contents: [] })],
+  ['required-file-missing', (m) => ({ ...m, contents: [{ ...m.contents[0], files: [pdf, xlsx, 'reports/threats.pdf'] }] })],
+  ['required-file-missing', (m) => ({ ...m, completenessProfile: bundle.manifest.completenessProfile })],
+  ['invalid-manifest', (m) => ({ ...m, contents: undefined })],
+  ['unsupported-completeness-profile', (m) => ({ ...m, completenessProfile: 'later' })],
+])
+  assert.equal((await verify(manifestOf(change))).reason, reason);
 
 const fake = enc.encode('GEFAELSCHT');
 const report = files.find((f) => f.path.endsWith('.pdf')).path;

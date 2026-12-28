@@ -6,11 +6,11 @@ import { store } from '../../lib/store.js';
 import { registerExport } from '../../lib/registry.js';
 import { compareNote } from '../../lib/export-copy.js';
 import { toast, dialog } from '../../shell/services.js';
+import { contentsDialog } from '../../lib/contents-dialog.js';
 import { mappingDialog } from './mapping-manager.js';
 import * as M from './model.js';
 import { annexDialog } from '../kivo/annex-dialog.js';
 import { t } from '../../lib/rkf.js';
-import { lang as uiLang } from '../../lib/lang.js';
 const RX_LOAD = () => import('./realexport.js');
 const RE = () => import('../../lib/real-exports.js');
 
@@ -44,6 +44,21 @@ const real = async (fn, okKey, failKey) => {
     );
   }
 };
+
+/** Action "Select contents" of a PDF card: dialog, then the report with the chosen chapters. */
+const choosePdf = (key, copy, report, options) => ({
+  label: t('v2.berichte.choose'),
+  feature: 'pdfExport',
+  dialog: true,
+  run: () =>
+    contentsDialog({
+      key,
+      title: t(`v2.copy.${copy}.title`),
+      load: async () => (await RE()).reportContents(['analysis'], options),
+      confirm: t('v2.risiko.exp.docx.create'),
+      run: ({ lang, chosen }) => go(report, lang, chosen.analysis),
+    }),
+});
 
 export function registerExports() {
   const base = { module: 'threatAnalysis' };
@@ -79,6 +94,26 @@ export function registerExports() {
             'export.success.threatsXlsx',
             'export.failure.excel',
           ),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'xlsxExport',
+        dialog: true,
+        run: () =>
+          contentsDialog({
+            key: 'analysis-xlsx',
+            title: t('v2.copy.trXlsx.title'),
+            sub: t('v2.berichte.dialog.subXlsx'),
+            load: async () => (await RE()).workbookContents('analysis'),
+            languages: false,
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ chosen }) =>
+              real(
+                async () => (await RX_LOAD()).exportXlsx(chosen.analysis),
+                'export.success.threatsXlsx',
+                'export.failure.excel',
+              ),
+          }),
       },
     ],
   });
@@ -143,6 +178,7 @@ export function registerExports() {
         icon: 'download',
         run: () => go('analysisPdf', 'en'),
       },
+      choosePdf('analysis-pdf', 'trPdf', 'analysisPdf'),
     ],
   });
   registerExport({
@@ -152,15 +188,7 @@ export function registerExports() {
     audience: 'management',
     badge: 'DOCX',
     title: T('export.docx.card.title', 'Word-Bericht'),
-    desc: T('export.docx.card.desc'),
-    bullets: feats('export.docx.card.feat', 4),
     feature: 'docxExport',
-    contents: [
-      t('v2.risiko.exp.docx.c1'),
-      t('v2.risiko.exp.docx.c2'),
-      t('v2.risiko.exp.docx.c3'),
-      t('v2.risiko.exp.docx.c4'),
-    ],
     actions: [
       {
         label: T('export.docx.card.btn', 'Word herunterladen'),
@@ -269,6 +297,22 @@ export function registerExports() {
         run: () => go('evidenceBundle'),
       },
       {
+        label: t('v2.berichte.choose'),
+        feature: 'evidenceBundleExport',
+        dialog: true,
+        run: () =>
+          contentsDialog({
+            key: 'evidence',
+            title: t('v2.copy.crossEvidence.title'),
+            sub: t('v2.berichte.dialog.subBundle'),
+            load: async () =>
+              (await RE()).reportContents(['analysis', 'aiact', 'gdpr'], { usedOnly: true }),
+            languages: false,
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ chosen }) => go('evidenceBundle', chosen),
+          }),
+      },
+      {
         label: T('export.evidence.verify', 'Bundle prüfen'),
         probe: true,
         icon: 'checkSq',
@@ -339,6 +383,7 @@ export function registerExports() {
         icon: 'download',
         run: () => go('comparisonPdf', 'en'),
       },
+      choosePdf('comparison-pdf', 'trCompare', 'comparisonPdf', { compare: true }),
       {
         label: T('comparison.exp.xlsx.btn', 'Excel herunterladen'),
         feature: 'xlsxExport',
@@ -395,122 +440,52 @@ export function registerExports() {
   });
 }
 
-function docxDialog() {
-  // Only the modules of this build are offered.
-  const mods = [
-    ['analysis', T('export.docx.module.analysis', 'Analyse & Bedrohungen'), true],
-    ['aiact', T('export.docx.module.aiact', 'EU AI Act'), true],
-    ['dsgvo', T('export.docx.module.dsgvo', 'DSGVO'), true],
-  ].filter((m) => m[2]);
-  const sel = new Set(mods.filter((m) => m[2]).map((m) => m[0]));
-  let mode = 'combined';
-  let lang = uiLang();
-  const live = h('p', {
-    'aria-live': 'polite',
-    class: 'muted',
-  });
-  const upd = () => {
-    live.textContent = !sel.size
-      ? t('v2.risiko.exp.selectModule')
-      : mode === 'combined'
-        ? t('v2.risiko.exp.docx.liveCombined')
-        : t(sel.size === 1 ? 'v2.risiko.exp.docx.livePerOne' : 'v2.risiko.exp.docx.livePerOther', {
-            n: sel.size,
-          });
-  };
-  upd();
-  dialog({
-    title: t('v2.risiko.exp.docx.title'),
-    sub: t('v2.risiko.exp.docx.sub'),
-    body: h(
-      'div',
-      { class: 'stack' },
-      h(
-        'fieldset',
-        { class: 'stack-s' },
-        h('legend', {}, t('v2.risiko.exp.docx.modules')),
-        mods.map(([id, l, on]) =>
-          h(
-            'label',
-            { class: 'check' },
-            h('input', {
-              type: 'checkbox',
-              checked: on ? true : null,
-              disabled: on ? null : true,
-              onchange: (e) => {
-                e.target.checked ? sel.add(id) : sel.delete(id);
-                upd();
-              },
-            }),
-            l,
-          ),
-        ),
-      ),
-      h(
-        'fieldset',
-        { class: 'stack-s' },
-        h('legend', {}, t('v2.risiko.exp.docx.output')),
-        [
-          ['combined', t('v2.risiko.exp.docx.combined')],
-          ['per', t('v2.risiko.exp.docx.perModule')],
-        ].map(([v, l]) =>
-          h(
-            'label',
-            { class: 'check' },
-            h('input', {
-              type: 'radio',
-              name: 'dx-mode',
-              checked: v === mode ? true : null,
-              onchange: () => {
-                mode = v;
-                upd();
-              },
-            }),
-            l,
-          ),
-        ),
-      ),
-      h(
-        'fieldset',
-        { class: 'stack-s' },
-        h('legend', {}, t('v2.risiko.exp.docx.language')),
-        [
-          ['de', t('v2.risiko.exp.german')],
-          ['en', t('v2.risiko.exp.english')],
-        ].map(([v, l]) =>
-          h(
-            'label',
-            { class: 'check' },
-            h('input', {
-              type: 'radio',
-              name: 'dx-lang',
-              checked: v === lang ? true : null,
-              onchange: () => {
-                lang = v;
-              },
-            }),
-            l,
-          ),
-        ),
-      ),
-      live,
-    ),
-    actions: [
-      { label: t('v2.risiko.action.cancel') },
-      {
-        label: t('v2.risiko.exp.docx.create'),
-        primary: true,
-        run: () => {
-          if (!sel.size) {
-            upd();
-            return false;
-          }
-          go('docx', { modules: [...sel], mode, lang });
-        },
-      },
-    ],
+/** Word report: the chapters of every check that was used, one document or one per module. */
+async function docxDialog() {
+  const title = t('v2.risiko.exp.docx.title');
+  const contents = RE().then((m) =>
+    m.reportContents(['analysis', 'aiact', 'gdpr'], { usedOnly: true }),
+  );
+  // The selection dialog reports a failure.
+  const groups = await contents.catch(() => null);
+  if (groups && !groups.length) {
+    dialog({ title, body: h('p', {}, t('v2.berichte.word.empty')) });
+    return;
+  }
+  contentsDialog({
+    key: 'docx',
+    title,
+    load: () => contents,
+    extra: (state) => (groups.length > 1 ? [outputChoice(state)] : []),
+    confirm: t('v2.risiko.exp.docx.create'),
+    run: ({ lang, chosen, state }) => go('docx', { chosen, lang, mode: state.mode || 'combined' }),
   });
 }
+const outputChoice = (state) =>
+  h(
+    'fieldset',
+    { class: 'stack-s' },
+    h('legend', {}, t('v2.risiko.exp.docx.output')),
+    [
+      ['combined', t('v2.risiko.exp.docx.combined')],
+      ['per-module', t('v2.risiko.exp.docx.perModule')],
+    ].map(([mode, label]) =>
+      h(
+        'label',
+        { class: 'check' },
+        h('input', {
+          type: 'radio',
+          name: 'docx-output',
+          value: mode,
+          checked: mode === (state.mode || 'combined'),
+          onchange: () => {
+            state.mode = mode;
+          },
+        }),
+        h('span', {}, label),
+      ),
+    ),
+  );
 
 function verifyBundle() {
   // Shared verifyEvidenceBundleBytes: manifest, SHA256SUMS, bundleHash and provenance are recomputed.

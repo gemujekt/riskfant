@@ -4,6 +4,7 @@
 // including quarantine and review banner.
 import { h, noDots } from '../../lib/dom.js';
 import { registerExport } from '../../lib/registry.js';
+import { contentsDialog } from '../../lib/contents-dialog.js';
 import { t } from '../../lib/rkf.js';
 import { moduleReportFileName } from '../../lib/module-names.js';
 import { wt } from './display.js';
@@ -78,13 +79,29 @@ export function registerKivoExports() {
         primary: true,
         icon: 'download',
         feature: 'pdfExport',
-        run: (ctx) => go(ctx, 'aiactPdf', 'de', { v2Copy: pdfCopy() }),
+        run: (ctx) => go(ctx, 'aiactPdf', 'de'),
       },
       {
         label: t('v2.kivo.export.pdfEn'),
         icon: 'download',
         feature: 'pdfExport',
-        run: (ctx) => go(ctx, 'aiactPdf', 'en', { v2Copy: pdfCopy() }),
+        run: (ctx) => go(ctx, 'aiactPdf', 'en'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'pdfExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'aiact-pdf',
+            title: t('v2.views.exports.cardTitle', {
+              title: t('v2.copy.kivoPdf.title'),
+              module: t('v2.copy.module.euAiAct'),
+            }),
+            load: async () => (await RE()).reportContents(['aiact']),
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ lang, chosen }) => go(ctx, 'aiactPdf', lang, chosen.aiact),
+          }),
       },
     ],
   });
@@ -106,6 +123,21 @@ export function registerKivoExports() {
         icon: 'download',
         feature: 'xlsxExport',
         run: (ctx) => go(ctx, 'aiactXlsx'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'xlsxExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'aiact-xlsx',
+            title: t('v2.copy.kivoXlsx.title'),
+            sub: t('v2.berichte.dialog.subXlsx'),
+            load: async () => (await RE()).workbookContents('aiact'),
+            languages: false,
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ chosen }) => go(ctx, 'aiactXlsx', chosen.aiact),
+          }),
       },
     ],
   });

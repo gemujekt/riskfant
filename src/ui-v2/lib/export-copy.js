@@ -7,6 +7,8 @@
 // registerExport (lib/registry.js).
 import { store } from './store.js';
 import { t } from './rkf.js';
+import { lang } from './lang.js';
+import { normalizeOversight } from '../../oversight/state.js';
 
 const list = (...items) => items.flat().filter(Boolean);
 // Module product names of the modules present (identical in both languages), in module order.
@@ -30,6 +32,28 @@ export const compareNote = () => t('v2.risiko.exp.compare.noteXlsx');
  */
 export const legalLayerNote = () => t('v2.kivo.legalStatus.noteXlsx');
 
+/**
+ * Names the recorded decisions, evidence, release and reviews among the contents of an export, once there
+ * are any. The reports on the AI Act and the GDPR contain the release.
+ */
+const oversightNote =
+  (...ids) =>
+  () => {
+    const o = normalizeOversight(store.get('oversight'));
+    const recorded = {
+      decisions: Object.keys(o.decisions).length || o.decisionHistory.length,
+      evidence: Object.keys(o.evidence).length,
+      release: o.release || o.releaseHistory.length,
+      review: o.review || o.reviewHistory.length,
+    };
+    const parts = ids.filter((id) => recorded[id]).map((id) => t(`v2.copy.reports.part.${id}`));
+    if (!parts.length) return null;
+    const list = new Intl.ListFormat(lang() === 'en' ? 'en-US' : 'de-DE').format(parts);
+    return t('v2.copy.reports.oversight', { parts: list });
+  };
+const riskNote = oversightNote('decisions', 'evidence', 'release', 'review');
+const releaseNote = oversightNote('release');
+
 export const EXPORT_COPY = {
   'tr-pdf': {
     title: () => t('v2.copy.trPdf.title'),
@@ -51,9 +75,11 @@ export const EXPORT_COPY = {
         t('v2.copy.trPdf.contents5'),
         t('v2.copy.trPdf.contents6'),
         t('v2.copy.trPdf.contents7'),
+        t('v2.copy.trPdf.contents11'),
         t('v2.copy.trPdf.contents8'),
         t('v2.copy.trPdf.contents9'),
       ),
+    note: riskNote,
   },
   'tr-xlsx': {
     title: () => t('v2.copy.trXlsx.title'),
@@ -69,8 +95,9 @@ export const EXPORT_COPY = {
         t('v2.copy.trXlsx.contents4'),
         t('v2.copy.trXlsx.contents5'),
         t('v2.copy.trXlsx.contents6'),
+        t('v2.copy.trXlsx.contents7'),
       ),
-    note: null,
+    note: riskNote,
   },
   'tr-csv': {
     title: () => t('v2.copy.trCsv.title'),
@@ -98,6 +125,22 @@ export const EXPORT_COPY = {
         t('v2.copy.trMatrix.bullet3'),
       ),
     contents: () => list(t('v2.copy.trMatrix.contents1'), t('v2.copy.trMatrix.contents2')),
+  },
+  // What the card shows of the assessment (threat, recorded release) is added by its module.
+  'tr-chain': {
+    title: () => t('v2.copy.trChain.title'),
+    badge: 'SVG / PNG',
+    bullets: () => list(t('v2.copy.trChain.bullet1'), t('v2.copy.trChain.bullet2')),
+  },
+  'cross-release-note': {
+    title: () => t('v2.copy.crossReleaseNote.title'),
+    badge: 'HTML / TXT',
+    bullets: () =>
+      list(
+        t('v2.copy.crossReleaseNote.bullet1'),
+        t('v2.copy.crossReleaseNote.bullet2'),
+        t('v2.copy.crossReleaseNote.bullet3'),
+      ),
   },
   'tr-compare': {
     title: () => t('v2.copy.trCompare.title'),
@@ -131,7 +174,7 @@ export const EXPORT_COPY = {
         t('v2.copy.kivoPdf.contents6'),
         t('v2.copy.kivoPdf.contents7'),
       ),
-    note: null,
+    note: releaseNote,
   },
   'kivo-xlsx': {
     title: () => t('v2.copy.kivoXlsx.title'),
@@ -145,9 +188,8 @@ export const EXPORT_COPY = {
         t('v2.copy.kivoXlsx.contents3'),
         t('v2.copy.kivoXlsx.contents4'),
         t('v2.copy.kivoXlsx.contents5'),
-        t('v2.copy.kivoXlsx.contents6'),
       ),
-    note: null,
+    note: releaseNote,
   },
   'kivo-json': {
     title: () => t('v2.copy.kivoJson.title'),
@@ -214,12 +256,14 @@ export const EXPORT_COPY = {
           'sections',
           'answers',
           'recs',
+          'plausibility',
           'duties',
           'crosswalk',
         ]
           .concat(['measures'], ['checkpoints', 'annexA', 'legal'])
           .map((k) => t(`v2.copy.dsgvoPdf.ch.${k}`)),
       ),
+    note: releaseNote,
   },
   'dsgvo-xlsx': {
     title: () => t('v2.copy.dsgvoXlsx.title'),
@@ -237,7 +281,9 @@ export const EXPORT_COPY = {
         t('v2.copy.dsgvoXlsx.contents1'),
         t('v2.copy.dsgvoXlsx.contents2'),
         t('v2.copy.dsgvoXlsx.contents3Mm'),
+        t('v2.copy.dsgvoXlsx.contents4'),
       ),
+    note: releaseNote,
   },
   'dsgvo-csv': {
     title: () => t('v2.copy.dsgvoCsv.title'),
@@ -323,6 +369,7 @@ export const EXPORT_COPY = {
         }),
         t('v2.copy.crossDocx.contents4'),
       ),
+    note: riskNote,
   },
   'cross-json': {
     title: () => t('v2.copy.crossJson.title'),
@@ -351,7 +398,7 @@ export const EXPORT_COPY = {
     badge: 'ZIP',
     bullets: () =>
       list(
-        t('v2.copy.crossEvidence.bullet1', { modules: moduleNames(ALL_MODULES).join(', ') }),
+        t('v2.copy.crossEvidence.bullet1'),
         t('v2.copy.crossEvidence.bullet2'),
         t('v2.copy.crossEvidence.bullet3'),
         t('v2.copy.crossEvidence.bullet4'),

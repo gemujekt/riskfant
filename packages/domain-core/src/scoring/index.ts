@@ -787,7 +787,12 @@ export function generateScoreBreakdown(
     impactFlags.add('dsfa-review-required');
   }
 
-  if (hasInput && ['dpia-facts-open', 'art35-3-evaluation-open'].includes(dpiaResult.reason)) {
+  // An open fact can still establish the obligation, beside an open review and a recommendation alike.
+  if (
+    hasInput &&
+    ['review-required', 'recommended'].includes(dpiaResult.status) &&
+    (dpiaResult.reason === 'art35-3-evaluation-open' || (dpiaResult.openFacts ?? []).length > 0)
+  ) {
     impactFlags.add('dsfa-facts-open');
   }
 

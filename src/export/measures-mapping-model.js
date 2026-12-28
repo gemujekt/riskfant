@@ -21,25 +21,11 @@ import { computeMeasuresSummary } from '../portfolio/progress-extract.js';
 import { tFor } from '../core/i18n.js';
 import { projectMeasureItemForExport } from './measure-public-projection.js';
 
-const MEASURE_STATUS_I18N_KEY = Object.freeze({
-  open: 'pdf.measures.status.open',
-  planned: 'pdf.measures.status.planned',
-  in_progress: 'pdf.measures.status.inProgress',
-  implemented: 'pdf.measures.status.implemented',
-  verified: 'pdf.measures.status.verified',
-  deferred: 'pdf.measures.status.deferred',
-  rejected: 'pdf.measures.status.rejected',
-  risk_accepted: 'pdf.measures.status.riskAccepted',
-});
-
+/** Status in the words of the register; an unknown one stays as stored. */
 function measureStatusLabel(status, lang) {
-  const key = MEASURE_STATUS_I18N_KEY[status];
-  if (!key) return status || '';
-  try {
-    return tFor(key, lang) || status || '';
-  } catch {
-    return status || '';
-  }
+  const key = `measures.status.${status}`;
+  const label = tFor(key, lang);
+  return label && label !== key ? label : status || '';
 }
 
 /**

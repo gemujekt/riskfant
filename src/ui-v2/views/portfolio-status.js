@@ -29,17 +29,16 @@ export function threatProgressOf(doc) {
 }
 
 /**
- * Whether the threat analysis is complete: every threat decided and every relevant one with an
- * assessed inherent risk. The same rule as its navigation entry and the overview card.
+ * Whether the threat analysis is complete: every threat decided and both risks of every relevant one
+ * assessed. The same rule as its navigation entry and the overview card.
  * @param {object} [riskModel] model of the assessment; without one the installed model applies
  */
 function threatStateOf(doc, riskModel) {
   const p = threatProgressOf(doc);
   if (!p.reviewed) return NOT_STARTED;
   if (p.reviewed < p.total) return PARTIAL;
-  return summarizeThreatAssessments(activeThreatEntries(doc), riskModel).completionOpen
-    ? PARTIAL
-    : COMPLETE;
+  const { inherentOpen, residualOpen } = summarizeThreatAssessments(activeThreatEntries(doc), riskModel);
+  return inherentOpen || residualOpen ? PARTIAL : COMPLETE;
 }
 
 /** State of each bundled module: { threatAnalysis, euAiAct, dsgvo } → not_started | partial | complete. */

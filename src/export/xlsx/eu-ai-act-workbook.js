@@ -15,6 +15,7 @@ import {
 } from '../../core/system-data.js';
 import { readEuAiActExportState } from '../../core/eu-ai-act-state.js';
 import { buildEuAiActComplianceViewState } from '../../core/eu-ai-act-compliance-state.js';
+import { SCOPE_OPEN_LABELS, scopeOpenNote } from '../../data/eu-ai-act/section-b-scope.js';
 import { transitionStatement } from '../../data/eu-ai-act/transition-rule.js';
 import {
   getAiActDeadlineLabel,
@@ -32,6 +33,7 @@ import {
   DORA_TOPIC_DE,
   DORA_EVIDENCE_LABEL_DE,
   pickDoraLang,
+  reportedDoraTopics,
 } from '../../data/crosswalk/aiact-dora.js';
 import {
   STATUS_NOTE_KEYS as AI_ACT_STATUS_NOTE_KEYS,
@@ -55,18 +57,23 @@ import { XLSX_STYLE, cell, row, emptyRow, sheetFromRows } from './workbook-build
 import { appendModuleMeasureSheets } from './measure-register-sheet.js';
 import { buildEuAiActExportProvenance } from '../eu-ai-act-provenance.js';
 import {
-  exportEmptyValue,
   exportModuleName,
   exportSheetName,
   finalizeReportWorkbook,
+  hasExportValue,
 } from '../tabular-text.js';
+import { resolveDocumentVersionLabel, resolveExportAssessmentId } from '../utils.js';
+import { chosenSectionsText, writtenSections } from '../report-sections.js';
 import {
   aiActReviewReasonsLabel,
   aiActTokenLabel,
+  annexStartDatesText,
   completionLayerToken,
   localizeAiActArticleRef,
 } from './eu-ai-act-labels.js';
 import { summarizeAiActPdfClassificationReview } from '../pdf/report-aiact-public-details.js';
+import { localizeLegalSource } from '../pdf/v3/lexicon.js';
+import { releaseRows } from '../release-summary.js';
 import { getContentSource } from '../../data/content-sources.js';
 import { listEntries } from '../../utils/text-patterns.js';
 
@@ -81,7 +88,7 @@ const AI_ACT_CLASS_LABEL_KEYS = Object.freeze({
   gpaiModel: 'euAiAct.risk.gpaiModel',
   minimal: 'euAiAct.minimalRisk',
   manufacturerOnly: 'euAiAct.manufacturerOnlyRisk',
-  authorisedRepresentative: 'euAiAct.entity.authorisedRepresentative',
+  authorisedRepresentative: 'euAiAct.authorisedRepresentativeRisk',
   outOfScope: 'euAiAct.outOfScope',
   excluded: 'euAiAct.risk.excluded',
 });
@@ -297,7 +304,7 @@ function localizeAiActClass(value) {
   const key = AI_ACT_CLASS_LABEL_KEYS[normalized];
   return key
     ? tr(key, humanizeAiActValue(value))
-    : humanizeAiActValue(value || localized('Nicht klassifiziert', 'Unclassified'));
+    : humanizeAiActValue(value || localized('Noch nicht eingestuft', 'Not yet classified'));
 }
 
 function localizeAiActEntity(value) {
@@ -366,11 +373,13 @@ function localizeAiActObligation(obligation) {
   // requirement text all come from this one snapshot-safe source.
   const localizedView = id ? getEuAiActLocalizedObligation(id, lang) : null;
   const deadlineLayers = getAiActDeadlineLayerProjection(obligation);
+  // A group under both annexes has no date of its own: every output names the two dates of the page.
+  const annexDates = annexStartDatesText(obligation.deadlineInfo, lang);
   const localizedObligation = {
     ...obligation,
     title: localizedView?.title || obligation.title || id,
     summary: localizedView?.summary || obligation.summary || '',
-    deadline: localizeAiActDeadline(obligation.deadline, obligation.deadlineInfo),
+    deadline: annexDates || localizeAiActDeadline(obligation.deadline, obligation.deadlineInfo),
     deadlineStatus: obligation.deadlineStatus || obligation.deadlineInfo?.status || '',
     deadlineStatusLabel: localizeAiActDeadlineStatus(obligation.deadlineInfo),
     deadlineBasis: obligation.deadlineBasis || obligation.deadlineInfo?.basis || '',
@@ -380,7 +389,8 @@ function localizeAiActObligation(obligation) {
     deadlineSourcesLabel: formatAiActDeadlineSourceRefs(obligation.deadlineInfo),
     operativeDeadlineDate: deadlineLayers.operativeDeadlineDate,
     operativeDeadline:
-      lang === 'de' ? deadlineLayers.operativeLabelDe : deadlineLayers.operativeLabelEn,
+      annexDates ||
+      (lang === 'de' ? deadlineLayers.operativeLabelDe : deadlineLayers.operativeLabelEn),
     operativeDeadlineBasis:
       lang === 'de' ? deadlineLayers.operativeBasisDe : deadlineLayers.operativeBasis,
     futureDeadlineDate: deadlineLayers.futureDeadlineDate,
@@ -424,6 +434,11 @@ function localizeAiActObligation(obligation) {
   }
 
   return localizedObligation;
+}
+
+/** Yes, no, or open while the classification has not decided it. */
+function flagLabel(value) {
+  return value === null ? localized('Offen', 'Open') : boolLabel(value);
 }
 
 function boolLabel(value) {
@@ -805,6 +820,7 @@ function projectRequirementRow(obligation, item, { superseded = false } = {}) {
     requirement: item.text || '',
     ...(item.startDateOpen ? { startDateOpen: true } : {}),
     ...(item.designChangeOnly ? { designChangeOnly: true } : {}),
+    ...(item.scopeOpen ? { scopeOpen: true } : {}),
     checked: item.checked === true,
     complete: item.complete === true,
     status: doneLabel(item.complete === true),
@@ -904,6 +920,18 @@ function jsonChunks(label, value, chunkSize = 30000) {
   return chunks;
 }
 
+function buildAiActExportModel(opts = {}) {
+  const prevReportLang = _reportLang;
+  // `lang` (when 'de'/'en') makes every localized model field bind to the REPORT
+  // language; omitted/invalid follows the UI language.
+  _reportLang = resolveReportLang(opts.lang);
+  try {
+    return buildAiActExportModelInner(opts);
+  } finally {
+    _reportLang = prevReportLang;
+  }
+}
+
 /**
  * Every role the obligations of the assessment follow from: the primary role, a provider role taken
  * over under Art. 25 and the additional provider and deployer roles. As in the classification, a
@@ -919,18 +947,6 @@ function exportEntityRoles(aiact, primaryRole) {
   }
   if (exclusions.includes('personalUse')) roles.delete('deployer');
   return [...roles].filter(Boolean);
-}
-
-function buildAiActExportModel(opts = {}) {
-  const prevReportLang = _reportLang;
-  // `lang` (when 'de'/'en') makes every localized model field bind to the REPORT
-  // language; omitted/invalid follows the UI language.
-  _reportLang = resolveReportLang(opts.lang);
-  try {
-    return buildAiActExportModelInner(opts);
-  } finally {
-    _reportLang = prevReportLang;
-  }
 }
 
 function buildAiActExportModelInner(opts = {}) {
@@ -956,8 +972,11 @@ function buildAiActExportModelInner(opts = {}) {
   );
   const riskClass = normalizeAiActClass(riskClassRaw);
   const prohibited = aiact.prohibited === true || riskClass === 'prohibited';
+  // Without a completed classification a missing flag means "not known yet" (null), never "no".
+  const flag = (value) => (value || riskClass || riskClassRaw ? value : null);
   const entityTypeRaw = aiact.effectiveEntityType || aiact.entityType || aiact.answers?.E1 || '';
   const entityType = normalizeAiActEntity(entityTypeRaw);
+  const entityRoles = exportEntityRoles(aiact, entityType);
   // Prohibited practices (Art. 5) are a class of their own, not high-risk under Art. 6.
   const highRisk =
     !prohibited && (aiact.highRisk === true || aiact.isHighRisk === true || riskClass === 'high');
@@ -981,11 +1000,12 @@ function buildAiActExportModelInner(opts = {}) {
     entityType,
     entityTypeRaw,
     entityTypeLabel: localizeAiActEntity(entityTypeRaw),
-    entityRoles: exportEntityRoles(aiact, entityType),
-    highRisk,
+    entityRoles,
+    entityRoleLabels: entityRoles.map(localizeAiActEntity),
+    highRisk: flag(highRisk),
     // High-risk only under Annex I, Section B: Art. 2(2) leaves Art. 11, 26 and 27 inapplicable.
     sectionBOnlyHighRisk: highRisk && isSectionBOnlyHighRisk({ ...aiact.flowchart, ...aiact }),
-    prohibited,
+    prohibited: flag(prohibited),
     highRiskBasis: Array.isArray(aiact.highRiskBasis)
       ? aiact.highRiskBasis.map(localizeAiActHighRiskBasis)
       : [],
@@ -1059,13 +1079,49 @@ function systemTypesLabel(value) {
     .join(', ');
 }
 
-function buildAiActOverviewSheet(XLSX, model) {
+function buildAiActOverviewSheet(XLSX, model, { included = '', leftOut } = {}) {
   const project = model.project;
   const system = toFlatSystemData(project);
   const tk = (key) => tr(key, key);
   const phase = displayDeploymentPhase(project.deploymentPhase || system.phase, tk) || '';
   const users = displayUserGroup(project.userGroup || system.users, tk) || '';
-  const open = openFactLabels(model);
+  const { compliance } = model;
+  const statusNotes = articleRef(formatAiActList(model.statusNotes, ' | '));
+  // Details that were not entered are left out.
+  const systemRows = [
+    [localized('Systemname', 'System name'), system.name, ''],
+    [
+      localized('Systemtyp', 'System type'),
+      systemTypesLabel(project.systemTypes?.length ? project.systemTypes : system.type),
+      '',
+    ],
+    [localized('Phase', 'Phase'), phase, ''],
+    [localized('Nutzergruppen', 'User groups'), users, ''],
+    [localized('Verantwortlich', 'Owner'), system.owner, ''],
+    [localized('Branche', 'Industry'), project.industry, ''],
+    [localized('Beschreibung', 'Description'), system.desc, ''],
+    [
+      'ISO 27001',
+      project.iso27001 && boolLabel(true),
+      localized('Informationssicherheit', 'Information security'),
+    ],
+    [
+      'ISO 42001',
+      project.iso42001 && boolLabel(true),
+      localized('KI-Managementsystem', 'AI management system'),
+    ],
+    [
+      'ISO/IEC 27701:2025',
+      project.iso27701 && boolLabel(true),
+      localized('Datenschutzmanagement', 'Privacy management'),
+    ],
+    [
+      'ISA/IEC 62443',
+      project.iec62443 && boolLabel(true),
+      localized('Industrielle Sicherheit', 'Industrial security'),
+    ],
+  ].filter(([, value]) => hasExportValue(value));
+  const open = openFactLabels(model).map(articleRef);
   const rows = [
     [
       cell(
@@ -1079,9 +1135,25 @@ function buildAiActOverviewSheet(XLSX, model) {
     [
       cell(localized('Erstellt am', 'Created at'), XLSX_STYLE.key),
       formatExportDateTime(model.createdAt),
+      cell(localized('Dokumentversion', 'Document version'), XLSX_STYLE.key),
+      resolveDocumentVersionLabel({}, 'v1.0'),
+    ],
+    [
+      cell(localized('Assessment-Kennung', 'Assessment ID'), XLSX_STYLE.key),
+      resolveExportAssessmentId({ system: project, now: new Date(model.createdAt) }),
       '',
       '',
     ],
+    ...(included
+      ? [
+          [
+            cell(tr('v2.berichte.included', 'Chapters included'), XLSX_STYLE.key),
+            cell(included, XLSX_STYLE.wrap),
+            '',
+            '',
+          ],
+        ]
+      : []),
     // Confidentiality label as in the PDF footer: configurable in
     // brand.config.js (pdf.confidentialityLabel; '' = none).
     ...(() => {
@@ -1120,146 +1192,132 @@ function buildAiActOverviewSheet(XLSX, model) {
       srcClassification(),
       open.length ? tr('pdf.v3.ai.openFactsNote', '').replace('{0}', open.join(', ')) : '',
     ],
-    [
-      cell(localized('Rolle / Entität', 'Role / entity'), XLSX_STYLE.key),
-      model.entityTypeLabel,
-      srcClassification(),
+    // Role and flags are facts of a started check only.
+    ...(model.inputRows.length || model.riskClass || model.riskClassRaw
+      ? [
+          [
+            cell(localized('Rolle / Entität', 'Role / entity'), XLSX_STYLE.key),
+            model.entityRoleLabels.join(', ') || model.entityTypeLabel,
+            srcClassification(),
+            '',
+          ],
+          [
+            cell(localized('Hochrisiko-System', 'High-risk system'), XLSX_STYLE.key),
+            flagLabel(model.highRisk),
+            srcClassification(),
+            articleRef(formatAiActList(model.highRiskBasis)),
+          ],
+          [
+            cell(localized('Verbotene Praxis', 'Prohibited practice'), XLSX_STYLE.key),
+            flagLabel(model.prohibited),
+            srcClassification(),
+            'Art. 5',
+          ],
+        ]
+      : []),
+    ...(statusNotes
+      ? [
+          [
+            cell(localized('Status-Hinweise', 'Status notes'), XLSX_STYLE.key),
+            statusNotes,
+            srcClassification(),
+            '',
+          ],
+        ]
+      : []),
+    ...(leftOut('release') ? [] : releaseRows(currentLang())).map(([label, text]) => [
+      cell(label, XLSX_STYLE.key),
+      cell(text, XLSX_STYLE.wrap),
+      localized('Freigabe', 'Release'),
       '',
-    ],
-    [
-      cell(localized('Hochrisiko-System', 'High-risk system'), XLSX_STYLE.key),
-      boolLabel(model.highRisk),
-      srcClassification(),
-      formatAiActList(model.highRiskBasis),
-    ],
-    [
-      cell(localized('Verbotene Praxis', 'Prohibited practice'), XLSX_STYLE.key),
-      boolLabel(model.prohibited),
-      srcClassification(),
-      'Art. 5',
-    ],
-    [
-      cell(localized('Status-Hinweise', 'Status notes'), XLSX_STYLE.key),
-      // A spoken empty value instead of an empty cell.
-      formatAiActList(model.statusNotes, ' | ') || exportEmptyValue(currentLang()),
-      srcClassification(),
-      '',
-    ],
-    [
-      cell(localized('Pflichtgruppen', 'Obligation groups'), XLSX_STYLE.key),
-      model.obligations.length,
-      srcObligations(),
-      localized('Abgeleitete Pflichtgruppen', 'Derived obligation groups'),
-    ],
-    [
-      cell(
-        localized('Operative Anforderungen gesamt', 'Total operative requirements'),
-        XLSX_STYLE.key,
-      ),
-      model.compliance.totalCount,
-      srcObligations(),
-      localized('Nur aktuell operative Pflichten', 'Currently operative duties only'),
-    ],
-    [
-      cell(localized('Anforderungen erledigt', 'Requirements done'), XLSX_STYLE.key),
-      model.compliance.checkedCount,
-      srcObligations(),
-      `${model.compliance.pct}%`,
-    ],
-    [
-      cell(localized('Anforderungen offen', 'Requirements open'), XLSX_STYLE.key),
-      model.compliance.remainingCount,
-      srcObligations(),
-      '',
-    ],
-    [
-      cell(
-        localized('Vorbereitung künftiger Pflichten', 'Preparation for future duties'),
-        XLSX_STYLE.key,
-      ),
-      `${model.compliance.futureReadinessCheckedCount} ${localized('von', 'of')} ${model.compliance.futureReadinessTotalCount}`,
-      srcObligations(),
-      localized('Noch nicht operative Pflichten', 'Not-yet-operative duties'),
-    ],
-    [
-      cell(localized('Freiwillige Maßnahmen', 'Voluntary measures'), XLSX_STYLE.key),
-      `${model.compliance.optionalCompletedCount} ${localized('von', 'of')} ${model.compliance.optionalTotalCount}`,
-      srcObligations(),
-      localized(
-        'Nicht Bestandteil des Pflicht-Fortschritts',
-        'Excluded from mandatory compliance progress',
-      ),
-    ],
-    emptyRow(4),
-    row([localized('System und Projekt', 'System and project'), '', '', ''], XLSX_STYLE.section),
-    row(
-      [
-        localized('Feld', 'Field'),
-        localized('Wert', 'Value'),
-        localized('Quelle', 'Source'),
-        localized('Hinweis', 'Note'),
-      ],
-      XLSX_STYLE.header,
-    ),
-    [
-      cell(localized('Systemname', 'System name'), XLSX_STYLE.key),
-      system.name || '',
-      srcSystem(),
-      '',
-    ],
-    [
-      cell(localized('Systemtyp', 'System type'), XLSX_STYLE.key),
-      systemTypesLabel(project.systemTypes?.length ? project.systemTypes : system.type),
-      srcSystem(),
-      '',
-    ],
-    [cell(localized('Phase', 'Phase'), XLSX_STYLE.key), phase, srcSystem(), ''],
-    [cell(localized('Nutzergruppen', 'User groups'), XLSX_STYLE.key), users, srcSystem(), ''],
-    [
-      cell(localized('Verantwortlich', 'Owner'), XLSX_STYLE.key),
-      system.owner || '',
-      srcSystem(),
-      '',
-    ],
-    [
-      cell(localized('Branche', 'Industry'), XLSX_STYLE.key),
-      project.industry || exportEmptyValue(currentLang()),
-      srcSystem(),
-      '',
-    ],
-    [
-      cell(localized('Beschreibung', 'Description'), XLSX_STYLE.key),
-      system.desc || '',
-      srcSystem(),
-      '',
-    ],
-    [
-      cell('ISO 27001', XLSX_STYLE.key),
-      project.iso27001 ? boolLabel(true) : boolLabel(false),
-      srcSystem(),
-      localized('Informationssicherheit', 'Information security'),
-    ],
-    [
-      cell('ISO 42001', XLSX_STYLE.key),
-      project.iso42001 ? boolLabel(true) : boolLabel(false),
-      srcSystem(),
-      localized('KI-Managementsystem', 'AI management system'),
-    ],
-    [
-      cell('ISO/IEC 27701:2025', XLSX_STYLE.key),
-      project.iso27701 ? boolLabel(true) : boolLabel(false),
-      srcSystem(),
-      localized('Datenschutzmanagement', 'Privacy management'),
-    ],
-    [
-      cell('ISA/IEC 62443', XLSX_STYLE.key),
-      project.iec62443 ? boolLabel(true) : boolLabel(false),
-      srcSystem(),
-      localized('Industrielle Sicherheit', 'Industrial security'),
-    ],
+    ]),
+    ...(model.obligations.length
+      ? [
+          [
+            cell(localized('Pflichtgruppen', 'Obligation groups'), XLSX_STYLE.key),
+            model.obligations.length,
+            srcObligations(),
+            localized('Abgeleitete Pflichtgruppen', 'Derived obligation groups'),
+          ],
+          [
+            cell(
+              localized('Operative Anforderungen gesamt', 'Total operative requirements'),
+              XLSX_STYLE.key,
+            ),
+            compliance.totalCount,
+            srcObligations(),
+            localized('Nur aktuell operative Pflichten', 'Currently operative duties only'),
+          ],
+          [
+            cell(localized('Anforderungen erledigt', 'Requirements done'), XLSX_STYLE.key),
+            compliance.checkedCount,
+            srcObligations(),
+            `${compliance.pct}%`,
+          ],
+          [
+            cell(localized('Anforderungen offen', 'Requirements open'), XLSX_STYLE.key),
+            compliance.remainingCount,
+            srcObligations(),
+            '',
+          ],
+        ]
+      : []),
+    ...(compliance.futureReadinessTotalCount
+      ? [
+          [
+            cell(
+              localized('Vorbereitung künftiger Pflichten', 'Preparation for future duties'),
+              XLSX_STYLE.key,
+            ),
+            `${compliance.futureReadinessCheckedCount} ${localized('von', 'of')} ${compliance.futureReadinessTotalCount}`,
+            srcObligations(),
+            localized('Noch nicht operative Pflichten', 'Not-yet-operative duties'),
+          ],
+        ]
+      : []),
+    ...(compliance.optionalTotalCount
+      ? [
+          [
+            cell(localized('Freiwillige Maßnahmen', 'Voluntary measures'), XLSX_STYLE.key),
+            `${compliance.optionalCompletedCount} ${localized('von', 'of')} ${compliance.optionalTotalCount}`,
+            srcObligations(),
+            localized(
+              'Nicht Bestandteil des Pflicht-Fortschritts',
+              'Excluded from mandatory compliance progress',
+            ),
+          ],
+        ]
+      : []),
+    ...(systemRows.length
+      ? [
+          emptyRow(4),
+          row(
+            [localized('System und Projekt', 'System and project'), '', '', ''],
+            XLSX_STYLE.section,
+          ),
+          row(
+            [
+              localized('Feld', 'Field'),
+              localized('Wert', 'Value'),
+              localized('Quelle', 'Source'),
+              localized('Hinweis', 'Note'),
+            ],
+            XLSX_STYLE.header,
+          ),
+          ...systemRows.map(([label, value, note]) => [
+            cell(label, XLSX_STYLE.key),
+            value,
+            srcSystem(),
+            note,
+          ]),
+        ]
+      : []),
   ];
 
-  return sheetFromRows(XLSX, rows, { cols: [30, 56, 28, 60], freeze: { ySplit: 4 } });
+  return sheetFromRows(XLSX, rows, {
+    cols: [30, 56, 28, 60],
+    freeze: { ySplit: rows.findIndex((values) => !values.some(Boolean)) + 1 },
+  });
 }
 
 // Human-readable sheets: no question keys, no raw answer values, no
@@ -1268,6 +1326,8 @@ function buildAiActOverviewSheet(XLSX, model) {
 function L(kind, token) {
   return aiActTokenLabel(kind, token, currentLang());
 }
+
+const sourceTitle = (source) => localizeLegalSource(source, '', currentLang()).title;
 
 function articleRef(value) {
   return localizeAiActArticleRef(value, currentLang());
@@ -1340,18 +1400,11 @@ function deadlineSourcesText(obligation) {
   return [
     ...new Set(
       refs
-        .map((ref) => getContentSource(String(ref || '').trim()))
-        .map((source) => String(source?.title || '').trim())
+        .map((ref) => String(ref || '').trim())
+        .map((id) => sourceTitle({ id, ...getContentSource(id) }).trim())
         .filter(Boolean),
     ),
   ].join('; ');
-}
-
-function warningRow(width, textIndex, text) {
-  return row(
-    Array.from({ length: width }, (_, idx) => (idx === textIndex ? text : '')),
-    XLSX_STYLE.warning,
-  );
 }
 
 function buildAiActUserInputsSheet(XLSX, model) {
@@ -1366,24 +1419,15 @@ function buildAiActUserInputsSheet(XLSX, model) {
   const dataRows = model.inputRows.map((item, idx) => [
     idx + 1,
     item.section,
-    item.question,
+    articleRef(item.question),
     item.answerLabel,
-    item.articleRefs,
+    articleRef(item.articleRefs),
     item.optionDescriptions,
   ]);
   const rows = [
     row(headers, XLSX_STYLE.header),
     ...dataRows.map((values) => row(values, XLSX_STYLE.wrap)),
   ];
-  if (dataRows.length === 0) {
-    rows.push(
-      warningRow(
-        headers.length,
-        2,
-        localized('Noch keine Angaben erfasst.', 'No answers recorded yet.'),
-      ),
-    );
-  }
   return sheetFromRows(XLSX, rows, {
     cols: [6, 24, 58, 46, 24, 64],
     freeze: { ySplit: 1 },
@@ -1406,28 +1450,29 @@ function buildAiActDecisionPathSheet(XLSX, model) {
     // section name is the readable alternative.
     item.stepLabel && item.stepLabel !== item.questionId ? item.stepLabel : item.section,
     item.section,
-    item.question,
+    articleRef(item.question),
     item.answerLabel,
-    item.articleRefs,
+    articleRef(item.articleRefs),
   ]);
   const rows = [
     row(headers, XLSX_STYLE.header),
     ...dataRows.map((values) => row(values, XLSX_STYLE.wrap)),
   ];
-  if (dataRows.length === 0) {
-    rows.push(
-      warningRow(
-        headers.length,
-        3,
-        localized('Noch kein Entscheidungspfad vorhanden.', 'No decision path yet.'),
-      ),
-    );
-  }
   return sheetFromRows(XLSX, rows, {
     cols: [6, 30, 24, 64, 52, 24],
     freeze: { ySplit: 1 },
     autofilter: `A1:F${Math.max(rows.length, 1)}`,
   });
+}
+
+/** Status of a deadline; a state in place of the date with what it leaves open. */
+function deadlineStateText(obligation) {
+  const { transition, scopeOpen } = obligation.deadlineInfo || {};
+  const lang = currentLang();
+  if (transition) return transitionStatement(lang, transition);
+  if (scopeOpen)
+    return `${SCOPE_OPEN_LABELS[lang === 'en' ? 'labelEn' : 'labelDe']}. ${scopeOpenNote(lang)}`;
+  return capitalFirst(obligation.deadlineStatusLabel || '');
 }
 
 function buildAiActObligationsSheet(XLSX, model) {
@@ -1452,9 +1497,7 @@ function buildAiActObligationsSheet(XLSX, model) {
     formatAiActList(obligation.appliesTo, ', '),
     deadlineCell(obligation.operativeDeadline, obligation.operativeDeadlineDate),
     deadlineCell(obligation.futureReadinessDeadline, obligation.futureDeadlineDate),
-    obligation.deadlineInfo?.transition
-      ? transitionStatement(currentLang())
-      : capitalFirst(obligation.deadlineStatusLabel || ''),
+    deadlineStateText(obligation),
     deadlineSourcesText(obligation),
     obligation.summary || '',
     Number(obligation.pct || 0),
@@ -1476,15 +1519,6 @@ function buildAiActObligationsSheet(XLSX, model) {
       );
     }),
   ];
-  if (dataRows.length === 0) {
-    rows.push(
-      warningRow(
-        headers.length,
-        0,
-        localized('Keine Pflichten abgeleitet.', 'No obligations derived.'),
-      ),
-    );
-  }
   return sheetFromRows(XLSX, rows, {
     cols: [44, 22, 34, 26, 26, 30, 44, 70, 14, 12, 12, 18],
     freeze: { ySplit: 1 },
@@ -1510,6 +1544,8 @@ function buildAiActRequirementsSheet(XLSX, model) {
     localized('Bindungswirkung', 'Binding effect'),
     localized('Einordnung', 'Category'),
     localized('Zählt zum Pflichtfortschritt', 'Counts toward mandatory progress'),
+    localized('Bestätigt am', 'Confirmed on'),
+    localized('Bestätigt von', 'Confirmed by'),
   ];
   const statusCol = 4;
   const dataRows = model.requirementRows.map((item) => [
@@ -1521,7 +1557,9 @@ function buildAiActRequirementsSheet(XLSX, model) {
     boolLabel(item.checked === true),
     item.evidenceLabel,
     item.evidenceNote,
-    boolLabel(item.evidenceComplete === true),
+    item.evidenceKey
+      ? boolLabel(item.evidenceComplete === true)
+      : localized('Kein Nachweisfeld', 'No evidence field'),
     L('attestationStatus', item.attestationStatus),
     boolLabel(item.attestationReviewRequired === true),
     aiActReviewReasonsLabel(item.attestationReviewReasons, currentLang()),
@@ -1529,6 +1567,8 @@ function buildAiActRequirementsSheet(XLSX, model) {
     L('bindingLevel', item.bindingLevel),
     L('completionLayer', completionLayerToken(item)),
     boolLabel(item.completionRequired === true),
+    formatAiActDate(item.attestedAt),
+    item.attestedActor,
   ]);
   const rows = [
     row(headers, XLSX_STYLE.header),
@@ -1542,19 +1582,10 @@ function buildAiActRequirementsSheet(XLSX, model) {
       );
     }),
   ];
-  if (dataRows.length === 0) {
-    rows.push(
-      warningRow(
-        headers.length,
-        3,
-        localized('Keine Anforderungen vorhanden.', 'No requirements available.'),
-      ),
-    );
-  }
   return sheetFromRows(XLSX, rows, {
-    cols: [42, 22, 34, 62, 16, 12, 34, 58, 16, 18, 16, 44, 22, 30, 30, 18],
+    cols: [42, 22, 34, 62, 16, 12, 34, 58, 16, 18, 16, 44, 22, 30, 30, 18, 16, 28],
     freeze: { ySplit: 1 },
-    autofilter: `A1:P${Math.max(rows.length, 1)}`,
+    autofilter: `A1:R${Math.max(rows.length, 1)}`,
   });
 }
 
@@ -1598,18 +1629,6 @@ function buildAiActSupersededHistorySheet(XLSX, model) {
       ].map((value) => cell(value, XLSX_STYLE.wrap)),
     ),
   ];
-  if (historyRows.length === 0) {
-    rows.push(
-      row(
-        [
-          '',
-          localized('Keine abgelösten Anforderungen vorhanden.', 'No superseded requirements.'),
-          ...Array(headers.length - 2).fill(''),
-        ],
-        XLSX_STYLE.wrap,
-      ),
-    );
-  }
   return sheetFromRows(XLSX, rows, {
     cols: [36, 62, 22, 22, 12, 16, 18, 16, 48, 16, 28],
     freeze: { ySplit: 2 },
@@ -1697,8 +1716,11 @@ function buildAiActProvenanceSheet(XLSX, model) {
       XLSX_STYLE.header,
     ),
     ...(Array.isArray(snapshot.sources) ? snapshot.sources : []).map((source) => [
-      cell(String(source?.title || ''), XLSX_STYLE.wrap),
-      cell(sourceVersionText(source?.version), XLSX_STYLE.wrap),
+      cell(sourceTitle(source), XLSX_STYLE.wrap),
+      cell(
+        localizeLegalSource(source, sourceVersionText(source?.version), currentLang()).version,
+        XLSX_STYLE.wrap,
+      ),
       cell(formatAiActDate(source?.publicationDate), XLSX_STYLE.wrap),
     ]),
   ];
@@ -1823,7 +1845,6 @@ function buildAiActFriaSheet(XLSX, model) {
  * DORA section (export/pdf/report-aiact-v2.js) - one shared source of truth.
  */
 function buildAiActDoraSheet(XLSX, model) {
-  const report = model.doraReport || { topics: [] };
   const lang = currentLang();
   const T = DORA_PANEL_I18N;
   const headers = [
@@ -1833,17 +1854,13 @@ function buildAiActDoraSheet(XLSX, model) {
     localized('Nachweis-Note', 'Evidence note'),
     localized('Bausteine', 'Building blocks'),
   ];
-  const dataRows = report.topics.map((topic) => {
+  const dataRows = reportedDoraTopics(model.doraReport, getState('threats')).map((topic) => {
     const de = DORA_TOPIC_DE[topic.key];
     const title = (lang === 'de' && de?.title) || topic.titleFallback;
     const note = (lang === 'de' && de?.note) || topic.noteFallback;
     const statusLabel = pickDoraLang(T.status[topic.status], lang);
     const blocks = topic.evidence
-      .map((ev) => {
-        const label = (lang === 'de' && DORA_EVIDENCE_LABEL_DE[ev.id]) || ev.labelFallback;
-        const hint = ev.present ? '' : ` (${pickDoraLang(T.connectedOnly, lang)})`;
-        return `${label}${hint}`;
-      })
+      .map((ev) => (lang === 'de' && DORA_EVIDENCE_LABEL_DE[ev.id]) || ev.labelFallback)
       .join(' | ');
     return [topic.doraArticle, title, statusLabel, note, blocks];
   });
@@ -1888,41 +1905,8 @@ export function buildAiActWorkbook(XLSX, opts = {}) {
     // it explicitly.
     const includeInternalSheets = !shareablePolicy && opts.includeInternalSheets === true;
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActOverviewSheet(XLSX, model),
-      exportSheetName('overview', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActUserInputsSheet(XLSX, model),
-      exportSheetName('userInputs', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActDecisionPathSheet(XLSX, model),
-      exportSheetName('decisionPath', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActObligationsSheet(XLSX, model),
-      exportSheetName('obligations', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActRequirementsSheet(XLSX, model),
-      exportSheetName('requirements', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActSupersededHistorySheet(XLSX, model),
-      exportSheetName('supersededHistory', currentLang()),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildAiActProvenanceSheet(XLSX, model),
-      exportSheetName('provenance', currentLang()),
-    );
+    const lang = currentLang();
+    const { sections = null } = opts;
     const measureReport = projectMeasureReportForDisclosure(
       buildModuleMeasureReport('euAiAct', {
         ...opts,
@@ -1931,26 +1915,50 @@ export function buildAiActWorkbook(XLSX, opts = {}) {
       { public: shareablePolicy },
     );
     model.measureReport = measureReport;
-    appendModuleMeasureSheets(XLSX, wb, measureReport, {
-      module: 'euAiAct',
-      lang: currentLang(),
-      measureSnapshot: opts.measureSnapshot,
-      public: shareablePolicy,
-    });
-    if (model.friaReport?.applicable || model.friaReport?.hasContent) {
-      XLSX.utils.book_append_sheet(
-        wb,
-        buildAiActFriaSheet(XLSX, model),
-        exportSheetName('fria', currentLang()),
-      );
-    }
-    if (model.doraReport) {
-      XLSX.utils.book_append_sheet(
-        wb,
-        buildAiActDoraSheet(XLSX, model),
-        exportSheetName('dora', currentLang()),
-      );
-    }
+    const present = [
+      (model.inputRows.length || model.decisionRows.length) && 'path',
+      (model.obligations.length || model.supersededRequirementRows.length) && 'obligations',
+      (model.friaReport?.applicable || model.friaReport?.hasContent) && 'fria',
+      reportedDoraTopics(model.doraReport, getState('threats')).length && 'dora',
+      measureReport.items.length && 'measures',
+      releaseRows(lang).length && 'release',
+      'sources',
+    ].filter(Boolean);
+    const written = new Set(writtenSections('aiact', present, sections));
+    /** Appends the sheet of a chosen chapter that has rows. */
+    const append = (chapter, rows, id, build) =>
+      written.has(chapter) &&
+      rows.length &&
+      XLSX.utils.book_append_sheet(wb, build(XLSX, model), exportSheetName(id, lang));
+
+    XLSX.utils.book_append_sheet(
+      wb,
+      buildAiActOverviewSheet(XLSX, model, {
+        included: chosenSectionsText('aiact', present, sections, lang),
+        leftOut: (id) => Array.isArray(sections) && !sections.includes(id),
+      }),
+      exportSheetName('overview', lang),
+    );
+    append('path', model.inputRows, 'userInputs', buildAiActUserInputsSheet);
+    append('path', model.decisionRows, 'decisionPath', buildAiActDecisionPathSheet);
+    append('obligations', model.obligations, 'obligations', buildAiActObligationsSheet);
+    append('obligations', model.requirementRows, 'requirements', buildAiActRequirementsSheet);
+    append(
+      'obligations',
+      model.supersededRequirementRows,
+      'supersededHistory',
+      buildAiActSupersededHistorySheet,
+    );
+    append('sources', ['always'], 'provenance', buildAiActProvenanceSheet);
+    if (written.has('measures'))
+      appendModuleMeasureSheets(XLSX, wb, measureReport, {
+        module: 'euAiAct',
+        lang,
+        measureSnapshot: opts.measureSnapshot,
+        public: shareablePolicy,
+      });
+    append('fria', ['always'], 'fria', buildAiActFriaSheet);
+    append('dora', ['always'], 'dora', buildAiActDoraSheet);
     if (includeInternalSheets) {
       XLSX.utils.book_append_sheet(
         wb,

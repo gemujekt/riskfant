@@ -1,0 +1,21 @@
+/* Evidence of a measure in the register: result, fields and records; columns follow the panel width */
+.ev { padding-block: 12px; border-block: 1px solid var(--line-soft); }
+.ev #ev-title:focus { outline: none; }
+.ev #ev-title:focus-visible { outline: 2px solid var(--focus); }
+.ev-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ev-options .muted { font-size: var(--fs-s); }
+.ev-options .flow-opt:hover { border-color: var(--line-strong); }
+.ev-options .flow-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.ev-options .flow-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ev-options input:focus-visible { outline: none; }
+.ev-options[aria-invalid="true"] .flow-opt { border-color: var(--bad); }
+.ev-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ev-fields > .wide { grid-column: 1 / -1; }
+.ev-file { overflow-wrap: anywhere; font-size: var(--fs-s); }
+.ev-hash { font-size: var(--fs-xs); overflow-wrap: normal; }
+.ev-note { white-space: pre-line; }
+.ev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: var(--fs-s); }
+.ev-list > li + li { border-top: 1px solid var(--line-soft); padding-top: 10px; }
+details.disc > ul.disc-b.ev-list { padding-left: 14px; }
+@container (max-width: 560px) { .ev-options { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 420px) { .ev-fields { grid-template-columns: minmax(0, 1fr); } }

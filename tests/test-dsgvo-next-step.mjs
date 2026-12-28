@@ -58,13 +58,15 @@ test('the competent authority is settled first, an open must-list comes last', (
   assert.match(nextStep(without(COMPLETE, /^dsfa-muss-1[67]$/)).text, /2 Positionen der Muss-Liste/);
 });
 
-test('out of scope: the scope until the assessment is completed, then the report', () => {
+test('out of scope: the assessment is completed in the report, which is then done', () => {
   const answers = { ...COMPLETE, 'scope-1': 'no' };
-  assert.equal(nextStep(answers).route, 'dsgvo/bewertung?sec=scope');
+  assert.equal(nextStep(answers).route, 'dsgvo/bericht');
+  assert.equal(nextStep(answers).priority, 5);
   const completed = {
     finalizedAt: '2026-12-20T10:00:00.000Z',
     totalScore: 100,
     finalizedFingerprint: gdprAnswersFingerprint(answers),
   };
-  assert.equal(nextStep(answers, completed).route, 'dsgvo/bericht?exp=1');
+  assert.equal(nextStep(answers, completed).route, 'dsgvo/bericht');
+  assert.equal(nextStep(answers, completed).priority, 9);
 });

@@ -3,13 +3,14 @@
  * Catalog measures in the export language, one derivation for PDF and Word.
  *
  * Rule: a text taken over unchanged from the threat catalog (it equals the
- * German or the English catalog label) is shown in the report language; a
- * text the user wrote or changed stays as entered (data language).
+ * German or the English catalog label, today's or a former one) is shown in the
+ * report language; a text the user wrote or changed stays as entered (data language).
  * @module export/catalog-measure-text
  */
 
 import { profileControlIdOf, profileControlTitle } from '../data/threats/profile-control.js';
 import { tFor } from '../core/i18n.js';
+import { formerMitigationLabelOf } from '../data/threats/mitigation-identity.js';
 import { measureDisplayTitle } from '../measures/measure-display-title.js';
 
 function normalizeName(value) {
@@ -54,7 +55,9 @@ export function resolvePlannedMeasureText(item, threat, lang) {
     ? threat.recommendedMitigations
     : [];
   const key = normalizeName(text);
-  const match = recommended.find((candidate) => candidateValues(candidate).includes(key));
+  const match =
+    recommended.find((candidate) => candidateValues(candidate).includes(key)) ||
+    recommended.find((candidate) => formerMitigationLabelOf(candidate, text));
   return (match && labelOf(match, lang)) || text;
 }
 

@@ -29,6 +29,7 @@ import {
 } from '../data/risk-model/runtime-presets.js';
 import { getActiveProjectId, listProjects } from './projects-store.js';
 import {
+  blocksRiskModel,
   clearCustomizationProfileFromProject,
   inspectProjectCustomizationState,
   pinCustomizationProfileToProject,
@@ -115,6 +116,13 @@ function riskModelName(presetId) {
   }
   return requestedId ? label : tx(`Auslieferungsstandard: ${label}`, `Shipped default: ${label}`);
 }
+
+/** Why an assessment keeps its risk model, and the way on. */
+const otherModelReason = () =>
+  tx(
+    'In diesem Assessment sind bereits Bedrohungen als relevant entschieden oder bewertet. Sein Risikomodell steht deshalb fest. Legen Sie für dieses Profil ein neues Assessment an.',
+    'Threats of this assessment are already decided as relevant or rated, so its risk model is fixed. Create a new assessment for this profile.',
+  );
 
 function guidanceName(helpId) {
   const labels = {
@@ -218,6 +226,14 @@ function readProjectCustomizationStatus(projectId) {
     snapshotRaw: inspection.snapshotRaw,
     unassigned,
   };
+}
+
+function snapshotOf(status) {
+  try {
+    return JSON.parse(status.snapshotRaw);
+  } catch {
+    return null;
+  }
 }
 
 function assignedProfileRawFromStatus(status) {
@@ -1259,6 +1275,13 @@ export function openCustomizationManager(options = {}) {
       portfolioStatus.fingerprint &&
       current.fingerprint !== portfolioStatus.fingerprint,
     );
+    const otherModel = Boolean(
+      projectId &&
+      portfolioStatus.ok &&
+      !sameSnapshot &&
+      !selectedIsActive &&
+      blocksRiskModel(snapshotOf(current), portfolioStatus.riskModelPresetId),
+    );
     if (!projectId) {
       appendDefinition(
         projectState,
@@ -1382,8 +1405,13 @@ export function openCustomizationManager(options = {}) {
                   'Wartet auf saubere Rückkehr zur Übersicht',
                   'Waiting for a clean return to the overview',
                 )
-              : tx('Wird nach Bestätigung zugewiesen', 'Will be assigned after confirmation'),
+              : otherModel
+                ? tx('Zuweisung nicht möglich', 'Assignment not possible')
+                : tx('Wird nach Bestätigung zugewiesen', 'Will be assigned after confirmation'),
       );
+      if (otherModel) {
+        appendDefinition(targetState, tx('Grund', 'Reason'), otherModelReason());
+      }
       if (versionConflict) {
         appendDefinition(
           targetState,
@@ -1412,6 +1440,7 @@ export function openCustomizationManager(options = {}) {
       !portfolioStatus.ok ||
       sameSnapshot ||
       versionConflict ||
+      otherModel ||
       selectedIsActive ||
       assessmentStateBlocksAssignment;
     if (selectedIsActive) {
@@ -1426,6 +1455,8 @@ export function openCustomizationManager(options = {}) {
         'Klären oder reparieren Sie zuerst den assessmentinternen Profilstand über „Öffnen“ in der Übersicht.',
         'First resolve or repair the assessment-internal profile version through “Open” in the overview.',
       );
+    } else if (otherModel) {
+      assignButton.title = otherModelReason();
     } else if (versionConflict) {
       assignButton.title = tx(
         'Erhöhen Sie zuerst die Profilversion, damit jeder Inhaltsstand eindeutig bleibt.',
@@ -2011,8 +2042,8 @@ export function openCustomizationManager(options = {}) {
       } else if (result.reason === 'risk-model-change-requires-reset') {
         setAssignmentState(
           tx(
-            'Modellwechsel blockiert: Das Assessment enthält bereits Risikobewertungen. Bitte ein neues Assessment mit diesem Profil anlegen.',
-            'Risk-model change blocked: the assessment already contains risk evaluations. Create a new assessment with this profile.',
+            `Modellwechsel blockiert: ${otherModelReason()}`,
+            `Risk-model change blocked: ${otherModelReason()}`,
           ),
           'error',
         );
@@ -2125,8 +2156,8 @@ export function openCustomizationManager(options = {}) {
     } else if (result.reason === 'risk-model-change-requires-reset') {
       setAssignmentState(
         tx(
-          'Die Profilzuweisung bleibt bestehen, weil das Assessment bereits Risikobewertungen enthält. Ein Wechsel des Risikomodells würde diese verfälschen.',
-          'The profile assignment remains because the assessment already contains risk scores. Changing the risk model would distort them.',
+          'Die Profilzuweisung bleibt bestehen. In diesem Assessment sind bereits Bedrohungen als relevant entschieden oder bewertet, sein Risikomodell steht deshalb fest.',
+          'The profile assignment remains. Threats of this assessment are already decided as relevant or rated, so its risk model is fixed.',
         ),
         'error',
       );

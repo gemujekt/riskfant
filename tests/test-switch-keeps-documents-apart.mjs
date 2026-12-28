@@ -95,6 +95,32 @@ assert.equal(store.activeId, '0b');
 assert.equal(stored('0a').description, 'Eingabe in 0a');
 assert.equal(stored('0b').description, 'Inhalt 0b');
 
+// Several assessments are asked for before the first one is open, with input in between: the switches run
+// one after the other, the last one stays open, and every input is stored in the assessment it was made in.
+globalThis.__rkfCustomizationRuntime = {
+  rehydrateCurrentAssessmentSnapshot: () => new Promise((resolve) => setTimeout(resolve, 12)),
+};
+const typed = {};
+const type = (text) => {
+  typed[store.activeId] = text;
+  store.set('project.description', text);
+};
+const switches = [];
+for (const [round, id] of ['0a', '0b', '0a', '0b', '0a', '0b'].entries()) {
+  switches.push(store.openAssessmentNow(id));
+  type(`Eingabe ${round}`);
+  await new Promise((resolve) => setTimeout(resolve, 7 * (round % 3)));
+}
+assert.deepEqual((await Promise.all(switches)).map(({ ok }) => ok), switches.map(() => true));
+assert.equal(store.activeId, '0b', 'the last one that was asked for');
+assert.equal(getActiveProjectId(), '0b');
+type('Eingabe danach');
+assert.equal((await store.flush()).ok, true, 'saving still works');
+for (const [id, text] of Object.entries(typed)) assert.equal(stored(id).description, text, id);
+store.set('project.description', 'Inhalt 0b');
+await store.flush();
+delete globalThis.__rkfCustomizationRuntime;
+
 // The next one cannot be loaded: 0b stays open and keeps receiving the input.
 const failed = await store.openAssessmentNow('0c');
 assert.equal(failed.ok, false, 'the failed load counts as opened');

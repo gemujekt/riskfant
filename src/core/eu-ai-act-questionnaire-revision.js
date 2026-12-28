@@ -9,6 +9,7 @@
  * module state.
  */
 
+import { fallsUnderBothAnnexes } from '../data/eu-ai-act/high-risk-start.js';
 import { createClassificationState, getQuestion, processAnswer } from '../services/flowchart-engine.js';
 
 /**
@@ -19,6 +20,9 @@ export const EU_AI_ACT_QUESTIONNAIRE_REVISION = 3;
 
 /** Revision that added the questions and options isQuestionAddedToPath and questionToConfirmAgain name. */
 const ADDED_QUESTIONS_REVISION = 2;
+
+/** Revision since which the answer on a legacy system names the date that counts under both annexes. */
+const LEGACY_DATE_REVISION = 3;
 
 /**
  * What the changed rules of a revision can do to a result stored under an earlier one: obligation
@@ -64,20 +68,43 @@ export function questionnaireRevisionOf(slice) {
   return Number.isInteger(revision) && revision > 0 ? revision : 1;
 }
 
+/** Stored answers given to the present tree as far as they lead. */
+function replayStored(path, legalLayer) {
+  let state = createClassificationState({ legalLayer });
+  for (let guard = 0; state.currentQuestion && guard < 80; guard += 1) {
+    const questionId = state.currentQuestion;
+    const stored = path.find((entry) => entry?.questionId === questionId);
+    const answer = stored ? stored.answer : getQuestion(questionId)?.migrationDefault;
+    if (answer === undefined) break;
+    const next = processAnswer(state, questionId, answer);
+    if (next === state) break;
+    state = next;
+  }
+  return state;
+}
+
 /**
- * Question whose stored answer has to be confirmed because options were added since:
+ * Question whose stored answer has to be confirmed because its options changed since:
  * - HR6 "none" of a product manufacturer (Annex I Section B was not offered)
  * - R3B of an importer (placing on the market was not offered)
+ * - E4 of a legacy system under Annex I and Annex III (the date that counts was not named)
  *
  * @param {Array<{questionId:string, answer:*}>} path
  * @param {number} revision
  * @returns {string|null}
  */
 export function questionToConfirmAgain(path, revision) {
-  if (revision >= ADDED_QUESTIONS_REVISION) return null;
   const answerOf = (id) => list(path.find((entry) => entry?.questionId === id)?.answer);
-  if (answerOf('HR6').includes('none')) return 'HR6';
-  if (answerOf('E1').includes('importer') && answerOf('R3B').length > 0) return 'R3B';
+  if (revision < ADDED_QUESTIONS_REVISION) {
+    if (answerOf('HR6').includes('none')) return 'HR6';
+    if (answerOf('E1').includes('importer') && answerOf('R3B').length > 0) return 'R3B';
+  }
+  if (
+    revision < LEGACY_DATE_REVISION &&
+    answerOf('E4').includes('article111LegacyTypeModel') &&
+    fallsUnderBothAnnexes(replayStored(path))
+  )
+    return 'E4';
   return null;
 }
 
@@ -194,20 +221,13 @@ export function storedAnswers(slice) {
 export function openQuestionOfStoredCheck(slice) {
   if (!isObject(slice)) return null;
   const revision = questionnaireRevisionOf(slice);
-  if (revision >= ADDED_QUESTIONS_REVISION) return null;
   const path = storedAnswers(slice);
   const again = questionToConfirmAgain(path, revision);
   if (again) return again;
-  const legalLayer = (slice.productLawContext ?? slice.flowchart?.productLawContext)?.legalLayer;
-  let state = createClassificationState({ legalLayer });
-  for (let guard = 0; state.currentQuestion && guard < 80; guard += 1) {
-    const questionId = state.currentQuestion;
-    const stored = path.find((entry) => entry?.questionId === questionId);
-    const answer = stored ? stored.answer : getQuestion(questionId)?.migrationDefault;
-    if (answer === undefined) break;
-    const next = processAnswer(state, questionId, answer);
-    if (next === state) break;
-    state = next;
-  }
+  if (revision >= ADDED_QUESTIONS_REVISION) return null;
+  const state = replayStored(
+    path,
+    (slice.productLawContext ?? slice.flowchart?.productLawContext)?.legalLayer,
+  );
   return isQuestionAddedToPath(state) ? state.currentQuestion : null;
 }

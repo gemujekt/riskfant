@@ -93,7 +93,7 @@ export default {
     'v2.kivo.legalStatus.note':
       'Die Rechtsebene wird automatisch ermittelt. Sie bestimmt, welche Antwortoptionen, Tatbestände und Fristen gelten. Dieselben Angaben stehen im PDF-Bericht in Anhang A.',
     'v2.kivo.legalStatus.noteXlsx':
-      'Die Rechtsebene wird automatisch ermittelt. Sie bestimmt, welche Antwortoptionen, Tatbestände und Fristen gelten. Dieselben Angaben stehen im PDF-Bericht in Anhang A und in der Excel-Datei im Blatt „Provenienz“.',
+      'Die Rechtsebene wird automatisch ermittelt. Sie bestimmt, welche Antwortoptionen, Tatbestände und Fristen gelten. Dieselben Angaben stehen im PDF-Bericht in Anhang A und in der Excel-Datei im Blatt „Rechtsstand“.',
     'v2.kivo.legalStatus.chip': 'Rechtsstand geprüft am {date}, {layer}',
     'v2.kivo.legalStatus.chipRange':
       'Rechtsstand: älteste Prüfung vom {oldest}, zuletzt geprüft am {newest}, {layer}',
@@ -165,6 +165,7 @@ export default {
 
     // Navigation, tile, search, checkpoints (index.js)
     'v2.kivo.nav.reviewImport': 'Import prüfen',
+    'v2.kivo.nav.reviewResult': 'Einstufung prüfen',
     'v2.kivo.nav.notStarted': 'Noch nicht begonnen',
     'v2.kivo.nav.answersInSection.one': '1 Antwort, {section}',
     'v2.kivo.nav.answersInSection.other': '{n} Antworten, {section}',
@@ -217,6 +218,8 @@ export default {
     'v2.kivo.tile.nextDeadline': 'Nächste Frist: {title}, {label}',
     'v2.kivo.tile.appliesSince': '{title}: gilt seit {label}',
     'v2.kivo.next.reviewImportText': 'Importierte EU-KI-VO-Einstufung prüfen und neu bestätigen',
+    'v2.kivo.next.reviewResultText':
+      'Ein Verbot gilt inzwischen. Das Ergebnis der EU-KI-VO-Einstufung wurde neu berechnet und muss bestätigt werden.',
     'v2.kivo.next.ruleChangeText': 'Geändertes Ergebnis der EU-KI-VO-Einstufung prüfen und bestätigen',
     'v2.kivo.next.reviewImportLabel': 'Klassifikation prüfen',
     'v2.kivo.next.startText': 'EU-KI-VO-Einstufung beginnen',
@@ -229,12 +232,11 @@ export default {
     'v2.kivo.next.itemText': 'Nächste EU-KI-VO-Anforderung: {text}',
     'v2.kivo.next.itemLabel': 'Pflichten bearbeiten',
     'v2.kivo.next.noObligationsText':
-      'Für diese Einstufung bestehen keine Pflichten aus der KI-Verordnung. Erstellen Sie jetzt den Bericht.',
+      'Für diese Einstufung bestehen keine Pflichten aus der KI-Verordnung.',
     'v2.kivo.next.noOpenText':
-      'Alle Anforderungen des EU-KI-VO-Checks sind erledigt. Erstellen Sie jetzt den Bericht.',
+      'Alle Anforderungen des EU-KI-VO-Checks sind erledigt.',
     'v2.kivo.next.noOperativeText':
-      'Derzeit gilt keine Anforderung des EU-KI-VO-Checks. Erstellen Sie jetzt den Bericht.',
-    'v2.kivo.next.exportsLabel': 'Exporte & Berichte',
+      'Derzeit gilt keine Anforderung des EU-KI-VO-Checks.',
 
     // Exports (exports.js)
     'v2.kivo.export.actionFailed': 'Die Aktion konnte nicht ausgeführt werden.',
@@ -284,6 +286,8 @@ export default {
     'v2.kivo.ein.hr5NoProfiling': 'kein Profiling',
     'v2.kivo.ein.hr5Documented': 'Bewertung dokumentiert',
     'v2.kivo.ein.revisitTitle': 'Sie prüfen eine frühere Antwort.',
+    'v2.kivo.ein.prohibitionStarted':
+      'Seit Ihrer Einstufung gelten Verbote, die nach Ihren Antworten erfüllt sind. Das Ergebnis wurde neu berechnet. Prüfen und bestätigen Sie die Antworten, bevor Sie sich darauf verlassen.',
     'v2.kivo.ein.revisitText.one':
       'Eine spätere Antwort bleibt erhalten. Nach „Weiter“ wird sie wieder übernommen, solange der Fragebaum die Frage weiter stellt und die Antwort weiter anbietet. Andernfalls fragt er neu.',
     'v2.kivo.ein.revisitText.other':
@@ -307,8 +311,9 @@ export default {
     'v2.kivo.ein.selectFirst': 'Bitte zuerst eine gültige Auswahl treffen.',
     'v2.kivo.ein.roleFromProfile':
       'Vorauswahl nach der Rolle in der Systeminfo: {role}. Sie können die Auswahl ändern.',
-    'v2.kivo.ein.art50ProfileHint':
-      'In der Systeminfo ist „{purpose}“ angegeben. Prüfen Sie, ob die Anbieter-Funktion nach Art. 50 Abs. 1 auf Ihre Organisation zutrifft.',
+    'v2.kivo.ein.purposeHint': 'Diese Angaben der Systeminfo betreffen die Frage:',
+    'v2.kivo.ein.purposeUnanswered':
+      'Diese Angaben der Systeminfo passen nicht zu allen Ihren Antworten. Prüfen Sie beides.',
     'v2.kivo.ein.replayed.one': 'Eine frühere Antwort wurde wieder übernommen.',
     'v2.kivo.ein.replayed.other': '{n} frühere Antworten wurden wieder übernommen.',
     'v2.kivo.ein.citedNorms': 'Zitierte Normen:',
@@ -317,8 +322,11 @@ export default {
     'v2.kivo.ein.openResultObligations': 'Ergebnis & Pflichten öffnen',
     'v2.kivo.effect.interimClass': 'Zwischenstand der Klasse: ',
     'v2.kivo.effect.interimResult': 'Zwischenstand: ',
+    'v2.kivo.effect.finalClass': 'Klasse: ',
+    'v2.kivo.effect.finalResult': 'Ergebnis: ',
     'v2.kivo.effect.highRiskFound': ' festgestellt',
     'v2.kivo.effect.roleAdded': 'Rolle hinzugekommen: ',
+    'v2.kivo.effect.roleRemoved': 'Rolle entfallen: ',
     'v2.kivo.effect.groupAdded': '+ Pflichtgruppe ',
     'v2.kivo.effect.groupRemoved': '− Pflichtgruppe ',
     'v2.kivo.effect.note': 'Hinweis: ',
@@ -326,6 +334,18 @@ export default {
     'v2.kivo.effect.titleId': 'Folge Ihrer Antwort auf {id}',
     'v2.kivo.effect.noChange':
       'Keine Änderung an Klasse, Rollen, Pflichten oder Hinweisen; der Pfad geht weiter.',
+    'v2.kivo.effect.noChangeDone': 'Keine Änderung an Klasse, Rollen, Pflichten oder Hinweisen.',
+    'v2.kivo.effect.noChangeOpen':
+      'Der Pfad geht weiter. Was sich am Ergebnis ändert, steht fest, sobald die offenen Fragen beantwortet sind.',
+    'v2.kivo.effect.measures.one':
+      'Eine Maßnahme im Register gehört zu einer weggefallenen Pflicht. Prüfen Sie, ob Sie sie weiterführen.',
+    'v2.kivo.effect.measures.other':
+      '{n} Maßnahmen im Register gehören zu weggefallenen Pflichten. Prüfen Sie, ob Sie sie weiterführen.',
+    'v2.kivo.effect.unasked.one':
+      'Eine frühere Antwort wird auf diesem Weg nicht gebraucht. Sie wird wieder übernommen, wenn eine Korrektur die Frage zurückbringt.',
+    'v2.kivo.effect.unasked.other':
+      '{n} frühere Antworten werden auf diesem Weg nicht gebraucht. Sie werden wieder übernommen, wenn eine Korrektur die Fragen zurückbringt.',
+    'v2.kivo.link.dropped': 'gilt nach der jetzigen Einstufung nicht mehr',
     'v2.kivo.live.prohibitedPractice': 'Verbotene Praxis',
     'v2.kivo.live.systemicRisk': 'Systemisches Risiko (Art. 51)',
     'v2.kivo.live.art50Functions': 'Funktionen mit Transparenzpflicht: {n}',
@@ -392,7 +412,7 @@ export default {
     'v2.kivo.kpi.operativeMet': '{checked} von {total} Anforderungen erfüllt',
     'v2.kivo.kpi.operativeItems': 'jetzt anwendbare Anforderungen',
     'v2.kivo.kpi.readiness': 'künftig anwendbare Anforderungen',
-    'v2.kivo.kpi.readinessOrOpen': 'Anforderungen mit künftigem oder offenem Geltungsbeginn',
+    'v2.kivo.kpi.readinessOrOpen': 'Anforderungen mit künftiger oder offener Geltung',
     'v2.kivo.kpi.optional': 'freiwillige Anforderungen',
     'v2.kivo.kpi.reattest': 'erneut zu bestätigen',
     'v2.kivo.kpi.sourcesReview': 'Quellen zu prüfen',
@@ -496,6 +516,8 @@ export default {
     'v2.kivo.obl.layerSuperseded.other': '{n} abgelöste Anforderungen',
     'v2.kivo.obl.layerSupersededTitle':
       'Diese Anforderungen hat die Änderungsverordnung (EU) 2026/1744 ersetzt. Sie zählen nicht mehr zur Erfüllung; ihr Verlauf steht aufgeklappt unten in der Karte.',
+    'v2.kivo.obl.ruledOutTitle':
+      'Nach Ihrer Antwort in der Einstufung greift diese Ausnahme nicht. Die Anforderung zählt deshalb nicht mit.',
     'v2.kivo.obl.allSuperseded':
       'Alle Anforderungen dieser Gruppe sind durch die Neufassung abgelöst. Der Verlauf bleibt unten sowie in der Excel- und der Word-Datei erhalten.',
     'v2.kivo.item.attestationTitle':
@@ -705,7 +727,7 @@ export default {
     'v2.kivo.legalStatus.note':
       'The legal layer is determined automatically. It decides which answer options, legal conditions and deadlines apply. The same information appears in Appendix A of the PDF report.',
     'v2.kivo.legalStatus.noteXlsx':
-      'The legal layer is determined automatically. It decides which answer options, legal conditions and deadlines apply. The same information appears in Appendix A of the PDF report and on the “Provenance” sheet of the Excel file.',
+      'The legal layer is determined automatically. It decides which answer options, legal conditions and deadlines apply. The same information appears in Appendix A of the PDF report and on the “Legal status” sheet of the Excel file.',
     'v2.kivo.legalStatus.chip': 'Legal status checked on {date}, {layer}',
     'v2.kivo.legalStatus.chipRange':
       'Legal status: oldest check on {oldest}, last checked on {newest}, {layer}',
@@ -776,6 +798,7 @@ export default {
 
     // Navigation, tile, search, checkpoints (index.js)
     'v2.kivo.nav.reviewImport': 'Review import',
+    'v2.kivo.nav.reviewResult': 'Review classification',
     'v2.kivo.nav.notStarted': 'Not started yet',
     'v2.kivo.nav.answersInSection.one': '1 answer, {section}',
     'v2.kivo.nav.answersInSection.other': '{n} answers, {section}',
@@ -828,6 +851,8 @@ export default {
     'v2.kivo.tile.nextDeadline': 'Next deadline: {title}, {label}',
     'v2.kivo.tile.appliesSince': '{title}: applicable since {label}',
     'v2.kivo.next.reviewImportText': 'Review and reconfirm the imported EU AI Act classification',
+    'v2.kivo.next.reviewResultText':
+      'A prohibition has started to apply. The result of the EU AI Act classification was recalculated and has to be confirmed.',
     'v2.kivo.next.ruleChangeText': 'Check and confirm the changed result of the EU AI Act classification',
     'v2.kivo.next.reviewImportLabel': 'Review classification',
     'v2.kivo.next.startText': 'Start the EU AI Act classification',
@@ -840,12 +865,11 @@ export default {
     'v2.kivo.next.itemText': 'Next EU AI Act requirement: {text}',
     'v2.kivo.next.itemLabel': 'Work on obligations',
     'v2.kivo.next.noObligationsText':
-      'No obligations under the AI Act apply to this classification. Create the report now.',
+      'No obligations under the AI Act apply to this classification.',
     'v2.kivo.next.noOpenText':
-      'All requirements of the EU AI Act Check are met. Create the report now.',
+      'All requirements of the EU AI Act Check are met.',
     'v2.kivo.next.noOperativeText':
-      'No requirement of the EU AI Act Check applies yet. Create the report now.',
-    'v2.kivo.next.exportsLabel': 'Exports & reports',
+      'No requirement of the EU AI Act Check applies yet.',
 
     // Exports (exports.js)
     'v2.kivo.export.actionFailed': 'The action could not be completed.',
@@ -895,6 +919,8 @@ export default {
     'v2.kivo.ein.hr5NoProfiling': 'no profiling',
     'v2.kivo.ein.hr5Documented': 'assessment documented',
     'v2.kivo.ein.revisitTitle': 'You are reviewing an earlier answer.',
+    'v2.kivo.ein.prohibitionStarted':
+      'Since your classification, prohibitions have started to apply whose conditions your answers meet. The result was recalculated. Review and confirm the answers before relying on it.',
     'v2.kivo.ein.revisitText.one':
       'One later answer is kept. After “Next” it is applied again as long as the question tree still asks the question and still offers the answer. Otherwise the question is asked again.',
     'v2.kivo.ein.revisitText.other':
@@ -918,8 +944,9 @@ export default {
     'v2.kivo.ein.selectFirst': 'Please make a valid selection first.',
     'v2.kivo.ein.roleFromProfile':
       'Preselected from the role in System info: {role}. You can change the selection.',
-    'v2.kivo.ein.art50ProfileHint':
-      'System info states “{purpose}”. Check whether the provider function under Art. 50(1) applies to your organisation.',
+    'v2.kivo.ein.purposeHint': 'These details from System info concern the question:',
+    'v2.kivo.ein.purposeUnanswered':
+      'These details from System info do not match all of your answers. Check both.',
     'v2.kivo.ein.replayed.one': 'One earlier answer was applied again.',
     'v2.kivo.ein.replayed.other': '{n} earlier answers were applied again.',
     'v2.kivo.ein.citedNorms': 'Cited provisions:',
@@ -928,8 +955,11 @@ export default {
     'v2.kivo.ein.openResultObligations': 'Open result & obligations',
     'v2.kivo.effect.interimClass': 'Interim class: ',
     'v2.kivo.effect.interimResult': 'Interim result: ',
+    'v2.kivo.effect.finalClass': 'Class: ',
+    'v2.kivo.effect.finalResult': 'Result: ',
     'v2.kivo.effect.highRiskFound': ' identified',
     'v2.kivo.effect.roleAdded': 'Role added: ',
+    'v2.kivo.effect.roleRemoved': 'Role removed: ',
     'v2.kivo.effect.groupAdded': '+ Obligation group ',
     'v2.kivo.effect.groupRemoved': '− Obligation group ',
     'v2.kivo.effect.note': 'Note: ',
@@ -937,6 +967,18 @@ export default {
     'v2.kivo.effect.titleId': 'Effect of your answer to {id}',
     'v2.kivo.effect.noChange':
       'No change to class, roles, obligations or notes; the path continues.',
+    'v2.kivo.effect.noChangeDone': 'No change to class, roles, obligations or notes.',
+    'v2.kivo.effect.noChangeOpen':
+      'The path continues. What changes in the result is settled once the open questions are answered.',
+    'v2.kivo.effect.measures.one':
+      'One measure in the register belongs to an obligation that no longer applies. Check whether you want to continue it.',
+    'v2.kivo.effect.measures.other':
+      '{n} measures in the register belong to obligations that no longer apply. Check whether you want to continue them.',
+    'v2.kivo.effect.unasked.one':
+      'One earlier answer is not needed on this path. It is applied again when a correction brings its question back.',
+    'v2.kivo.effect.unasked.other':
+      '{n} earlier answers are not needed on this path. They are applied again when a correction brings their questions back.',
+    'v2.kivo.link.dropped': 'no longer applies under the current classification',
     'v2.kivo.live.prohibitedPractice': 'Prohibited practice',
     'v2.kivo.live.systemicRisk': 'Systemic risk (Art. 51)',
     'v2.kivo.live.art50Functions': 'Functions with transparency obligations: {n}',
@@ -1003,7 +1045,7 @@ export default {
     'v2.kivo.kpi.operativeMet': '{checked} of {total} requirements met',
     'v2.kivo.kpi.operativeItems': 'requirements applicable now',
     'v2.kivo.kpi.readiness': 'requirements applicable later',
-    'v2.kivo.kpi.readinessOrOpen': 'requirements with a later or open start date',
+    'v2.kivo.kpi.readinessOrOpen': 'requirements with later or open applicability',
     'v2.kivo.kpi.optional': 'voluntary requirements',
     'v2.kivo.kpi.reattest': 'to reconfirm',
     'v2.kivo.kpi.sourcesReview': 'sources to review',
@@ -1108,6 +1150,8 @@ export default {
     'v2.kivo.obl.layerSuperseded.other': '{n} superseded requirements',
     'v2.kivo.obl.layerSupersededTitle':
       'Amending Regulation (EU) 2026/1744 replaced these requirements. They no longer count toward completion; their history is shown at the bottom of the expanded card.',
+    'v2.kivo.obl.ruledOutTitle':
+      'According to your answer in the classification, this exception does not apply. The requirement is therefore not counted.',
     'v2.kivo.obl.allSuperseded':
       'All requirements of this group have been superseded by the amended text. The history remains below and in the Excel and Word files.',
     'v2.kivo.item.attestationTitle':

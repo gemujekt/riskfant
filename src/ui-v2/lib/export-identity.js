@@ -6,7 +6,7 @@ import { createAssessmentUid, isAssessmentUid } from '../../core/assessment-uid.
 
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
 
-/** { system, assessmentUid, documentVersion } of a document, in the shape export/utils.js reads. */
+/** { system, assessmentUid, documentVersion } of a document, in the shape src/export/utils.js reads. */
 export function docExportIdentity(doc) {
   const s = (doc && doc.system) || {};
   const p = (doc && doc.project) || {};

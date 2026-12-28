@@ -1,4 +1,4 @@
-import { profileControl, profileControlIdOf } from '../../../data/threats/profile-control.js';
+import { profileControlIdOf } from '../../../data/threats/profile-control.js';
 import * as __rkfAi from '../vorschlaege/index.js';
 // Detail area of the Bewertungs-Werkbank: Entscheidung · Bewertung · Maßnahmen · Beschreibung · Referenzen & Nachweise.
 // Every write goes through the shared state-shape / evaluation functions (withRelevant, withPanelAxisValue,
@@ -9,7 +9,7 @@ import { storedTextArea } from '../../lib/stored-text.js';
 import { toast, dialog, popover, closePopover, confirmDialog } from '../../shell/services.js';
 import { getMitigationInfo } from '../../../data/threats/mitigation-info.js';
 import { getMitigationClassification } from '../../../data/threats/mitigation-classifications.js';
-import { isRegisterMeasureOf, plannedMeasureState } from '../../../export/planned-measure-state.js';
+import { plannedMeasureState } from '../../../export/planned-measure-state.js';
 import * as M from './model.js';
 import { t } from '../../lib/rkf.js';
 import { lang, pick } from '../../lib/lang.js';
@@ -25,10 +25,19 @@ import {
 } from './ui.js';
 import { renderMatrix } from './matrix.js';
 import { originLabel } from './origin-label.js';
+import { deCite, deText, fwName, refId } from './reference-text.js';
 import { residualAboveInherent } from './result-rules.js';
 import { customThreatDialog, deleteCustomThreat } from './catalog.js';
 import { measureInput } from './measure-input.js';
 import { emptyText } from '../../lib/empty.js';
+import { decisionLine } from '../freigabe/decision-line.js';
+import {
+  createFromItem,
+  plannedHas,
+  profileItem,
+  recommendedItem,
+  registerMatch,
+} from '../freigabe/measures.js';
 
 const SECTIONS = [
   ['rk-entscheidung', t('v2.risiko.detail.secDecision')],
@@ -882,6 +891,7 @@ function assessmentSection(th, e, m, relevant) {
         h('div', { class: 'rk-panels' }, panel('inherent'), panel('residual')),
         mini,
       ),
+      decisionLine(th),
       h(
         'div',
         { class: 'field' },
@@ -910,37 +920,6 @@ function assessmentSection(th, e, m, relevant) {
 }
 
 // ── Maßnahmen ──────────────────────────────────────────────────────────────
-// A planned recommendation matches its catalogue mitigation by control ID or current label
-// (identity resolver).
-function plannedHas(th, planned, mit) {
-  // An own threat has no stable measure identity: its list can be reordered and edited, and a project
-  // file stores the measure as text. The text decides.
-  if (th.custom) return planned.some((p) => p.text.trim() === mit.label.trim());
-  return planned.some(
-    (p) =>
-      M.plannedControlId(th, p) === mit.id ||
-      (!p.controlId && (p.text === mit.label || (mit.info && mit.titles.includes(p.text)))),
-  );
-}
-/** Planned item of a recommended measure; an own threat stores no position-derived identity. */
-const recommendedItem = (th, mit) => ({
-  source: 'recommended',
-  text: mit.label,
-  locale: lang(),
-  ...(th.custom ? {} : { controlId: mit.id, threatId: th.id }),
-});
-/** Planned item of a measure of the portfolio profile: an own measure that knows its origin. */
-const profileItem = (th, mit) => ({
-  source: 'custom',
-  text: mit.label,
-  locale: lang(),
-  controlId: mit.id,
-});
-/** Threat as the shared rules for planned measures read it (export/planned-measure-state.js). */
-const sharedThreat = (th) => (th.custom ? th : th.raw);
-/** Register entry of a planned item (same catalogue mitigation or same title, not closed). */
-const registerMatch = (th, item, x) => isRegisterMeasureOf(item, sharedThreat(th), x);
-
 function addPlanned(th, items, msgOne) {
   const undo = M.setEntry(th.key, (en) =>
     M.TH.withPlannedItems(en, [...M.TH.readPlannedItems(en), ...items]),
@@ -1046,32 +1025,13 @@ function adoptPlanned(th, item, ctx) {
   const existing = M.linkedForThreat(th.number).find(
     (x) => !M.isTerminal(x) && registerMatch(th, item, x),
   );
-  const controlId = M.plannedControlId(th, item);
   if (existing) {
     toast(M.tt('measures.toast.alreadyExists', {}, ''), { kind: 'info' });
     ctx.go('massnahmen?m=' + existing.id);
     return;
   }
-  const info = controlId
-    ? profileControl(controlId, lang()) ||
-      getMitigationInfo(controlId, {
-        language: lang(),
-        label: M.plannedDisplay(th, item),
-      })
-    : null;
-  let created;
   const undo = M.writeMeasures((ms) => {
-    created = M.createMeasure(ms, {
-      title: M.plannedDisplay(th, item),
-      description: info
-        ? [info.what, ...(info.implementation || [])].filter(Boolean).join('\n')
-        : '',
-      origin: {
-        type: item.source === 'recommended' || controlId ? 'threat' : 'manual',
-        catalogMitigationId: controlId || undefined,
-      },
-      links: [{ type: 'threat', threatId: th.number }],
-    });
+    const created = createFromItem(ms, th, item);
     for (const to of M.MM.PLANNED_ITEM_ADOPTION_TRANSITION_PATH[item.status || 'open'] || [])
       M.transition(ms, created.id, to, {
         note:
@@ -1456,7 +1416,7 @@ function measuresSection(th, e, ctx, relevant) {
               planned.map((it, idx) => {
                 const txt = M.plannedDisplay(th, it);
                 // An item in the register shows the status and the deadline of its measure.
-                const state = plannedMeasureState(it, sharedThreat(th), linked);
+                const state = plannedMeasureState(it, M.sharedThreat(th), linked);
                 const reg = state.measure;
                 return h(
                   'li',
@@ -1628,6 +1588,21 @@ function relationsBlock(th, ctx) {
     h(
       'div',
       { class: 'disc-b' },
+      // The chain of this threat: only for relations in which one threat enables another.
+      rows.some((r) => r.type === 'enables')
+        ? h(
+            'button',
+            {
+              class: 'btn s',
+              type: 'button',
+              css: { marginBottom: '14px' },
+              'data-chain-link': '',
+              onclick: () => ctx?.go?.(`risiko/wirkungsketten?t=${th.number}`),
+            },
+            icon('link', 13),
+            t('v2.wirkungsketten.open'),
+          )
+        : null,
       h(
         'ul',
         { class: 'stack', css: { listStyle: 'none', margin: '0', padding: '0' } },
@@ -1635,7 +1610,13 @@ function relationsBlock(th, ctx) {
           h(
             'li',
             { class: 'stack-s' },
-            h('div', { class: 'faint', css: { fontSize: 'var(--fs-xs)' } }, r.label),
+            h(
+              'div',
+              { class: 'faint', css: { fontSize: 'var(--fs-xs)' } },
+              r.type === 'enables'
+                ? `${r.label}, ${t(`v2.wirkungsketten.strength.${r.strength}`)}`
+                : r.label,
+            ),
             h(
               'button',
               {
@@ -1656,13 +1637,7 @@ function relationsBlock(th, ctx) {
   );
 }
 function flags(th) {
-  if (th.custom) return [];
-  const has = (l) => (l || []).includes(th.id);
-  return [
-    has(M.TH.PRIVACY_RELEVANT_THREAT_IDS) ? t('v2.risiko.flag.privacy') : null,
-    has(M.TH.SAFETY_RELEVANT_THREAT_IDS) ? t('v2.risiko.flag.safety') : null,
-    has(M.TH.SECURITY_RELEVANT_THREAT_IDS) ? t('v2.risiko.flag.security') : null,
-  ].filter(Boolean);
+  return M.relevanceFlags(th).map((flag) => t(`v2.risiko.flag.${flag}`));
 }
 
 // ── Referenzen & Nachweise ─────────────────────────────────────────────────
@@ -1671,92 +1646,6 @@ function refLabel(k) {
   const own = t(`v2.risiko.ref.${k}`);
   return own && own !== `v2.risiko.ref.${k}` ? own : M.tt('threat.references.' + k, {}, k);
 }
-// Legal identifiers of the catalog are English ("Article 53(1)(a)", "Art. 9(3)"); the German interface writes
-// "Art. 53 Abs. 1 Buchst. a". Works on single identifiers and on running text.
-const LEVELS = ['Abs.', 'Buchst.', 'Ziffer'];
-const CITE =
-  /\b(?:Article|Art\.)\s+(\d+[a-z]?(?:\([0-9a-z]+\))*(?:\u2013\([0-9a-z]+\))?(?:,\s*(?:\d+[a-z]?(?:\([0-9a-z]+\))+|\([0-9a-z]+\)))*)/gi;
-function citeDe(list) {
-  const out = [];
-  let cur = null;
-  for (const tok of list.split(/,\s*/)) {
-    const m = tok.match(/^(\d+[a-z]?)((?:\([0-9a-z]+\))*)(?:\u2013\(([0-9a-z]+)\))?$/i);
-    if (m) {
-      const parts = [...m[2].matchAll(/\(([0-9a-z]+)\)/gi)].map((x) => [x[1]]);
-      cur = { art: m[1], parts, to: m[3] };
-      out.push(cur);
-    } else if (cur && cur.parts.length)
-      cur.parts[cur.parts.length - 1].push(tok.replace(/[()]/g, ''));
-    else out.push({ raw: tok });
-  }
-  return out
-    .map((c) =>
-      c.raw
-        ? c.raw
-        : `Art. ${c.art}${c.parts.map((p, i) => ` ${LEVELS[i] || ''} ${p.join(', ')}`).join('')}${c.to ? ` bis ${c.to}` : ''}`.replace(
-            /\s+/g,
-            ' ',
-          ),
-    )
-    .join(', ');
-}
-function deCite(text) {
-  if (lang() !== 'de') return text;
-  return String(text ?? '')
-    .replace(CITE, (_, list) => citeDe(list))
-    .replace(
-      /\bAnnex ([IVX]+)(?:, point (\d+)(?:\(([a-z])\))?)?/g,
-      (_, annex, point, letter) =>
-        `Anhang ${annex}${point ? ` Nr. ${point}` : ''}${letter ? ` Buchst. ${letter}` : ''}`,
-    )
-    .replace(/\bEDPB Opinion\b/g, 'EDSA-Stellungnahme')
-    .replace(/\bSections (\d[\d.]*)\u2013(\d[\d.]*)/g, 'Abschnitte $1 bis $2')
-    .replace(/\bSection (\d[\d.]*)/g, 'Abschnitt $1');
-}
-// Catalog texts carry English legal terms; the German interface shows them in plain German.
-const DE_TERMS = [
-  [
-    /\bProvider eines GPAI-Modells\b/g,
-    'Anbieter eines KI-Modells mit allgemeinem Verwendungszweck',
-  ],
-  [/\bProvider von GPAI-Modellen\b/g, 'Anbieter von KI-Modellen mit allgemeinem Verwendungszweck'],
-  [
-    /\bfreie\/Open-Source-GPAI-Modelle\b/g,
-    'freie und quelloffene KI-Modelle mit allgemeinem Verwendungszweck',
-  ],
-  [/\bGPAI-Modell(s|en)?\b/g, (_, e) => `KI-Modell${e || ''} mit allgemeinem Verwendungszweck`],
-  [/\bProvider(n)?\b/g, 'Anbieter$1'],
-  [/\bDeployer(n)?\b/g, 'Betreiber$1'],
-  [/\bkein technischer Mitigations-Control\b/g, 'keine technische Schutzmaßnahme'],
-  [/\bMitigations-Control\b/g, 'Schutzmaßnahme'],
-  [/\bder Threat-Name\b/g, 'der Name der Bedrohung'],
-  [/\bwenn der Threat\b/g, 'wenn die Bedrohung'],
-  [/\bDer Threat\b/g, 'Die Bedrohung'],
-  [/\bder Threat\b/g, 'die Bedrohung'],
-  [/\bim Opinion\b/g, 'in der Stellungnahme'],
-  [/\bAutomation Bias\b/g, 'Automatisierungsverzerrung'],
-  [/\bEntwicklung\/Design\b/g, 'Entwicklung und Gestaltung'],
-  [/\bEntwicklung\/Verwendung\b/g, 'Entwicklung oder Verwendung'],
-  [/\bBetriebsüberwachung\/Weitergabe\b/g, 'Betriebsüberwachung und Weitergabe'],
-];
-function deText(text) {
-  if (lang() !== 'de') return text;
-  return deCite(DE_TERMS.reduce((s, [re, to]) => s.replace(re, to), String(text ?? '')));
-}
-// Framework names of the German interface: the regulations by their German short names.
-function fwName(fwId, label) {
-  if (lang() !== 'de') return label;
-  return { euAiAct: 'EU-KI-VO', gdpr: 'DSGVO' }[fwId] || label;
-}
-// BIML identifiers are raw catalog keys ("[inference:9:hosting]"): shown as "inference 9, Hosting".
-function bimlId(id) {
-  const m = String(id || '').match(/^\[?([a-z0-9-]+):(\d+):([^\]]+)\]?$/i);
-  if (!m) return id;
-  const name = m[3].replace(/[-_]/g, ' ');
-  return `${m[1]} ${m[2]}, ${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-}
-const refId = (fwId, id) => (fwId === 'biml' ? bimlId(id) : deCite(id));
-
 function refRow(ev, T, kind, fwId) {
   const src = [ev.sourceAuthority, ev.sourceTitle].filter(Boolean).join(', ');
   return h(

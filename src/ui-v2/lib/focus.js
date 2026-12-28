@@ -50,14 +50,15 @@ function flush() {
   jobs.forEach((job) => job());
 }
 
-if (typeof document !== 'undefined') {
+if (typeof window !== 'undefined') {
   document.addEventListener('pointerdown', () => (pressed = true), true);
   // The click has reached its target: its handlers render at once, as with the keyboard.
   window.addEventListener('click', () => (pressed = false), true);
-  // The last listener of the click renders what no handler has rendered.
-  window.addEventListener('click', flush);
-  // A release without a click (drag, text selection, a handler that ends the event).
   const later = () => setTimeout(flush, 0);
+  // What no handler has rendered follows after the click. A checkbox reports its change only then, and
+  // not at all once a rendering has replaced it.
+  window.addEventListener('click', later);
+  // A release without a click (drag, text selection, a handler that ends the event).
   document.addEventListener('pointerup', later, true);
   document.addEventListener('pointercancel', later, true);
   // The button was released outside the window.

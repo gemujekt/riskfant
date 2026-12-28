@@ -15,6 +15,7 @@
  * `flattenGdprAnswers` is used by `resolveCurrentDsgvoState()` below.
  */
 
+import { withPresentGdprRiskLevel } from '../services/scoring.js';
 import { exportFileLabel } from '../export/export-file-names.js';
 import { isGdprFingerprint } from '../core/gdpr-completion.js';
 import {
@@ -93,7 +94,7 @@ export const DSGVO_STATE_SCHEMA_VERSION = '1.0';
 
 export function buildDSGVOStateExport(opts = {}) {
   const project = opts.project || getState('project') || {};
-  const gdpr = withoutGdprRestorePoints(resolveCurrentDsgvoState());
+  const gdpr = withPresentGdprRiskLevel(withoutGdprRestorePoints(resolveCurrentDsgvoState()));
   const measureExport =
     opts.measureExport && typeof opts.measureExport === 'object' ? opts.measureExport : null;
   return {
@@ -316,14 +317,39 @@ function flattenSectionAnswers(sectionAnswers) {
   );
 }
 
+const YES_NO_VALUES = Object.freeze(['yes', 'no', 'na']);
+const ANSWER_VALUES = new Map(
+  SECTIONS.flatMap((section) => section.questions || []).map((q) => [
+    q.id,
+    { multi: q.type === 'multi', values: q.options?.map((o) => o.v) || YES_NO_VALUES },
+  ]),
+);
+/** Removes answers with a value their question does not offer; returns the ids of these questions. */
+function dropUnknownValues(gdpr) {
+  const dropped = new Set();
+  for (const answers of [gdpr.answers, ...Object.values(gdpr.sectionAnswers || {})]) {
+    if (!answers || typeof answers !== 'object') continue;
+    for (const [id, value] of Object.entries(answers)) {
+      const known = ANSWER_VALUES.get(id);
+      if (!known || value === '' || value == null) continue;
+      const given = known.multi && Array.isArray(value) ? value : [value];
+      const valid = given.filter((v) => known.values.includes(v));
+      if (valid.length === given.length) continue;
+      dropped.add(id);
+      if (known.multi && valid.length) answers[id] = valid;
+      else delete answers[id];
+    }
+  }
+  return [...dropped];
+}
+
 /** Removes answers to questions the check does not have; returns their ids. */
 function dropUnknownAnswers(gdpr) {
-  const known = new Set(SECTIONS.flatMap((section) => section.questions || []).map((q) => q.id));
   const unknown = new Set();
   for (const answers of [gdpr.answers, ...Object.values(gdpr.sectionAnswers || {})]) {
     if (!answers || typeof answers !== 'object') continue;
     for (const id of Object.keys(answers)) {
-      if (known.has(id)) continue;
+      if (ANSWER_VALUES.has(id)) continue;
       unknown.add(id);
       delete answers[id];
     }
@@ -631,6 +657,16 @@ function validateDSGVOImport(data) {
           ),
         );
       }
+      const unknownValues = dropUnknownValues(gdpr);
+      if (unknownValues.length) {
+        const ids = unknownValues.map((id) => `'${id}'`).join(', ');
+        errors.push(
+          localized(
+            `gdpr.answers: Unbekannte Antwortwerte bei ${ids}.`,
+            `gdpr.answers: unknown answer values for ${ids}.`,
+          ),
+        );
+      }
       if (!gdpr.answers && gdpr.sectionAnswers) {
         gdpr.answers = flattenSectionAnswers(gdpr.sectionAnswers);
       }
@@ -719,6 +755,8 @@ function describeGdprImportWarnings(errors) {
       if (!unknownSections.includes(section[1])) unknownSections.push(section[1]);
     } else if (/Unbekannte Fragen|unknown questions/.test(text)) {
       kinds.add('unknownQuestions');
+    } else if (/Unbekannte Antwortwerte|unknown answer values/.test(text)) {
+      kinds.add('unknownValues');
     } else if (/riskLevel/.test(text)) {
       kinds.add('unknownRisk');
     } else if (/Zu viele Einträge|too many entries/.test(text)) {
@@ -750,6 +788,7 @@ function describeGdprImportWarnings(errors) {
   }
   const kindFallbacks = {
     unknownQuestions: 'answers to unknown questions',
+    unknownValues: 'answers that the question does not offer',
     unknownRisk: 'an unknown risk value',
     invalidNumber: 'invalid numeric values',
     tooMany: 'too many entries in one section',

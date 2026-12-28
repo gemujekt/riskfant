@@ -44,8 +44,9 @@ export function profileMeasuresWithoutThreat(profile, next) {
  *   renumbered: { from: number, to: number, name: string }[],
  *   released: { id: string, title: string, threats: number[] }[],
  *   setAside: number[] numbers of the threats whose proposals are set aside,
- *   resets: boolean, keepsOwn: boolean, state: object }}
- *   `resets`: evaluations of catalogue threats go; `state`: the same fields as they are afterwards
+ *   resets: boolean, keepsOwn: boolean, numberAfter: (number: number) => number|null, state: object }}
+ *   `resets`: evaluations of catalogue threats go; `numberAfter`: number of a threat afterwards, null
+ *   when the new catalogue lacks it; `state`: the same fields as they are afterwards
  */
 export function planCatalogReplacement(state, current, next) {
   const customs = list(state.customThreats);
@@ -89,7 +90,7 @@ export function planCatalogReplacement(state, current, next) {
   );
 
   // Links: number before → number after, null when the new catalogue has no such threat.
-  const linkTarget = (number) => {
+  const numberAfter = (number) => {
     if (ownNumber.has(number)) return ownNumber.get(number);
     const threat = before.find((item) => numberOf(item) === number);
     const same = threat && after.find((item) => isSameThreat(threat, item));
@@ -101,7 +102,7 @@ export function planCatalogReplacement(state, current, next) {
     const lost = [];
     const kept = [];
     for (const number of numbers) {
-      const to = linkTarget(number);
+      const to = numberAfter(number);
       if (to === null) lost.push(number);
       else if (!kept.includes(to)) kept.push(to);
     }
@@ -142,6 +143,7 @@ export function planCatalogReplacement(state, current, next) {
     setAside: proposals.setAside,
     resets,
     keepsOwn: customs.length > 0,
+    numberAfter,
     state: {
       assessments,
       customThreats: customs.map((threat) => {

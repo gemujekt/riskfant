@@ -31,9 +31,26 @@ export const TRANSITION_BASIS = Object.freeze({
 export const publicAuthorityNote = (lang) =>
   lang === 'en' ? PUBLIC_AUTHORITY_NOTE_EN : PUBLIC_AUTHORITY_NOTE_DE;
 
-/** State and public-authority date as two sentences, where a document states the rule in one place. */
-export function transitionStatement(lang) {
+/**
+ * A system under Annex I and Annex III has two start dates, and only a unit from before the earlier one
+ * makes it a legacy system. The assessment records no day, so the question goes to legal review.
+ */
+export const BOTH_ANNEXES_NOTE_EN =
+  'The system is high-risk under Annex I and Annex III. For the transition rule, the earlier date counts: 2 December 2027. Legal review is required on whether the first unit was lawfully placed on the market or put into service before that day.';
+export const BOTH_ANNEXES_NOTE_DE =
+  'Das System ist nach Anhang I und nach Anhang III hochriskant. Für die Übergangsregel zählt der frühere Termin, der 2. Dezember 2027. Ob die erste Einheit vor diesem Tag rechtmäßig in Verkehr gebracht oder in Betrieb genommen wurde, muss juristisch geprüft werden.';
+
+/** @param {'de'|'en'} lang */
+export const bothAnnexesNote = (lang) =>
+  lang === 'en' ? BOTH_ANNEXES_NOTE_EN : BOTH_ANNEXES_NOTE_DE;
+
+/** What stands beside the state, in full sentences. */
+export const transitionNotes = (lang, { bothAnnexes = false } = {}) =>
+  [bothAnnexes ? bothAnnexesNote(lang) : '', publicAuthorityNote(lang)].filter(Boolean).join(' ');
+
+/** State and notes, where a document states the rule in one place. `transition`: of the deadline. */
+export function transitionStatement(lang, transition = {}) {
   const { labelDe, labelEn } = DESIGN_CHANGE_LABELS;
   const label = lang === 'en' ? labelEn : labelDe;
-  return `${label.charAt(0).toUpperCase()}${label.slice(1)}. ${publicAuthorityNote(lang)}`;
+  return `${label.charAt(0).toUpperCase()}${label.slice(1)}. ${transitionNotes(lang, transition)}`;
 }

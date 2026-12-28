@@ -12,7 +12,7 @@
 
 /* global __RKF_BRAND__ */
 
-import { profileControlIdOf, profileControlTitle } from '../data/threats/profile-control.js';
+import { profileControlIdOf } from '../data/threats/profile-control.js';
 import { getState } from '../core/state.js';
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import {
@@ -50,6 +50,7 @@ import {
 } from './reference-evidence-view.js';
 import { GROUPS } from '../data/threats/groups.js';
 import { linkedMeasuresForThreat } from '../measures/netto-plausibility.js';
+import { resolvePlannedMeasureText } from './catalog-measure-text.js';
 import { resolveMeasureExportItems } from './measure-report-tabular.js';
 import {
   isPlannedRecommendation,
@@ -698,11 +699,10 @@ function recommendedMitigations(threat, tr) {
   return [];
 }
 
-function compactPlannedItemForExport(item, lang, state) {
-  const profileId = profileControlIdOf(item);
+function compactPlannedItemForExport(item, threat, lang, state) {
   const compact = {
-    source: profileId ? 'profile' : String(item?.source || '').trim(),
-    text: profileControlTitle(profileId, lang) || String(item?.text || '').trim(),
+    source: profileControlIdOf(item) ? 'profile' : String(item?.source || '').trim(),
+    text: resolvePlannedMeasureText(item, threat, lang),
     status: String(item?.status || '').trim(),
     statusLabel: plannedMeasureStatusText(state, lang),
     owner: String(item?.owner || '').trim(),
@@ -729,12 +729,14 @@ const PLANNED_SOURCE_LABELS = Object.freeze({
 });
 
 /** Planned mitigations as readable text (text, source, status, owner, due date). */
-function plannedItemsText(items, lang) {
+function plannedItemsText(items, lang, own) {
   const L = (de, en) => (lang === 'en' ? en : de);
   return (Array.isArray(items) ? items : [])
     .map((item) => {
       const details = [
-        labelFrom(PLANNED_SOURCE_LABELS, item.source, lang),
+        own && item.source === 'recommended'
+          ? L('Empfehlung', 'Recommendation')
+          : labelFrom(PLANNED_SOURCE_LABELS, item.source, lang),
         item.statusLabel,
         item.owner ? `${L('Verantwortlich', 'Owner')}: ${item.owner}` : '',
         item.dueDate ? `${L('Fällig', 'Due')}: ${formatPublicDate(item.dueDate, lang)}` : '',
@@ -1056,7 +1058,7 @@ function buildThreatRecord(
   const linkedMeasures = linkedMeasuresForThreat(options.measures, number);
   const storedItems = readPlannedItems(entry);
   const plannedItems = storedItems.map((item) =>
-    compactPlannedItemForExport(item, lang, plannedMeasureState(item, threat, linkedMeasures)),
+    compactPlannedItemForExport(item, threat, lang, plannedMeasureState(item, threat, linkedMeasures)),
   );
   const recommended = relevant === false ? [] : recommendedMitigations(threat, tr);
   // Recommendations beside the planned measures, with the register state of one that is in use.
@@ -1154,7 +1156,7 @@ function buildThreatRecord(
       .filter(Boolean)
       .join(LIST_SEPARATOR),
     plannedMitigationDetailsJson: safeJson(plannedItems),
-    plannedMitigationDetails: plannedItemsText(plannedItems, lang),
+    plannedMitigationDetails: plannedItemsText(plannedItems, lang, threat?.custom === true),
     recommendedMitigationCount: recommended.length,
     recommendedMitigations: recommended
       .map((item) => item.text)

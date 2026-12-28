@@ -549,8 +549,13 @@ export const ACTIONS = [
     dKey: 'act53d',
   },
   {
+    // Says that no mandatory trigger was found: only once every fact is stated. Beside a documented
+    // DPIA the rule gives way to "keep the DPIA up to date" (gdpr-findings.js), whatever is open.
     duty: ['dpia'],
-    cond: (answers, flags) => flags.has('dsfa-recommended'),
+    cond: (answers, flags) =>
+      flags.has('dsfa-recommended') &&
+      (!flags.has('dsfa-facts-open') ||
+        ['a', 'b', 'c', 'd'].every((id) => answers[`dsfa-content-${id}`] === 'yes')),
     p: 'medium',
     t: 'DSFA durchführen oder Verzicht begründen',
     d: 'Ein Pflichttatbestand ist nicht festgestellt, die Antworten sprechen aber für eine DSFA. Wird darauf verzichtet, sind die Risikobewertung und die Gründe nach Art. 35 Abs. 1 nachvollziehbar zu dokumentieren.',

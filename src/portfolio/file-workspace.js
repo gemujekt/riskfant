@@ -1531,7 +1531,7 @@ async function writePackageNow(projectId, handle, link, replace) {
   if (record) {
     // The assessment may have got another file while this write was running.
     if ((await readWorkspaceHandle(projectId))?.linkedAt !== record.linkedAt)
-      return { ok: false, reason: 'workspace-link-replaced' };
+      return { ok: false, reason: 'workspace-link-replaced', state };
     await putWorkspaceFileStates(projectId, [state]);
   }
   const savedAt = nowIso();

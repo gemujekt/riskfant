@@ -158,7 +158,7 @@ const RELEVANT = { relevant: true };
 // ── Texts are stored while typing ───────────────────────────────────────────
 check('evidence of an EU AI Act duty', async (t) => {
   await classify(t.page, CHATBOT_PROVIDER);
-  await keepsText(t, 'kivo/pflichten', 'textarea[data-fkey^="ev:"]');
+  await keepsText(t, 'kivo/pflichten', 'textarea[data-fk^="ev:"]');
 });
 check('text of the fundamental rights impact assessment', async (t) => {
   await classify(t.page, CREDIT_DEPLOYER);

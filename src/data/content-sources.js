@@ -122,7 +122,7 @@ const BASE_CONTENT_SOURCES = {
   },
   'mitre-atlas-2026.09': {
     // Superseded as the threat-mapping release by ATLAS content release 2026.10
-    // (every MITRE relation is bound to 2026.10); kept as historical source of
+    // and later by 2026.12; kept as historical source of
     // the relations of earlier reference evidence. Identity as in that approved
     // evidence.
     retiredAt: '2026-11-08',
@@ -137,6 +137,24 @@ const BASE_CONTENT_SOURCES = {
     modules: ['threats'],
     evidence: [
       'MITRE ATLAS content release 2026.09 (format version 6.0.0).',
+    ],
+  },
+  'mitre-atlas-2026.10': {
+    // Superseded as the threat-mapping release by ATLAS content release 2026.12
+    // (every MITRE relation is bound to 2026.12); kept as historical source of
+    // the relations of earlier reference evidence.
+    retiredAt: '2026-12-27',
+    supersededBy: 'mitre-atlas-2026.12',
+    releaseUse: 'historical-context-only',
+    authority: 'MITRE',
+    title: 'MITRE ATLAS data',
+    version: '2026.10',
+    publicationDate: '2026-10-28',
+    url: 'https://raw.githubusercontent.com/mitre-atlas/atlas-data/v2026.10/dist/v6/ATLAS-2026.10.yaml',
+    sha256: 'sha256:ac41ee9f99a47084ba5fdfc77ae83a28687e12390240fffeb37df7914ffe142d',
+    modules: ['threats'],
+    evidence: [
+      'MITRE ATLAS content release 2026.10 (format version 6.1.0).',
     ],
   },
   'bsi-ai-cyber-threat-landscape-2024': {

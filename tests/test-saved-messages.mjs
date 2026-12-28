@@ -31,7 +31,6 @@ const EXCEPTIONS = {
   'export.mapping.toast.exported': DOWNLOAD,
   'v2.shell.deletion.fullBackupAllDone': DOWNLOAD,
   "`${s.msg}: ${res.files.join(', ')}`": DOWNLOAD,
-  "storagePortfolioText('restartLockExportDone', {}, lang())": DOWNLOAD,
   'r.message': DOWNLOAD,
   'v2.gdpr.csvCreating': DOWNLOAD,
   // Shown after a confirmed result

@@ -6,7 +6,8 @@
 // Presentation attributes only (fill, font-size, ...): no style element, no inline style attribute
 // (delivery CSP), no external reference (fonts, images, stylesheets).
 import { escapeXml } from '../../export/diagram-svg.js';
-import { exportText } from '../../export/export-text-rules.js';
+import { unsealVerbatim } from '../../core/verbatim-text.js';
+import { exportText, sealedExportText } from '../../export/export-text-rules.js';
 
 /** Light design tokens (styles/tokens.css, :root) used by the exports. */
 export const TOKENS = Object.freeze({
@@ -87,10 +88,16 @@ function charWidth(ch) {
 /** Estimated width of a text in px (with a safety margin for the wider system fonts). */
 export function textWidth(text, size, weight = 400) {
   let units = 0;
-  for (const ch of String(text || '')) units += charWidth(ch);
+  for (const ch of unsealVerbatim(String(text || ''))) units += charWidth(ch);
   const bold = weight >= 600 ? 1.08 : weight >= 540 ? 1.04 : 1;
   return (units / 1000) * size * bold * 1.06;
 }
+
+/**
+ * The export text rules on a whole text, before it is divided into lines: input of the user is
+ * recognized only as a whole and stays sealed until svgSafe() writes the line.
+ */
+export const svgText = (value) => sealedExportText(value, docLang || undefined);
 
 /**
  * Greedy wrap into lines of at most maxWidth px. Runs are words; a run with `keep: true` (a formula)
@@ -102,7 +109,7 @@ export function wrapRuns(runs, maxWidth, size, weight = 400) {
     if (!r) continue;
     if (typeof r === 'object' && r.keep) words.push(String(r.text));
     else
-      String(r)
+      svgText(String(r))
         .split(/\s+/)
         .filter(Boolean)
         .forEach((w) => words.push(w));
@@ -126,7 +133,8 @@ export function setSvgLanguage(locale) {
   docLang = locale === 'en' || locale === 'de' ? locale : null;
 }
 /** Visible text through the export text rules, then escaped. */
-export const svgSafe = (text) => escapeXml(exportText(text, docLang || undefined));
+export const svgSafe = (text) =>
+  escapeXml(unsealVerbatim(exportText(text, docLang || undefined)));
 
 export function text(
   x,
@@ -139,8 +147,10 @@ export function text(
   return `<text x="${r(x)}" y="${r(y)}" font-family="${FONT}" font-size="${size}"${w} fill="${color}"${a}>${svgSafe(value)}</text>`;
 }
 
-export function rect(x, y, w, h, { fill, stroke, rx = 0, strokeWidth = 1 } = {}) {
-  const s = stroke ? ` stroke="${stroke}" stroke-width="${strokeWidth}"` : '';
+export function rect(x, y, w, h, { fill, stroke, rx = 0, strokeWidth = 1, dash = '' } = {}) {
+  const s = stroke
+    ? ` stroke="${stroke}" stroke-width="${strokeWidth}"${dash ? ` stroke-dasharray="${dash}"` : ''}`
+    : '';
   return `<rect x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}"${rx ? ` rx="${rx}"` : ''} fill="${fill || 'none'}"${s}/>`;
 }
 

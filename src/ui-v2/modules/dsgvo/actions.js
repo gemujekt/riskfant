@@ -2,6 +2,7 @@
 // the persisted autosave blob (sectionAnswers + answers + comments + compliance + caches).
 import { store } from '../../lib/store.js';
 import { t } from '../../lib/rkf.js';
+import { newMeasureId } from '../risiko/model.js';
 import {
   normalizeMeasure,
   canTransition,
@@ -18,6 +19,7 @@ import { gdprAnswersFingerprint } from '../../../core/gdpr-completion.js';
 import {
   Q_BY_ID,
   flatAnswers,
+  askedAnswers,
   overallProgress,
   evaluate,
   openQuestionKeepsReview,
@@ -34,6 +36,13 @@ function withCaches(g) {
   const flat = flatAnswers(g);
   return { ...g, ...progressSnapshot(g, flat), riskLevel: evaluate(flat).riskLevel };
 }
+
+/**
+ * The same for a state from a file or a restore point. The level frozen at a completion stays: it shows
+ * that changed rules give another one for the same answers (finalState in engine.js).
+ */
+const withStoredCaches = (g) =>
+  g.finalizedAt && g.riskLevel ? { ...withCaches(g), riskLevel: g.riskLevel } : withCaches(g);
 
 /** Sets (value) or resets (undefined) one answer; a reset withdraws the answer. */
 export function setAnswer(qid, value) {
@@ -77,8 +86,8 @@ export function finalize() {
   const o = overallProgress(g, flat);
   const next = withCaches(g);
   next.finalizedAt = new Date().toISOString();
-  // Fingerprint of the answers at completion; "changed since" then survives reload and import.
-  next.finalizedFingerprint = gdprAnswersFingerprint(flat);
+  // Fingerprint of the answers that count at completion; "changed since" then survives reload and import.
+  next.finalizedFingerprint = gdprAnswersFingerprint(askedAnswers(flat));
   store.ui('dsgvo', {}).editedAfterFinal = 0;
   next.riskLevel = o.answered > 0 ? evaluate(flat).riskLevel : 'not-evaluated';
   store.set('gdpr', next);
@@ -96,6 +105,8 @@ export function finalize() {
 export function requestFinalize(ctx, after) {
   const g = store.doc.gdpr || {};
   const o = overallProgress(g, flatAnswers(g));
+  // Every question is answered, and still the answers leave open whether a DPIA is required.
+  const reviewOpen = o.answered === o.total && evaluate(flatAnswers(g)).status === 'review-required';
   const done = () => {
     finalize();
     after?.();
@@ -107,8 +118,8 @@ export function requestFinalize(ctx, after) {
               : 'v2.dsgvo.finalize.doneOpen.other',
             { n: o.total - o.answered },
           )
-        : t('v2.dsgvo.finalize.done'),
-      { saved: true, kind: o.answered < o.total ? 'warning' : 'success' },
+        : t(reviewOpen ? 'v2.dsgvo.finalize.doneReview' : 'v2.dsgvo.finalize.done'),
+      { saved: true, kind: o.answered < o.total || reviewOpen ? 'warning' : 'success' },
     );
   };
   if (!o.answered) {
@@ -124,6 +135,15 @@ export function requestFinalize(ctx, after) {
           : 'v2.dsgvo.finalize.confirmText',
         { answered: o.answered, total: o.total },
       ),
+      confirmLabel: t('v2.dsgvo.finalize.confirmLabel'),
+      onConfirm: done,
+    });
+    return;
+  }
+  if (reviewOpen) {
+    ctx.confirm({
+      title: t('v2.dsgvo.finalize.reviewTitle'),
+      text: t('v2.dsgvo.finalize.reviewText'),
       confirmLabel: t('v2.dsgvo.finalize.confirmLabel'),
       onConfirm: done,
     });
@@ -162,7 +182,7 @@ export function restoreBackup(i) {
   const b = list[i];
   if (!b) return false;
   const next = { ...clone(b.gdpr), answers: flattenGdprSectionAnswers(b.gdpr.sectionAnswers) };
-  store.set('gdpr', withPoints(withCaches(next), list));
+  store.set('gdpr', withPoints(withStoredCaches(next), list));
   return true;
 }
 export function resetAssessment() {
@@ -183,9 +203,8 @@ export function applyImport(sanitized, { keepCompliance = null } = {}) {
   const points = pointsBeforeReplace('pre-import');
   const g = clone(sanitized.gdpr || {});
   if (keepCompliance) g.compliance = normalizeGdprComplianceState(keepCompliance);
-  if (sanitized.project && Object.keys(sanitized.project).length)
-    store.set('project', { ...(store.doc.project || {}), ...sanitized.project }, { silent: true });
-  store.set('gdpr', withPoints(withCaches(g), points));
+  // The system info of the file belongs to the assessment it came from and stays out of this one.
+  store.set('gdpr', withPoints(withStoredCaches(g), points));
   return kept;
 }
 
@@ -200,19 +219,35 @@ export function measureForFlag(flagId) {
     ) || null
   );
 }
-export function createMeasure(flagId, title) {
-  const existing = measureForFlag(flagId);
+/** Measure of a checkpoint that is settled in the register (confirmed or risk accepted), or null. */
+export const settledMeasureForFlag = (flagId) =>
+  (store.get('measures.items', []) || []).findLast(
+    (m) =>
+      ['verified', 'risk_accepted'].includes(m.status) &&
+      (m.links || []).some((l) => l.type === 'gdprCheckpoint' && (l.flagId || l.id) === flagId),
+  ) || null;
+/** Measure made from a recommendation that has no checkpoint; `titles`: its name in both languages. */
+export const measureForRecommendation = (titles) =>
+  (store.get('measures.items', []) || []).find(
+    (m) =>
+      m.status !== 'rejected' &&
+      m.origin?.type === 'gdpr' &&
+      !(m.links || []).length &&
+      titles.includes(m.title),
+  ) || null;
+/** Creates a measure for a checkpoint, or for a recommendation without one (`flagId` null). */
+export function createMeasure(flagId, title, titles = [title]) {
+  const existing = flagId ? measureForFlag(flagId) : measureForRecommendation(titles);
   if (existing) return { measure: existing, duplicate: true };
   const now = new Date().toISOString();
   let created;
   store.update('measures', (ms) => {
     const m = ms || { schemaVersion: 1, items: [], idCounter: 0 };
-    m.idCounter = (m.idCounter || 0) + 1;
     created = normalizeMeasure({
-      id: `MSR-${String(m.idCounter).padStart(3, '0')}`,
+      id: newMeasureId(m),
       title,
       origin: { type: 'gdpr' },
-      links: [{ type: 'gdprCheckpoint', flagId }],
+      links: flagId ? [{ type: 'gdprCheckpoint', flagId }] : [],
       status: 'open',
       createdAt: now,
       updatedAt: now,

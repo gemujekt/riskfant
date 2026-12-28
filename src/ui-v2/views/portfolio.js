@@ -4,6 +4,8 @@
 // duplicate, delete, package, working-file and project import act on the workspace (texts:
 // portfolio/i18n-portfolio.js, assessment-package.js, file-workspace.js).
 import { h, icon, fill, clear, fmtDate } from '../lib/dom.js';
+import { localToday } from '../../oversight/dates.js';
+import { recordedState } from '../../oversight/recorded.js';
 import { moduleName } from '../lib/module-names.js';
 import { registerView } from '../lib/registry.js';
 import { store } from '../lib/store.js';
@@ -21,8 +23,10 @@ import {
   docName,
   exportProjectFile,
   projectImportDialog,
-  exportPackage,
-  registerNotesOption,
+  packageDialog,
+  packageModules,
+  oversightLine,
+  relinkWorkfile,
   hasFileAccess,
   workfilesAvailable,
   detachWorkfile,
@@ -59,6 +63,8 @@ import {
 } from './portfolio-status.js';
 import { displayAssessmentName } from '../lib/assessment-name.js';
 import { portfolioSummary } from '../lib/portfolio-summary.js';
+import { firstView } from '../modules/start/rules.js';
+import { goWhenOpen } from '../shell/services.js';
 
 const fillPh = (s, ph = {}) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => ph[k] ?? m);
 // Texts of the shared portfolio dictionary (portfolio/i18n-portfolio.js) in the interface language.
@@ -159,68 +165,6 @@ const pkgText = () =>
       [t('v2.views.common.vault'), t('v2.views.pkg.what.vaultBody')],
       [t('v2.views.pkg.what.browser'), t('v2.views.pkg.what.browserBody')],
     ],
-    // Export
-    exportTitle: t('v2.views.pkgExport.title'),
-    scopeTitle: t('v2.views.pkgExport.scopeTitle'),
-    scopeIntro: t('v2.views.pkgExport.scopeIntro'),
-    moduleDefs: [
-      ['basis', t('v2.views.pkgExport.mod.basis'), t('v2.views.pkgExport.mod.basisDesc')],
-      [
-        'versioning',
-        t('v2.views.pkgExport.mod.versioning'),
-        t('v2.views.pkgExport.mod.versioningDesc'),
-      ],
-      ['threats', t('v2.views.pkgExport.mod.threats'), t('v2.views.pkgExport.mod.threatsDesc')],
-      ['summary', t('v2.views.pkgExport.mod.summary'), t('v2.views.pkgExport.mod.summaryDesc')],
-      ['compare', t('v2.views.pkgExport.mod.compare'), t('v2.views.pkgExport.mod.compareDesc')],
-      ['euAiAct', t('v2.views.common.euAiAct'), t('v2.views.pkgExport.mod.euAiActDesc')],
-      ['gdpr', t('v2.views.common.gdpr'), t('v2.views.pkgExport.mod.gdprDesc')],
-    ],
-    snapshotRow: [
-      t('v2.views.pkgExport.snapshot'),
-      t('v2.views.pkgExport.snapshotBody'),
-      t('v2.views.pkgExport.snapshotBadge'),
-    ],
-    formatTitle: t('v2.views.pkgExport.formatTitle'),
-    formatIntro: t('v2.views.pkgExport.formatIntro'),
-    formats: [
-      [
-        'json',
-        t('v2.views.pkgExport.fmt.json'),
-        t('v2.views.pkgExport.fmt.jsonDesc'),
-        t('v2.views.pkgExport.fmt.jsonBadge'),
-      ],
-      [
-        'vault',
-        t('v2.views.common.encryptedVault'),
-        t('v2.views.pkgExport.fmt.vaultDesc'),
-        t('v2.views.pkgExport.fmt.vaultBadge'),
-      ],
-    ],
-    infoTitle: t('v2.views.pkgExport.infoTitle'),
-    info: [
-      [
-        t('v2.views.pkgExport.info.format'),
-        t('v2.views.pkgExport.info.formatBody'),
-        t('v2.views.pkgExport.info.formatBadge'),
-      ],
-      [
-        t('v2.views.pkgExport.info.catalogs'),
-        t('v2.views.pkgExport.info.catalogsBody'),
-        t('v2.views.pkg.reportOnly'),
-      ],
-      [
-        t('v2.views.pkgExport.info.encryption'),
-        t('v2.views.pkgExport.info.encryptionBody'),
-        t('v2.views.pkgExport.info.encryptionBadge'),
-      ],
-    ],
-    exportBtn: t('v2.views.pkgExport.button'),
-    noModule: t('v2.views.pkgExport.noModule'),
-    creating: t('v2.views.pkgExport.creating'),
-    encrypting: t('v2.views.pkgExport.encrypting'),
-    exported: t('v2.views.pkgExport.exported'),
-    vaultExported: t('v2.views.pkgExport.vaultExported'),
   });
 // Texts of „Arbeitsdatei öffnen“ (src/portfolio/file-workspace.js, fileText(de, …)).
 let wfCache = null;
@@ -275,13 +219,17 @@ const MODULES = () => ({
   euAiAct: true,
   dsgvo: true,
 });
-const residualAssessed = (d, model) => {
+/** Rated residual risks: of no, some or all relevant threats, or no threat is relevant. */
+const residualRated = (d, model) => {
   try {
-    return (
-      summarizeThreatAssessments(Object.values(d.assessments || {}), model).residualAssessed > 0
+    const { applicable, residualAssessed, residualOpen } = summarizeThreatAssessments(
+      Object.values(d.assessments || {}),
+      model,
     );
+    if (!applicable) return 'notRelevant';
+    return !residualAssessed ? 'none' : residualOpen ? 'some' : 'all';
   } catch {
-    return false;
+    return 'none';
   }
 };
 // Residual threats in the bands high and critical. The stored summary wins; a document without one
@@ -315,6 +263,11 @@ function liveEuSlice(it) {
     return null;
   }
 }
+const RESIDUAL_TEXT = {
+  all: 'v2.views.pf.residual.none',
+  some: 'v2.views.pf.residual.noneSoFar',
+  notRelevant: 'v2.views.pf.residual.notRelevant',
+};
 /** One table row from an assessment of the workspace, computed from that row's document. */
 function rowOf(it) {
   // Without a readable document there are no figures, never the ones of an empty assessment.
@@ -342,6 +295,15 @@ function rowOf(it) {
   // Each row is counted with the risk model of its own assessment.
   const riskModel = store.riskModelOf(it.id) || getActiveRiskModel();
   const top = residualTop(d, riskModel);
+  const ratedPart = residualRated(d, riskModel);
+  // As long as threats are undecided or unrated, a higher residual risk can still follow.
+  const complete = decided === progress.total;
+  const rated =
+    ratedPart === 'all' && !complete
+      ? 'some'
+      : ratedPart === 'notRelevant' && !complete
+        ? 'none'
+        : ratedPart;
   return {
     id: it.id,
     name: it.name || docName(d),
@@ -354,13 +316,13 @@ function rowOf(it) {
     // complete | active | new over the bundled modules (portfolio-status.js).
     state: assessmentStateOf(d, MODULES(), riskModel),
     // "kein Hoch/Kritisch" only when residual risk was actually assessed (shared status reader).
-    residualLevel: top.critical ? 'critical' : top.high ? 'high' : residualAssessed(d, riskModel) ? 'ok' : 'none',
+    residualLevel: top.critical ? 'critical' : top.high ? 'high' : { all: 'ok', some: 'neutral' }[rated] || 'none',
     highestResidual: top.critical
       ? t('v2.views.pf.residual.critical', { n: top.critical })
       : top.high
         ? t('v2.views.pf.residual.high', { n: top.high })
-        : residualAssessed(d, riskModel)
-          ? t('v2.views.pf.residual.none')
+        : RESIDUAL_TEXT[rated]
+          ? t(RESIDUAL_TEXT[rated])
           : decided
             ? t('v2.views.pf.residual.notAssessed')
             : t('v2.shell.common.notAvailable'),
@@ -388,6 +350,8 @@ function rowOf(it) {
         reviewsOverdue: c.reviewOverdue,
       };
     })(),
+    // What the assessment records about its release and its next review.
+    oversight: recordedState(d.oversight, localToday()),
     catalog:
       cv && THREAT_CATALOG?.version && cv !== THREAT_CATALOG.version ? 'veraltet' : 'aktuell',
     catalogTag: t(
@@ -441,9 +405,8 @@ export function register() {
 }
 
 /** Open an assessment of the portfolio (keeps the open one if it is already active). */
-function openRow(ctx, r, route = 'uebersicht') {
-  store.openAssessment(r.id);
-  ctx.go(route);
+function openRow(r, route = 'uebersicht') {
+  void goWhenOpen(store.openAssessmentNow(r.id), route);
 }
 
 function render(el, ctx) {
@@ -475,6 +438,7 @@ function render(el, ctx) {
     if (ui.filter === 'high')
       list = list.filter(
         (r) =>
+          r.eu === 'prohibited' ||
           r.eu === 'high' ||
           r.eu === 'high-risk' ||
           r.residualLevel === 'critical' ||
@@ -482,6 +446,8 @@ function render(el, ctx) {
       );
     if (ui.filter === 'overdue')
       list = list.filter((r) => r.measuresOverdue > 0 || r.reviewsOverdue > 0);
+    if (ui.filter === 'review')
+      list = list.filter((r) => r.oversight?.release?.due || r.oversight?.review);
     list.sort((a, b) =>
       ui.sort === 'name'
         ? cleanName(a.name).localeCompare(cleanName(b.name), lang())
@@ -627,7 +593,7 @@ function render(el, ctx) {
         { class: 'row' },
         h('input', {
           class: 'input',
-          css: { maxWidth: '320px' },
+          css: { maxWidth: '280px' },
           type: 'search',
           'data-search': '',
           placeholder: t('v2.views.pf.search'),
@@ -646,6 +612,7 @@ function render(el, ctx) {
             ['high', t('v2.views.pf.filter.high')],
             ['dpia', t('v2.views.pf.filter.dpia')],
             ['overdue', t('v2.views.pf.filter.overdue')],
+            ['review', t('v2.views.pf.filter.review')],
           ].map(([k, l]) =>
             h(
               'button',
@@ -738,6 +705,32 @@ const menuBtn = (label, run, danger) =>
     h('span', { class: 'grow' }, label),
   );
 
+/** Release and next review as recorded; whether the release still matches shows when it is opened. */
+function releaseLine({ release, review }) {
+  const day = (date) => fmtDate(`${date}T12:00:00`);
+  const parts = [];
+  if (release) {
+    const recorded = t(`v2.views.pf.release.${release.type}`, { date: fmtDate(release.decidedAt) });
+    if (release.due)
+      parts.push(
+        h('span', {}, recorded),
+        h('span', { class: `pill ${OVERDUE_TONE.review}` }, t('v2.views.pf.release.due', { date: day(release.dueOn) })),
+      );
+    else
+      parts.push(
+        h(
+          'span',
+          {},
+          release.dueOn
+            ? t('v2.views.pf.release.next', { release: recorded, date: day(release.dueOn) })
+            : recorded,
+        ),
+      );
+  }
+  if (review) parts.push(h('span', { class: `pill ${OVERDUE_TONE.review}` }, t('v2.views.pf.release.running')));
+  return parts.length ? h('div', { class: 'pf-tags pf-release muted', 'data-release': '' }, parts) : null;
+}
+
 function table(list, ctx) {
   const mods = {
     t: true,
@@ -784,7 +777,7 @@ function table(list, ctx) {
               onclick: (e) => {
                 if (e.target.closest('a, button, input, select, label, [role="menu"]')) return;
                 if (String(window.getSelection?.() || '')) return;
-                openRow(ctx, r);
+                openRow(r);
               },
             },
             h(
@@ -800,7 +793,7 @@ function table(list, ctx) {
                     href: '#/uebersicht',
                     onclick: (e) => {
                       e.preventDefault();
-                      openRow(ctx, r);
+                      openRow(r);
                     },
                   },
                   cleanName(r.name),
@@ -837,6 +830,7 @@ function table(list, ctx) {
                     ? h('span', { class: 'pill neutral' }, t('v2.views.pf.badge.restored'))
                     : null,
                 ),
+                releaseLine(r.oversight),
               ),
             ),
             mods.t
@@ -972,7 +966,7 @@ function table(list, ctx) {
                           // The assessment already open needs no „Öffnen“.
                           r.active
                             ? null
-                            : menuBtn(t('v2.views.common.open'), () => openRow(ctx, r), false),
+                            : menuBtn(t('v2.views.common.open'), () => openRow(r), false),
                           menuBtn(t('v2.views.pf.menu.rename'), () => renameDlg(ctx, r), false),
                           menuBtn(P('portfolio.actions.duplicate'), () => duplicate(ctx, r), false),
                           menuBtn(
@@ -982,7 +976,7 @@ function table(list, ctx) {
                           ),
                           menuBtn(
                             t('v2.views.pf.menu.package'),
-                            () => packageExport(ctx, r),
+                            () => packageDialog({ id: r.id }),
                             false,
                           ),
                           !workfilesAvailable
@@ -1073,7 +1067,7 @@ function unreadableRow(ctx, r) {
           ? null
           : h(
               'button',
-              { class: 'btn s', type: 'button', onclick: () => openRow(ctx, r) },
+              { class: 'btn s', type: 'button', onclick: () => openRow(r) },
               t('v2.views.common.open'),
             ),
       ),
@@ -1124,20 +1118,32 @@ function deleteRow(ctx, r) {
   if (!item) return;
   // What cannot be read cannot be brought back: the question before said so, and there is no undo.
   const backup = item.unreadable ? null : JSON.parse(JSON.stringify(item.doc));
-  const name = item.name;
+  const { name, lastExport } = item;
+  const link = workfileLink(r.id);
   detachWorkfile(r.id);
   store.deleteAssessment(r.id);
   dropAssessmentMeta(r.id);
+  // A deletion that failed leaves the assessment, and its working file with it.
+  if (link)
+    void store.confirmed().then(() => {
+      if (store.assessments().some((a) => a.id === r.id)) void relinkWorkfile(r.id, link);
+    });
   ctx.go('portfolio');
   ctx.toast(P('portfolio.toast.deleted'), {
     saved: true,
     undo:
       backup &&
       (() => {
-        const id = store.createAssessment({ doc: backup, name, open: false });
+        const id = store.createAssessment({ doc: backup, name, open: false, restored: true });
         setAssessmentMeta(id, { restored: true });
         rerender?.();
-        return store.created(id);
+        const created = store.created(id);
+        void created.then(({ ok }) => {
+          if (!ok) return;
+          if (link) void relinkWorkfile(id, link);
+          if (lastExport) store.setLastExport(id, lastExport);
+        });
+        return created;
       }),
   });
 }
@@ -1158,6 +1164,13 @@ function duplicate(ctx, r) {
   });
 }
 
+/** Enter in the only text field of a dialog confirms it, like its main button. */
+const confirmOnEnter = (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  e.currentTarget.closest('dialog').querySelector('.dlg-f .btn.pri').click();
+};
+
 function renameDlg(ctx, r) {
   let v = cleanName(r.name);
   ctx.dialog({
@@ -1170,6 +1183,7 @@ function renameDlg(ctx, r) {
         id: 'rn',
         class: 'input',
         value: v,
+        onkeydown: confirmOnEnter,
         oninput: (e) => {
           v = e.target.value;
         },
@@ -1181,11 +1195,14 @@ function renameDlg(ctx, r) {
         label: t('v2.views.pf.rename.confirm'),
         primary: true,
         run: () => {
-          const name = v.trim();
-          if (!name) {
+          const entered = v.trim();
+          if (!entered) {
             ctx.toast(t('v2.views.common.nameRequired'), { kind: 'warning' });
             return false;
           }
+          // Unchanged: the marker of an example stays as well.
+          if (entered === cleanName(r.name)) return;
+          const name = uniqueAssessmentName(entered, r.id);
           // The store renames project.name; the system name shown in the header follows (same document).
           const item = store.assessments().find((a) => a.id === r.id);
           if (item?.doc) item.doc.system = { ...(item.doc.system || {}), name };
@@ -1218,6 +1235,7 @@ function newAssessment(ctx, preset = '', { onCreated } = {}) {
           id: 'na',
           class: 'input',
           value: preset,
+          onkeydown: confirmOnEnter,
           placeholder: t('v2.views.pf.new.namePlaceholder'),
           oninput: (e) => {
             name = e.target.value;
@@ -1268,7 +1286,7 @@ function newAssessment(ctx, preset = '', { onCreated } = {}) {
       {
         label: t('v2.views.pf.new.confirm'),
         primary: true,
-        run: () => {
+        run: ({ dlg }) => {
           const n = name.trim();
           if (!n) {
             ctx.toast(t('v2.views.common.nameRequired'), { kind: 'warning' });
@@ -1282,9 +1300,12 @@ function newAssessment(ctx, preset = '', { onCreated } = {}) {
             return id;
           };
           if (mode === 'browser') {
-            create();
+            const id = create();
             closeDialogs();
-            ctx.go('system');
+            void goWhenOpen(
+              store.created(id).then((r) => r.ok && store.openAssessmentNow(id)),
+              firstView(n),
+            );
             ctx.toast(t('v2.views.pf.new.created', { name: finalName }), {
               saved: true,
               kind: 'success',
@@ -1293,17 +1314,21 @@ function newAssessment(ctx, preset = '', { onCreated } = {}) {
           }
           // The shared flow: create the assessment, pick the location(s) inside this click, write and
           // check the file (vault: vault and private-key file), link it and open the assessment.
+          // The dialog stays until there is an assessment: a cancelled choice of the file keeps the name.
+          const confirm = dlg.querySelector('.dlg-f .btn.pri');
+          confirm.disabled = true;
           releaseFiles()
             .then((m) => m.createWithWorkingFile(finalName, { encrypted: mode === 'vault' }))
+            .finally(() => (confirm.disabled = false))
             .then((res) => {
               if (!res?.ok) return;
               closeDialogs();
               const id = res.project?.id;
               if (id) setAssessmentMeta(id, { fresh: true });
               onCreated?.(id);
-              ctx.go('system');
+              ctx.go(firstView(n));
             });
-          return;
+          return false;
           // The file picker must open inside this click; the assessment is created only after a file was chosen.
         },
       },
@@ -1383,17 +1408,18 @@ const reportLine = (label, value, badge, tone = 'neutral') =>
 const errorBox = (text) =>
   h('div', { class: 'callout bad', role: 'alert' }, icon('warn'), h('span', {}, text));
 const footer = (...kids) => h('div', { class: 'row wiz-foot' }, h('span', { class: 'grow' }), kids);
-const moduleLabel = () => Object.fromEntries(pkgText().moduleDefs.map(([id, l]) => [id, l]));
-const docStats = (d) => {
-  const json = JSON.stringify(d || {});
-  return t('v2.views.wiz.docStats', {
-    n: Object.keys(d?.assessments || {}).length,
-    bytes: new TextEncoder().encode(json).length,
+const docStats = (d) =>
+  t('v2.views.wiz.docStats', {
+    threats: Object.values(d?.assessments || {}).filter((a) => typeof a?.relevant === 'boolean').length,
+    measures: d?.measures?.items?.length || 0,
   });
-};
 
 // ── Assessment package import ───────────────────────────────────
-function packageImport(ctx) {
+/**
+ * `file`: a package or an encrypted file recognized before the dialog opened (start view); it is
+ * checked at once, and the imported assessment opens instead of being listed in the portfolio.
+ */
+export function packageImport(ctx, { file = null } = {}) {
   const st = {
     file: null,
     vault: null,
@@ -1447,7 +1473,8 @@ function packageImport(ctx) {
     reset();
     st.file = { name: f.name, size: f.size };
     draw(pkgText().checking);
-    if (!/\.json$/i.test(f.name)) {
+    // A file that was recognized by its content before needs no name of its own.
+    if (f !== file && !/\.json$/i.test(f.name)) {
       st.error = pkgText().readFailed;
       draw();
       return;
@@ -1486,9 +1513,11 @@ function packageImport(ctx) {
     }
     if (r.project?.id) setAssessmentMeta(r.project.id, { imported: true, fresh: true });
     await reloadWorkfileLinks();
+    // Imported but not opened: the portfolio lists it.
+    const opened = file && r.project?.id ? await store.openAssessmentNow(r.project.id) : null;
     d.close();
-    ctx.go('portfolio');
-    rerender?.();
+    ctx.go(opened?.ok ? 'uebersicht' : 'portfolio');
+    if (!opened?.ok) rerender?.();
     ctx.toast(t('v2.views.pkg.doneToast', { done: m.done, name: r.project?.name || name }), {
       kind: 'success',
       ms: 6000,
@@ -1497,7 +1526,8 @@ function packageImport(ctx) {
   const draw = (progress) => {
     const valid = st.checked;
     const pkg = st.pkg;
-    const scopeFull = !pkg || (pkg.modules || []).length >= Object.keys(moduleLabel()).length - 1;
+    // A package without a list of modules holds the whole assessment.
+    const held = packageModules().filter(({ id }) => !pkg?.modules?.length || pkg.modules.includes(id));
     fill(
       body,
       h('p', {}, pkgText().importIntro),
@@ -1561,10 +1591,11 @@ function packageImport(ctx) {
             reportLine(pkgText().snapshot, docStats(pkg.doc)),
             reportLine(
               pkgText().scope,
-              scopeFull
+              held.length === packageModules().length
                 ? pkgText().scopeFull
-                : (pkg.modules || []).map((m) => moduleLabel()[m] || m).join(', '),
+                : held.map((m) => m.label).join(', '),
             ),
+            reportLine(t('projectFile.oversight'), oversightLine(pkg.doc)),
             pkg.withoutRegisterNotes
               ? reportLine(t('v2.views.pkg.registerNotes'), t('v2.views.pkg.registerNotesOmitted'))
               : null,
@@ -1695,6 +1726,8 @@ function packageImport(ctx) {
   };
   const help = h('p', { class: 'faint', role: 'status' }, pkgText().modeHelp);
   draw();
+  if (file) void onFile(file);
+  return d;
 }
 
 // ── Opening a working file ──────────────────────────────────────────────────────
@@ -1745,133 +1778,6 @@ function openWorkingFile(ctx) {
       ),
     ),
   );
-}
-
-// ── Assessment package export ───────────────────────────────────────────────────
-function packageExport(ctx, r) {
-  const sel = new Set(pkgText().moduleDefs.map(([id]) => id));
-  let format = 'json';
-  let registerNotes = true;
-  const msg = h('p', { class: 'muted', role: 'status' });
-  const formatHost = h('div', { class: 'wiz-modes' });
-  const drawFormats = () =>
-    fill(
-      formatHost,
-      pkgText().formats.map(([id, l, b, badge]) =>
-        h(
-          'button',
-          {
-            class: 'tile-btn',
-            type: 'button',
-            'aria-pressed': String(format === id),
-            onclick: () => {
-              format = id;
-              drawFormats();
-            },
-          },
-          h(
-            'span',
-            { class: 'row-nw' },
-            h('b', {}, l),
-            h('span', { class: 'pill neutral' }, badge),
-          ),
-          h('span', { class: 'muted' }, b),
-        ),
-      ),
-    );
-  drawFormats();
-  ctx.dialog({
-    title: pkgText().exportTitle,
-    sub: cleanName(r.name),
-    wide: true,
-    body: h(
-      'div',
-      { class: 'stack' },
-      h(
-        'div',
-        { class: 'stack-s' },
-        h('h3', {}, pkgText().scopeTitle),
-        h('p', { class: 'muted' }, pkgText().scopeIntro),
-        h(
-          'div',
-          { class: 'wiz-modules' },
-          pkgText().moduleDefs.map(([id, l, b]) =>
-            h(
-              'label',
-              { class: 'check wiz-module' },
-              h('input', {
-                type: 'checkbox',
-                checked: true,
-                onchange: (e) => {
-                  if (e.target.checked) sel.add(id);
-                  else sel.delete(id);
-                },
-              }),
-              h('span', { class: 'stack-s' }, h('b', {}, l), h('span', { class: 'muted' }, b)),
-            ),
-          ),
-        ),
-        registerNotesOption({
-          checked: true,
-          onchange: (on) => {
-            registerNotes = on;
-          },
-        }),
-        reportLine(pkgText().snapshotRow[0], pkgText().snapshotRow[1], pkgText().snapshotRow[2]),
-      ),
-      h(
-        'div',
-        { class: 'stack-s' },
-        h('h3', {}, pkgText().formatTitle),
-        h('p', { class: 'muted' }, pkgText().formatIntro),
-        formatHost,
-      ),
-      h(
-        'div',
-        { class: 'wiz-report' },
-        h('b', {}, pkgText().infoTitle),
-        pkgText().info.map(([l, tx, b]) => reportLine(l, tx, b)),
-      ),
-      h('div', { class: 'row' }, null, null),
-      msg,
-    ),
-    actions: [
-      { label: t('v2.views.common.cancel') },
-      {
-        label: pkgText().exportBtn,
-        primary: true,
-        close: false,
-        run: ({ close }) => {
-          if (!sel.size) {
-            msg.textContent = pkgText().noModule;
-            msg.className = 'bad-text';
-            return;
-          }
-          if (sel.has('summary') || sel.has('compare')) sel.add('threats');
-          msg.className = 'muted';
-          msg.textContent = format === 'vault' ? pkgText().encrypting : pkgText().creating;
-          const full = sel.size === pkgText().moduleDefs.length;
-          exportPackage({
-            id: r.id,
-            modules: full ? null : [...sel, 'measures'],
-            vault: format === 'vault',
-            registerNotes,
-          }).then((res) => {
-            if (!res.ok) {
-              msg.className = 'bad-text';
-              msg.textContent = res.msg;
-              return;
-            }
-            close();
-            ctx.toast(
-              `${format === 'vault' ? pkgText().vaultExported : pkgText().exported}${registerNotes ? '' : `, ${t('v2.flows.pkg.notesOmitted')}`}: ${res.files.join(', ')}`,
-              { kind: 'success', ms: 6000 },
-            );
-          });
-        },
-      },
-    ],
-  });
 }
 
 /**

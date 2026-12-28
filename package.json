@@ -23,6 +23,7 @@
     "docs:data-protection": "node scripts/data-protection-notes.mjs",
     "docs:data-protection:check": "node scripts/data-protection-notes.mjs --check",
     "test:dev-smoke": "node scripts/smoke-dev-server.mjs",
+    "test:e2e": "playwright test -c tests/browser/playwright.config.mjs",
     "lint": "eslint --config scripts/eslint.config.js .",
     "check:imports": "node scripts/check-relative-imports.mjs",
     "release": "npm run build && node scripts/package-release.mjs"

@@ -105,6 +105,15 @@ export const HISTORICAL_DEFAULT_CATALOG_IDENTITY_BASELINES = Object.freeze([
     additionalBuiltInControlIds: Object.freeze([]),
     canonicalHash: 'sha256:8f68170214138a065589bd69a2ca22e426008a879fba47caf6d0e26bc2294295',
   }),
+  // Mitigations added with this catalogue version; every earlier identity stays registered above.
+  Object.freeze({
+    schemaVersion: 'riskfant.default-catalog-identity-baseline.v1',
+    release: 'catalogue-2026.12.27.1',
+    catalogVersion: '2026.12.27.1',
+    threatControlCounts: Object.freeze({}),
+    additionalBuiltInControlIds: Object.freeze(['T-004.mit.8', 'T-004.mit.9']),
+    canonicalHash: 'sha256:979d38aae37686a5ed5363ae8069dc6c151a61add81c945f1bc96ebb20db0848',
+  }),
 ]);
 
 function isRecord(value) {

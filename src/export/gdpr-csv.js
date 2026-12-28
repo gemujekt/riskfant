@@ -29,7 +29,9 @@
  * (xlsx/gdpr-workbook.js), the same shared row builder the XLSX WP-248
  * sheet header uses, which in turn reuses the exact same DPIA model
  * and the exact same label/explanation text the PDF export renders, so the
- * verdict never diverges by export format. Measure tables follow after it.
+ * verdict never diverges by export format. The obligations by role with their status and evidence and
+ * the measure tables follow, if there are any, then the checkpoints and,
+ * with the identity of the file, the risk level, the progress and the completion.
  *
  * State source: same priority chain as `excel-export.js::_collectGdprAnswers`:
  *   1. `getState('gdpr').sectionAnswers`: state store
@@ -50,7 +52,7 @@
  */
 
 import { exportFileLabel } from './export-file-names.js';
-import { getCurrentLanguage, t } from '../core/i18n.js';
+import { getCurrentLanguage, t, tFor } from '../core/i18n.js';
 import { getState } from '../core/state.js';
 import { migrateGdprAnswers } from '../core/dsgvo-state.js';
 import { readGdprRuntimeBundle } from '../core/dsgvo-runtime-state.js';
@@ -71,6 +73,8 @@ import { readSystemData } from '../core/system-data.js';
 import {
   buildGdprActionRows,
   buildGdprDsfaVerdictRows,
+  buildGdprExtraRows,
+  buildGdprKeyFigureRows,
   gdprAnswerLabel,
 } from './xlsx/gdpr-workbook.js';
 import { normalizeTableRows } from './tabular-text.js';
@@ -171,13 +175,17 @@ function _csvCell(value) {
  * @param {'de'|'en'} [opts.lang]
  * @param {object} [opts.system] system data; default: the open assessment's system
  * @param {Date} [opts.now] export time for the assessment ID
- * @returns {{ identity: string[][], questionnaire: string[][], actions: string[][], dsfa: string[][] }}
+ * @param {object} [opts.v2Extras] tables of the interface, the same hand-over as for the PDF
+ * @returns {{ identity: string[][], questionnaire: string[][], actions: string[][], dsfa: string[][],
+ *   roles: string[][], checkpoints: string[][] }} a table without content is empty
  */
 export function buildGdprCsvTables(opts = {}) {
   const lang = opts.lang === 'en' ? 'en' : opts.lang === 'de' ? 'de' : currentLang();
   const { answers: allAnswers, comments } = _collectGdprAnswers();
   const answers = visibleGdprAnswers(allAnswers);
+  const used = Object.keys(answers).length > 0;
   const L = (de, en) => (lang === 'en' ? en : de);
+  const text = (key) => tFor(key, lang);
   // The file names its system and assessment like the GDPR workbook, so it stays attributable
   // once it has left the download folder.
   const system = opts.system && typeof opts.system === 'object' ? opts.system : readSystemData();
@@ -205,8 +213,8 @@ export function buildGdprCsvTables(opts = {}) {
       number += 1;
       rows.push([
         String(number),
-        secTitle(sec.key, t),
-        qText(q, t),
+        secTitle(sec.key, text),
+        qText(q, text),
         gdprAnswerLabel(answers[q.id], q, lang),
         localizeDsgvoArticleRef(q.article || '', lang),
         comments[q.id] || '',
@@ -228,16 +236,29 @@ export function buildGdprCsvTables(opts = {}) {
   // WP-248 sheet, so both formats state the same verdict.
   let dsfa = [];
   try {
-    dsfa = buildGdprDsfaVerdictRows({ lang }).rows;
+    if (used) dsfa = buildGdprDsfaVerdictRows({ lang }).rows;
   } catch (e) {
     console.warn('[RKF CSV] Failed to append DSFA status block:', e);
   }
 
+  // Risk level, progress and completion close the file with its identity; the checkpoints stand above.
+  let checkpoints = [];
+  try {
+    const keyFigures = buildGdprKeyFigureRows({ lang, v2Extras: opts.v2Extras });
+    if (used) identity.push(keyFigures.risk, ...keyFigures.completion);
+    checkpoints = keyFigures.checkpoints;
+  } catch (e) {
+    console.warn('[RKF CSV] Failed to append GDPR key figures:', e);
+  }
+
+  const { roles } = buildGdprExtraRows(opts.v2Extras, lang);
   return {
     identity: normalizeTableRows(identity, lang),
     questionnaire: normalizeTableRows(rows, lang),
     actions: normalizeTableRows(actions, lang),
     dsfa: normalizeTableRows(dsfa, lang),
+    roles: roles.length > 1 ? normalizeTableRows(roles, lang) : [],
+    checkpoints: normalizeTableRows(checkpoints, lang),
   };
 }
 
@@ -273,13 +294,15 @@ export function serializeGdprCsvTables(tables) {
  * internal question key. Machine-stable raw values stay in the GDPR status
  * file (JSON) and the project file.
  *
+ * @param {{ v2Extras?: object, lang?: 'de'|'en' }} [options] `lang`: language of `v2Extras` and of the
+ *   file, without it the one of the interface
  * @returns {Promise<void>}
  */
-export async function exportGdprCsv() {
+export async function exportGdprCsv(options = {}) {
   try {
     await flushExportState('gdpr-csv-export');
-    const lang = currentLang();
-    const tables = buildGdprCsvTables({ lang });
+    const lang = options.lang || currentLang();
+    const tables = buildGdprCsvTables({ ...options, lang });
     const measureTables = [];
 
     const module = await import('./measure-export-snapshot.js');
@@ -292,7 +315,7 @@ export async function exportGdprCsv() {
     const measureReport = buildModuleMeasureReport('gdpr', { measureSnapshot });
     const measureRows = buildMeasureCsvRows(measureReport, {
       module: 'gdpr',
-      lang: currentLang(),
+      lang,
       measureSnapshot,
       public: resolvePublicMeasureDisclosure(),
     });
@@ -304,7 +327,9 @@ export async function exportGdprCsv() {
       tables.questionnaire,
       tables.actions,
       tables.dsfa,
+      tables.roles,
       ...measureTables,
+      tables.checkpoints,
       tables.identity,
     ]);
 

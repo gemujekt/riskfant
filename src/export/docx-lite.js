@@ -60,6 +60,7 @@
 
 import { exportText } from './export-text-rules.js';
 import { tFor } from '../core/i18n.js';
+import { unsealVerbatim } from '../core/verbatim-text.js';
 import { zipStored } from './zip-store.js';
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -187,8 +188,11 @@ function runPropsXml(run = {}) {
 let renderLang = null;
 
 function runXml(text, run = {}) {
-  const visible = run.raw ? text : exportText(text, renderLang || undefined);
-  const lines = String(visible ?? '').split(/\r\n|\r|\n/);
+  // Models shared with the PDF reports seal the input of the user (core/verbatim-text.js).
+  const visible = unsealVerbatim(
+    String((run.raw ? text : exportText(text, renderLang || undefined)) ?? ''),
+  );
+  const lines = visible.split(/\r\n|\r|\n/);
   const content = lines.map((line) => `<w:t xml:space="preserve">${xml(line)}</w:t>`);
   return `<w:r>${runPropsXml(run)}${content.join('<w:br/>')}</w:r>`;
 }
@@ -323,7 +327,7 @@ function tableXml(spec = {}) {
   widths = widths.map((w) => Math.round((w / sum) * totalWidth));
 
   const grid = `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
-  const tblPr = `<w:tblPr><w:tblStyle w:val="RkfTable"/><w:tblW w:w="${totalWidth}" w:type="dxa"/>${tableBordersXml(hex6(spec.gridColor, GRID))}<w:tblLook w:val="04A0" w:firstRow="${headerless ? '0' : '1'}" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>`;
+  const tblPr = `<w:tblPr><w:tblStyle w:val="RkfTable"/><w:tblW w:w="${totalWidth}" w:type="dxa"/>${tableBordersXml(hex6(spec.gridColor, GRID))}<w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="${headerless ? '0' : '1'}" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr>`;
 
   // DATA tables: header row ALWAYS present (empty-table contract). LAYOUT tables
   // (headerless): no synthesized header row at all.
@@ -468,9 +472,10 @@ function keyValueXml(block) {
   // LAYOUT table: no synthesized header row.
   return tableXml({
     headerless: true,
+    landscape: block.landscape,
     rows: pairs.map(([k, v]) => [
       { text: k, bold: true, color: INK, fill: SHADE_PANEL },
-      { text: v, color: INK },
+      v && typeof v === 'object' ? v : { text: v, color: INK },
     ]),
     widths: [3060, 6805],
   });
@@ -528,22 +533,26 @@ function pageBreakXml() {
   return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 }
 
-// Landscape section break paragraph: closes the preceding (portrait) section.
-// The trailing <w:sectPr> of the body governs the FINAL section's orientation.
-// Margins mirror the portrait 18 mm L/R (1021 twips) for a consistent frame.
-function landscapeSectXml(continuous = false) {
+// Page size, margins (18 mm left and right) and footer of one section.
+function sectPrXml(landscape, continuous = false) {
   const type = continuous ? '<w:type w:val="continuous"/>' : '';
-  return `<w:p><w:pPr><w:sectPr><w:footerReference w:type="default" r:id="rId3"/>${type}<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1021" w:bottom="1134" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:pPr></w:p>`;
+  const page = landscape
+    ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1021" w:bottom="1134" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/>'
+    : '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1021" w:bottom="1440" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/>';
+  return `<w:sectPr><w:footerReference w:type="default" r:id="rId3"/>${type}${page}</w:sectPr>`;
 }
 
-// Portrait section break paragraph: closes the PRECEDING section so the content
-// that follows (a wide landscape table) lands in its OWN isolated section,
-// instead of sweeping the cover/TOC/prior paragraphs into landscape. Page size /
-// margins mirror the body's final portrait section.
-function portraitSectXml(continuous = false) {
-  const type = continuous ? '<w:type w:val="continuous"/>' : '';
-  return `<w:p><w:pPr><w:sectPr><w:footerReference w:type="default" r:id="rId3"/>${type}<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1021" w:bottom="1440" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:pPr></w:p>`;
+// Section break: the paragraph carries the orientation of the pages before it; the <w:sectPr> at the
+// end of the body governs the last section. The paragraph has the height of one point, so it does not
+// move to a page of its own below a table that fills its page.
+function sectionBreakXml(landscape, continuous) {
+  return `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sectPrXml(landscape, continuous)}</w:pPr></w:p>`;
 }
+
+// Word joins tables that follow each other without a paragraph.
+const TABLE_GAP_XML =
+  '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="120" w:lineRule="exact"/></w:pPr></w:p>';
+const isTable = (b) => b?.t === 'table' || (b?.t === 'kv' && b.pairs?.length > 0);
 
 // ---------------------------------------------------------------------------
 // Builder. Pure data in, block descriptors out. Render happens once, later.
@@ -558,6 +567,8 @@ function portraitSectXml(continuous = false) {
  */
 export function createDoc(docOpts = {}) {
   const blocks = [];
+  // Orientation of the pages from the last break on.
+  let landscapePages = false;
   // Embedded images (the cover logo). Each entry becomes a word/media/*
   // binary part + a document.xml.rels relationship. Image rel ids start at 100
   // so they never clash with the static rId1 (styles).
@@ -627,21 +638,37 @@ export function createDoc(docOpts = {}) {
     },
     /** Two-column label/value panel (LAYOUT table, no header row). */
     keyValue(pairs) {
-      blocks.push({ t: 'kv', pairs });
+      blocks.push({ t: 'kv', pairs, landscape: landscapePages });
       return api;
     },
     /**
      * Bordered DATA table. `rows` cells may be strings or
      * { text, fill, color, bold, align } for per-cell risk shading.
-     * Always emits a real header row (empty-table safe).
+     * Always emits a real header row (empty-table safe). The width follows the orientation of the page.
      */
-    table({ headers, rows, widths, landscape, gridColor } = {}) {
+    table({ headers, rows, widths, landscape = landscapePages, gridColor } = {}) {
       blocks.push({ t: 'table', headers, rows, widths, landscape, gridColor });
       return api;
     },
     /** Hard page break. */
     pageBreak() {
       blocks.push({ t: 'pb' });
+      return api;
+    },
+    /**
+     * The next content starts on a new page in this orientation. A page that is still empty takes the
+     * orientation over, so no choice of chapters leaves a blank page.
+     */
+    startPage({ landscape = false } = {}) {
+      const isBreak = (b) => ['pb', 'sect-landscape', 'sect-portrait'].includes(b?.t);
+      if (landscape === landscapePages) {
+        if (blocks.length && !isBreak(blocks.at(-1))) blocks.push({ t: 'pb' });
+        return api;
+      }
+      if (blocks.at(-1)?.t === 'pb') blocks.pop();
+      if (blocks.length && !isBreak(blocks.at(-1)))
+        blocks.push({ t: landscapePages ? 'sect-landscape' : 'sect-portrait', continuous: false });
+      landscapePages = landscape;
       return api;
     },
     /** Begin a landscape section (e.g. for a wide threat table). */
@@ -661,6 +688,10 @@ export function createDoc(docOpts = {}) {
     },
     get blocks() {
       return blocks;
+    },
+    /** Whether the last pages are in landscape format. */
+    get landscape() {
+      return landscapePages;
     },
     get media() {
       return media;
@@ -695,7 +726,8 @@ function bodyXml(doc) {
       level: Math.min(2, Math.max(1, Number(b.level) || 1)),
       bookmark: b.bookmark,
     }));
-  const parts = headings.map((b) => {
+  const parts = headings.map((b, i) => {
+    const gap = isTable(b) && isTable(headings[i - 1]) ? TABLE_GAP_XML : '';
     switch (b?.t) {
       case 'cover':
         return coverXml(b);
@@ -708,28 +740,23 @@ function bodyXml(doc) {
       case 'legal':
         return legalXml(b);
       case 'kv':
-        return keyValueXml(b);
+        return gap + keyValueXml(b);
       case 'table':
-        return tableXml(b);
+        return gap + tableXml(b);
       case 'pb':
         return pageBreakXml();
       case 'sect-landscape':
-        return landscapeSectXml(b.continuous);
+        return sectionBreakXml(true, b.continuous);
       case 'sect-portrait':
-        return portraitSectXml(b.continuous);
+        return sectionBreakXml(false, b.continuous);
       default:
         return '';
     }
   });
 
-  // Final section: A4 portrait, 18 mm (1021 twip) L/R margins, matching the PDF
-  // page (PDF marginLeft/marginRight = 18 mm). Top/bottom keep a 1-inch frame.
-  const finalSect =
-    '<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1021" w:bottom="1440" w:left="1021" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr>';
-
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<w:body>${parts.join('')}${finalSect}</w:body>
+<w:body>${parts.join('')}${sectPrXml(doc?.landscape === true)}</w:body>
 </w:document>`;
 }
 
@@ -761,6 +788,7 @@ function stylesXml(lang) {
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
     <w:name w:val="Normal"/>
     <w:qFormat/>
+    <w:rPr><w:rFonts w:ascii="${BODY_FONT}" w:hAnsi="${BODY_FONT}" w:cs="${BODY_FONT}"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Title">
     <w:name w:val="Title"/>
@@ -812,10 +840,10 @@ ${headingStyle(3)}
     <w:tblStylePr w:type="firstRow">
       <w:rPr><w:rFonts w:ascii="${BODY_FONT}" w:hAnsi="${BODY_FONT}" w:cs="${BODY_FONT}"/><w:b/><w:color w:val="${INK}"/></w:rPr>
       <w:tcPr>
-        <w:shd w:val="clear" w:color="auto" w:fill="${TABLE_HEADER_FILL}"/>
         <w:tcBorders>
           <w:bottom w:val="single" w:sz="${BORDER_SZ}" w:space="0" w:color="${TABLE_HEADER_BORDER}"/>
         </w:tcBorders>
+        <w:shd w:val="clear" w:color="auto" w:fill="${TABLE_HEADER_FILL}"/>
       </w:tcPr>
     </w:tblStylePr>
   </w:style>

@@ -138,6 +138,15 @@ const unsavedInput = () =>
 function reloadFromBackend(type, { without = null, input = unsavedInput() } = {}) {
   let kept = null;
   try {
+    // During a switch the repository may name the next assessment already: only the list is read again,
+    // the one on screen stays with its document until the switch shows the next one.
+    if (type === 'workspace' && backend.portfolio?.switching) {
+      const { id, doc } = input || active();
+      const items = backend.listProjects(id, doc);
+      state.ws = { ...state.ws, items: items.filter((it) => it.id !== without) };
+      emit({ type });
+      return true;
+    }
     const ws = loadWorkspace();
     if (input && type === 'workspace' && ws.activeId === input.id)
       kept = ws.items.find((it) => it.id === input.id);
@@ -277,6 +286,16 @@ export const store = {
       doc,
     }));
   },
+  /**
+   * Last project file of an assessment ({ at, version }, null: none). It stays with the list entry and
+   * is no change of the assessment.
+   */
+  setLastExport(id, lastExport) {
+    const it = state.ws.items.find((i) => i.id === id);
+    if (!it) return;
+    it.lastExport = lastExport;
+    void backend.portfolio?.setLastExport?.(id, lastExport);
+  },
   /** Risk model an assessment of the list is rated with; undefined: the installed one applies. */
   riskModelOf(id) {
     const it = id === state.ws.activeId ? null : state.ws.items.find((i) => i.id === id);
@@ -301,8 +320,10 @@ export const store = {
   // operation goes to the shared project store; the local list follows at once so the views stay
   // responsive, and is reloaded from the registry when the operation settled.
   openAssessment(id) {
-    if (!state.ws.items.some((i) => i.id === id) || id === state.ws.activeId) return false;
     const pf = backend.portfolio;
+    if (!state.ws.items.some((i) => i.id === id)) return false;
+    // While a switch to another one is under way, the open one can be asked for again.
+    if (id === state.ws.activeId && !pf?.switching) return false;
     if (pf) {
       void pf.open(id, loadOpened);
       return true;
@@ -318,8 +339,8 @@ export const store = {
   async openAssessmentNow(id) {
     if (!state.ws.items.some((i) => i.id === id))
       return { ok: false, reason: 'unknown-assessment' };
-    if (id === state.ws.activeId) return { ok: true };
     const pf = backend.portfolio;
+    if (id === state.ws.activeId && !pf?.switching) return { ok: true };
     if (!pf) return { ok: store.openAssessment(id) };
     const r = await pf.open(id, loadOpened);
     return r?.ok ? { ok: true } : r || { ok: false };
@@ -331,9 +352,10 @@ export const store = {
   /**
    * A document that is passed keeps the risk model and profile it brings (none: the standard model). The
    * profile preset of the portfolio is for new, empty assessments only: no document, or `empty` for one
-   * that holds nothing but a catalog. `created(id)` tells when the assessment is stored.
+   * that holds nothing but a catalog. `restored`: the document of a deleted assessment that comes back,
+   * with its release and its assessment id. `created(id)` tells when the assessment is stored.
    */
-  createAssessment({ name, doc = null, open = true, empty = !doc } = {}) {
+  createAssessment({ name, doc = null, open = true, empty = !doc, restored = false } = {}) {
     const now = new Date().toISOString();
     const d = doc ? clone(doc) : emptyDoc();
     if (name) {
@@ -350,10 +372,11 @@ export const store = {
       doc: d,
     };
     if (pf) {
-      delete d.project?.assessmentUid; // every project gets its own stable assessment id
+      if (!restored) delete d.project?.assessmentUid; // every project gets its own stable assessment id
       state.ws.items.push(it);
       emit({ type: 'workspace' });
-      const created = pf.create({ id: it.id, name: it.name, doc: d, empty }).then(async (r) => {
+      const spec = { id: it.id, name: it.name, doc: d, empty, restored };
+      const created = pf.create(spec).then(async (r) => {
         if (!r?.ok) {
           state.ws.items = state.ws.items.filter((x) => x.id !== it.id);
           emit({ type: 'workspace' });
@@ -418,7 +441,8 @@ export const store = {
       open: false,
     });
   },
-  deleteAssessment(id) {
+  /** `untouched`: an empty assessment nobody worked on is given up for another one. */
+  deleteAssessment(id, { untouched = false } = {}) {
     const i = state.ws.items.findIndex((x) => x.id === id);
     if (i < 0) return false;
     dropSessionContent(id);
@@ -451,7 +475,7 @@ export const store = {
           }
           if (!opened?.ok) return opened;
         }
-        return pf.remove(id);
+        return pf.remove(id, { untouched });
       };
       state.ws.items.splice(i, 1);
       emit({ type: 'workspace' });

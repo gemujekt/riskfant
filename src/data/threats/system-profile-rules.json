@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "riskfant.system-profile-rules",
   "version": "2026.12.23.1",
-  "catalogVersion": "2026.12.23.1",
+  "catalogVersion": "2026.12.27.1",
   "optionalOnly": [],
   "optionalOnlyNote": "Active threats without a profile rule yet: optional for every profile until they are classified.",
   "axes": {

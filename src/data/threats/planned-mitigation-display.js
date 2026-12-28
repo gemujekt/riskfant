@@ -69,8 +69,8 @@ function resolveCatalogText(labelKey, language) {
 
 /**
  * Stable control ID of a planned catalogue item in the live UI: controlId of
- * the threat or normalised current label (active language, DE, EN). `''` when
- * the item does not resolve. Read-only.
+ * the threat, normalised current label (active language, DE, EN) or former
+ * label. `''` when the item does not resolve. Read-only.
  *
  * @param {object|null|undefined} threat
  * @param {object|null|undefined} item
@@ -83,7 +83,7 @@ export function resolveShippedPlannedControlId(threat, item) {
 
 /**
  * Shipped mitigation of a stored item without controlId, resolved by the
- * identity resolver (normalised current label).
+ * identity resolver (normalised current label or former label).
  */
 function resolvedShippedMitigation(threat, mitigations, item) {
   const controlId = resolveShippedPlannedControlId(threat, item);
@@ -110,8 +110,8 @@ function runtimePresentation(controlId, language, runtime) {
  * 1. shipped mitigation with the same stable controlId;
  * 2. verified consultant-control presentation from the active runtime profile;
  * 3. shipped item without controlId matched against its DE/EN snapshot title, then
- *    through the identity resolver (normalised current label, mitigation-ID
- *    resolution);
+ *    through the identity resolver (normalised current label, former label,
+ *    mitigation-ID resolution);
  * 4. persisted text as a fail-safe fallback.
  *
  * The persisted item is never rewritten.

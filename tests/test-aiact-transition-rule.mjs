@@ -18,7 +18,7 @@ const at = (day) => mock.timers.setTime(Date.parse(`${day}T10:00:00Z`));
 // Catalogue data are plain JSON imports, as the bundler reads them.
 installInterfaceLoader();
 
-const { registerTranslations, setLanguage } = await import('../src/core/i18n.js');
+const { registerTranslations } = await import('../src/core/i18n.js');
 const { default: de } = await import('../src/i18n/de.js');
 const { default: en } = await import('../src/i18n/en.js');
 const { getState, resetState, setState } = await import('../src/core/state.js');
@@ -26,20 +26,15 @@ const { restoreModernAiActRuntime, readModernEuAiActRuntimeState } =
   await import('../src/core/eu-ai-act-runtime.js');
 const { buildEuAiActComplianceViewState, toggleEuAiActComplianceRequirement } =
   await import('../src/core/eu-ai-act-compliance-state.js');
-const { buildAiActWorkbook } = await import('../src/export/xlsx/eu-ai-act-workbook.js');
-const { createXlsxApi, writeWorkbookBytes } = await import('../src/export/xlsx-lite.js');
-const { buildDocxReports } = await import('../src/export/docx-report-build.js');
-const { buildAiActMappingModel } = await import('../src/export/aiact-mapping-model.js');
-const { renderMappingProfileCsv, validateMappingProfile } =
-  await import('../src/export/mapping-profile-engine.js');
-const { buildAnnexExportDoc } = await import('../src/export/annex-export-run.js');
-const { buildEuAiActStateExport } = await import('../src/export/eu-ai-act-state-export.js');
-const { generateAiActReportV3 } = await import('../src/export/pdf/v3/aiact.js');
-const { unzip } = await import('../src/export/zip-store.js');
+const { openQuestionOfStoredCheck } =
+  await import('../src/core/eu-ai-act-questionnaire-revision.js');
+const { rc } = await import('../src/data/eu-ai-act/questions.js');
+const { TRANSLATIONS_DE } = await import('../src/data/eu-ai-act/translations-de.js');
 const { classify } = await import('./helpers/ai-act-answers.mjs');
+const { outputs } = await import('./helpers/ai-act-outputs.mjs');
 const { COMPLETE } = await import('./helpers/gdpr-answers.mjs');
 const { gdprReportText } = await import('./helpers/gdpr-report-text.mjs');
-const { pdfPlainText } = await import('./helpers/pdf-plain-bytes.mjs');
+const { deadlineLines } = await import('../src/ui-v2/modules/kivo/display.js');
 registerTranslations('de', de);
 registerTranslations('en', en);
 
@@ -146,58 +141,6 @@ test('a rule outside Chapter III keeps its date (Art. 4, Art. 50)', () => {
     assert.ok(groupOf(view(), id).operativeTotalCount > 0, id);
 });
 
-const pdfText = (bytes) =>
-  [...pdfPlainText(bytes).matchAll(/\(((?:\\.|[^\\()])*)\) Tj/g)]
-    .map(([, line]) => line.replace(/\\(.)/g, '$1'))
-    .join(' ')
-    .replace(/\s+/g, ' ');
-const officeText = async (bytes) =>
-  (await unzip(bytes))
-    .filter((file) => /\.xml$/.test(file.path))
-    .map((file) => new TextDecoder().decode(file.data).replace(/<[^>]+>/g, ' '))
-    .join(' ')
-    .replace(/\s+/g, ' ');
-const { normalized: CSV_PROFILE } = validateMappingProfile({
-  schemaVersion: '1.0',
-  profileId: 'x-deadlines',
-  label: 'Deadlines',
-  module: 'euAiAct',
-  targetKind: 'csv',
-  csv: {},
-  json: {},
-  iterate: 'obligations',
-  targetSchema: ['title', 'deadline', 'deadlineDate', 'deadlineStatus'].map((name) => ({
-    name,
-    type: 'string',
-  })),
-  bindings: Object.fromEntries(
-    ['title', 'deadline', 'deadlineDate', 'deadlineStatus'].map((name) => [
-      name,
-      { from: 'field', source: `item.${name}`, pipeline: [], fallback: '' },
-    ]),
-  ),
-});
-async function outputs(lang) {
-  setLanguage(lang);
-  const { workbook } = buildAiActWorkbook(createXlsxApi(() => {}), { lang });
-  const [docx] = await buildDocxReports({ modules: ['aiact'], lang });
-  const annex = async (format) => {
-    const { doc, stub } = await buildAnnexExportDoc({ format });
-    return { doc, stub };
-  };
-  return {
-    pdf: pdfText(
-      await generateAiActReportV3(lang, { returnBytes: true, now: new Date(), measureItems: [] }),
-    ),
-    word: await officeText(docx.bytes),
-    excel: await officeText(writeWorkbookBytes(workbook)),
-    csv: renderMappingProfileCsv(CSV_PROFILE, buildAiActMappingModel({ lang })).csv,
-    oscal: (await annex('oscal')).doc,
-    annexIv: await annex('annex-iv'),
-    dossier: await annex('operator-dossier'),
-    json: buildEuAiActStateExport({ now: new Date() }).aiact,
-  };
-}
 /** What follows the title of an obligation group, up to the next cell of another group. */
 const after = (text, title, length = 200) =>
   text
@@ -273,6 +216,131 @@ for (const day of [BEFORE, '2028-08-15']) {
     });
   }
 }
+
+const BOTH = { HR2: ['lifts'], HR4: ['employment'] };
+/** Uses under Annex III: stated in the Annex III answer, or only in the question on Art. 27. */
+const BOTH_ANNEXES = [
+  ['Annex III answer', BOTH],
+  ['question on Art. 27', { E1: 'deployer', HR2: ['lifts'], R5: ['annexIII5bCredit'] }],
+];
+const EARLIER = {
+  de: 'zählt der frühere Termin, der 2. Dezember 2027',
+  en: 'the earlier date counts: 2 December 2027',
+};
+const REVIEW = { de: 'muss juristisch geprüft werden', en: 'Legal review is required' };
+
+for (const [name, map] of BOTH_ANNEXES)
+  test(`both annexes, ${name}: the earlier date counts and the legal review stays`, async () => {
+    at('2028-03-10');
+    classify(legacy(map));
+    const { deadlineInfo } = view().obligations.find((group) => /HighRisk$/.test(group.id));
+    assert.equal(deadlineInfo.transition.startDate, '2027-12-02');
+    assert.equal(deadlineInfo.reviewStatus, 'case-specific-legal-review-required');
+    for (const lang of ['de', 'en']) {
+      const out = await outputs(lang);
+      for (const kind of ['pdf', 'word', 'excel']) {
+        assert.ok(has(out[kind], EARLIER[lang]), `${kind} ${lang}: date`);
+        assert.ok(has(out[kind], REVIEW[lang]), `${kind} ${lang}: review`);
+      }
+      assert.doesNotMatch(out.pdf, /2\. August 2028 (für|erheblich)|2 August 2028 (for|onward)/);
+      const [component] = out.oscal['oscal-bundle']['component-definition'].components;
+      const { remarks } = component['control-implementations'][0]['implemented-requirements']
+        .flatMap((entry) => entry.props)
+        .find((prop) => prop.name === 'start-condition');
+      assert.ok(has(remarks, EARLIER[lang]) && has(remarks, REVIEW[lang]));
+    }
+    // One annex alone leaves nothing to review.
+    classify(legacy({ HR4: ['employment'] }));
+    assert.doesNotMatch((await outputs('de')).pdf, /juristisch geprüft/);
+  });
+
+test('both annexes, placed on the market between the dates: no legacy system, nothing is held back', () => {
+  for (const day of ['2027-12-02', '2028-03-10', '2028-08-02']) {
+    at(day);
+    classify(BOTH);
+    const group = groupOf(view(), 'providerHighRisk');
+    assert.equal(group.deadlineStatus, 'requiresLegalReview', day);
+    assert.ok(group.operativeTotalCount > 40, day);
+  }
+});
+
+test('both annexes without the rule: every output names the two dates of the obligations page', async () => {
+  at(BEFORE);
+  classify(BOTH);
+  for (const lang of ['de', 'en']) {
+    const out = await outputs(lang);
+    const lines = deadlineLines(groupOf(view(), 'providerHighRisk')).lines.map(({ text }) => text);
+    assert.equal(lines.length, 2);
+    for (const kind of ['pdf', 'word', 'excel', 'csv'])
+      for (const line of lines) assert.ok(has(out[kind], line), `${kind} ${lang}: ${line}`);
+    // The cover counts the earlier date as the next deadline and leaves the choice to a legal review.
+    assert.match(
+      out.pdf,
+      lang === 'de'
+        ? /2\. Dezember 2027 Nächste Frist .*Welcher Termin gilt, muss juristisch geprüft werden/
+        : /2 December 2027 Next deadline .*Legal review is required on which date applies/,
+    );
+    assert.doesNotMatch(out.pdf, /Ohne festen Geltungsbeginn|Without a fixed start date/);
+  }
+});
+
+test('the key statement names later dates in their order', async () => {
+  at(BEFORE);
+  classify({ E1: 'deployer', HR2: ['lifts'], R5: ['annexIII5bCredit'] });
+  const { pdf } = await outputs('de');
+  const [first, second] = ['2. Dezember 2027', '2. August 2028'].map((day) => pdf.indexOf(`Ab dem ${day} gilt`));
+  assert.ok(first > 0 && first < second, `${first} ${second}`);
+});
+
+test('Word names the legal effect of a requirement once, the open applicability on its own', async () => {
+  at(BEFORE);
+  classify({ HR1: ['motorVehicles'] });
+  const open = await outputs('de');
+  assert.match(open.word, /Geltung offen \(Art\. 2 Abs\. 2\)/);
+  assert.doesNotMatch(open.word, /geltung offen|Geltendes Recht, geltendes/);
+  classify({ HR4: ['employment'] });
+  const { word, pdf } = await outputs('de');
+  assert.match(word, /Geltendes verbindliches Recht/);
+  assert.doesNotMatch(word, /Geltendes Recht, geltendes|, vorsorge|, operative Pflicht/);
+  // "Provisional" is kept for open answers.
+  assert.match(pdf, /Noch nicht bestätigt/);
+  assert.doesNotMatch(pdf, /Vorläufig/);
+  assert.match((await outputs('en')).pdf, /Not confirmed yet/);
+});
+
+test('the answer names the date for each annex and the one that counts under both', () => {
+  const option = (questions) =>
+    questions.E4.options.find((entry) => entry.value === 'article111LegacyTypeModel').description;
+  assert.match(option(rc), /2 December 2027 .* Annex III and 2 August 2028 .* Annex I\. .* both annexes, the earlier date counts: 2 December 2027/);
+  assert.match(
+    TRANSLATIONS_DE.questions.E4.options.article111LegacyTypeModel.description,
+    /2\. Dezember 2027 .* Anhang III und der 2\. August 2028 .* Anhang I\. .* beiden Anhängen hochriskant, zählt der frühere Termin, der 2\. Dezember 2027/,
+  );
+});
+
+test('an answer given before the date was named is asked again, for both annexes only', () => {
+  const stored = (map, revision) => {
+    const slice = structuredClone({ ...classify(legacy(map)), questionnaireRevision: revision });
+    return { ...slice, flowchart: { ...slice.flowchart, questionnaireRevision: revision } };
+  };
+  at('2028-03-10');
+  for (const [, map] of BOTH_ANNEXES) {
+    const earlier = stored(map, 2);
+    assert.equal(openQuestionOfStoredCheck(earlier), 'E4');
+    const opened = restoreModernAiActRuntime(structuredClone(earlier));
+    assert.deepEqual([opened.completed, opened.currentQuestion], [false, 'E4']);
+    assert.equal(
+      opened.retainedAnswers.length + opened.answerPath.length,
+      earlier.answerPath.length,
+      'every answer is kept',
+    );
+    assert.equal(openQuestionOfStoredCheck(stored(map, 3)), null);
+  }
+  for (const map of [{ HR4: ['employment'] }, { HR2: ['lifts'] }]) {
+    assert.equal(openQuestionOfStoredCheck(stored(map, 2)), null);
+    assert.equal(restoreModernAiActRuntime(stored(map, 2)).completed, true);
+  }
+});
 
 test('GDPR report: the link to Art. 27 follows the same rule', async () => {
   const answers = { ...COMPLETE, 'dsfa-1': 'yes', 'rechte-4': 'yes' }; // DPIA required

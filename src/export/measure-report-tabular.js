@@ -573,7 +573,10 @@ export function buildMeasureScopeMetadataRows(
   ];
 }
 
-/** A second logical CSV table; the first table keeps its column contract. */
+/**
+ * A second logical CSV table; the first table keeps its column contract. No rows without a measure of
+ * the check, as in the reports.
+ */
 export function buildMeasureCsvRows(
   report,
   { module, lang = 'de', measureSnapshot = null, public: publicMode = false } = {},
@@ -585,9 +588,7 @@ export function buildMeasureCsvRows(
     lang,
     public: effectivePublic,
   });
-  const headers = fullRegister.headers;
-  const rows = fullRegister.rows;
-  const dataRows = rows.length ? rows : [[fullRegister.emptyText]];
+  if (!fullRegister.rows.length) return [];
   return normalizeTableRows(
     [
       ...buildMeasureScopeMetadataRows(disclosureReport, {
@@ -597,8 +598,8 @@ export function buildMeasureCsvRows(
         public: effectivePublic,
       }),
       [],
-      headers,
-      ...dataRows,
+      fullRegister.headers,
+      ...fullRegister.rows,
     ],
     lang,
   );

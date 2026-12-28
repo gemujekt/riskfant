@@ -12,6 +12,7 @@ import {
   frameworkTagIdentifier,
   groupFrameworkTags,
 } from '../../../components/threat-framework-tags.js';
+import { referredMeasures } from '../../../oversight/copies.js';
 import { store } from '../../lib/store.js';
 import { getRiskModelId } from '../../../data/risk-model/index.js';
 import * as EV from '../../../data/risk-model/evaluation.js';
@@ -47,6 +48,7 @@ import { markExternalReferenceEvidenceProvenance } from '../../../core/catalog-u
 import { measureDisplayTitle } from '../../../measures/measure-display-title.js';
 import * as NP from '../../../measures/netto-plausibility.js';
 import { externalReferenceGroups } from './external-references.js';
+import { referenceWords } from './reference-text.js';
 import * as SP from '../../../threat-profiles/system-profile-model.js';
 import {
   isShippedThreat,
@@ -67,11 +69,20 @@ const RISK_MODELS = {
   'riskfant-additive-0-3': RISKFANT_ADDITIVE_0_3_RISK_MODEL,
   'riskfant-additive-demo': RISKFANT_ADDITIVE_DEMO_RISK_MODEL,
 };
+/** Read with every access: a report can be written in the other language. */
 export const RISK_MODEL_LABELS = {
-  'riskfant-default': t('v2.risiko.riskModel.standard'),
-  'iso-3x3': t('v2.risiko.riskModel.matrix3x3'),
-  'riskfant-additive-0-3': t('v2.risiko.riskModel.compact'),
-  'riskfant-additive-demo': t('v2.risiko.riskModel.additiveDemo'),
+  get 'riskfant-default'() {
+    return t('v2.risiko.riskModel.standard');
+  },
+  get 'iso-3x3'() {
+    return t('v2.risiko.riskModel.matrix3x3');
+  },
+  get 'riskfant-additive-0-3'() {
+    return t('v2.risiko.riskModel.compact');
+  },
+  get 'riskfant-additive-demo'() {
+    return t('v2.risiko.riskModel.additiveDemo');
+  },
 };
 /**
  * Score and band for hypothetical axis values (matrix cell preview, model picker preview).
@@ -185,7 +196,7 @@ export const groupNamesPhase = (th) => {
 };
 /** Phase and group in one line without repeating the phase. */
 export const phaseGroupText = (th) =>
-  !th.groupId
+  !groupText(th.groupId)
     ? phaseText(th.phaseId)
     : groupNamesPhase(th)
       ? groupText(th.groupId)
@@ -203,6 +214,7 @@ export const typeText = (rt) =>
 // marker; without one the shipped catalog applies. Exports install the same catalog (app-state bridge).
 let baseCache = null;
 let baseSource = null;
+let baseLang = '';
 let docRaw;
 let docCatalog = null;
 // Catalogue schema 3.1: threats merged into a successor stay in catalog.json (status retired) so stored
@@ -274,8 +286,9 @@ function catalogThreat(th, retired = false) {
 let retiredCache = null;
 function baseThreats() {
   const cat = activeBaseCatalog();
-  if (baseCache && baseSource === cat) return baseCache;
+  if (baseCache && baseSource === cat && baseLang === lang()) return baseCache;
   baseSource = cat;
+  baseLang = lang();
   relationCache = new Map();
   baseCache = (cat?.threats || shippedCatalog().threats)
     .filter((th) => !TH.isRetiredThreat(th))
@@ -317,6 +330,20 @@ const relationRank = (type) => {
   const i = RELATION_TYPE_ORDER.indexOf(type);
   return i < 0 ? RELATION_TYPE_ORDER.length : i;
 };
+const hasShippedName = (th) => {
+  if (activeBaseCatalog() === shippedCatalog()) return true;
+  const shipped = shippedCatalog().threats.find((x) => x.id === th.id);
+  return !!shipped && tx(shipped.nameKey, shipped.name || shipped.id) === th.name;
+};
+/**
+ * Reason of a relation in the interface language, '' without one. The reasons are written for the
+ * threats of the shipped catalogue under their names: another threat with the same identifier gets
+ * none, and neither does a renamed one, which would stand next to a sentence about another name.
+ */
+export const relationRationale = (edge, ...threats) =>
+  threats.some((th) => isOtherThreatThanShipped(th) || !hasShippedName(th))
+    ? ''
+    : threatRelationRationale(edge, lang());
 let relationCache = new Map();
 export function threatRelations(th) {
   if (!th || th.custom || th.retired || !th.id) return [];
@@ -338,7 +365,7 @@ export function threatRelations(th) {
       strength: row.strength ?? 0,
       target: row.target,
       label: tx(row.labelKey, ''),
-      rationale: threatRelationRationale(row.storedEdge, lang()),
+      rationale: relationRationale(row.storedEdge, th, row.target),
     }))
     .filter((row) => row.label)
     .sort(
@@ -540,6 +567,7 @@ export function evalThreat(th, register = measures()) {
   );
   return {
     th,
+    number: th.number,
     entry,
     r,
     relevant: r.relevant,
@@ -548,6 +576,7 @@ export function evalThreat(th, register = measures()) {
     residual: r.residual,
     planned,
     linked,
+    // The rule of the reports and of the release: implemented | planned | none.
     basis: NP.classifyMeasureBasis(planned, linked),
     plausibility: findings.find((f) => f.type === 'netto_reduced_without_measure') || null,
     plannedOnly: findings.find((f) => f.type === 'netto_reduced_only_planned') || null,
@@ -574,6 +603,14 @@ export function workQueue(evs) {
     inherentOpen: evs.filter((e) => e.relevant === true && e.inherent.status !== 'assessed'),
     residualOpen: evs.filter((e) => e.relevant === true && e.residual.status !== 'assessed'),
     blocking: evs.filter((e) => e.blocks),
+    // Everything between here and a complete assessment, the rule of the next step and of the release:
+    // no decision on relevance, or a relevant threat without a rating of both risks.
+    open: evs.filter(
+      (e) =>
+        e.relevant === null ||
+        (e.relevant === true &&
+          (e.inherent.status !== 'assessed' || e.residual.status !== 'assessed')),
+    ),
   };
 }
 export function progress(evs) {
@@ -705,6 +742,11 @@ export const isPending = (m) => !isTerminal(m) && m.status !== 'implemented';
 export const isImplemented = (m) => m.status === 'implemented';
 /** Figures of the register (one counting rule, measure-counts.js). */
 export const measureFigures = () => countMeasures(measures(), nowMs());
+/** The open measure whose date passed first, null when none is overdue. */
+export const oldestOverdue = () =>
+  measures()
+    .filter((m) => countMeasures([m], nowMs()).openOverdue)
+    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))[0] || null;
 export const statusName = (s) => tx('measures.status.' + s, s);
 export const prioName = (p) => (p ? tx('measures.priority.' + p, p) : emptyText('priority'));
 export function originOf(m) {
@@ -728,7 +770,11 @@ export function writeMeasures(fn) {
   return done();
 }
 export function newMeasureId(ms) {
-  const used = new Set((ms.items || []).map((m) => m.id));
+  // An id that decisions or evidence refer to is never given to another measure.
+  const used = new Set([
+    ...(ms.items || []).map((m) => m.id),
+    ...referredMeasures(store.get('oversight')),
+  ]);
   let n = Number(ms.idCounter || 0) + 1;
   while (used.has(`MSR-${String(n).padStart(3, '0')}`)) n += 1;
   ms.idCounter = n;
@@ -828,6 +874,26 @@ export function profileMeasures(th) {
 /** Whether the open assessment has another threat under this number than the shipped catalogue. */
 export const isOtherThreatThanShipped = (th) =>
   activeBaseCatalog() !== shippedCatalog() && !isShippedThreat(th.raw);
+/**
+ * What a catalogue threat is relevant for: privacy | safety | security. The lists belong to the shipped
+ * threats; they say nothing about another threat that an own catalogue has under the same number.
+ */
+export const relevanceFlags = (th) =>
+  th.custom || isOtherThreatThanShipped(th)
+    ? []
+    : [
+        ['privacy', TH.PRIVACY_RELEVANT_THREAT_IDS],
+        ['safety', TH.SAFETY_RELEVANT_THREAT_IDS],
+        ['security', TH.SECURITY_RELEVANT_THREAT_IDS],
+      ].flatMap(([flag, ids]) => ((ids || []).includes(th.id) ? [flag] : []));
+const referenceTexts = new WeakMap();
+/** Frameworks and references of a threat as stored and as shown, for every search. */
+export function referenceText(th) {
+  if (!th) return '';
+  if (!referenceTexts.has(th))
+    referenceTexts.set(th, referenceWords(th.mappings, (id) => TH.frameworkLabel(id, t)).join(' \u0001 '));
+  return referenceTexts.get(th);
+}
 const GUIDANCE_OF_AXIS = {
   lto: 'risk.likelihood',
   likelihood: 'risk.likelihood',
@@ -839,6 +905,8 @@ const GUIDANCE_OF_AXIS = {
 export const profileNoteFor = (key) =>
   profileRuntime()?.getGuidanceContent?.(GUIDANCE_OF_AXIS[key] || `risk.${key}`, lang()) || null;
 
+/** A threat as the shared rules for planned measures read it (export/planned-measure-state.js). */
+export const sharedThreat = (th) => (th.custom ? th : th.raw);
 export function plannedDisplay(th, item) {
   return th.custom
     ? item.text

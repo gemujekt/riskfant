@@ -8,10 +8,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildEuAiActComplianceViewState } from '../src/core/eu-ai-act-compliance-state.js';
+import { registerTranslations, setLanguage } from '../src/core/i18n.js';
 import { getState } from '../src/core/state.js';
 import { previewAnnexFormats } from '../src/export/annex-export-run.js';
+import { buildAiActModel } from '../src/export/xlsx/eu-ai-act-workbook.js';
+import de from '../src/i18n/de.js';
+import en from '../src/i18n/en.js';
 import { classify } from './helpers/ai-act-answers.mjs';
 
+registerTranslations('de', de);
+registerTranslations('en', en);
 const RADIO = { E1: 'productManufacturer', HR6: ['radioEquipment'] };
 const EXCEPTION = ['narrowProceduralTask', 'noSignificantRisk', 'noProfiling', 'documentedAssessment'];
 
@@ -50,4 +56,28 @@ test('an exception for another area does not contradict the use named in R5', ()
   const covered = classify({ ...facts, HR4: ['essentialCredit'] });
   assert.ok(!covered.obligations.includes('fundamentalRightsImpactAssessment'));
   assert.ok(!denied(covered));
+});
+
+test('the request to complete the Annex III answer names what it changes for Art. 26', () => {
+  const TEXT = {
+    de: 'Damit kann sich auch der Beginn der Betreiberpflichten nach Art. 26 ändern: 2. Dezember 2027 statt 2. August 2028.',
+    en: 'This can also change the start of the deployer obligations under Art. 26: 2 December 2027 instead of 2 August 2028.',
+  };
+  const REQUEST = { de: 'Ergänzen Sie die Antwort zu Anhang III.', en: 'Complete the answer on Annex III.' };
+  const notes = (map, lang) => {
+    setLanguage(lang);
+    const aiact = classify({ E1: 'deployer', R5: ['annexIII5bCredit'], ...map });
+    return buildAiActModel({ aiact }).statusNotes.filter((note) => note.includes(REQUEST[lang]));
+  };
+  for (const lang of ['de', 'en']) {
+    const [product, ...more] = notes({ HR2: ['lifts'] }, lang);
+    assert.ok(product.endsWith(`${REQUEST[lang]} ${TEXT[lang]}`), product);
+    assert.equal(more.length, 0);
+    // The deployer obligations of a system under Annex III start on that day already.
+    for (const map of [{ HR4: ['employment'] }, { HR2: ['lifts'], HR4: ['employment'] }]) {
+      const [other] = notes(map, lang);
+      assert.ok(other.endsWith(REQUEST[lang]), other);
+    }
+    assert.deepEqual(notes({ HR2: ['lifts'], HR4: ['essentialCredit'] }, lang), []);
+  }
 });

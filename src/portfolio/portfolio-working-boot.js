@@ -122,6 +122,7 @@ export async function bootPortfolioWorkingStore({
   const { working, binding, acquired } = booted;
   const store = working.store;
   const build = workingStoreBuildIdentity();
+  // A journal belongs to the document its cells were entered in, also while another one is being opened.
   const journalScope = (documentId = working.selectedDocument()) =>
     portfolioJournalScope(scopeKey, documentId);
   const lifecycle = createAssessmentLifecycle({
@@ -131,6 +132,8 @@ export async function bootPortfolioWorkingStore({
     build,
     journalKeys,
     journalScope,
+    settleForeign: () =>
+      settleForeignDocumentJournal({ scopeKey, activeScope: journalScope(), keys: journalKeys }),
     commitsLocked: () => repositoryWorkingLockReason() !== null,
     workingContextActive: () =>
       Boolean(working.selectedDocument()) || repositoryWorkingLockReason() !== null,

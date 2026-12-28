@@ -128,12 +128,21 @@ export {
 } from '@riskfant/domain-core/scoring';
 
 /**
- * A GDPR state for a file: a stored risk level is replaced by the one its answers give now, so a
- * level stored by an earlier version does not contradict the interface and the reports.
+ * A GDPR state for a file that other tools read (full export, status file): the risk level is always
+ * the one its answers give now, so no reader takes an outdated "low" for the result.
  */
-export function withCurrentGdprRiskLevel(gdpr) {
+export function withPresentGdprRiskLevel(gdpr) {
   if (!gdpr?.riskLevel) return gdpr;
   const answers = flattenGdprSectionAnswers(gdpr.sectionAnswers);
   if (!Object.keys(answers).length) return gdpr;
   return { ...gdpr, riskLevel: generateScoreBreakdown(answers).effectiveRiskLevel };
+}
+
+/**
+ * A GDPR state for a file the application reads back (project file, package) and for its own reports.
+ * A stored risk level is replaced by the present one. The level frozen at a completion stays: compared
+ * with the present one it shows that changed rules give another result, which is still to be confirmed.
+ */
+export function withCurrentGdprRiskLevel(gdpr) {
+  return gdpr?.finalizedAt ? gdpr : withPresentGdprRiskLevel(gdpr);
 }

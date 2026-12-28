@@ -1,25 +1,27 @@
 // Own threats of the open assessment: create, change and remove them, with their number, their entry in
-// the assessment and the catalog version history. Every step returns its undo. No DOM.
+// the assessment, the decision on their residual risk and the catalog version history. Every step returns
+// its undo. No DOM.
 import { store } from '../../lib/store.js';
+import { revertOversight, writeOversight } from '../../lib/oversight.js';
 import { recordStep, revertAdded, revertEntries, revertItems } from '../../lib/undo.js';
+import { moveDecisions } from '../../../oversight/decisions.js';
+import { OVERSIGHT_KEY } from '../../../oversight/state.js';
+import { addCatalogVersion } from './catalog-versions.js';
 import * as M from './model.js';
 
 const FIRST_NUMBER = 101;
-// The threat, its rating and the history entry belong together: they go back together or stay.
+// The threat, its rating, its decision and the history entry belong together: they go back together or
+// stay.
 const recordThreatStep = () =>
   recordStep(
-    { customThreats: revertItems, assessments: revertEntries, catalogVersions: revertAdded },
+    {
+      customThreats: revertItems,
+      assessments: revertEntries,
+      [OVERSIGHT_KEY]: revertOversight,
+      catalogVersions: revertAdded,
+    },
     { whole: true },
   );
-
-export const catalogVersions = () => store.get('catalogVersions', []) || [];
-/** Add an entry to the catalog version history; returns its version number. */
-export function addCatalogVersion(entry) {
-  const list = catalogVersions();
-  const version = list.reduce((m, x) => Math.max(m, Number(x.version) || 0), 0) + 1;
-  store.set('catalogVersions', [...list, { version, timestamp: new Date().toISOString(), ...entry }]);
-  return version;
-}
 
 // Measures and reports name an own threat by its number, so a number is given once: the counter only
 // grows, also when a threat is removed or its creation is undone.
@@ -63,6 +65,10 @@ export function removeCustomThreat(th) {
     delete a[String(th.number)];
     return a;
   });
+  // The decision on the threat ends with it and stays readable in the history.
+  writeOversight((block) =>
+    moveDecisions(block, (key) => (key === th.key ? null : key), { now: new Date().toISOString() }),
+  );
   addCatalogVersion({ type: 'removed', name: th.name });
   return done();
 }

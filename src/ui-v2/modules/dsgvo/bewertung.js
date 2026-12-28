@@ -786,7 +786,8 @@ function resetBtn(ctx, q, val) {
       onclick: () => {
         setAnswer(q.id, undefined);
         ctx.toast(t('v2.dsgvo.question.resetToast', { question: qText(q).slice(0, 60) }), {
-          undo: () => setAnswer(q.id, val),
+          // An answer given since stays.
+          undo: () => store.get(`gdpr.answers.${q.id}`) === undefined && setAnswer(q.id, val),
         });
       },
     },
@@ -921,6 +922,25 @@ function conseqChips(ctx, st, c, { compact = false } = {}) {
       ),
     );
   }
+  const { kept } = c;
+  for (const f of kept?.flags || [])
+    chips.push(
+      h(
+        'button',
+        { class: 'cq bad', type: 'button', onclick: toFlag(f), title: t('v2.dsgvo.flag.checkpoint') },
+        icon('flag', 11),
+        t('v2.dsgvo.effect.keeps', { title: FLAG_BY_ID.get(f).label }),
+      ),
+    );
+  for (const a of kept?.actions || [])
+    chips.push(
+      h(
+        'span',
+        { class: 'cq warn', title: a.desc },
+        t('v2.dsgvo.effect.recommendationKeeps', { title: a.title }),
+      ),
+    );
+  if (kept?.review) chips.push(h('span', { class: 'cq strong' }, t('v2.dsgvo.effect.dpiaKeeps')));
   for (const f of c.flagsOff.filter(keep))
     chips.push(
       h('span', { class: 'cq ok' }, `${t('v2.dsgvo.effect.clears')} `, FLAG_BY_ID.get(f).label),

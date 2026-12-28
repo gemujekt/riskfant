@@ -8,14 +8,17 @@
  * When the check is completed, a fingerprint of the flat answers is stored
  * next to finalizedAt (gdpr.finalizedFingerprint). "Changed since completion"
  * compares the live answers with that fingerprint, so the state survives
- * reload and export/import of the project file. A percentage that differs
- * with the same answers comes from another version of the questionnaire and is
- * no change of the assessment.
+ * reload and export/import of the project file. It covers the answers of asked
+ * questions: removing one that does not count is no change. A completion of an
+ * earlier version covers every stored answer and stays valid. A percentage that
+ * differs with the same answers comes from another version of the questionnaire
+ * and is no change of the assessment.
  *
  * A state without a fingerprint counts as changed only when the progress
  * percentage differs.
  */
 
+import { visibleGdprAnswers } from '../data/dsgvo/visible-answers.js';
 import { migrateGdprAnswers } from './dsgvo-state.js';
 
 /** Version prefix of the fingerprint; a new canonical form needs a new prefix. */
@@ -67,6 +70,11 @@ export function gdprAnswersFingerprint(flat) {
   return GDPR_FINGERPRINT_PREFIX + fnv1a(text, 0x811c9dc5) + fnv1a(text, 0x050c5d1f);
 }
 
+/** True when the stored fingerprint belongs to these answers, all of them or those that count. */
+const sameAnswers = (fingerprint, flat) =>
+  fingerprint === gdprAnswersFingerprint(visibleGdprAnswers(flat || {})) ||
+  fingerprint === gdprAnswersFingerprint(flat);
+
 export const isGdprFingerprint = (value) =>
   typeof value === 'string' && GDPR_FINGERPRINT_PATTERN.test(value);
 
@@ -107,6 +115,6 @@ export function gdprAnswersChangedSinceCompletion(gdprState, flat = gdprFlatAnsw
   return (
     Boolean(gdprState?.finalizedAt) &&
     isGdprFingerprint(gdprState?.finalizedFingerprint) &&
-    gdprState.finalizedFingerprint !== gdprAnswersFingerprint(flat)
+    !sameAnswers(gdprState.finalizedFingerprint, flat)
   );
 }

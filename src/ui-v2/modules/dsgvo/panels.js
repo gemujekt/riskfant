@@ -63,10 +63,14 @@ import {
   finalState,
   pctText,
   plausibilityView,
+  obligationGaps,
+  ownMeasureTitles,
 } from './engine.js';
 import {
   setControl,
   measureForFlag,
+  settledMeasureForFlag,
+  measureForRecommendation,
   createMeasure,
   rejectMeasure,
   canReject,
@@ -121,6 +125,13 @@ export function plausNotes(m, ctx, { secKey = null } = {}) {
               'span',
               { class: 'row ds-plaus-q' },
               n.qids.map((qid) => qChip(ctx, qid)),
+              n.profile
+                ? h(
+                    'button',
+                    { class: 'chip', type: 'button', onclick: () => ctx.go('system') },
+                    t('v2.views.overview.toSystemInfo'),
+                  )
+                : null,
             ),
           ),
         ),
@@ -482,9 +493,12 @@ export function finalNote(m) {
   const text = finalizedNoteText(m.g, m.overall.percent);
   const fs = finalState(m, Number(store.ui('dsgvo', {}).editedAfterFinal || 0));
   const { byProgress, byAnswers, edits, open, levelThen } = fs;
-  const changed = fs.changed || open > 0 || Boolean(levelThen);
+  // Answered completely, and still the answers leave open whether a DPIA is required.
+  const reviewOpen = !fs.changed && !open && m.ev.status === 'review-required';
+  const differs = fs.changed || open > 0 || Boolean(levelThen);
+  const changed = differs || reviewOpen;
   // Unchanged since completion: the date is enough; the percentage already stands in the progress.
-  const line = changed ? text : t('v2.dsgvo.final.doneOn', { date: fmtDate(m.g.finalizedAt) });
+  const line = differs ? text : t('v2.dsgvo.final.doneOn', { date: fmtDate(m.g.finalizedAt) });
   return h(
     'div',
     { class: `callout ${changed ? 'warn' : 'ok'}` },
@@ -501,9 +515,12 @@ export function finalNote(m) {
           ? t('v2.dsgvo.nav.changedSinceFinal')
           : open > 0
             ? t('v2.dsgvo.final.withOpenTitle')
-            : tr('gdpr.assessmentComplete', 'Bewertung abgeschlossen'),
+            : reviewOpen
+              ? t('v2.dsgvo.final.reviewTitle')
+              : tr('gdpr.assessmentComplete', 'Bewertung abgeschlossen'),
       ),
       h('span', {}, line),
+      reviewOpen ? h('span', {}, t('v2.dsgvo.final.reviewOpen')) : null,
       levelThen
         ? h(
             'span',
@@ -767,6 +784,18 @@ export function pruefPanel(m, ctx, state) {
         m.answeredAny ? t('v2.dsgvo.flags.emptySelection') : t('v2.dsgvo.flags.emptyNoAnswers'),
       ),
     );
+  // A link to a checkpoint (from a measure, for example) that the answers no longer raise.
+  const asked = ctx.params?.flag;
+  const gone = asked && !m.checkpoints.includes(asked) ? FLAG_BY_ID.get(asked) : null;
+  if (gone?.live && m.answeredAny)
+    wrap.append(
+      h(
+        'div',
+        { class: 'callout info' },
+        icon('info', 14),
+        h('span', {}, t('v2.dsgvo.flags.gone', { title: gone.label })),
+      ),
+    );
   const list = h('ul', { class: 'ds-flags' });
   for (const x of shown) {
     const f = FLAG_BY_ID.get(x.id) || {
@@ -849,7 +878,7 @@ export function pruefPanel(m, ctx, state) {
     ),
   );
   const recs = h('ul', { class: 'ds-recs' });
-  for (const a of items) recs.append(recItem(a));
+  for (const a of items) recs.append(recItem(a, ctx));
   if (!items.length)
     recs.append(
       h(
@@ -966,7 +995,8 @@ function ruleCatalogue(m) {
   );
 }
 
-function recItem(a) {
+function recItem(a, ctx) {
+  const titles = ownMeasureTitles(a);
   return h(
     'li',
     { class: 'ds-rec' },
@@ -983,12 +1013,38 @@ function recItem(a) {
       h('b', {}, a.title),
       h('span', {}, citeText(a.desc)),
       h('span', { class: 'mono faint' }, a.ref),
+      titles ? measureActions(ctx, null, a.title, measureForRecommendation(titles), titles) : null,
     ),
   );
 }
 
-function measureActions(ctx, flagId, label, meas) {
+const openMeasure = (ctx, meas) =>
+  h(
+    'button',
+    {
+      class: 'btn s',
+      type: 'button',
+      onclick: () => ctx.go(`massnahmen?m=${encodeURIComponent(meas.id)}`),
+    },
+    icon('link', 12),
+    t('measures.action.openMeasure') || 'Maßnahme öffnen',
+  );
+
+/** Measure of a checkpoint, or of a recommendation without one (`flagId` null, `titles` its names). */
+function measureActions(ctx, flagId, label, meas, titles) {
   const box = h('div', { class: 'row' });
+  const settled = !meas && flagId ? settledMeasureForFlag(flagId) : null;
+  if (settled) {
+    box.append(
+      openMeasure(ctx, settled),
+      h(
+        'span',
+        { class: 'faint' },
+        t('v2.dsgvo.flags.settled', { status: t(`measures.status.${settled.status}`) }),
+      ),
+    );
+    return box;
+  }
   if (!meas) {
     box.append(
       h(
@@ -996,9 +1052,9 @@ function measureActions(ctx, flagId, label, meas) {
         {
           class: 'btn s',
           type: 'button',
-          'data-fk': `mc:${flagId}`,
+          'data-fk': `mc:${flagId || label}`,
           onclick: () => {
-            const r = createMeasure(flagId, label);
+            const r = createMeasure(flagId, label, titles);
             ctx.toast(
               r.duplicate ? t('measures.toast.duplicateHint') : t('measures.toast.created'),
               {
@@ -1014,18 +1070,7 @@ function measureActions(ctx, flagId, label, meas) {
       ),
     );
   } else {
-    box.append(
-      h(
-        'button',
-        {
-          class: 'btn s',
-          type: 'button',
-          onclick: () => ctx.go(`massnahmen?m=${encodeURIComponent(meas.id)}`),
-        },
-        icon('link', 12),
-        t('measures.action.openMeasure') || 'Maßnahme öffnen',
-      ),
-    );
+    box.append(openMeasure(ctx, meas));
     if (canReject(meas))
       box.append(
         h(
@@ -1347,6 +1392,8 @@ export function oblBlock(m, ctx, state, { heading = true } = {}) {
     ),
   );
   const opts = CONTROL_STATUS_OPTIONS();
+  // The view is rendered again with every entry: a block stays as the user left it.
+  const opened = store.ui('dsgvo.obl', {});
   for (const blk of OB.obligationsForRole(m.role)) {
     const ap = OB.resolveGdprObligationApplicability(blk, m.flat);
     const reqs =
@@ -1359,11 +1406,13 @@ export function oblBlock(m, ctx, state, { heading = true } = {}) {
           );
     // Same count as the role line and the PDF: relevant requirements, evidenced only.
     const { done, total } = obligationBlockCount(m.compliance, blk);
+    const gaps = ap === 'not-applicable' ? [] : obligationGaps(m, blk);
     const det = h(
       'details',
       {
         class: 'disc ds-blk',
-        open: ap !== 'not-applicable' && done < total ? true : null,
+        open:
+          (opened[blk.id] ?? (ap !== 'not-applicable' && (done < total || gaps.length > 0))) || null,
       },
       h(
         'summary',
@@ -1385,6 +1434,7 @@ export function oblBlock(m, ctx, state, { heading = true } = {}) {
         ap === 'not-applicable'
           ? null
           : h('span', { class: 'faint num' }, obligationBlockCountText(m.compliance, blk, t)),
+        gaps.length ? h('span', { class: 'pill warn' }, t('v2.dsgvo.obl.gapPill', { n: gaps.length })) : null,
       ),
       h(
         'div',
@@ -1394,9 +1444,39 @@ export function oblBlock(m, ctx, state, { heading = true } = {}) {
           { class: 'faint' },
           catText(`block.${blk.id}.summary`, tr(blk.summaryKey, blk.summary)),
         ),
+        gaps.length
+          ? h(
+              'div',
+              { class: 'callout warn' },
+              icon('warn', 14),
+              h(
+                'div',
+                { class: 'stack-s' },
+                h('span', {}, t('v2.dsgvo.obl.gap', { n: gaps.length })),
+                h(
+                  'span',
+                  { class: 'row' },
+                  gaps.map((flag) =>
+                    h(
+                      'button',
+                      {
+                        class: 'chip wrap',
+                        type: 'button',
+                        onclick: () => ctx.go(`dsgvo/bewertung?flag=${encodeURIComponent(flag)}`),
+                      },
+                      FLAG_BY_ID.get(flag).label,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
         reqs.map((r) => reqRow(m, ctx, r, opts)),
       ),
     );
+    det.addEventListener('toggle', () => {
+      opened[blk.id] = det.open;
+    });
     box.append(det);
   }
   box.append(oblCatalogue(m));
@@ -1424,7 +1504,7 @@ function reqRow(m, ctx, r, opts) {
       'fieldset',
       {
         class: 'seg ds-seg-s',
-        'aria-label': `${tr('gdpr.obl.statusLabel', 'Status')}: ${r.controlId}`,
+        'aria-label': `${tr('gdpr.obl.statusLabel', 'Status')}: ${tr(r.textKey, r.text)}`,
       },
       opts.map(([v, l]) =>
         h(
@@ -1550,9 +1630,16 @@ export function crosswalkPanel(m, ctx, { heading = true } = {}) {
     applies: t('v2.dsgvo.cw.aiApplies'),
     na: t('v2.dsgvo.crosswalk.na'),
     open: t('v2.dsgvo.cw.aiOpen'),
+    scopeOpen: t('v2.dsgvo.cw.aiScopeOpen'),
     unchecked: t('v2.dsgvo.crosswalk.unchecked'),
   };
-  const aiTone = { applies: 'accent', na: 'neutral', open: 'none', unchecked: 'none' };
+  const aiTone = {
+    applies: 'accent',
+    na: 'neutral',
+    open: 'none',
+    scopeOpen: 'none',
+    unchecked: 'none',
+  };
   const dsTone = {
     evidenced: 'ok',
     evidenceOpen: 'warn',

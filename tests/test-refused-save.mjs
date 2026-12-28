@@ -39,6 +39,26 @@ assert.ok(source.captureUnsavedCells().some(([key]) => key === AUTOSAVE_KEY));
 assert.equal(backend.saveWorkspace(workspace(doc('Bestand'))).unchanged, true);
 assert.deepEqual(source.captureUnsavedCells(), []);
 
+// While the open assessment is being deleted, no other one is written in its place.
+{
+  const written = [];
+  const inPortfolio = createReleaseBackend({
+    getStore: () => ({ hasPending: false, flush: async () => ({ ok: true }) }),
+    schedule: () => {},
+    portfolio: { activeId: () => 'a', projects: () => [], syncSoon: () => {} },
+    port: {
+      captureWorkingAssessmentAutosave: () => ({ ok: true, missing: true }),
+      readWorkingCell: () => null,
+      readWorkingJson: () => null,
+      registerWorkingStateSource: () => {},
+      submitWorkingCells: async (cells) => (written.push(cells), { ok: true }),
+      lifecycle: () => null,
+    },
+  });
+  const rest = { activeId: 'a', items: [{ id: 'b', doc: doc('Other') }] };
+  assert.deepEqual([await inPortfolio.saveWorkspace(rest), written], [{ ok: true, unchanged: true }, []]);
+}
+
 // An import wrote its profile, then neither its document nor the way back could be saved: the profile of the
 // document on screen is unsaved, otherwise the two copies would differ and the assessment could not be read.
 const withProfile = { ...doc('Bestand'), customizationProfile: { provenance: { fingerprint: 'sha256:own' } } };

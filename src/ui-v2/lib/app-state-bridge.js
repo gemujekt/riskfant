@@ -11,9 +11,12 @@
 //  - Step-1 field shim: the combined-payload builder (DOCX, combined JSON, evidence bundle) reads
 //    system name/IDs/types/ISO flags from Step-1 input elements (core/system-data.js
 //    readSystemDataFlat, analysis-state-adapter readIsoState). The shared restore fills
-//    those inputs itself (writeProjectToDom); the bridge only provides them as hidden elements.
+//    those inputs itself (writeProjectToDom); the bridge only provides them as hidden elements;
+//  - decisions and release: report-oversight.js tells the reports about them.
 import { store } from './store.js';
+import './report-oversight.js';
 import { foldAiActCopies } from './ai-act-slice.js';
+import { alignSystemDetails } from './system-details.js';
 import { toast } from '../shell/services.js';
 import { t } from './rkf.js';
 import { registerAnalysisFlushHandler } from '../../core/analysis-flush-registry.js';
@@ -76,7 +79,7 @@ function syncBrand() {
 function appBlob() {
   // The session view: evaluations made with a catalog imported for this session are reports'
   // content, never stored (store session overlay).
-  const d = foldAiActCopies(clone(store.sessionDoc) || {});
+  const d = alignSystemDetails(foldAiActCopies(clone(store.sessionDoc) || {}));
   delete d.__projectMeta;
   d.system = d.system || {};
   d.project = d.project || {};

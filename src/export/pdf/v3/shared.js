@@ -174,6 +174,19 @@ export function makeDict(prefix) {
   };
 }
 
+/** Certificates from the system information with the subject the interface names for them. */
+export function certificationNames(project, locale) {
+  return [
+    ['iso27001', 'ISO 27001', 'nav.isoInfoSec'],
+    ['iso42001', 'ISO 42001', 'nav.isoAiMgmt'],
+    ['iso27701', 'ISO/IEC 27701:2025', 'nav.isoPrivacyMgmt'],
+    ['iec62443', 'ISA/IEC 62443', 'pdf.v3.certIec62443'],
+  ]
+    .filter(([key]) => project?.[key])
+    .map(([, name, subject]) => `${name} (${tFor3(subject, locale)})`)
+    .join(', ');
+}
+
 /**
  * Dictionary chain: like makeDict, looks the key up under the prefixes in turn
  * (report-specific texts before shared texts).
@@ -1439,8 +1452,13 @@ export function v2FitLine(doc, text, width) {
   let value = sanitizePdfText(String(text ?? ''));
   const max = width * 0.98;
   if (doc.getTextWidth(value) <= max) return value;
+  const full = value;
   while (value.length > 1 && doc.getTextWidth(`${value}…`) > max)
     value = value.slice(0, -1).trimEnd();
+  // Ends with a whole word when that costs only a small part of the line.
+  const lastSpace = value.lastIndexOf(' ');
+  if (/\S/.test(full[value.length]) && lastSpace > value.length * 0.7)
+    value = value.slice(0, lastSpace);
   return `${value.replace(/(?<![,;:\s])[,;:\s]+$/, '')}…`;
 }
 
@@ -1708,13 +1726,29 @@ export function coverTagsBlock(doc, label, chips, config) {
   };
 }
 
-/** Block with running text (10.5 pt), e.g. the overall statement. */
+/**
+ * Block with running text (10.5 pt), e.g. the overall statement. A single `text` has at most maxLines
+ * lines, visibly shortened; the full text is in the report (summary or result). Several versions of the
+ * text, the fullest first, are never cut off: drawCoverFrame() takes the first one that fits on the
+ * page, the fullest only with at most maxLines lines.
+ */
 export function coverTextBlock(doc, label, text, { size = 10.5, maxLines = 7 } = {}) {
+  const { coverWidth } = V2_GEOMETRY;
+  const wrap = (version) => v2Wrap(doc, version, coverWidth, size);
+  if (!Array.isArray(text))
+    return textBlock(doc, label, v2Clamp(doc, wrap(text), maxLines, coverWidth, size), size);
+  const versions = text.map(wrap);
+  return {
+    label,
+    versions: versions
+      .filter((lines, i) => i > 0 || lines.length <= maxLines)
+      .map((lines) => textBlock(doc, label, lines, size)),
+  };
+}
+
+function textBlock(doc, label, lines, size) {
   const { coverX, coverWidth } = V2_GEOMETRY;
   const lh = v2Lead(size) + (size >= 10.5 ? 0.1 : 0);
-  // At most maxLines lines, visibly shortened; the full text is in the
-  // report (summary or result).
-  const lines = v2Clamp(doc, v2Wrap(doc, text, coverWidth, size), maxLines, coverWidth, size);
   return {
     label,
     h: lines.length * lh,
@@ -1871,16 +1905,20 @@ export function drawCoverFrame(
   logBox(doc, 'text', CXc, top - 2.2, CWc, ty - top + 2.2, { contain: false });
   const startY = Math.max(my, ty) + 9;
   const labelHeight = (block) => v2Wrap(doc, block.label, MW, 8, 'bold').length * 4;
-  let use = blocks.filter(Boolean);
   const sum = (list) => list.reduce((acc, block) => acc + Math.max(block.h, labelHeight(block)), 0);
-  while (use.length > 1 && startY + sum(use) + 4.5 * (use.length - 1) > B_BOTTOM - 2) {
-    const drop = use.reduce(
-      (best, block) => (block.optional && (!best || block.optional < best.optional) ? block : best),
-      null,
-    );
-    if (!drop) break;
-    use = use.filter((block) => block !== drop);
-  }
+  const fits = (list) => startY + sum(list) + 4.5 * (list.length - 1) <= B_BOTTOM - 2;
+  // Without enough room the optional blocks give way, the least important first.
+  const lists = [blocks.filter(Boolean)];
+  for (const block of [...lists[0]].filter((b) => b.optional).sort((a, b) => a.optional - b.optional))
+    lists.push(lists.at(-1).filter((other) => other !== block));
+  const versions = lists[0].find((block) => block.versions)?.versions || [null];
+  const place = (list, version) => list.map((block) => (block.versions ? version : block));
+  // The last version of a text only where no other one fits.
+  const layouts = [
+    ...lists.flatMap((list) => versions.slice(0, -1).map((version) => place(list, version))),
+    ...lists.map((list) => place(list, versions.at(-1))),
+  ];
+  const use = layouts.find(fits) || layouts.at(-1);
   const gap = Math.max(
     4.5,
     Math.min(10, (B_BOTTOM - 2 - startY - sum(use)) / Math.max(1, use.length - 1)),
@@ -1894,7 +1932,7 @@ export function drawCoverFrame(
     y = Math.max(y + labelLines.length * 4, y + block.h) + gap;
   });
   return {
-    dropped: blocks.filter((block) => block && !use.includes(block)).map((block) => block.label),
+    dropped: lists[0].map(({ label }) => label).filter((label) => !use.some((b) => b.label === label)),
   };
 }
 
@@ -2193,6 +2231,9 @@ export function arrowRight(doc, x, y, len, color) {
   doc.triangle(x + len - 1.6, y - 0.9, x + len, y, x + len - 1.6, y + 0.9, 'F');
 }
 
+// Spaces a line may end with: day and month of a date stay together ("27. Dezember 2026").
+const LINE_SPACE = /(?<!\b\d{1,2}\.?) +| +(?!\p{Lu}\p{Ll}+ \d{4}\b)/u;
+
 /**
  * Wrapping with break points after hyphen and slash; overlong words
  * (identifiers, addresses) are broken hard. Line breaks in the text are kept.
@@ -2208,7 +2249,7 @@ export function v2WrapBreak(doc, text, width, size, weight = 'normal', { mark = 
       const p = para.trim();
       if (!p) return;
       let cur = '';
-      p.split(/ +/).forEach((word, wi) => {
+      p.split(LINE_SPACE).forEach((word, wi) => {
         word.split(/(?<=[-/\ufdd8])(?=.)/).forEach((part, pi) => {
           const glue = pi === 0 && wi > 0 && cur ? ' ' : '';
           if (doc.getTextWidth(cur + glue + part) <= lim) {
@@ -2347,7 +2388,7 @@ export function drawLinkRun(doc, y, lead, refs, { accent = INK, size = 8 } = {})
   const top = y;
   let base = y + lh * 0.74;
   doc.text(leadText, B_ML, base);
-  let x = B_ML + doc.getTextWidth(leadText);
+  let x = B_ML + doc.getTextWidth(`${leadText.trimEnd()} `);
   let right = x;
   refs.forEach((ref, i) => {
     setFont(doc, 'normal', size, accent);
@@ -2413,7 +2454,10 @@ export const TABLE_GEOMETRY = Object.freeze({
   rowRule: 0.2,
 });
 
-/** Cell building block text. `link` = { key, pair } or `url`: text in the accent colour. */
+/**
+ * Cell building block text. `link` = { key, pair } or `url`: text in the accent colour. With
+ * `link.text` only this beginning of the text is the link ("#10" of "#10 Name").
+ */
 export function cellText(
   doc,
   text,
@@ -2581,7 +2625,20 @@ export function drawBlockTable(doc, y, { cols, head = null, rows, accent = INK }
           linkLater(doc, cx, top, col.w, h, key, pair);
           return;
         }
-        const linked = b.link || b.url;
+        const lh = b.size * 0.3528 + 1.2;
+        const lead = b.link?.text;
+        if (lead && u.li === 0 && !isCont && u.line.startsWith(lead)) {
+          const w = drawInlineLink(doc, lead, x, base, b.link.key, {
+            size: b.size,
+            accent,
+            pair: b.link.pair,
+          });
+          const rest = u.line.slice(lead.length).trimStart();
+          setFont(doc, b.weight, b.size, b.color);
+          if (rest) doc.text(rest, x + w + doc.getTextWidth(' '), base);
+          return;
+        }
+        const linked = (b.link && !lead) || b.url;
         const color = isCont && ci === 0 ? MUTED : linked ? accent : b.color;
         setFont(doc, b.weight, b.size, color);
         doc.text(u.line, x, base, right ? { align: 'right' } : undefined);
@@ -2589,7 +2646,6 @@ export function drawBlockTable(doc, y, { cols, head = null, rows, accent = INK }
           const w = doc.getTextWidth(u.line);
           const lx = right ? x - w : x;
           hairline(doc, lx, base + 0.7, lx + w, accent, 0.15);
-          const lh = b.size * 0.3528 + 1.2;
           if (b.url) linkUrl(doc, lx, base - b.size * 0.3528, w, lh, b.url);
           else linkLater(doc, lx, base - b.size * 0.3528, w, lh, b.link.key, b.link.pair || null);
         }
@@ -2689,6 +2745,41 @@ export function drawKvTable(doc, y, rows, { labelW = 46, head = null } = {}) {
   });
 }
 
+/**
+ * Body of a chapter from export/report-chapters.js (after its heading): sentences, label/value rows and
+ * tables with their titles as sections. `linkOf(text)`: { text, key } for a cell that begins with the
+ * identifier of an entry the report shows elsewhere, otherwise null. Returns the bottom edge.
+ */
+export function drawChapterBody(doc, nav, y, chapter, { accent = INK, linkOf = null } = {}) {
+  if (chapter.lead.length) y = drawParagraph(doc, y, chapter.lead.join(' '), { after: 3.5 });
+  if (chapter.facts.length)
+    y =
+      drawKvTable(
+        doc,
+        y,
+        chapter.facts.map(({ label, value }) => [label, value]),
+      ) + 6;
+  chapter.tables.forEach((table) => {
+    if (table.title)
+      y = navSubHead(doc, nav, y, table.title, { key: `${nav.chapter}-${table.id}`, minAfter: 24 });
+    const cols = table.columns.map((column) => ({ w: (B_CW * column.width) / 100 }));
+    y =
+      drawBlockTable(doc, y, {
+        accent,
+        cols,
+        head: table.columns.map((column) => column.label),
+        rows: table.rows.map((cells) => ({
+          cells: cells.map((text, i) => {
+            const to = linkOf?.(text);
+            const link = to && { ...to, pair: { type: 'nav', a: nav.chapter, b: to.key } };
+            return [cellText(doc, text, cols[i].w, { link })];
+          }),
+        })),
+      }) + 6;
+  });
+  return y;
+}
+
 // ── Cover page: linked list ──────────────────────────────────────────────────
 
 /**
@@ -2758,26 +2849,58 @@ export function navTocEntries(nav) {
   return entries;
 }
 
+/** Height of the rows of drawTocRows(). */
+function tocRowsHeight(entries) {
+  let sawAppendix = false;
+  return entries.reduce((h, entry) => {
+    if ((entry.level || 1) !== 1) return h + 5;
+    const label = entry.appendix && !sawAppendix;
+    sawAppendix ||= Boolean(entry.appendix);
+    return h + 6.2 + (label ? 7.5 : entry.appendix ? 0.6 : 2.6);
+  }, 0);
+}
+
 /**
  * Contents on the reserved page: heading, two-level index with links, reading
- * guide in three columns (`groups`: [[who, what, [[key, label]]]]). `tail(y)`
- * draws report-specific details below.
+ * guide in three columns (`groups`: [[who, what, [[key, label]]]]; a group without
+ * a link is left out). `tail(y)` draws report-specific details of `tailHeight` below.
+ * One page is reserved: when it does not hold everything, the index names the chapters
+ * only; the outline keeps the sections.
  */
 export function drawTocPage(
   doc,
   nav,
   tocPage,
-  { locale, groups = null, accent = INK, tail = null },
+  { locale, groups: allGroups = null, accent = INK, tail = null, tailHeight = 0 },
 ) {
   doc.setPage(tocPage);
   let y = B_TOP;
   setAnchor(doc, 'toc', y);
+  const groups = (allGroups || []).filter(([, , links]) => links.length);
+  const gw = (B_CW - 2 * 6) / 3;
+  // More than three links stand in two columns.
+  const perRow = (links) => (links.length > 3 ? 2 : 1);
+  const guideHeight = groups.length
+    ? 7.4 +
+      Math.max(
+        ...groups.map(
+          ([, what, links]) =>
+            5.7 +
+            v2Wrap(doc, what, gw, 8).length * v2Lead(8) +
+            Math.ceil(links.length / perRow(links)) * 4,
+        ),
+      ) +
+      (tail ? 8 : 0)
+    : 0;
+  let entries = navTocEntries(nav);
+  const room = B_BOTTOM - (y + 11.2) - 9 - guideHeight - tailHeight;
+  if (tocRowsHeight(entries) > room) entries = entries.filter((entry) => entry.level === 1);
   y =
     v2Lines(doc, [sanitizePdfText(tFor3('pdf.v3.toc', locale))], B_ML, y, 13, 'bold', INK, 6.2) + 5;
   y = drawTocRows(
     doc,
     y,
-    navTocEntries(nav).map((entry) => ({ ...entry, page: getAnchor(doc, entry.key)?.page })),
+    entries.map((entry) => ({ ...entry, page: getAnchor(doc, entry.key)?.page })),
     {
       appendicesLabel: sanitizePdfText(tFor3('pdf.v3.appendices', locale)),
       link: (entry, rect) =>
@@ -2789,7 +2912,7 @@ export function drawTocPage(
     },
   );
   y += 9;
-  if (groups) {
+  if (groups.length) {
     y =
       v2Lines(
         doc,
@@ -2801,19 +2924,20 @@ export function drawTocPage(
         INK,
         5.2,
       ) + 2.2;
-    const gw = (B_CW - 2 * 6) / 3;
     let bottom = y;
     groups.forEach(([who, what, links], i) => {
       const gx = B_ML + i * (gw + 6);
       let yy = v2Lines(doc, [sanitizePdfText(who)], gx, y, 9, 'bold', INK);
       yy = v2Lines(doc, v2Wrap(doc, what, gw, 8), gx, yy + 0.4, 8, 'normal', MUTED) + 0.8;
-      links.forEach(([key, label]) => {
-        arrowRight(doc, gx, yy + 2, 3.2, accent);
-        drawInlineLink(doc, label, gx + 4.6, yy + 2.96, key, {
+      const inRow = perRow(links);
+      links.forEach(([key, label], k) => {
+        const lx = gx + (k % inRow) * (gw / inRow);
+        arrowRight(doc, lx, yy + 2, 3.2, accent);
+        drawInlineLink(doc, label, lx + 4.6, yy + 2.96, key, {
           accent,
           pair: { type: 'guide', a: 'toc', b: key },
         });
-        yy += 4;
+        if (k % inRow === inRow - 1 || k === links.length - 1) yy += 4;
       });
       logBox(doc, 'text', gx, y, gw, yy - y, { contain: false });
       bottom = Math.max(bottom, yy);

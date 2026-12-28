@@ -17,7 +17,7 @@ import { deriveGdprFindings, gdprCheckpointLabelKey } from '../src/export/gdpr-f
 import { GDPR_OBLIGATIONS } from '../src/data/dsgvo/obligations.js';
 import { GDPR_GAP_DUTIES } from '../src/data/dsgvo/duty-roles.js';
 import { gdprRiskNoteKeys } from '../src/export/gdpr-findings.js';
-import { generateScoreBreakdown, withCurrentGdprRiskLevel } from '../src/services/scoring.js';
+import { generateScoreBreakdown, withCurrentGdprRiskLevel, withPresentGdprRiskLevel } from '../src/services/scoring.js';
 import { buildRopaProjection } from '../src/services/gdpr-ropa.js';
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
@@ -340,13 +340,19 @@ test('an open DPIA review shows no low level; an established higher level stays'
 
 test('a stored low level of an earlier version is not carried into a file', () => {
   const answers = { ...CLEAN, 'dsfa-1': 'yes' };
-  const stored = { sectionAnswers: { all: answers }, riskLevel: 'low', finalizedAt: 'x' };
+  const stored = { sectionAnswers: { all: answers }, riskLevel: 'low' };
   assert.equal(withCurrentGdprRiskLevel(stored).riskLevel, 'not-evaluated');
   assert.equal(stored.riskLevel, 'low', 'the passed state is not changed');
   assert.equal(
     withCurrentGdprRiskLevel({ ...stored, sectionAnswers: { all: CLEAN } }).riskLevel,
     'low',
   );
+  // The level frozen at a completion travels: with it, the reader sees that the rules changed.
+  const completed = { ...stored, finalizedAt: '2026-12-20T10:00:00.000Z' };
+  assert.equal(withCurrentGdprRiskLevel(completed), completed);
+  // A file for other tools never states the outdated level.
+  assert.equal(withPresentGdprRiskLevel(completed).riskLevel, 'not-evaluated');
+  assert.equal(completed.riskLevel, 'low', 'the passed state is not changed');
   // Nothing stored: nothing added.
   assert.deepEqual(withCurrentGdprRiskLevel({ sectionAnswers: {} }), { sectionAnswers: {} });
   assert.equal(withCurrentGdprRiskLevel(undefined), undefined);

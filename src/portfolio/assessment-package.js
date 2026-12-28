@@ -10,6 +10,7 @@
  * module payloads, metadata, integrity hash and a compatibility snapshot.
  */
 
+import { scopedOversight, withoutCopiedRelease } from '../oversight/copies.js';
 import { VAULT_FILE_EXTENSION, workingFileName } from '../core/project-filename.js';
 import { brand, brandThreatCatalog } from '../brand/brand-loader.js';
 import { SECTIONS as DSGVO_SECTIONS } from '../data/dsgvo/questions.js';
@@ -235,13 +236,14 @@ const AUTOSAVE_FIELDS_BY_MODULE = Object.freeze({
     'baseCatalog',
     'threatCatalog',
     'threatProfileState',
+    'oversight',
   ],
   summary: ['summary'],
   compare: ['compare'],
   euAiAct: ['euAiAct', 'euFlowchart', 'euCompliance', 'euComplianceChecks', 'euResult'],
   gdpr: ['gdpr'],
   aiLifecycle: ['aiLifecycle'],
-  measures: ['measures'],
+  measures: ['measures', 'oversight'],
 });
 
 const SNAPSHOT_KEYS_BY_MODULE = Object.freeze({
@@ -500,6 +502,13 @@ function buildScopedAutosave(autosave, selectedModules) {
       scoped[field] = source[field];
     }
   }
+  // Evidence belongs to the measures, everything else of the block to the ratings.
+  const oversight = scopedOversight(scoped.oversight, {
+    threats: selected.has('threats'),
+    measures: selected.has(MEASURES_MODULE_ID),
+  });
+  if (oversight) scoped.oversight = oversight;
+  else delete scoped.oversight;
   return scoped;
 }
 
@@ -1481,7 +1490,8 @@ function compactDsgvoQuestionCatalog() {
 
 /**
  * The stored risk level is derived from the answers. A value of an earlier version is replaced, so
- * no reader of the package takes an outdated "low" for the result; the answers stay as stored.
+ * no reader of the package takes an outdated "low" for the result; the answers stay as stored. A
+ * completed check keeps the level of its completion, the present one stands in `scoring.riskLevel`.
  */
 function withCurrentGdprRisk(snapshot) {
   const next = { ...snapshot };
@@ -2849,6 +2859,18 @@ function snapshotNamed(snapshot, name) {
   return { ...snapshot, [KEY_AUTOSAVE]: JSON.stringify(withDocumentProjectName(autosave, name)) };
 }
 
+/** Snapshot of a new entry of the portfolio: a copy does not take over the release of its original. */
+export function snapshotOfCopy(snapshot) {
+  const doc = readAutosaveFromSnapshot(snapshot);
+  if (!doc.oversight?.release) return snapshot;
+  const others = listProjects().map((project) => {
+    const stored = readSnapshotForMutation(project.id);
+    return stored.ok ? readAutosaveFromSnapshot(stored.snapshot) : {};
+  });
+  const copy = withoutCopiedRelease(doc, others);
+  return copy === doc ? snapshot : { ...snapshot, [KEY_AUTOSAVE]: JSON.stringify(copy) };
+}
+
 /**
  * Create the imported assessment. The repository confirms the creation
  * asynchronously, so callers must `await` the result.
@@ -2888,7 +2910,10 @@ export async function commitAssessmentPackageImport(payload, nameOverride, optio
           ? payload.project.tags.slice()
           : [],
     },
-    snapshotNamed(prepared.snapshot, name),
+    // A working file is opened as the assessment it holds, not as a copy: its release stays in the file.
+    options?.keepName === true
+      ? snapshotNamed(prepared.snapshot, name)
+      : snapshotOfCopy(snapshotNamed(prepared.snapshot, name)),
   );
   return created?.ok
     ? {

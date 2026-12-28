@@ -180,5 +180,17 @@ for (const format of [
 }
 console.log('  ok envelopes without a writer are reported as unsupported formats');
 
+// ── Modules a preview names ─────────────────────────────────────────────────
+{
+  const { AUTOSAVE_KEY } = await import('../src/contracts.js');
+  const { GDPR_STORAGE_KEY } = await import('../src/core/dsgvo-state.js');
+  const modules = (gdpr) =>
+    BackupFormat.snapshotModuleManifest({ [AUTOSAVE_KEY]: '{}', [GDPR_STORAGE_KEY]: gdpr });
+  assert.deepEqual(modules('{"sectionAnswers":{},"answers":{},"comments":{}}'), []);
+  assert.deepEqual(modules('{"answers":{"scope-1":"yes"}}'), ['dsgvo']);
+  assert.deepEqual(modules('{damaged'), ['dsgvo'], 'a cell that cannot be read is not called empty');
+  console.log('  ok an empty assessment holds no module');
+}
+
 P.uninstallPortfolioRepository();
 console.log('\nRecovery backup format versions passed');

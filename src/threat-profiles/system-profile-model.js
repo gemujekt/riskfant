@@ -29,6 +29,7 @@
  */
 
 import RULES from '../data/threats/system-profile-rules.json' with { type: 'json' };
+import { purposesWithoutAnswer } from './ai-act-purposes.js';
 
 export const SYSTEM_PROFILE_SCHEMA_VERSION = 1;
 export const SYSTEM_PROFILE_RULES = RULES;
@@ -289,11 +290,11 @@ export function deriveStep1Fields(profile) {
  * and, where there is an obvious fix, offers it as a one-click addition.
  *
  * @param {object} profile
- * @param {{euAiActRole?: string}} [context] role entered in step 5
- * @returns {Array<{id:string, axis:string, params?:object, fix?:{axis?:string, value?:string, section?:string}}>}
+ * @param {{euAiActRole?: string, euAiActAnswers?: object}} [context] role and answers of the EU AI Act Check
+ * @returns {Array<{id:string, axis:string, params?:object, fix?:{axis?:string, value?:string, section?:string, route?:string}}>}
  *   params carry option IDs; the UI resolves them to labels.
  */
-export function profileHints(profile, { euAiActRole = '' } = {}) {
+export function profileHints(profile, { euAiActRole = '', euAiActAnswers = null } = {}) {
   const p = normalizeSystemProfile(profile) || emptySystemProfile();
   const hints = [];
   const add = (id, axis, params, fix) =>
@@ -345,6 +346,8 @@ export function profileHints(profile, { euAiActRole = '' } = {}) {
       { axis: 'roles', value: role },
     );
   }
+  for (const purpose of purposesWithoutAnswer(p, euAiActAnswers))
+    add('purposeWithoutAnswer', 'purpose', { purpose }, { route: 'kivo/einstufung' });
   if (hasProfileSelection(p) && !p.phase.length)
     add('phaseMissing', 'phase', null, { section: 'phase' });
   return hints;

@@ -1,0 +1,65 @@
+/* Decision on residual risks and release of the system. Side columns (.si-grid), rows (.mr-row) and
+   choice cards (.flow-opt) are shared classes; here are only the measures of this view. */
+.si-grid.fg-grid { grid-template-columns: minmax(260px, 35%) minmax(0, 1fr); }
+.fg-list { padding: 6px; display: grid; gap: 2px; }
+.fg-list .mr-row { gap: 6px; padding: 10px 12px; }
+.fg-list b { font-weight: var(--w-title); overflow-wrap: break-word; }
+.fg-detail { container-type: inline-size; }
+.fg-part { padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.fg-text { white-space: pre-line; overflow-wrap: break-word; }
+.fg-chosen { font-size: var(--fs-s); }
+.fg .callout > .btn, .fg-done > .btn { flex: none; align-self: center; }
+.fg-kv { grid-template-columns: minmax(110px, 26%) minmax(0, 1fr); gap: 10px 16px; margin: 0; }
+.fg-kv dd { overflow-wrap: break-word; }
+.callout.fg-done { align-items: center; }
+.linkbtn.fg-link { font-size: inherit; text-align: left; }
+.fg-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Form: two columns while the detail is wide enough */
+.fg-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fg-opt b { font-size: var(--fs-s); font-weight: var(--w-title); }
+.fg-opt .muted { font-size: var(--fs-s); }
+.fg-opt.off { cursor: not-allowed; background: var(--surface-2); }
+.fg-opt.off :is(b, .muted) { color: var(--faint); }
+.fg-opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fg-opt input:focus-visible { outline: none; }
+.fg-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; align-items: start; }
+.fg-wide { grid-column: 1 / -1; }
+.fg-error { color: var(--bad); font-size: var(--fs-s); }
+.fg .input[aria-invalid="true"] { border-color: var(--bad); }
+.fg-others { display: grid; gap: 10px; }
+.fg-others .check { width: 100%; }
+@container (max-width: 520px) { .fg-choice { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 420px) { .fg-form { grid-template-columns: minmax(0, 1fr); } }
+.fg-history { list-style: none; margin: 0; display: grid; gap: 8px; }
+details.disc > ol.fg-history { padding: 4px 14px 14px; }
+
+/* Release: decision and conditions side by side */
+.fg-release { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fg-release > .panel { container-type: inline-size; }
+.fg-checks { list-style: none; margin: 0; padding: 0; }
+.fg-checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
+.fg-checks li:last-child { border-bottom: 0; }
+.fg-checks .sti { margin-top: 1px; }
+@container outlet (max-width: 760px) {
+  .fg-release, .si-grid.fg-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container outlet (min-width: 761px) {
+  .si-grid.fg-grid > * { position: sticky; }
+}
+
+/* Tables of preview and note */
+.fg-tbl { table-layout: fixed; }
+.fg-tbl td { overflow-wrap: break-word; }
+.fg-tbl td p + p { margin-top: 6px; }
+.fg-tbl .pill { white-space: normal; }
+.fg-note-tbl th:nth-child(1) { width: 24%; }
+.fg-note-tbl th:nth-child(2) { width: 12%; }
+.fg-note-tbl th:nth-child(3) { width: 17%; }
+.fg-note-tbl th:nth-child(4) { width: 20%; }
+
+/* State of the decision in the detail of a threat */
+.fg-line b { font-size: var(--fs-s); font-weight: var(--w-title); }
+
+/* Actions next to the result sentence of the AI risk check */
+.rk-result > .fg-actions { flex: 0 0 auto; max-width: 50%; align-self: center; justify-content: flex-end; }

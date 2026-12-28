@@ -75,6 +75,7 @@ const SHEET_IDS = Object.freeze([
   'measureScope',
   'measuresRegister',
   'unlinkedMeasures',
+  'chainRelations',
   'overview',
   'userInputs',
   'decisionPath',
@@ -88,7 +89,12 @@ const SHEET_IDS = Object.freeze([
   'gdpr',
   'dpia',
   'recommendations',
+  'ropa',
+  'plausibility',
+  'roles',
+  'crosswalk',
   'documentInfo',
+  'checkpoints',
   'comparison',
   'currentAssessment',
   'baselineAssessment',
@@ -107,6 +113,11 @@ export function exportSheetNames(lang = 'de') {
 /** Spoken empty value instead of a dash placeholder. */
 export function exportEmptyValue(lang = 'de') {
   return word('export.table.emptyValue', lang);
+}
+
+/** Whether a detail was entered: neither empty nor the dash that stands for "nothing". */
+export function hasExportValue(value) {
+  return value === true || (value !== false && !isMissing(value));
 }
 
 const STEP_NO = /^(\s*\d+)\s*\u00b7\s*/;

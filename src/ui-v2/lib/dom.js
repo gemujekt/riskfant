@@ -37,6 +37,10 @@ export function h(tag, attrs = {}, ...kids) {
     else el.setAttribute(k, v === true ? '' : TEXT_ATTRS.has(k) ? noDots(String(v)) : String(v));
   }
   append(el, kids);
+  // The closed selection field takes the width of its longest entry (components.css), so it does not
+  // change with the choice.
+  if (tag === 'select')
+    el.dataset.longest = [...el.options].reduce((a, o) => (o.text.length > a.length ? o.text : a), '');
   return el;
 }
 

@@ -270,12 +270,13 @@ export function updateProject(id, patch) {
  * browser storage this application manages find no trace of the project;
  * every remainder is named in `remainingCopies`.
  * @param {string} id
+ * @param {{ untouched?: boolean }} [options] see deleteRepositoryProject
  */
-export async function deleteProject(id) {
+export async function deleteProject(id, options) {
   const owner = assertSingleWriterOwnership();
   if (!owner.ok) return owner;
   if (!getProject(id)) return { ok: false, reason: 'project-not-found' };
-  const deleted = await deleteRepositoryProject(id);
+  const deleted = await deleteRepositoryProject(id, options);
   if (!deleted.ok) return deleted;
   // The emergency journal of the deleted document goes with it. The
   // lifecycle listens (portfolio-working-boot.js); the event is synchronous,

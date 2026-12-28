@@ -1,4 +1,5 @@
 // Help hub, legal hub, licence notice and data deletion dialogs.
+import { leaveWithoutQuestion } from './unsaved.js';
 import { fill, h, icon } from '../lib/dom.js';
 import { moduleName } from '../lib/module-names.js';
 import { store } from '../lib/store.js';
@@ -351,7 +352,12 @@ export function deletionDialog() {
                     {
                       label: k('dataDeletion.reloadButton') || t('v2.shell.deletion.reload'),
                       primary: true,
-                      run: () => location.reload(),
+                      // Without the old address the next start opens the view of a new assessment.
+                      run: () => {
+                        history.replaceState(null, '', location.pathname + location.search);
+                        leaveWithoutQuestion();
+                        location.reload();
+                      },
                     },
                   ],
                 });

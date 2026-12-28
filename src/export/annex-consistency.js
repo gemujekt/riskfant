@@ -36,7 +36,7 @@
  *     divergent values travel in each finding's `observed` block so an auditor
  *     sees what specifically tripped the rule.
  *   - Never fabricates: a contradiction is reported, never silently "repaired".
- *     Resolving it remains an explicit step in the EU AI Act assessment, in line
+ *     Resolving it remains an explicit step in the EU AI Act Check, in line
  *     with the engine's no-fabrication contract.
  */
 
@@ -294,7 +294,7 @@ export function evaluateAnnexConsistency(facts = {}) {
       title: tr('export.annex.integrity.c1.title', 'Risk class contradicts the high-risk flag'),
       detail: tr(
         'export.annex.integrity.c1.detail',
-        'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act assessment so the flag and the risk class agree.',
+        'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act Check so the flag and the risk class agree.',
       ),
       fields: ['highRisk', 'riskClass'],
       regulatoryReference: 'Art. 6 · Art. 11',
@@ -332,7 +332,7 @@ export function evaluateAnnexConsistency(facts = {}) {
       title: tr('export.annex.integrity.c2.title', 'High-risk system without its core obligations'),
       detail: tr(
         'export.annex.integrity.c2.detail',
-        'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act assessment.',
+        'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act Check.',
       ),
       fields: ['highRisk', 'requirementRows'],
       regulatoryReference: 'Art. 9 · Art. 14',
@@ -401,7 +401,7 @@ export function evaluateAnnexConsistency(facts = {}) {
       ),
       detail: tr(
         'export.annex.integrity.c5.detail',
-        'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act assessment.',
+        'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act Check.',
       ),
       fields: ['deploymentPhase', 'riskClass'],
       regulatoryReference: 'Art. 6',
@@ -632,7 +632,7 @@ export function evaluateDeployerConsistency(facts = {}) {
       ),
       detail: tr(
         'export.annex.integrity.d2.detail',
-        'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act assessment.',
+        'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act Check.',
       ),
       fields: ['entityType', 'documentType'],
       regulatoryReference: 'Art. 3(4) · Art. 26',

@@ -399,7 +399,7 @@ export default {
   'step1.multipleChoice': 'Mehrfachauswahl',
   'step1.selectPlaceholder': '- auswählen -',
   'step1.deploymentPhase': 'Bereitstellungsphase',
-  'step1.userGroup': 'Benutzergruppe',
+  'step1.userGroup': 'Nutzergruppe',
   'step1.owner': 'Eigentümer / Verantwortliche Person',
   'step1.ownerPlh': 'Name / Rolle',
   'step1.appId': 'Interne Anwendungs-ID',
@@ -500,16 +500,17 @@ export default {
   'projectFile.exportFailedUnexpected':
     'Die Projektdatei konnte nicht erstellt werden. Es wurde keine Datei erstellt. Versuchen Sie es erneut.',
   'projectFile.importPreviewTitle': 'Projektdatei prüfen',
-  'projectFile.projectName': 'Projekt',
+  'projectFile.projectName': 'Assessment',
   'projectFile.exportedAt': 'Exportiert am',
   'projectFile.schemaVersion': 'Schema-Version',
-  'projectFile.projectVersion': 'Projektversion',
+  'projectFile.projectVersion': 'Version des Assessments',
   'projectFile.appVersion': 'App-Version',
   'projectFile.catalogVersion': 'Katalog-Version',
   'projectFile.riskModelVersion': 'Risikomodell',
   'projectFile.assessmentCount': 'Bedrohungsbewertungen',
   'projectFile.measureCount': 'Maßnahmen',
   'projectFile.containedModules': 'Enthaltene Module',
+  'projectFile.oversight': 'Entscheidungen und Freigabe',
   // Module names as in the navigation.
   'projectFile.module.core': 'KI-Risiko-Check',
   'projectFile.module.euAiAct': 'EU-KI-VO-Check',
@@ -527,9 +528,9 @@ export default {
   'projectFile.compatibilityStatus.futureVersion': 'Neuere Dateiversion',
   'projectFile.warnings': 'Hinweise',
   'projectFile.backupCurrentFirst':
-    'Aktuelles Projekt vor dem Import als Projektdatei exportieren',
+    'Geöffnetes Assessment vor dem Import als Projektdatei exportieren',
   'projectFile.cancel': 'Abbrechen',
-  'projectFile.importConfirm': 'Projekt importieren',
+  'projectFile.importConfirm': 'Importieren',
   'projectFile.importWithBackup': 'Exportieren und importieren',
   'projectFile.importSuccess': 'Projektdatei vollständig importiert.',
   'projectFile.importSuccessWithBackup':
@@ -624,8 +625,6 @@ export default {
   'catalog.custom': 'Benutzerdefiniert',
   'catalog.projectSpecific': 'Projektspezifisch',
   'catalog.baseLegend': 'Standardkatalog ({n})',
-  'catalog.baseLegendTooltip':
-    'Aktiver Profil-Katalog kann weniger Threats enthalten, wenn das Systemprofil bestimmte Threats nicht anwendet. Bewertete Anzahl im Header zeigt die effektive Liste.',
   'catalog.customLegend': 'Projektspezifisch',
   'catalog.supplyChain': 'Lieferkette',
 
@@ -804,14 +803,14 @@ export default {
     'Keine offene Relevanzentscheidung und kein unbewertetes inhärentes Risiko im aktiven Katalog.',
   'threat.review.completeResidualOpen': 'Alle Bedrohungen entschieden, inhärentes Risiko bewertet',
   'threat.review.inherentOpenTitle':
-    '{count} anwendbare Bedrohungen ohne bewertetes inhärentes Risiko',
-  'threat.review.inherentOpenTitleOne': '1 anwendbare Bedrohung ohne bewertetes inhärentes Risiko',
+    '{count} relevante Bedrohungen ohne bewertetes inhärentes Risiko',
+  'threat.review.inherentOpenTitleOne': '1 relevante Bedrohung ohne bewertetes inhärentes Risiko',
   'threat.review.inherentOpenHint':
-    'Die Bewertung der Bedrohungen ist abgeschlossen, wenn für jede anwendbare Bedrohung das inhärente Risiko bewertet ist. Anklicken zum Anzeigen:',
+    'Die Bewertung der Bedrohungen ist abgeschlossen, wenn für jede relevante Bedrohung das inhärente Risiko bewertet ist. Anklicken zum Anzeigen:',
   'threat.review.residualOpenHint':
-    '{count} anwendbare Bedrohungen ohne bewertetes Restrisiko. Das blockiert den Abschluss der Bewertung nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
+    '{count} relevante Bedrohungen ohne bewertetes Restrisiko. Das blockiert den Abschluss der Bewertung nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
   'threat.review.residualOpenHintOne':
-    '1 anwendbare Bedrohung ohne bewertetes Restrisiko. Das blockiert den Abschluss der Bewertung nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
+    '1 relevante Bedrohung ohne bewertetes Restrisiko. Das blockiert den Abschluss der Bewertung nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
   'threatCard.riskLevelsPrefix': 'Risikostufen',
   'threatCard.baseCatalogLegend': 'Standardkatalog ({n})',
   'threatCard.customLegend': 'Projektspezifisch',
@@ -888,8 +887,8 @@ export default {
   'export.json.feat5': 'Reimport über Assessment-Import',
   'export.evidence.title': 'Evidence-Bundle',
   'export.evidence.desc':
-    'All-or-nothing-Paket aus drei PDF- und drei XLSX-Berichten desselben eingefrorenen Maßnahmen-Snapshots sowie dem maschinenlesbaren Zustand, mit SHA-256-Manifest und Provenance.',
-  'export.evidence.feat1': 'Je drei PDF- und XLSX-Berichte (Threats, EU AI Act, DSGVO)',
+    'All-or-nothing-Paket aus den PDF- und XLSX-Berichten der verwendeten Checks desselben eingefrorenen Maßnahmen-Snapshots sowie dem maschinenlesbaren Zustand, mit SHA-256-Manifest und Provenance.',
+  'export.evidence.feat1': 'PDF- und XLSX-Bericht zu jedem verwendeten Check',
   'export.evidence.feat2': 'Maschinenlesbarer Zustand, reimportierbar',
   'export.evidence.feat3': 'SHA-256-Manifest und SHA256SUMS je Datei',
   'export.evidence.feat4':
@@ -944,44 +943,16 @@ export default {
   'toast.evidenceBundleVerifyReason.unknown':
     'Das Nachweispaket konnte nicht bestätigt werden. Fordern Sie beim Absender ein neues Nachweispaket an.',
   'export.docx.card.title': 'Word-Bericht',
-  'export.docx.card.desc':
-    'Bearbeitbares Word-Gegenstück zum PDF für manuelle Ausarbeitung und Redlining. Module auswählen und zu einem Dokument oder je Modul bündeln.',
-  'export.docx.card.feat1':
-    'Gebrandetes Deckblatt und ein echtes, aktualisierbares Inhaltsverzeichnis',
-  'export.docx.card.feat2':
-    'KI-Risiko-Check, EU-KI-VO-Check und DSGVO-Check jeweils mit verknüpften Maßnahmen',
-  'export.docx.card.feat3': 'Auswahldialog: Module, Ausgabe und Sprache wählen',
-  'export.docx.card.feat4':
-    'Risiko-, DSFA-, Pflichten- und Maßnahmenregister, vollständig bearbeitbar',
   'export.docx.card.btn': 'Word herunterladen',
-  'docx.dialog.title': 'Word-Bericht erstellen',
-  'docx.dialog.intro':
-    'Stellen Sie Ihren Word-Bericht zusammen: Module auswählen, eine kombinierte Datei oder eine je Modul, und die Berichtssprache.',
-  'docx.dialog.modulesLegend': 'Module',
-  'docx.dialog.module.analysis': 'KI-Risiko-Check',
-  'docx.dialog.module.aiact': 'EU-KI-VO-Check',
-  'docx.dialog.module.dsgvo': 'DSGVO-Check',
-  'docx.dialog.modeLegend': 'Ausgabe',
-  'docx.dialog.modeCombined': 'Kombiniert: ein Word-Dokument',
-  'docx.dialog.modePerModule': 'Je Modul: ein Dokument pro Modul',
-  'docx.dialog.langLegend': 'Berichtssprache',
-  'docx.dialog.langDe': 'Deutsch',
-  'docx.dialog.langEn': 'Englisch',
-  'docx.dialog.previewEmpty': 'Bitte mindestens ein Modul auswählen.',
-  'docx.dialog.previewCombined': 'Es wird erzeugt: 1 kombiniertes Dokument.',
-  'docx.dialog.previewPerModule': 'Es wird je Modul ein Dokument erzeugt, insgesamt {count}.',
-  'docx.dialog.generate': 'Erstellen',
-  'docx.dialog.generating': 'Wird erstellt …',
-  'docx.dialog.cancel': 'Abbrechen',
   'docx.dialog.error':
     'Der Word-Bericht konnte nicht erstellt werden. Bitte versuchen Sie es erneut. Bleibt der Fehler bestehen, exportieren Sie die Module einzeln.',
   'docx.toast.exportedOne': 'Word-Bericht exportiert',
   'docx.toast.exportedMany': '{count} Word-Berichte exportiert',
   'docx.toast.partial':
     '{ok} von {total} Word-Berichten wurden erstellt. Nicht erstellt: {failed}. Bitte exportieren Sie diese Module erneut.',
-  'docx.toast.noModule': 'Bitte wählen Sie mindestens ein Modul aus.',
   'export.docx.common.yes': 'Ja',
   'export.docx.common.no': 'Nein',
+  'export.docx.common.open': 'Offen',
   'export.docx.module.analysis': 'KI-Risiko-Check',
   'export.docx.module.aiact': 'EU-KI-VO-Check',
   'export.docx.module.dsgvo': 'DSGVO-Check',
@@ -996,25 +967,19 @@ export default {
   'export.docx.toc.heading': 'Inhalt',
   'export.docx.footer.page': 'Seite',
   'export.docx.footer.of': 'von',
-  'export.docx.toc.hint':
-    'Rechtsklick und "Feld aktualisieren" wählen, um das Inhaltsverzeichnis zu erstellen.',
   'export.docx.table.threatId': 'ID',
   'export.docx.table.threatName': 'Bedrohung',
   'export.docx.table.lifecyclePhase': 'Lebenszyklusphase',
-  'export.docx.table.relevance': 'Relevanz',
   'export.docx.table.inherentRisk': 'Inhärentes Risiko',
   'export.docx.table.residualRisk': 'Restrisiko',
   'export.docx.table.plannedMitigations': 'Geplante Maßnahmen',
   'export.docx.table.riskJustification': 'Begründung',
-  'export.docx.band.low': 'Niedrig',
-  'export.docx.band.medium': 'Mittel',
-  'export.docx.band.high': 'Hoch',
-  'export.docx.band.critical': 'Kritisch',
   'export.docx.section.analysisOpenOne':
     'Vorläufig: {count} von {total} Bedrohungen ist noch nicht entschieden.',
   'export.docx.section.analysisOpen':
     'Vorläufig: {count} von {total} Bedrohungen sind noch nicht entschieden.',
-  'export.docx.section.analysisPostureNone': 'Restrisiko: keine bewerteten Bedrohungen.',
+  'export.docx.section.analysisPostureNone':
+    'Das Restrisiko der relevanten Bedrohungen ist noch nicht bewertet.',
   'export.docx.section.analysisPosture':
     'Höchstes Restrisiko: {band}. Bedrohungen oberhalb von Niedrig: {count}.',
   'export.docx.section.analysisPlausibility':
@@ -1022,12 +987,11 @@ export default {
   'export.docx.section.analysisPlausibilityOne':
     'Prüfhinweis: Bei 1 Bewertung liegt das Restrisiko unter dem inhärenten Risiko, ohne dass eine Maßnahme dokumentiert ist.',
   'export.docx.section.analysisPlannedOnly':
-    'Hinweis: Bei {count} Bewertungen liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt.',
+    'Hinweis: Bei {count} Bewertungen liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam.',
   'export.docx.section.analysisPlannedOnlyOne':
-    'Hinweis: Bei 1 Bewertung liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt.',
+    'Hinweis: Bei 1 Bewertung liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam.',
   'export.docx.section.analysisIntro':
-    'Die folgende Audit-Tabelle fasst die bewerteten Bedrohungen mit Lebenszyklusphase, Relevanz, inhärentem Risiko und Restrisiko sowie geplanten Maßnahmen zusammen. Inhärentes Risiko und Restrisiko sind farblich nach Risikostufe codiert.',
-  'export.docx.aiact.classification': 'Klassifizierung',
+    'Relevante Bedrohungen, die höchsten Risiken zuerst. Die Farben zeigen die Risikostufe.',
   'export.docx.aiact.role': 'Rolle / Entität',
   'export.docx.aiact.highRisk': 'Hochrisiko-System',
   'export.docx.aiact.highRiskBasis': 'Hochrisiko-Grundlage',
@@ -1036,28 +1000,21 @@ export default {
   'export.docx.aiact.countOfVoluntary': '{done} von {total} (nicht im Pflichtfortschritt)',
   'export.docx.aiact.requirements': 'Anforderungen erfüllt',
   'export.docx.aiact.statusNotes': 'Status-Hinweise: ',
-  'export.docx.aiact.decisionPath': 'Bewertungs-Entscheidungspfad',
   'export.docx.aiact.colStep': 'Prüfschritt',
   'export.docx.aiact.colQuestion': 'Frage',
   'export.docx.aiact.colAnswer': 'Auswahl',
   'export.docx.aiact.colArticle': 'Artikel',
-  'export.docx.aiact.obligations': 'Ihre Pflichten',
   'export.docx.aiact.colOblId': 'Nr.',
   'export.docx.aiact.colTitle': 'Titel',
-  'export.docx.aiact.colDeadline': 'Frist',
   'export.docx.aiact.colNormStatus': 'Normstatus',
   'export.docx.aiact.colProgress': 'Fortschritt',
   'export.docx.aiact.userInputs': 'Benutzereingaben',
-  'export.docx.aiact.colQid': 'Frage-ID',
-  'export.docx.aiact.colSection': 'Abschnitt',
-  'export.docx.fria.title': 'Grundrechte-Folgenabschätzung (FRIA, Art. 27)',
   'export.docx.fria.staleNote':
     'Die aktuelle Klassifikation ergibt keine FRIA-Pflicht nach Art. 27. Die nachfolgenden Inhalte wurden unter einer früheren Klassifikation erfasst und bleiben zu Dokumentationszwecken erhalten.',
   'export.docx.fria.dsfaNote':
     'Soweit die erforderliche DSFA FRIA-Elemente bereits abdeckt, kann diese FRIA auf die einschlägigen Abschnitte der DSFA verweisen oder relevante Teile daraus übernehmen (Art. 27 Abs. 4); überlappende Elemente sind nicht doppelt zu erfassen.',
   'export.docx.fria.colElement': 'Element (Art. 27 Abs. 1)',
   'export.docx.fria.colContent': 'Erfassung',
-  'export.docx.dsgvo.dsfaHeadline': 'DSFA-Bestimmung (Art. 35 DSGVO)',
   'export.docx.dsgvo.wp248Score': 'Kriterienwert nach WP 248 (gewichtet)',
   'export.docx.dsgvo.legalBasis': 'Rechtsgrundlage',
   'export.docx.dsgvo.reason': 'Begründung: ',
@@ -1066,18 +1023,13 @@ export default {
   'export.docx.dsgvo.colStatus': 'Status',
   'export.docx.dsgvo.contextNote':
     'Die DSFA-Bestimmung ist eine Indikation auf Basis von Art. 35 DSGVO und WP248-Kriterien und ist durch die verantwortliche Datenschutzfunktion zu prüfen und zu dokumentieren.',
-  'export.docx.dsgvo.risk': 'Verarbeitungsrisiko',
+  'export.docx.dsgvo.risk': 'Datenschutz-Risiko',
   'export.docx.dsgvo.checkpoints': 'Prüfpunkte',
   'export.docx.dsgvo.colCheckpoint': 'Prüfpunkt',
-  'export.docx.dsgvo.noCheckpoints': 'Aus den Antworten ergeben sich keine Prüfpunkte.',
-  'export.docx.dsgvo.noActions': 'Aus den Antworten ergeben sich keine Handlungsempfehlungen.',
-  'export.docx.dsgvo.answers': 'Beantwortete Fragen als Nachweis',
-  'export.docx.dsgvo.scopeNote':
-    'Aufgeführt sind nur die Fragen, die im aktuellen Kontext anwendbar sind, wie im PDF-Bericht.',
+  'export.docx.dsgvo.scopeNote': 'Aufgeführt sind die Fragen, die auf dieses Assessment zutreffen.',
   'export.docx.cover.subtitle': 'riskfant',
   'export.docx.cover.created': 'Erstellt am',
   'export.docx.cover.combinedTitle': 'Gesamtbericht',
-  'export.docx.cover.combinedFilename': 'Gesamtbericht',
   'export.docx.cover.system': 'System',
   'export.docx.cover.version': 'Bewertungsversion',
   'export.docx.cover.modules': 'Module',
@@ -1093,7 +1045,7 @@ export default {
   'export.table.module.euAiAct': 'EU-KI-VO-Check',
   'export.table.module.gdpr': 'DSGVO-Check',
   'export.table.sheet.systemOverview': 'Systemübersicht',
-  'export.table.sheet.decisionLog': 'Entscheidungen',
+  'export.table.sheet.decisionLog': 'Entscheidungsprotokoll',
   'export.table.sheet.riskAssessment': 'Risikobewertung',
   'export.table.sheet.mitigationPlan': 'Maßnahmenplan',
   'export.table.sheet.frameworkReferences': 'Referenzen',
@@ -1103,6 +1055,7 @@ export default {
   'export.table.sheet.measureScope': 'Maßnahmenumfang',
   'export.table.sheet.measuresRegister': 'Maßnahmen-Register',
   'export.table.sheet.unlinkedMeasures': 'Weitere Maßnahmen',
+  'export.table.sheet.chainRelations': 'Zusammenhänge',
   'export.table.sheet.overview': 'Übersicht',
   'export.table.sheet.userInputs': 'Angaben',
   'export.table.sheet.decisionPath': 'Entscheidungspfad',
@@ -1116,6 +1069,11 @@ export default {
   'export.table.sheet.gdpr': 'Fragen',
   'export.table.sheet.dpia': 'Folgenabschätzung',
   'export.table.sheet.recommendations': 'Empfehlungen',
+  'export.table.sheet.ropa': 'Angaben zum Verzeichnis',
+  'export.table.sheet.plausibility': 'Plausibilitätshinweise',
+  'export.table.sheet.roles': 'Pflichten nach Rolle',
+  'export.table.sheet.crosswalk': 'Bezug zur KI-Verordnung',
+  'export.table.sheet.checkpoints': 'Prüfpunkte',
   'export.table.sheet.documentInfo': 'Dokumentinformationen',
   'export.table.sheet.comparison': 'Vergleich',
   'export.table.sheet.currentAssessment': 'Aktuelle Bewertung',
@@ -1183,13 +1141,10 @@ export default {
   'export.measures.commentAuthor': 'Autor',
   'export.measures.commentCreatedAt': 'Erstellt am',
   'export.measures.commentBody': 'Kommentar',
-  'export.docx.measures.title': 'Angelegte Maßnahmen dieses Moduls',
   'export.docx.measures.asOf': 'Stand',
   'export.docx.measures.registerCount': 'Maßnahmen im Register',
   'export.docx.measures.moduleCount': 'Davon in diesem Modul',
   'export.docx.matrix.axes': 'Zeilen: {rows}. Spalten: {columns}.',
-  'export.docx.measures.createdUpdated': 'Angelegt | aktualisiert',
-  'export.docx.measures.historyComments': 'Verlauf | Kommentare',
 
   // Diagram exports: risk matrix + EU AI Act flowchart as SVG/PNG
   'export.diagram.matrix.card.title': 'Risikomatrix als Bild',
@@ -1227,7 +1182,7 @@ export default {
   // Mapping-Profile export
   'export.mapping.card.title': 'Mapping-Export (EU AI Act)',
   'export.mapping.card.desc':
-    'Die EU-AI-Act-Bewertung in ein kundendefiniertes Zielschema abbilden und als CSV oder JSON exportieren.',
+    'Die Ergebnisse des EU-KI-VO-Checks in ein kundendefiniertes Zielschema abbilden und als CSV oder JSON exportieren.',
   'export.mapping.card.feat1': 'Zielspalten, Typen und Feld-Bindungen definieren',
   'export.mapping.card.feat2':
     'Whitelist-Transforms (mapValue, dateOnly, joinList …), kein Scripting',
@@ -1340,7 +1295,7 @@ export default {
   'export.mapping.toast.invalid': 'Das Profil ist unvollständig oder ungültig.',
   'export.mapping.toast.saveFailed': 'Profil konnte nicht gespeichert werden.',
   'export.mapping.toast.saved': 'Profil gespeichert.',
-  'export.mapping.toast.ran': 'Mapping-Export zum Download bereitgestellt ({rows} Datenzeilen).',
+  'export.mapping.toast.ran': 'Mapping-Export zum Download bereitgestellt (Datenzeilen: {rows}).',
   'export.mapping.toast.runWarnings':
     'Beim Export wurden {n} Werte angepasst, zum Beispiel gekürzt. Die Details zeigt die Vorschau im Profil-Editor.',
   'export.mapping.toast.runUnavailable':
@@ -1432,7 +1387,7 @@ export default {
   'export.annex.card.btn': 'Readiness-Report / OSCAL öffnen',
   'export.annex.dialog.title': 'EU-AI-Act Readiness-Report / OSCAL',
   'export.annex.dialog.intro':
-    'Wählen Sie, welches maschinenlesbare Compliance-Artefakt aus der aktuellen EU-AI-Act-Bewertung erzeugt werden soll.',
+    'Wählen Sie, welches maschinenlesbare Compliance-Artefakt aus dem aktuellen EU-KI-VO-Check erzeugt werden soll.',
   'export.annex.dialog.formatLegend': 'Exportformat',
   'export.annex.dialog.cancel': 'Abbrechen',
   'export.annex.dialog.export': 'Exportieren',
@@ -1453,16 +1408,16 @@ export default {
   'export.annex.format.oscalSplit': 'OSCAL-Einzeldateien (ZIP)',
   'export.annex.format.oscalSplitDesc':
     'Dieselben OSCAL-1.1.3-Dokumente als getrennte Dateien in einem ZIP (Katalog, Component-Definition, Assessment-Results, Maßnahmenplan), jede direkt gegen ihr NIST-OSCAL-Modell prüfbar, ohne Hüllen-Wrapper.',
-  'export.annex.format.operatorDossier': 'Betreiber-Dossier (Art. 26)',
+  'export.annex.format.operatorDossier': 'Betreiberdossier (Art. 26)',
   'export.annex.format.operatorDossierDesc':
     'Für die Betreiberrolle: Readiness-Dossier der Betreiberpflichten (Art. 26 ff., Art. 27 Grundrechte-Folgenabschätzung). Für Betreiber statt Anhang IV nutzen.',
   'export.annex.format.notApplicable': 'Nicht einschlägig',
-  'export.annex.toast.annexDone': 'Anhang-IV Readiness-Report exportiert.',
+  'export.annex.toast.annexDone': 'Anhang-IV-Bericht exportiert.',
   'export.annex.toast.oscalDone':
     'OSCAL-Bündel exportiert (Katalog, Component-Definition, Assessment-Results, Maßnahmenplan).',
   'export.annex.toast.oscalSplitDone':
     'OSCAL-Einzeldateien als ZIP exportiert (Katalog, Component-Definition, Assessment-Results, Maßnahmenplan).',
-  'export.annex.toast.operatorDossierDone': 'Betreiber-Dossier exportiert.',
+  'export.annex.toast.operatorDossierDone': 'Betreiberdossier exportiert.',
   'export.annex.toast.stubDone': 'Nicht-Anwendbarkeits-Beleg exportiert.',
   'export.annex.toast.failed':
     'Der Export nach Anhang IV / OSCAL ist fehlgeschlagen; es wurde keine Datei erstellt. Bitte versuchen Sie es erneut.',
@@ -1472,15 +1427,15 @@ export default {
   'export.annex.stub.disclaimer':
     'Dieser Beleg wurde automatisch aus den Bewertungsdaten erzeugt. Er dokumentiert die Nicht-Anwendbarkeit des angeforderten Artefakts und ersetzt keine juristische oder Konformitätsbewertung.',
   'export.annex.stub.recommendAnnex':
-    'Nutzen Sie für die Anbieterrolle den Anhang-IV-Bericht. Verwenden Sie das System auch in eigener Verantwortung (Art. 3 Nr. 4), erfassen Sie die zusätzliche Betreiberrolle in der EU-AI-Act-Bewertung.',
+    'Nutzen Sie für die Anbieterrolle den Anhang-IV-Bericht. Verwenden Sie das System auch in eigener Verantwortung (Art. 3 Nr. 4), erfassen Sie die zusätzliche Betreiberrolle im EU-KI-VO-Check.',
   'export.annex.stub.recommendDossier':
-    'Nutzen Sie für diese Rolle das Betreiber-Dossier (Art. 26 ff.), oder bestätigen Sie einen Anbieter-Übergang nach Art. 25, falls einschlägig.',
+    'Nutzen Sie für diese Rolle das Betreiberdossier (Art. 26 ff.), oder bestätigen Sie einen Anbieter-Übergang nach Art. 25, falls einschlägig.',
   'export.annex.stub.recommendNoAnnex':
     'Anhang-IV-Dokumentation gilt nur für Hochrisiko-Systeme (Art. 11). Nutzen Sie stattdessen die Transparenzpflichten (Art. 50), wo sie greifen.',
   'export.annex.stub.recommendOscal':
     'Für diese Rolle oder Einstufung gibt es kein eigenes Dokument. Die erfassten Pflichten enthalten der Export im OSCAL-Format und der PDF-Bericht des EU-KI-VO-Checks.',
   'export.annex.stub.recommendResolve':
-    'Klären Sie die Einstufung in der EU-AI-Act-Bewertung, bevor Sie ein Compliance-Artefakt exportieren.',
+    'Klären Sie die Einstufung im EU-KI-VO-Check, bevor Sie ein Compliance-Artefakt exportieren.',
   'export.annex.section.1': 'Allgemeine Beschreibung des KI-Systems',
   'export.annex.section.2': 'Detaillierte Beschreibung der Elemente und des Entwicklungsprozesses',
   'export.annex.section.3': 'Überwachung, Funktionsweise und Kontrolle des KI-Systems',
@@ -1497,13 +1452,13 @@ export default {
   'export.annex.note.2':
     'Datenblätter zu Trainings-/Validierungs-/Testdaten, Systemarchitektur sowie Algorithmen-/Optimierungsdetails werden von der Bewertung nicht erfasst und sind aus der technischen Dokumentation zu ergänzen.',
   'export.annex.note.3':
-    'Für diese Einstufung liegen keine Pflichten zu Überwachung, Funktionsweise und menschlicher Kontrolle (Art. 12/13/14) vor. In der EU-AI-Act-Bewertung erfassen oder separat dokumentieren.',
+    'Für diese Einstufung liegen keine Pflichten zu Überwachung, Funktionsweise und menschlicher Kontrolle (Art. 12/13/14) vor. Im EU-KI-VO-Check erfassen oder separat dokumentieren.',
   'export.annex.note.4':
     'Konkrete Werte der Leistungsmetriken (Genauigkeit, Robustheit, Cybersicherheits-Testergebnisse) werden von der Bewertung nicht erfasst und sind aus Validierungs-/Testberichten zu ergänzen.',
   'export.annex.note.5':
     'Eine quantifizierte Bedrohungs-/Restrisiko-Zusammenfassung ist in diesem Exportmodell nicht verfügbar. Ergänzen Sie sie aus der Auswertung im KI-Risiko-Check.',
   'export.annex.note.5.art9':
-    'Für diese Einstufung liegt keine Risikomanagement-Pflicht nach Art. 9 vor. In der EU-AI-Act-Bewertung erfassen oder das Risikomanagementsystem separat dokumentieren.',
+    'Für diese Einstufung liegt keine Risikomanagement-Pflicht nach Art. 9 vor. Im EU-KI-VO-Check erfassen oder das Risikomanagementsystem separat dokumentieren.',
   'export.annex.note.6':
     'Ein Lebenszyklus-Änderungsprotokoll (geplante und tatsächliche Änderungen im Zeitverlauf) wird von der Bewertung nicht erfasst und ist aus dem Änderungsmanagement zu ergänzen.',
   'export.annex.note.7':
@@ -1517,15 +1472,15 @@ export default {
   'export.annex.note.scheduled':
     'Die Pflichten zu diesem Punkt sind im Assessment erfasst. Sie gelten erst ab einem späteren Datum und stehen unter den geplanten Anforderungen.',
   'export.annex.note.3.contradiction':
-    'Widerspruch: Das System ist als Hochrisiko gekennzeichnet, es liegen aber keine Pflichten zu Überwachung, Funktionsweise und menschlicher Kontrolle (Art. 12/13/14) im Modell vor. Die Klassifizierung in der EU-AI-Act-Bewertung abschließen.',
+    'Widerspruch: Das System ist als Hochrisiko gekennzeichnet, es liegen aber keine Pflichten zu Überwachung, Funktionsweise und menschlicher Kontrolle (Art. 12/13/14) im Modell vor. Die Klassifizierung im EU-KI-VO-Check abschließen.',
   'export.annex.note.5.art9.contradiction':
-    'Widerspruch: Das System ist als Hochrisiko gekennzeichnet, es liegt aber keine Risikomanagement-Pflicht nach Art. 9 im Modell vor. Die Klassifizierung in der EU-AI-Act-Bewertung abschließen.',
+    'Widerspruch: Das System ist als Hochrisiko gekennzeichnet, es liegt aber keine Risikomanagement-Pflicht nach Art. 9 im Modell vor. Die Klassifizierung im EU-KI-VO-Check abschließen.',
   'export.annex.integrity.c1.title': 'Risikoklasse widerspricht der Hochrisiko-Kennzeichnung',
   'export.annex.integrity.c1.detail':
-    'Das System ist als Hochrisiko gekennzeichnet, eine passende final bestimmte Risikoklasse fehlt jedoch. Die Klassifizierung in der EU-AI-Act-Bewertung abschließen, damit Kennzeichnung und Risikoklasse übereinstimmen.',
+    'Das System ist als Hochrisiko gekennzeichnet, eine passende final bestimmte Risikoklasse fehlt jedoch. Die Klassifizierung im EU-KI-VO-Check abschließen, damit Kennzeichnung und Risikoklasse übereinstimmen.',
   'export.annex.integrity.c2.title': 'Hochrisiko-System ohne Kernpflichten',
   'export.annex.integrity.c2.detail':
-    'Für ein Hochrisiko-System fehlen die Kernpflichten Risikomanagement (Art. 9) und/oder menschliche Aufsicht (Art. 14) im Bewertungsmodell. Diese Pflichten in der EU-AI-Act-Bewertung erfassen.',
+    'Für ein Hochrisiko-System fehlen die Kernpflichten Risikomanagement (Art. 9) und/oder menschliche Aufsicht (Art. 14) im Bewertungsmodell. Diese Pflichten im EU-KI-VO-Check erfassen.',
   'export.annex.integrity.c3.title': 'Rolle und Dokumenttyp passen nicht zusammen',
   'export.annex.integrity.c3.detail':
     'Die technische Dokumentation nach Anhang IV obliegt dem Anbieter (Art. 11) und, abgeleitet, dem Produkthersteller (Art. 25 Abs. 3) sowie dem Bevollmächtigten (Art. 22). Keine der erfassten Rollen trägt diese Pflicht. Händler, Einführer und Betreiber gelten nur unter den Bedingungen des Art. 25 Abs. 1 als Anbieter (eigener Name oder eigene Handelsmarke, wesentliche Veränderung oder geänderte Zweckbestimmung).',
@@ -1534,7 +1489,7 @@ export default {
     'Das System befindet sich im Produktivbetrieb, eine Zweckbestimmung ist jedoch nicht erfasst. Ergänzen Sie die Zweckbestimmung im fertigen Dokument.',
   'export.annex.integrity.c5.title': 'Produktivbetrieb ohne final bestimmte Risikoklasse',
   'export.annex.integrity.c5.detail':
-    'Das System befindet sich im Produktivbetrieb, die EU-Risikoklasse ist jedoch nicht final bestimmt. Die Klassifizierung in der EU-AI-Act-Bewertung abschließen.',
+    'Das System befindet sich im Produktivbetrieb, die EU-Risikoklasse ist jedoch nicht final bestimmt. Die Klassifizierung im EU-KI-VO-Check abschließen.',
   'export.annex.integrity.c6.title': 'Anhang-IV-Dokument für eine verbotene KI-Praxis',
   'export.annex.integrity.c6.detail':
     'Das System ist als verbotene Praxis (Art. 5) eingestuft, die technische Dokumentation nach Anhang IV setzt jedoch ein rechtmäßiges Inverkehrbringen voraus. Ein verbotenes System darf nicht in Verkehr gebracht oder in Betrieb genommen werden und kann keine gültige Anhang-IV-Dokumentation haben. Die Einstufung klären oder die Dokumentation einstellen.',
@@ -1551,16 +1506,16 @@ export default {
   'export.annex.integrity.c10.detail':
     'Das System ist nur nach Anhang I Abschnitt B hochriskant. Art. 11 und Anhang IV gehören nicht zu den Vorschriften, die nach Art. 2 Abs. 2 dafür gelten. Die Anforderungen an das System kommen über das Fachrecht.',
   'export.annex.integrity.d1.title':
-    'Betreiber-Dossier-Kern (Art. 26/27) bei dieser Risikoklasse nicht einschlägig',
+    'Betreiberdossier-Kern (Art. 26/27) bei dieser Risikoklasse nicht einschlägig',
   'export.annex.integrity.d1.detail':
     'Die Pflichten zu Betrieb (Art. 26) und Grundrechte-Folgenabschätzung (Art. 27) dieses Dossiers gelten für Hochrisiko-Systeme. Die final bestimmte Risikoklasse löst sie nicht aus, diese Abschnitte sind daher nicht einschlägig. Die Pflichten zu KI-Kompetenz (Art. 4) und Transparenz (Art. 50) bleiben bestehen und für einen Betreiber relevant.',
   'export.annex.integrity.d2.title':
-    'Rolle und Dokumenttyp passen nicht zusammen (Betreiber-Dossier)',
+    'Rolle und Dokumenttyp passen nicht zusammen (Betreiberdossier)',
   'export.annex.integrity.d2.detail':
-    'Das Betreiber-Dossier enthält die Betreiberpflichten (Art. 26 ff.). Keine der erfassten Rollen ist die Betreiberrolle. Betreiber ist, wer das System in eigener Verantwortung verwendet (Art. 3 Nr. 4). Trifft das auch auf Sie zu, erfassen Sie die zusätzliche Betreiberrolle in der EU-AI-Act-Bewertung.',
-  'export.annex.integrity.d3.title': 'Betreiber-Dossier für eine verbotene KI-Praxis',
+    'Das Betreiberdossier enthält die Betreiberpflichten (Art. 26 ff.). Keine der erfassten Rollen ist die Betreiberrolle. Betreiber ist, wer das System in eigener Verantwortung verwendet (Art. 3 Nr. 4). Trifft das auch auf Sie zu, erfassen Sie die zusätzliche Betreiberrolle im EU-KI-VO-Check.',
+  'export.annex.integrity.d3.title': 'Betreiberdossier für eine verbotene KI-Praxis',
   'export.annex.integrity.d3.detail':
-    'Das System ist als verbotene Praxis (Art. 5) eingestuft. Ein verbotenes System darf nicht in Betrieb genommen werden, kann also nicht rechtmäßig betrieben werden; ein Betreiber-Dossier dafür ist widersprüchlich. Die Einstufung klären oder das Dossier einstellen.',
+    'Das System ist als verbotene Praxis (Art. 5) eingestuft. Ein verbotenes System darf nicht in Betrieb genommen werden, kann also nicht rechtmäßig betrieben werden; ein Betreiberdossier dafür ist widersprüchlich. Die Einstufung klären oder das Dossier einstellen.',
   'export.annex.integrity.d4.title':
     'Betreiberpflichten (Art. 26 und 27) bei Anhang I Abschnitt B nicht einschlägig',
   'export.annex.integrity.d4.detail':
@@ -1606,13 +1561,13 @@ export default {
   'export.annex.measure.dataCompleteness': 'Datenvollständigkeit (Feldpräsenz, keine Erledigung)',
   'export.annex.measure.obligationFulfilment': 'Pflichterfüllung (abgehakte Checklisten-Punkte)',
   'export.annex.measure.evidenceCoverage': 'Nachweisdeckung (hash-gepinnte, verifizierbare Belege)',
-  'export.annex.operator.doc.title': 'EU-AI-Act Betreiber-Dossier (Art. 26)',
+  'export.annex.operator.doc.title': 'EU-AI-Act Betreiberdossier (Art. 26)',
   'export.annex.operator.doc.scope':
     'Readiness-Dossier der Betreiberpflichten nach Art. 26 ff. Es ist ein unterstützendes Artefakt, keine juristische oder Konformitätsbewertung.',
   'export.annex.operator.roleAdvisory':
     'Dieses Dossier deckt die Betreiberpflichten (Art. 26 ff.) ab. Wer das System unter eigenem Namen in Verkehr bringt, es wesentlich verändert oder die Zweckbestimmung ändert, handelt als Anbieter nach Art. 25 und muss auch die technische Dokumentation nach Anhang IV erstellen.',
   'export.annex.operator.roleMismatch':
-    'Dieses Dossier ist für die Betreiberrolle bestimmt; die Bewertung ist einer anderen Rolle zugeordnet. Als Anbieter stattdessen den Anhang-IV Readiness-Report nutzen.',
+    'Dieses Dossier ist für die Betreiberrolle bestimmt; die Bewertung ist einer anderen Rolle zugeordnet. Als Anbieter stattdessen den Anhang-IV-Bericht nutzen.',
   'export.annex.operator.disclaimer':
     'Dieses Dokument wurde automatisch aus den Bewertungsdaten erzeugt. Es ist ein unterstützendes Artefakt und ersetzt keine juristische oder Konformitätsbewertung; die Vollständigkeit liegt in der Verantwortung des Betreibers.',
   'export.annex.operator.section.context': 'Einsatzkontext und verantwortliche Stelle',
@@ -1626,7 +1581,7 @@ export default {
   'export.annex.operator.note.literacy':
     'Für diese Bewertung liegt keine Pflicht zur KI-Kompetenz (Art. 4) vor.',
   'export.annex.operator.note.operation':
-    'Keine Betreiberpflichten nach Art. 26 vorhanden. Für einen Hochrisiko-Betreiber sind diese in der EU-AI-Act-Bewertung zu erfassen.',
+    'Keine Betreiberpflichten nach Art. 26 vorhanden. Für einen Hochrisiko-Betreiber sind diese im EU-KI-VO-Check zu erfassen.',
   'export.annex.operator.note.fria':
     'Keine Grundrechte-Folgenabschätzung (Art. 27) vorhanden. Dort erfassen, wo Art. 27 gilt (öffentliche Stellen und gelistete Annex-III-Anwendungen).',
   'export.annex.operator.note.transparency':
@@ -1646,7 +1601,7 @@ export default {
   'export.annex.evidence.point': 'Anhang-IV-Punkt',
   'export.annex.evidence.anchor': 'Abschnitt',
   'export.annex.evidence.groupAnnex': 'Anhang IV',
-  'export.annex.evidence.groupDossier': 'Betreiber-Dossier',
+  'export.annex.evidence.groupDossier': 'Betreiberdossier',
   'export.annex.evidence.empty': 'Für diesen Punkt sind noch keine Belege verknüpft.',
   'export.annex.evidence.listTitle': 'Verknüpfte Belege',
   'export.annex.evidence.addTitle': 'Beleg verknüpfen',
@@ -1706,29 +1661,18 @@ export default {
   'summary.plausibilityNotice.textOne':
     'Prüfhinweis: Bei 1 Bedrohung liegt das Restrisiko unter dem inhärenten Risiko, ohne dass eine Maßnahme dokumentiert ist. Maßnahme im KI-Risiko-Check dokumentieren oder Restrisiko korrigieren.',
   'summary.plannedOnlyNotice.text':
-    'Hinweis: Bei {count} Bedrohungen liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
+    'Hinweis: Bei {count} Bedrohungen liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
   'summary.plannedOnlyNotice.textOne':
-    'Hinweis: Bei 1 Bedrohung liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
+    'Hinweis: Bei 1 Bedrohung liegt das Restrisiko unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
   // Assessment status: only assessed panels enter metrics and matrices.
-  'summary.statusNotice.lead': 'Nicht vollständig ausgewertet:',
-  'summary.statusNotice.residualOpen':
-    '{count} anwendbare Bedrohungen ohne bewertetes Restrisiko (nicht in den Kennzahlen und der Matrix zum Restrisiko)',
-  'summary.statusNotice.residualOpenOne':
-    '1 anwendbare Bedrohung ohne bewertetes Restrisiko (nicht in den Kennzahlen und der Matrix zum Restrisiko)',
-  'summary.statusNotice.inherentOpen':
-    '{count} anwendbare Bedrohungen ohne bewertetes inhärentes Risiko (nicht in der Matrix zum inhärenten Risiko)',
-  'summary.statusNotice.inherentOpenOne':
-    '1 anwendbare Bedrohung ohne bewertetes inhärentes Risiko (nicht in der Matrix zum inhärenten Risiko)',
-  'summary.statusNotice.action':
-    'Vervollständigen Sie diese Bewertungen im KI-Risiko-Check, damit Kennzahlen und Matrizen alle Bedrohungen enthalten.',
   'summary.matrixExcludedInherent':
-    '{count} anwendbare Bedrohungen ohne bewertetes inhärentes Risiko sind nicht eingetragen.',
+    '{count} relevante Bedrohungen ohne bewertetes inhärentes Risiko sind nicht eingetragen.',
   'summary.matrixExcludedResidual':
-    '{count} anwendbare Bedrohungen ohne bewertetes Restrisiko sind nicht eingetragen.',
+    '{count} relevante Bedrohungen ohne bewertetes Restrisiko sind nicht eingetragen.',
   'summary.matrixExcludedInherentOne':
-    '1 anwendbare Bedrohung ohne bewertetes inhärentes Risiko ist nicht eingetragen.',
+    '1 relevante Bedrohung ohne bewertetes inhärentes Risiko ist nicht eingetragen.',
   'summary.matrixExcludedResidualOne':
-    '1 anwendbare Bedrohung ohne bewertetes Restrisiko ist nicht eingetragen.',
+    '1 relevante Bedrohung ohne bewertetes Restrisiko ist nicht eingetragen.',
   'threatAssessmentStatus.label.assessed': 'Bewertet',
   'threatAssessmentStatus.label.unassessed': 'Nicht bewertet',
   'threatAssessmentStatus.label.partial': 'Teilweise bewertet',
@@ -1742,7 +1686,7 @@ export default {
   'threatAssessmentStatus.step2.residualPlausibility':
     'Prüfhinweis: Das Restrisiko liegt unter dem inhärenten Risiko, für diese Bedrohung ist aber keine Maßnahme dokumentiert. Maßnahme dokumentieren oder Restrisiko prüfen.',
   'threatAssessmentStatus.step2.residualOnlyPlanned':
-    'Hinweis: Das Restrisiko liegt unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt. Geplante Maßnahmen zählen erst nach ihrer Umsetzung. Prüfen Sie das Restrisiko.',
+    'Hinweis: Das Restrisiko liegt unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam. Geplante Maßnahmen zählen erst nach ihrer Umsetzung. Prüfen Sie das Restrisiko.',
   'threatAssessmentStatus.step2.clearPanel': 'Auswahl leeren',
   'threat.progress.decidedSuffix': 'entschieden',
   'threat.progress.decidedPercentSuffix': '% entschieden',
@@ -2065,6 +2009,17 @@ export default {
   'gdpr.disclAcceptBtn': 'Hinweis gelesen & Neue Bewertung starten',
   'gdpr.disclCancelBtn': 'Abbrechen',
 
+  'gdpr.report.completion': 'Abschluss der Bewertung',
+  'gdpr.report.completion.changed': 'Am {date} abgeschlossen, seitdem geändert',
+  'gdpr.report.completion.confirm':
+    'Nach geänderten Regeln zu bestätigen: Risiko-Ampel beim Abschluss am {date} „{then}“, jetzt „{now}“',
+  'gdpr.report.completion.done': 'Am {date} abgeschlossen',
+  'gdpr.report.completion.open': 'Noch nicht abgeschlossen',
+  'gdpr.report.completion.reviewOpen': 'Am {date} abgeschlossen, DSFA-Prüfung offen',
+  'gdpr.report.completion.withOpen': 'Am {date} mit offenen Fragen abgeschlossen (offen: {n})',
+  'gdpr.report.progress': 'Bearbeitungsstand',
+  'gdpr.report.progressValue': '{answered} von {total} zutreffenden Fragen beantwortet',
+  'gdpr.report.riskProvisional': 'Datenschutz-Risiko vorläufig',
   'gdpr.restartTitle': 'DSGVO-Bewertung zurücksetzen',
   'gdpr.restartBody': 'Alle Antworten und Kommentare werden gelöscht. Fortfahren?',
   'gdpr.restartToast': 'DSGVO-Bewertung zurückgesetzt',
@@ -2277,6 +2232,7 @@ export default {
   'gdpr.importWarnings.unknownSections': 'unbekannte Abschnitte ({names})',
   'gdpr.importWarnings.unknownQuestions': 'Antworten auf unbekannte Fragen',
   'gdpr.importWarnings.unknownRisk': 'ein unbekannter Risikowert',
+  'gdpr.importWarnings.unknownValues': 'Antworten, die es zur jeweiligen Frage nicht gibt',
   'gdpr.importWarnings.invalidNumber': 'ungültige Zahlenwerte',
   'gdpr.importWarnings.tooMany': 'zu viele Einträge in einem Abschnitt',
   'gdpr.importWarnings.invalidStructure': 'Angaben mit ungültigem Aufbau',
@@ -2433,7 +2389,6 @@ export default {
     'Für {0} Bewertung mit Restrisiko ab Stufe Mittel geplante Maßnahmen mit Verantwortlichen und Terminen dokumentieren.',
   'pdf.v3.panelShort.open': 'offen',
   'pdf.v3.panelShort.partial': 'teilweise bewertet',
-  'pdf.v3.systemEmpty': 'Zum System sind noch keine Angaben erfasst.',
   'pdf.v3.chapterLabel': 'Kapitel {0}',
   'pdf.v3.appendices': 'Anhänge',
   'pdf.v3.coverLabel': 'Deckblatt',
@@ -2451,14 +2406,28 @@ export default {
   'pdf.v3.kpiRelevantQualCustom': 'von {0} im Katalog und {1} eigenen',
   'pdf.v3.ledeCompleteBaseCustom':
     '{0} von {1} Katalog-Bedrohungen und {2} von {3} eigenen Bedrohungen sind für das System relevant und vollständig bewertet; {4} erfordern eine Entscheidung.',
+  'pdf.v3.ledeCompleteDecided':
+    '{0} von {1} Katalog-Bedrohungen sind für das System relevant und vollständig bewertet. {2}',
+  'pdf.v3.ledeCompleteDecidedCustom':
+    '{0} von {1} Katalog-Bedrohungen und {2} von {3} eigenen Bedrohungen sind für das System relevant und vollständig bewertet. {4}',
+  'pdf.v3.kpiDecisionQualDecided': '{0} kritisch, {1} hoch, davon {2} entschieden',
+  'pdf.v3.actionNoneDecided':
+    'Keine offenen Punkte: Der Katalog ist vollständig bearbeitet, über alle hohen und kritischen Restrisiken ist entschieden.',
+  'pdf.v3.ledeReductionFailed':
+    'Bei {0} Bewertungen stützt sich das gesenkte Restrisiko auf eine Maßnahme, deren letzte Prüfung keine Wirkung ergab.',
+  'pdf.v3.ledeReductionFailedOne':
+    'Bei 1 Bewertung stützt sich das gesenkte Restrisiko auf eine Maßnahme, deren letzte Prüfung keine Wirkung ergab.',
+  'pdf.v3.cardReductionFailed':
+    'Hinweis: Das gesenkte Restrisiko stützt sich auf eine Maßnahme, deren letzte Prüfung keine Wirkung ergab.',
+  'pdf.v3.recommendedLabelOwn': 'Empfohlene Maßnahmen',
+  'pdf.v3.recommendedLabelLinked': 'Empfehlungen aus dem Katalog',
   'pdf.v3.guideTitle': 'Lesehilfe: Wer liest was',
   'pdf.v3.guideMgmt': 'Management',
-  'pdf.v3.guideMgmtWhat': 'Gesamturteil, höchste Restrisiken und anstehende Entscheidungen.',
+  'pdf.v3.guideMgmtWhat': 'Ergebnis und Folgerungen im Überblick.',
   'pdf.v3.guideExpert': 'Fachprüfung',
-  'pdf.v3.guideExpertWhat': 'Methodik, vollständiges Register und Bewertungen mit Herleitung.',
+  'pdf.v3.guideExpertWhat': 'Bewertung und Herleitung im Einzelnen.',
   'pdf.v3.guideAudit': 'Audit',
-  'pdf.v3.guideAuditWhat':
-    'Nachweise, Normbezug, Freigabevermerk sowie Herkunft und Prüfkennungen.',
+  'pdf.v3.guideAuditWhat': 'Belege, Herkunft und Prüfkennungen.',
   'pdf.v3.versionsTitle': 'Versionen',
   'pdf.v3.versionBaseline': 'Vergleichsbasis',
   'pdf.v3.versionCurrent': 'Dieser Bericht',
@@ -2473,22 +2442,15 @@ export default {
   'pdf.v3.summaryVerdict': 'Gesamturteil',
   'pdf.v3.summaryTop': 'Die fünf höchsten Restrisiken',
   'pdf.v3.top5Cols': 'Nr.|Bedrohung|Inhärent|Restrisiko|Im Register|Detail',
-  'pdf.v3.top5MoreOne':
-    'Ein weiteres Restrisiko der Stufe Hoch oder Kritisch: {0}. Alle Restrisiken stehen im Risikoregister.',
-  'pdf.v3.top5More':
-    'Weitere {0} Restrisiken der Stufe Hoch oder Kritisch: {1}. Alle Restrisiken stehen im Risikoregister.',
-  'pdf.v3.summaryDecisions': 'Entscheidungen, die anstehen',
+  'pdf.v3.top5MoreOne': 'Ein weiteres Restrisiko der Stufe Hoch oder Kritisch: {0}.',
+  'pdf.v3.top5More': 'Weitere {0} Restrisiken der Stufe Hoch oder Kritisch: {1}.',
+  'pdf.v3.summaryDecisions': 'Nächste Schritte',
   'pdf.v3.summaryMatrix': 'Risikomatrix inhärentes Risiko und Restrisiko',
   'pdf.v3.matrixLegend4':
     'Zelle: Anzahl der Bedrohungen und höchste Stufe der Zelle ({0}). Die Farbe wiederholt nur, was als Text in der Zelle steht.',
   'pdf.v3.summaryLimits': 'Einschränkungen',
   'pdf.v3.limitsSelf':
     'Die Bewertung beruht auf den Angaben im Assessment (Selbstauskunft) und wurde nicht unabhängig geprüft.',
-  'pdf.v3.limitsEffect':
-    'Für keine Maßnahme im Register ist die Wirksamkeit bestätigt; die Absenkung der Restrisiken beruht auf dokumentierten, nicht nachgewiesenen Maßnahmen.',
-  'pdf.v3.limitsPreliminary': '{0} Bedrohungen sind noch offen; die Ergebnisse sind vorläufig.',
-  'pdf.v3.limitsPreliminaryOne':
-    '{0} Bedrohung ist noch offen; die Ergebnisse sind vorläufig.',
   'pdf.v3.secScope': 'Geltungsbereich, Methodik und Einschränkungen',
   'pdf.v3.scopeModel': 'Bewertungsmodell',
   'pdf.v3.modelIntro':
@@ -2499,23 +2461,17 @@ export default {
   'pdf.v3.basisSelf':
     'Grundlage sind die Angaben im Assessment (Selbstauskunft) zum Stand {0} und der {1}.',
   'pdf.v3.basisCounts':
-    'Von {0} Katalogeinträgen sind {1} relevant, {2} nicht relevant und {3} offen.',
+    'Der Katalog umfasst {0} Einträge, davon {1} relevant, {2} nicht relevant und {3} offen.',
   'pdf.v3.basisCustom': 'Dazu kommen eigene Bedrohungen: {0} relevant, {1} nicht relevant, {2} offen.',
   'pdf.v3.basisMeasures': 'Diesem Bericht zugeordnete Maßnahmen im Maßnahmenregister: {0}.',
   'pdf.v3.scopeNotStated': 'Was dieser Bericht nicht aussagt',
   'pdf.v3.notStatedIntro': 'Dieser Bericht enthält:',
   'pdf.v3.notStatedItems':
-    'keine Bestätigung der Konformität mit dem EU AI Act, der DSGVO oder einer Norm|keinen Nachweis, dass die Maßnahmen wirksam sind|keine Ergebnisse technischer Prüfungen wie Penetrationstests|keine Rechtsberatung',
+    'keine Bestätigung der Konformität mit dem EU AI Act, der DSGVO oder einer Norm|keine eigene technische Prüfung des Systems, etwa einen Penetrationstest|keine Rechtsberatung',
   'pdf.v3.cmpVs4': 'Aktueller Stand: {0}. Vergleichsbasis: {1}.',
   'pdf.v3.cmpFromTo': 'zuvor {0}, jetzt {1}',
   'pdf.v3.secRegister': 'Risikoregister',
-  'pdf.v3.regIntro':
-    'Alle {0} relevanten Bedrohungen, absteigend nach Restrisiko. Die Spalte Detail führt zur Bewertung, die Maßnahmen-IDs führen ins Maßnahmenregister.',
-  'pdf.v3.regIntroPlain':
-    'Alle {0} relevanten Bedrohungen, absteigend nach Restrisiko. Die Spalte Detail führt zur Bewertung.',
   'pdf.v3.regCols': 'Nr.|Bedrohung und Risikogruppe|Inhärent|Restrisiko|Maßnahme|Detail',
-  'pdf.v3.registerEmpty': 'Es sind keine relevanten Bedrohungen bewertet.',
-  'pdf.v3.cardsEmpty': 'Es sind keine relevanten Bedrohungen bewertet.',
   'pdf.v3.residualPill4': 'Restrisiko {0}',
   'pdf.v3.cardSummary': 'Kurzbeschreibung',
   'pdf.v3.cardRating': 'Bewertung',
@@ -2526,7 +2482,6 @@ export default {
   'pdf.v3.scopeSystem': 'Systembeschreibung',
   'pdf.v3.cardDeltaSame': 'Restrisiko gleich dem inhärenten Risiko',
   'pdf.v3.cardMeasures': 'Maßnahmen im Register',
-  'pdf.v3.cardNoRegisterMeasure': 'Keine Maßnahme im Register mit dieser Bedrohung verknüpft.',
   'pdf.v3.cardToRegister': 'Maßnahmenregister',
   'pdf.v3.cardNorms': 'Normbezug',
   'pdf.v3.cardNormsMore': 'Alle {0} Referenzen in Anhang {1}',
@@ -2535,8 +2490,6 @@ export default {
   'pdf.v3.cardToRiskRegister': 'Im Risikoregister',
   'pdf.v3.secMeasures': 'Maßnahmenregister',
   'pdf.v3.measureUntitled': 'Maßnahme ohne Titel',
-  'pdf.v3.msrNoDue':
-    'Für keine dieser Maßnahmen ist ein Termin hinterlegt; die Spalte Termin entfällt.',
   'pdf.v3.msrColId': 'Maßnahmen-ID',
   'pdf.v3.msrColTitle': 'Maßnahme',
   'pdf.v3.msrColStatus': 'Status',
@@ -2565,7 +2518,7 @@ export default {
   'pdf.v3.refVersion.edpb-opinion-28-2024': 'Stellungnahme 28/2024, angenommen am 17.12.2024',
   'pdf.v3.refVersion.gpai-cop-safety-security-2025':
     'Kapitel Sicherheit und Gefahrenabwehr, Endfassung vom 10.07.2025',
-  'pdf.v3.secApproval': 'Freigabe und Stellungnahme',
+  'pdf.v3.secApproval': 'Formular für Stellungnahme und Unterschrift',
   'pdf.v3.approvalNoticeTitle': 'Hinweis zu Eintragungen',
   'pdf.v3.approvalNotice':
     'Die Felder dieser Seite lassen sich im PDF-Viewer ausfüllen oder nach dem Ausdruck von Hand. Ausgefüllte Felder verändern die Datei: Prüfkennungen und Integritätsnachweis beziehen sich auf die exportierte Fassung ohne Eintragungen.',
@@ -2583,11 +2536,10 @@ export default {
   'pdf.v3.decisionTitle': 'Entscheidung zu den Restrisiken',
   'pdf.v3.decisionOptions': 'Restrisiken akzeptiert|Akzeptiert mit Auflagen|Nicht akzeptiert',
   'pdf.v3.conditionsLabel': 'Auflagen und Frist',
-  'pdf.v3.signTitle': 'Freigabevermerk',
+  'pdf.v3.signTitle': 'Unterschriften',
   'pdf.v3.signCols': 'Rolle|Name|Datum|Unterschrift',
   'pdf.v3.signRoles': 'Ersteller|Fachprüfung|Freigabe',
   'pdf.v3.datePlaceholder': 'TT.MM.JJJJ',
-  'pdf.v3.docInfoSystemProfile': 'Geführtes Systemprofil (Antworten in Kapitel Geltungsbereich)',
   'pdf.v3.integrityTitle': 'Integrität',
   'pdf.v3.integrityBody':
     'Stammt diese PDF-Datei aus einem Nachweispaket, steht ihr SHA-256-Wert in der Datei SHA256SUMS.txt des Pakets. Stimmt der berechnete Wert überein, ist die Datei seit dem Export unverändert. Eine einzeln exportierte PDF-Datei ist eine eigene Datei mit einem anderen Wert.',
@@ -2597,15 +2549,12 @@ export default {
     'Maßnahmen aus dem Maßnahmenregister, die mit einer EU-AI-Act-Pflicht dieses Assessments verknüpft sind. Die Pflichten-Checkliste beschreibt den Bewertungsstand und ist kein Maßnahmenregister.',
   'pdf.v3.measures.intro.gdpr':
     'Maßnahmen aus dem Maßnahmenregister, die mit einem DSGVO-Prüfpunkt dieses Assessments verknüpft sind. Automatisch abgeleitete Handlungsempfehlungen bleiben davon getrennt.',
-  'pdf.v3.measures.emptyBody':
-    'Zum Exportstichtag enthält das Maßnahmenregister keine Maßnahme, die diesem Modul zugeordnet ist.',
   // ── pdf.v3.ai / pdf.v3.dp / pdf.v3.cm: texts of the new format (EU AI Act, GDPR) ──
+  'pdf.v3.certIec62443': 'Industrielle Sicherheit',
   'pdf.v3.ai.and': 'und',
   'pdf.v3.ai.appSources': 'Rechtsquellen',
   'pdf.v3.ai.basisBody':
-    'Grundlage sind die Antworten im Prüfpfad der Anwendung ({0} Fragen), die Markierungen und Nachweisnotizen zu {1} Prüfpunkten und der Norm-Kalender, jeweils zum Stand {2}. Nachweise selbst wurden nicht eingesehen.',
-  'pdf.v3.ai.basisBodyEmpty':
-    'Im Assessment sind zum Stand {0} keine Antworten im Prüfpfad erfasst. Der Bericht gibt deshalb nur Systemangaben, Rechtsstand und Rechtsquellen wieder.',
+    'Grundlage sind die Antworten im Prüfpfad der Anwendung (Fragen: {0}), die Markierungen und Nachweisnotizen (Prüfpunkte: {1}) und der Norm-Kalender, jeweils zum Stand {2}. Nachweise selbst wurden nicht eingesehen.',
   'pdf.v3.ai.ch1': 'Zusammenfassung',
   'pdf.v3.ai.ch1a': 'Einstufungsergebnis',
   'pdf.v3.ai.ch1b': 'Was daraus folgt',
@@ -2633,25 +2582,22 @@ export default {
   'pdf.v3.ai.classStatus': 'Die Einstufung ist im Assessment mit dem Status „{0}“ geführt.',
   'pdf.v3.ai.coverGroups': 'Pflichtgruppen',
   'pdf.v3.ai.dcLegalAsOf': 'Rechtsstand geprüft am',
-  'pdf.v3.ai.decApprovalB':
-    'Das Assessment enthält keinen Freigabevermerk; die Verantwortlichen bestätigen Einstufung und Pflichtenstand im Freigabevermerk.',
-  'pdf.v3.ai.decApprovalT': 'Bestätigung von Einstufung und Pflichtenstand',
   'pdf.v3.ai.decClassB':
     'Der Prüfpfad ist nicht durchlaufen; ohne Einstufung sind keine Pflichten abgeleitet.',
+  'pdf.v3.ai.decClassSomeB':
+    'Der Prüfpfad ist nicht durchlaufen. Bisher zugeordnet: {0}. Weitere Pflichten können sich aus der Einstufung ergeben.',
   'pdf.v3.ai.decClassT': 'Einstufung abschließen',
   'pdf.v3.ai.decDeadlineB':
     '{1} ({2}) gilt ab {0}. Von den künftig anwendbaren Anforderungen dieser Gruppe sind {3} von {4} als erfüllt markiert.',
   'pdf.v3.ai.decDeadlineT': 'Nächste Frist am {0}',
   'pdf.v3.ai.decDoneNowB':
-    'Alle {0} jetzt anwendbaren Anforderungen sind als erfüllt markiert; die Markierung beruht auf Selbstauskunft.',
+    'Jetzt anwendbare Anforderungen: {0} von {0} als erfüllt markiert. Die Markierung beruht auf Selbstauskunft.',
   'pdf.v3.ai.decDoneNowT': 'Geltende Anforderungen als erfüllt markiert',
   'pdf.v3.ai.decEvidenceB':
     '{0} Nachweisnotizen sind als fiktive Demo-Nachweise ohne reale Wirksamkeitsbestätigung gekennzeichnet.',
   'pdf.v3.ai.decEvidenceT': 'Nachweise ohne Wirksamkeitsbestätigung',
-  'pdf.v3.ai.decFriaMissingB':
-    'Die Pflicht nach Art. 27 gilt seit dem {0}, die Angaben sind noch nicht dokumentiert.',
-  'pdf.v3.ai.decFriaMissingLaterB':
-    'Die Pflicht nach Art. 27 gilt für dieses System ab dem {0}. Die Angaben sind noch nicht dokumentiert und können vorbereitet werden.',
+  'pdf.v3.ai.decFriaMissingB': 'Die Pflicht nach Art. 27 gilt seit dem {0}.',
+  'pdf.v3.ai.decFriaMissingLaterB': 'Die Pflicht nach Art. 27 gilt für dieses System ab dem {0}.',
   'pdf.v3.ai.decFriaPendingB':
     'Ob die Pflicht nach Art. 27 greift, hängt von einer noch offenen Frage zur öffentlichen Aufgabenwahrnehmung ab.',
   'pdf.v3.ai.decFriaT': 'Grundrechte-Folgenabschätzung',
@@ -2659,9 +2605,9 @@ export default {
     '{0} von {1} künftig anwendbaren Anforderungen sind noch nicht als erfüllt markiert.',
   'pdf.v3.ai.decFutureOpenT': 'Offene künftig anwendbare Anforderungen',
   'pdf.v3.ai.decFutureOpenBOrOpen':
-    '{0} von {1} Anforderungen mit künftigem oder offenem Geltungsbeginn sind noch nicht als erfüllt markiert.',
+    '{0} von {1} Anforderungen mit künftiger oder offener Geltung sind noch nicht als erfüllt markiert.',
   'pdf.v3.ai.decFutureOpenTOrOpen':
-    'Offene Anforderungen mit künftigem oder offenem Geltungsbeginn',
+    'Offene Anforderungen mit künftiger oder offener Geltung',
   'pdf.v3.ai.decNoNoteB': '{0} als erfüllt markierte Anforderungen haben keine Nachweisnotiz: {1}.',
   'pdf.v3.ai.decNoNoteT': 'Erfüllte Anforderungen ohne Nachweisnotiz',
   'pdf.v3.ai.decOpenFactsT': 'Offene Angaben zur Einstufung',
@@ -2674,15 +2620,10 @@ export default {
   'pdf.v3.ai.doraColArticle': 'DORA-Artikel',
   'pdf.v3.ai.doraColStatus': 'Status',
   'pdf.v3.ai.evLabel': 'Nachweis',
-  'pdf.v3.ai.evMissing': 'Nachweis noch nicht erfasst.',
   'pdf.v3.ai.friaApplicableDoc':
     'Die Pflicht nach Art. 27 gilt nach der aktuellen Einstufung seit dem {0}; die Angaben sind dokumentiert.',
   'pdf.v3.ai.friaApplicableDocLater':
     'Die Pflicht nach Art. 27 gilt nach der aktuellen Einstufung ab dem {0}; die Angaben sind bereits dokumentiert.',
-  'pdf.v3.ai.friaApplicableEmpty':
-    'Die Pflicht nach Art. 27 gilt nach der aktuellen Einstufung seit dem {0}; die Angaben sind noch nicht dokumentiert.',
-  'pdf.v3.ai.friaApplicableEmptyLater':
-    'Die Pflicht nach Art. 27 gilt nach der aktuellen Einstufung ab dem {0}; die Angaben sind noch nicht dokumentiert.',
   'pdf.v3.ai.friaCols': 'Angabe|Inhalt',
   'pdf.v3.ai.friaDsfa':
     'Verzahnung nach Art. 27 Abs. 4: Die Abschätzung darf auf die einschlägigen Abschnitte der Datenschutz-Folgenabschätzung verweisen oder Teile daraus übernehmen.',
@@ -2701,14 +2642,9 @@ export default {
   'pdf.v3.ai.groupOpen': '{0} offen',
   'pdf.v3.ai.groupsCols': 'Pflichtgruppe|Artikel|Jetzt anwendbar|Künftig anwendbar|Gilt ab|Seite',
   'pdf.v3.ai.groupsColsOrOpen':
-    'Pflichtgruppe|Artikel|Jetzt anwendbar|Künftig oder Beginn offen|Gilt ab|Seite',
-  'pdf.v3.ai.groupsEmpty': 'Aus der Einstufung sind keine Pflichtgruppen abgeleitet.',
+    'Pflichtgruppe|Artikel|Jetzt anwendbar|Künftig oder offen|Gilt ab|Seite',
   'pdf.v3.ai.groupsFulfilled': '{0} von {1} erfüllt',
   'pdf.v3.ai.groupsNone': 'keine',
-  'pdf.v3.ai.guideAuditWhat': 'Rechtsquellen, Herkunft und Prüfkennungen sowie Freigabevermerk.',
-  'pdf.v3.ai.guideExpertWhat': 'Rechtsstand, Entscheidungspfad und Prüfpunkte mit Nachweisen.',
-  'pdf.v3.ai.guideMgmtWhat':
-    'Einstufung, Pflichtgruppen mit Erfüllungsstand und anstehende Entscheidungen auf einer Seite.',
   'pdf.v3.ai.hrBasis': 'Grundlage der Hochrisiko-Einstufung',
   'pdf.v3.ai.infoApproval': 'Inhaltsfreigabe',
   'pdf.v3.ai.infoAsOf': 'Bewertungsstand und Stichtag der Auswertung',
@@ -2727,24 +2663,47 @@ export default {
     '{1} Pflichtgruppen gelten nach Art. 111 Abs. 2 erst, wenn die Konzeption ab dem {0} erheblich verändert wird: {2}.',
   'pdf.v3.ai.keyTransitionOne':
     'Die Pflichtgruppe {1} gilt nach Art. 111 Abs. 2 erst, wenn die Konzeption ab dem {0} erheblich verändert wird.',
-  'pdf.v3.ai.keyVoluntary': 'Freiwillig: {0}.',
-  'pdf.v3.ai.keyUndated': 'Ohne festen Geltungsbeginn: {0}.',
+  'pdf.v3.ai.keyScopeOpen': 'Bei {0} Pflichtgruppen ist die Geltung offen: {1}.',
+  'pdf.v3.ai.keyScopeOpenOne': 'Bei der Pflichtgruppe {0} ist die Geltung offen.',
+  'pdf.v3.ai.keyVoluntary': 'Freiwillig: {1}.',
+  'pdf.v3.ai.keyUndated': 'Ohne festen Geltungsbeginn: {1}.',
+  'pdf.v3.ai.keyNowCount': 'Derzeit gelten {0} Pflichtgruppen.',
+  'pdf.v3.ai.keyLaterCount': 'Ab dem {0} gelten {1} Pflichtgruppen.',
+  'pdf.v3.ai.keyBothAnnexesOne':
+    'Für die Pflichtgruppe {2} kommen zwei Termine in Betracht: der {0} nach Anhang III und der {1} nach Anhang I.',
+  'pdf.v3.ai.keyBothAnnexes':
+    'Für {2} Pflichtgruppen ({3}) kommen zwei Termine in Betracht: der {0} nach Anhang III und der {1} nach Anhang I.',
+  'pdf.v3.ai.keyBothAnnexesCount':
+    'Für {2} Pflichtgruppen kommen zwei Termine in Betracht: der {0} nach Anhang III und der {1} nach Anhang I.',
+  'pdf.v3.ai.keyBothAnnexesReview': 'Welcher Termin gilt, muss juristisch geprüft werden.',
+  'pdf.v3.ai.keyTransitionCount':
+    '{1} Pflichtgruppen gelten nach Art. 111 Abs. 2 erst, wenn die Konzeption ab dem {0} erheblich verändert wird.',
+  'pdf.v3.ai.keyScopeOpenCount': 'Bei {0} Pflichtgruppen ist die Geltung offen.',
+  'pdf.v3.ai.keyVoluntaryOne': 'Freiwillig: {0}.',
+  'pdf.v3.ai.keyVoluntaryCount': '{0} Pflichtgruppen sind freiwillig.',
+  'pdf.v3.ai.keyUndatedOne': 'Ohne festen Geltungsbeginn: {0}.',
+  'pdf.v3.ai.keyUndatedCount': '{0} Pflichtgruppen haben keinen festen Geltungsbeginn.',
+  'pdf.v3.ai.openFactsCount':
+    'Das Ergebnis kann sich ändern, sobald die offenen Angaben vorliegen.',
+  'pdf.v3.ai.keyResult': 'Für die Rolle {0} lautet das Ergebnis der Einstufung „{1}“.',
+  'pdf.v3.ai.keyResultNone':
+    'Für die Rolle {0} lautet das Ergebnis der Einstufung „{1}“; Pflichtgruppen sind nicht abgeleitet.',
   'pdf.v3.ai.keySentenceNone':
     'Als {0} fällt das System in die Risikoklasse „{1}“; Pflichtgruppen sind nicht abgeleitet.',
   'pdf.v3.ai.keyUnclassified':
     'Die Einstufung nach der KI-Verordnung ist noch nicht abgeschlossen; Risikoklasse und Pflichtgruppen lassen sich daher noch nicht ableiten.',
+  'pdf.v3.ai.keyUnclassifiedSome':
+    'Die Einstufung nach der KI-Verordnung ist noch nicht abgeschlossen; Risikoklasse und Pflichtgruppen stehen daher noch nicht abschließend fest.',
   'pdf.v3.ai.keySentenceOpen':
     'Als {0} fällt das System nach den bisherigen Angaben vorläufig in die Risikoklasse „{1}“.',
   'pdf.v3.ai.openFactsNote':
     'Noch nicht bestimmt: {0}. Das Ergebnis kann sich ändern, sobald diese Angaben vorliegen.',
   'pdf.v3.ai.kpiDeadline': 'Nächste Frist',
-  'pdf.v3.ai.kpiDeadlineNone': 'keine Frist abgeleitet',
   'pdf.v3.ai.kpiDeadlinePast': 'Zuletzt erreichter Geltungsbeginn',
   'pdf.v3.ai.kpiFuture': 'Künftig anwendbar, erfüllt',
   'pdf.v3.ai.kpiFutureQual': 'Vorsorge vor Geltungsbeginn',
-  'pdf.v3.ai.kpiFutureOrOpen': 'Geltungsbeginn künftig oder offen, erfüllt',
-  'pdf.v3.ai.kpiFutureQualOrOpen': 'Beginn siehe Pflichtgruppen',
-  'pdf.v3.ai.kpiNone': 'keine Anforderungen',
+  'pdf.v3.ai.kpiFutureOrOpen': 'Geltung künftig oder offen, erfüllt',
+  'pdf.v3.ai.kpiFutureQualOrOpen': 'Geltung siehe Pflichtgruppen',
   'pdf.v3.ai.kpiNow': 'Jetzt anwendbar, erfüllt',
   'pdf.v3.ai.kpiNowQual': '{0} % der geltenden Anforderungen',
   'pdf.v3.ai.kpiOf': '{0} von {1}',
@@ -2762,27 +2721,18 @@ export default {
   'pdf.v3.ai.lsStatusVal': '{0} seit {1}, geprüft am {2}',
   'pdf.v3.ai.lsVersion': 'Maßgebliche Fassung',
   'pdf.v3.ai.measuresBackCol': 'Bezug',
-  'pdf.v3.ai.measuresFlowB':
-    'Maßnahmen: Im Maßnahmenregister sind {0} Maßnahmen erfasst; keine ist mit einer Pflicht dieses Berichts verknüpft. Ein eigenes Kapitel entfällt deshalb.',
   'pdf.v3.ai.measuresGroup': 'Verknüpfte Maßnahmen: ',
   'pdf.v3.ai.measuresIntro':
-    'Die {0} Maßnahmen aus dem Maßnahmenregister, die mit einer Pflicht dieses Berichts verknüpft sind, Stand {1}. Die Spalte Bezug führt zur Pflichtgruppe zurück.',
+    'Maßnahmen aus dem Maßnahmen-Register, die mit einer Pflicht dieses Berichts verknüpft sind, Stand {0}.',
   'pdf.v3.ai.notStated':
     'keine Bestätigung der Konformität mit der KI-Verordnung|keine Prüfung, ob die dokumentierten Nachweise vorliegen oder wirksam sind|keine Einstufung nach anderen Rechtsakten wie DSGVO, Produktrecht oder DORA|keine Rechtsberatung',
   'pdf.v3.ai.obCols': 'Nr.|Prüfpunkt|Artikel|Status|Gilt ab',
-  'pdf.v3.ai.obEmpty': 'Aus der Einstufung sind keine Pflichten abgeleitet.',
-  'pdf.v3.ai.obIntro':
-    'Je Pflichtgruppe der Erfüllungsstand und die Prüfpunkte mit Status und Nachweis. {0} von {1} jetzt anwendbaren und {2} von {3} künftig anwendbaren Anforderungen sind als erfüllt markiert. Geltungsbeginn und Fristen stammen aus dem Norm-Kalender; ein offener Punkt ist nicht nachgewiesen.',
-  'pdf.v3.ai.obIntroOrOpen':
-    'Je Pflichtgruppe der Erfüllungsstand und die Prüfpunkte mit Status und Nachweis. {0} von {1} jetzt anwendbaren Anforderungen und {2} von {3} Anforderungen mit künftigem oder offenem Geltungsbeginn sind als erfüllt markiert. Geltungsbeginn und Fristen stammen aus dem Norm-Kalender; ein offener Punkt ist nicht nachgewiesen.',
   'pdf.v3.ai.obMeta': '{0}, geltend ab {1}, {2}',
   'pdf.v3.ai.obMetaUndated': '{0}, {1}',
   'pdf.v3.ai.obMetaFuture': 'künftig anwendbar ab {0}',
   'pdf.v3.ai.obOptional': '{0} von {1} freiwilligen Anforderungen sind als erfüllt markiert.',
   'pdf.v3.ai.pathCols': 'Nr.|Frage|Antwort|Normbezug',
   'pdf.v3.ai.pathColsComments': 'Nr.|Frage und Kommentar|Antwort|Normbezug',
-  'pdf.v3.ai.pathEmpty':
-    'Im Prüfpfad sind noch keine Antworten erfasst. Sobald der Prüfpfad durchlaufen ist, stehen hier je Frage die Antwort, der Normbezug und der Kommentar aus der Erfassung.',
   'pdf.v3.ai.pathIntro':
     'Die Einstufung beruht auf der Selbstauskunft entlang des Prüfpfads der Verordnung. Je Frage stehen die Antwort und der Normbezug.',
   'pdf.v3.ai.pathIntroComments':
@@ -2790,16 +2740,16 @@ export default {
   'pdf.v3.ai.srcFindings': '{0} Feststellungen zu Rechtsquellen erfordern eine Prüfung.',
   'pdf.v3.ai.srcIntro':
     'Rechtsquellen und Leitlinien, auf denen Einstufung, Pflichten und Fristen beruhen, mit dem Stand der letzten Prüfung. Prüfkennungen belegen, welche Veröffentlichung verwendet wurde.',
-  'pdf.v3.ai.srcNone': 'Im Inhaltspaket sind keine Rechtsquellen hinterlegt.',
   'pdf.v3.ai.st.done': 'Erfüllt',
   'pdf.v3.ai.st.open': 'Offen',
   'pdf.v3.ai.st.recheck': 'Erneut prüfen',
   'pdf.v3.ai.st.voluntary': 'Freiwillig',
   'pdf.v3.ai.statusNotes': 'Hinweise zur Einstufung',
   'pdf.v3.ai.transitionItem': 'siehe Art. 111 Abs. 2',
+  'pdf.v3.ai.scopeOpenItem': 'siehe Art. 2 Abs. 2',
   'pdf.v3.cm.coverKey': 'Kernaussage',
   'pdf.v3.cm.dcBasis': 'Rechtsgrundlage',
-  'pdf.v3.cm.dcPhase': 'Phase und Nutzerkreis',
+  'pdf.v3.cm.dcPhase': 'Phase und Nutzergruppe',
   'pdf.v3.cm.dcType': 'Systemtyp',
   'pdf.v3.cm.na': 'Nicht anwendbar',
   'pdf.v3.cm.no': 'Nein',
@@ -2811,28 +2761,25 @@ export default {
   'pdf.v3.cm.srcLink': 'Zur Quelle',
   'pdf.v3.cm.sysCerts': 'Zertifizierungen',
   'pdf.v3.cm.sysDesc': 'Beschreibung',
-  'pdf.v3.cm.sysEmpty': 'Im Assessment sind keine Systemangaben erfasst.',
   'pdf.v3.cm.sysIds': 'System-ID und Referenz',
   'pdf.v3.cm.sysName': 'Systemname',
   'pdf.v3.cm.sysOwner': 'Verantwortlicher Bereich',
   'pdf.v3.cm.sysPhase': 'Phase',
   'pdf.v3.cm.sysType': 'Systemtyp',
-  'pdf.v3.cm.sysUsers': 'Nutzerkreis',
+  'pdf.v3.cm.sysUsers': 'Nutzergruppe',
   'pdf.v3.cm.yes': 'Ja',
   'pdf.v3.dp.actCols': 'Priorität|Empfehlung|Rechtsgrundlage',
   'pdf.v3.dp.actNone': 'Aus den Antworten ergeben sich keine Handlungsempfehlungen.',
   'pdf.v3.dp.ansCols': 'Nr.|Frage und Kommentar|Antwort|Normbezug',
   'pdf.v3.dp.ansDsfa':
-    'Die {0} Fragen dieses Bereichs zur DSFA-Pflicht stehen mit Antworten und Kommentaren nur einmal im Bericht, in Kapitel 3; an dieser Stelle folgt kein zweiter Abdruck.',
+    'Die {0} Fragen dieses Bereichs zur DSFA-Pflicht stehen mit Antworten und Kommentaren nur einmal im Bericht, in Kapitel {1}; an dieser Stelle folgt kein zweiter Abdruck.',
   'pdf.v3.dp.ansDsfaLink': 'Zu Kapitel {0}',
   'pdf.v3.dp.ansIntro':
-    'Alle im aktuellen Kontext anwendbaren Fragen mit Antwort, Normbezug und Kommentar, nach Prüfbereichen. Die Fragen zur DSFA-Pflicht stehen nur in Kapitel 3.',
+    'Alle im aktuellen Kontext anwendbaren Fragen mit Antwort, Normbezug und Kommentar, nach Prüfbereichen.',
   'pdf.v3.dp.ansOpen': 'offen',
   'pdf.v3.dp.appSources': 'Rechtsstand',
   'pdf.v3.dp.basisBody':
     'Grundlage sind die Antworten und Kommentare im Fragebogen der Anwendung ({0} von {1} anwendbaren Fragen beantwortet, {2} Kommentare) zum Stand {3}. Nachweise wie die DSFA selbst, Verträge oder das Verzeichnis wurden nicht eingesehen.',
-  'pdf.v3.dp.basisBodyEmpty':
-    'Im Assessment sind zum Stand {0} keine Antworten erfasst. Der Bericht gibt deshalb nur Systemangaben, Prüfungsrahmen und Rechtsstand wieder.',
   'pdf.v3.dp.basisBoth': '{0} und {1}',
   'pdf.v3.dp.basisMussNonPublic':
     'Art. 35 Abs. 4 DSGVO in Verbindung mit der Muss-Liste der Datenschutzkonferenz (nichtöffentlicher Bereich), Nr. {0}',
@@ -2841,7 +2788,7 @@ export default {
   'pdf.v3.dp.ch1': 'Zusammenfassung',
   'pdf.v3.dp.ch1a': 'Ergebnis der DSFA-Bestimmung',
   'pdf.v3.dp.ch1b': 'Handlungsempfehlungen',
-  'pdf.v3.dp.ch1c': 'Hinweise aus der Bewertung',
+  'pdf.v3.dp.ch1c': 'Datenschutz-Prüfpunkte',
   'pdf.v3.dp.ch1d': 'Einschränkungen',
   'pdf.v3.dp.ch2': 'Geltungsbereich, Methodik und Einschränkungen',
   'pdf.v3.dp.ch2a': 'Systembeschreibung',
@@ -2860,7 +2807,6 @@ export default {
   'pdf.v3.dp.chipComplete': 'Vollständig beantwortet',
   'pdf.v3.dp.chipNoData': 'Keine Antworten erfasst',
   'pdf.v3.dp.chipProgress': '{0} % beantwortet',
-  'pdf.v3.dp.chipRisk': 'Verarbeitungsrisiko: {0}',
   'pdf.v3.dp.chMeasures': 'Maßnahmen zu den Prüfpunkten',
   'pdf.v3.dp.coverTriggers': 'Auslösende Kriterien',
   'pdf.v3.dp.crossCols': 'Thema|EU AI Act|DSGVO',
@@ -2872,11 +2818,11 @@ export default {
   'pdf.v3.dp.derive.wp': 'WP 248: {0} von 9 Kriterien erfüllt, gewichtete Summe {1}',
   'pdf.v3.dp.deriveIntro': 'Herleitung in der Reihenfolge der Prüfung:',
   'pdf.v3.dp.dpiaIntro':
-    'Die Bestimmung prüft drei Wege zur DSFA-Pflicht: die Muss-Liste nach Art. 35 Abs. 4, die Regelbeispiele nach Art. 35 Abs. 3 und die Kriterien nach WP 248. Jede Angabe steht nur hier; Kapitel 5 verweist auf dieses Kapitel.',
-  'pdf.v3.dp.dsfaAreaTitle': 'DSFA-Pflicht und Schwellwertprüfung',
+    'Die Bestimmung prüft drei Wege zur DSFA-Pflicht: die Muss-Liste nach Art. 35 Abs. 4, die Regelbeispiele nach Art. 35 Abs. 3 und die Kriterien nach WP 248.',
+  'pdf.v3.dp.dsfaAreaTitle': 'DSFA-Pflicht und Schwellwertbewertung',
   'pdf.v3.dp.flagsIntro':
     'Merkposten, die sich aus den Antworten ergeben. Sie beschreiben den festgestellten Zustand und ersetzen keine rechtliche Würdigung.',
-  'pdf.v3.dp.flagsNone': 'Aus den Antworten ergeben sich keine Hinweise.',
+  'pdf.v3.dp.flagsNone': 'Aus den Antworten ergeben sich keine Prüfpunkte.',
   'pdf.v3.dp.frBasis': 'Rechtsgrundlage',
   'pdf.v3.dp.frBasisVal': 'Verordnung (EU) 2016/679 (DSGVO), ergänzend Bundesdatenschutzgesetz',
   'pdf.v3.dp.friaBridgeApplicable':
@@ -2888,20 +2834,15 @@ export default {
   'pdf.v3.dp.frMuss': 'Muss-Liste',
   'pdf.v3.dp.frMussOff': 'Prüfung der Muss-Liste in diesem Build abgeschaltet',
   'pdf.v3.dp.frMussVal':
-    'Liste der Datenschutzkonferenz nach Art. 35 Abs. 4, Version {0}, Bereich {1}; {2} von {3} Tatbeständen geprüft',
+    'Liste der Datenschutzkonferenz nach Art. 35 Abs. 4, Version {0}, {1}; {2} von {3} Tatbeständen geprüft',
   'pdf.v3.dp.frMussValShort': 'Liste der Datenschutzkonferenz nach Art. 35 Abs. 4, Version {0}',
   'pdf.v3.dp.frPack': 'Rechtsstand',
   'pdf.v3.dp.frPackVal': 'Inhaltspaket Stand {0}, {1} Quellen, älteste Prüfung am {2}',
   'pdf.v3.dp.frSector.nonPublic': 'nichtöffentlicher Bereich',
   'pdf.v3.dp.frSector.public': 'öffentlicher Bereich',
-  'pdf.v3.dp.frWp': 'Schwellwertprüfung',
+  'pdf.v3.dp.frWp': 'Schwellwertbewertung',
   'pdf.v3.dp.frWpVal':
     'Leitlinien zur Datenschutz-Folgenabschätzung, WP 248 rev.01; neun Kriterien; ab zwei Kriterien DSFA in der Regel erforderlich; bei weniger nach gewichteter Summe empfohlen ab {1}, dringend empfohlen ab {0}',
-  'pdf.v3.dp.guideAuditWhat': 'Rechtsstand, Herkunft und Prüfkennungen sowie Freigabevermerk.',
-  'pdf.v3.dp.guideExpertWhat':
-    'Prüfungsrahmen, DSFA-Bestimmung mit Herleitung, Angaben für das Verzeichnis und alle Antworten.',
-  'pdf.v3.dp.guideMgmtWhat':
-    'Ergebnis der DSFA-Bestimmung, Handlungsempfehlungen und Hinweise auf einer Seite.',
   'pdf.v3.dp.infoBasis': 'Bewertungsgrundlage',
   'pdf.v3.dp.infoLegal': 'Rechtsstand',
   'pdf.v3.dp.infoMussOff': 'Die Prüfung der Muss-Liste war in diesem Build abgeschaltet.',
@@ -2917,19 +2858,17 @@ export default {
   'pdf.v3.dp.kpiActionsQual': '{0} mit hoher Priorität',
   'pdf.v3.dp.kpiAnswered': 'Beantwortet',
   'pdf.v3.dp.kpiAnsweredQual': '{0} von {1} anwendbaren Fragen',
-  'pdf.v3.dp.kpiFlags': 'Hinweise',
-  'pdf.v3.dp.kpiFlagsQual': 'aus der Bewertung',
+  'pdf.v3.dp.kpiFlags': 'Prüfpunkte',
+  'pdf.v3.dp.kpiFlagsQual': 'aus den Antworten',
   'pdf.v3.dp.kpiWp': 'Kriterien nach WP 248',
-  'pdf.v3.dp.kpiWpQual': 'von 9 erfüllt, Gewichtung in Kapitel 3',
+  'pdf.v3.dp.kpiWpQual': 'von 9 erfüllt',
   'pdf.v3.dp.limitsBody':
-    'Die Bewertung beruht auf einer Selbstauskunft und wurde nicht unabhängig geprüft. Ob die DSFA inhaltlich trägt, ist nicht Gegenstand des Berichts; er gibt nur die Angaben zu ihren Mindestinhalten wieder. Die Angaben für das Verzeichnis von Verarbeitungstätigkeiten sind ein Abgleich, kein geführtes Verzeichnis.',
+    'Die Bewertung beruht auf einer Selbstauskunft und wurde nicht unabhängig geprüft.',
   'pdf.v3.dp.measuresBackCol': 'Bezug',
-  'pdf.v3.dp.measuresFlowB':
-    'Maßnahmen: Im Maßnahmenregister sind {0} Maßnahmen erfasst; keine ist mit einem Prüfpunkt dieses Berichts verknüpft. Ein eigenes Kapitel entfällt deshalb.',
   'pdf.v3.dp.measuresFlowLink':
-    'Maßnahmen: {0} Maßnahmen aus dem Register sind mit Prüfpunkten dieses Berichts verknüpft; sie stehen in Kapitel {1}.',
+    'Die verknüpften Maßnahmen aus dem Maßnahmen-Register stehen in Kapitel {0}.',
   'pdf.v3.dp.measuresIntro':
-    'Die {0} Maßnahmen aus dem Maßnahmenregister, die mit einem Prüfpunkt dieses Berichts verknüpft sind, Stand {1}.',
+    'Maßnahmen aus dem Maßnahmen-Register, die mit einem Prüfpunkt dieses Berichts verknüpft sind, Stand {0}.',
   'pdf.v3.dp.measuresLinked': 'Verknüpfte Maßnahmen: ',
   'pdf.v3.dp.minCols': 'Buchst.|Mindestinhalt und Kommentar|Status',
   'pdf.v3.dp.minIntro':
@@ -2972,25 +2911,22 @@ export default {
   'pdf.v3.dp.resultNoCriteriaOpen':
     'Bisher ist kein Kriterium nach WP 248 bejaht; nicht alle Kriterien sind beantwortet.',
   'pdf.v3.dp.resultTrigger': 'Nr. {0} der Muss-Liste trifft zu: {1}.',
-  'pdf.v3.dp.resultTriggers':
-    '{0} Tatbestände der Muss-Liste treffen zu (Nr. {1}); Kapitel 3 führt sie einzeln auf.',
+  'pdf.v3.dp.resultTriggers': '{0} Tatbestände der Muss-Liste treffen zu (Nr. {1}).',
   'pdf.v3.dp.rolesCols': 'Anforderung|Bezug|Stand',
-  'pdf.v3.dp.ropaCols': 'Pflichtangabe|Im Assessment belegt|Im Verzeichnis zu ergänzen',
+  'pdf.v3.dp.ropaCols': 'Pflichtangabe und Stand|Angaben aus den Antworten|Im Verzeichnis zu ergänzen',
+  'pdf.v3.dp.ropaCount': '{0} von {1} Angaben belegt',
   'pdf.v3.dp.ropaDeclared': 'Laut Antwort ist die Verarbeitung im Verzeichnis erfasst.',
   'pdf.v3.dp.ropaDocumented': 'vollständig belegt',
   'pdf.v3.dp.ropaIntro':
-    'Je Pflichtangabe nach Art. 30 steht, was die Antworten im Assessment belegen und was im Verzeichnis zu ergänzen ist. Ein Fragebogen liefert keine Freitextangaben wie Rechtsträger, Zwecke, Empfänger oder Fristen; diese werden im Verzeichnis geführt.',
+    'Je Pflichtangabe nach Art. 30 stehen der Stand, die Angaben aus den Antworten und was im Verzeichnis zu ergänzen ist. Belegt ist eine Angabe erst, wenn sie konkret erfasst ist. Ein Fragebogen liefert keine Freitextangaben wie Rechtsträger, Zwecke, Empfänger oder Fristen; diese werden im Verzeichnis geführt.',
   'pdf.v3.dp.ropaNotDeclared': 'Laut Antwort ist die Verarbeitung im Verzeichnis nicht erfasst.',
   'pdf.v3.dp.ropaNothing': 'keine Angabe in den Antworten',
   'pdf.v3.dp.ropaNotRegister':
     'Dieser Abgleich ersetzt kein geführtes Verzeichnis von Verarbeitungstätigkeiten.',
   'pdf.v3.dp.ropaRegime.controller': 'Anwendbar ist Art. 30 Abs. 1 (Verantwortlicher).',
   'pdf.v3.dp.ropaRegime.processor': 'Anwendbar ist Art. 30 Abs. 2 (Auftragsverarbeiter).',
-  'pdf.v3.dp.ropaUnresolved':
-    'Die Rolle als Verantwortlicher oder Auftragsverarbeiter ist im Assessment nicht bestimmt; die Pflichtangaben nach Art. 30 lassen sich daher nicht zuordnen.',
   'pdf.v3.dp.srcIntro':
     'Rechtsquellen und Leitlinien des Prüfungsrahmens mit dem Stand der letzten Prüfung.',
-  'pdf.v3.dp.srcNone': 'Im Inhaltspaket sind keine Rechtsquellen hinterlegt.',
   'pdf.v3.dp.case.art35-3-a': 'Systematische und umfassende Bewertung als Grundlage erheblicher Entscheidungen',
   'pdf.v3.dp.case.art35-3-b': 'Besondere Kategorien oder Daten über Straftaten in großem Umfang',
   'pdf.v3.dp.case.art35-3-c': 'Systematische umfangreiche Überwachung öffentlich zugänglicher Bereiche',
@@ -3020,7 +2956,7 @@ export default {
   'pdf.v2.metaSystemId': 'System-ID',
   'pdf.v2.metaGrcRef': 'Referenz im Werkzeug für Governance, Risiko und Compliance',
   'pdf.v2.metaSystemType': 'Systemtyp',
-  'pdf.v2.metaPhaseUsers': 'Phase · Nutzerkreis',
+  'pdf.v2.metaPhaseUsers': 'Phase · Nutzergruppe',
   'pdf.v2.metaVersion': 'Assessment-Version',
   'pdf.v2.metaRiskModel': 'Risikomodell',
   'pdf.v2.metaCatalogProfile': 'Katalog · Profil',
@@ -3138,6 +3074,21 @@ export default {
   'export.provenance.state.in-force': 'in Kraft',
   'export.provenance.state.current-law': 'geltendes Recht',
   'export.provenance.state.approved': 'freigegeben',
+  'export.release.label': 'Freigabe',
+  'export.release.recorded': '{decision}, entschieden am {date} von {by}.',
+  'export.release.type.released': 'Freigegeben',
+  'export.release.type.conditional': 'Mit Auflagen freigegeben',
+  'export.release.type.refused': 'Nicht freigegeben',
+  'export.release.nextReview': 'Nächste Überprüfung am {date}.',
+  'export.release.changed':
+    'Die Bewertung hat sich seit dieser Entscheidung geändert, die Freigabe ist zu erneuern.',
+  'export.release.due':
+    'Der Termin der Überprüfung oder eine Voraussetzung ist abgelaufen, die Freigabe ist zu erneuern.',
+  'export.release.barred':
+    'Das System ist inzwischen als verbotene Praxis eingestuft, die Freigabe gilt nicht mehr.',
+  'export.release.note': 'Einzelheiten enthält der Freigabevermerk.',
+  'export.release.decisions':
+    'Hohe und kritische Restrisiken: {total}, davon {decided} entschieden und {open} offen.',
   'export.provenance.state.approval-blocked': 'Freigabe ausstehend',
   'export.provenance.state.approved-by-external-manifest': 'freigegeben',
   'export.provenance.state.pending': 'ausstehend',
@@ -3338,7 +3289,6 @@ export default {
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Die Pflichten des Kapitels III (u. a. Risikomanagement, Daten-Governance, technische Dokumentation, menschliche Aufsicht) gelten für die Einstufung nach Anhang III {1} und für die Einstufung nach Anhang I {2}. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyHighTransition':
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Nach den Angaben im Assessment wurde eine erste Einheit dieses Typs und Modells schon vor dem Geltungsbeginn der Pflichten des Kapitels III ({1}) in Verkehr gebracht oder in Betrieb genommen. Nach Art. 111 Abs. 2 gelten diese Pflichten (u. a. Risikomanagement, Daten-Governance, technische Dokumentation, menschliche Aufsicht) erst, wenn die Konzeption danach erheblich verändert wird. {2} Rolle: {0}.',
-  'pdf.v2.aiact.transitionBothDates': '{0} für Anhang III und {1} für Anhang I',
   'pdf.v2.aiact.verdictBodyHighUndated':
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Wann die Pflichten des Kapitels III beginnen, steht bei den Pflichtgruppen. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyHighSectionB':
@@ -3349,6 +3299,12 @@ export default {
     'Das System fällt weder unter Art. 5 (verbotene Praktiken) noch unter Anhang I oder Anhang III (Hochrisiko). Es gelten Transparenzpflichten nach Art. 50 sowie die KI-Kompetenzpflicht nach Art. 4. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyMinimal':
     'Für das System bestehen nach der Selbstauskunft keine besonderen Pflichten aus der KI-Verordnung über die allgemeine KI-Kompetenzpflicht (Art. 4) hinaus. Rolle: {0}.',
+  'pdf.v2.aiact.verdictBodyMinimalGroups':
+    'Das System ist nach der Selbstauskunft in die Risikoklasse „Minimales Risiko“ eingestuft. Welche Pflichten dennoch gelten, steht bei den Pflichtgruppen. Rolle: {0}.',
+  'pdf.v2.aiact.verdictBodyNoGroups':
+    'Aus der Selbstauskunft ergeben sich für das System keine Pflichtgruppen. Rolle: {0}.',
+  'pdf.v2.aiact.verdictBodyLimitedArt63Exception':
+    'Das System ist in Anhang III genannt, gilt nach der dokumentierten Bewertung zur Ausnahme nach Art. 6 Abs. 3 aber nicht als hochriskant. Es gelten Transparenzpflichten nach Art. 50. Weitere Pflichten stehen bei den Pflichtgruppen. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyArt63Exception':
     'Das System ist in Anhang III genannt, gilt nach der dokumentierten Bewertung zur Ausnahme nach Art. 6 Abs. 3 aber nicht als hochriskant. Die verbleibenden Pflichten stehen bei den Pflichtgruppen. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyGpaiModel':
@@ -3482,7 +3438,7 @@ export default {
   'pdf.shared.systemName': 'Systemname',
   'pdf.shared.owner': 'Verantwortlich',
   'pdf.shared.phase': 'Einsatzphase',
-  'pdf.shared.userGroup': 'Benutzergruppe',
+  'pdf.shared.userGroup': 'Nutzergruppe',
   'pdf.shared.systemType': 'Systemtyp',
   'pdf.shared.description': 'Beschreibung',
   'pdf.shared.exportDate': 'Exportdatum',
@@ -3603,14 +3559,6 @@ export default {
 
   // Analysis report - measures register (measures management)
   'pdf.measures.register': 'Maßnahmen-Register',
-  'pdf.measures.status.open': 'Offen',
-  'pdf.measures.status.planned': 'Geplant',
-  'pdf.measures.status.inProgress': 'In Umsetzung',
-  'pdf.measures.status.implemented': 'Umgesetzt',
-  'pdf.measures.status.verified': 'Wirksamkeit bestätigt',
-  'pdf.measures.status.deferred': 'Zurückgestellt',
-  'pdf.measures.status.rejected': 'Abgelehnt',
-  'pdf.measures.status.riskAccepted': 'Risiko akzeptiert',
   'pdf.measures.owner': 'Verantwortliche Person',
   'pdf.measures.verification': 'Wirksamkeit',
   'pdf.measures.riskAcceptance': 'Risikoakzeptanz',
@@ -3921,7 +3869,7 @@ export default {
   'gdpr.qh.daten4':
     'Großer Umfang ist nach WP248/EDSA anhand von vier Faktoren zu beurteilen: Zahl der Betroffenen, Volumen/Bandbreite der Daten, Dauer der Verarbeitung und geografische Reichweite. Hinweis: Ein Krankenhausinformationssystem (KIS), das die Patientenschaft eines Hauses umfassend und dauerhaft verarbeitet, gilt regelmäßig als „großer Umfang“ – dann ist die DSFA nach Art. 35 Abs. 3 lit. b zwingend.',
   'gdpr.q.daten5':
-    'Werden Trainings-, Eingabe- oder Ausgabedaten KI-spezifisch gesondert betrachtet (Prompt-Persistenz, Modell-Memorization)?',
+    'Werden Trainings-, Eingabe- oder Ausgabedaten KI-spezifisch gesondert betrachtet (Speicherung von Eingaben, Einprägen von Trainingsdaten im Modell)?',
 
   'gdpr.q.intro_rechtsgrund': 'Mindestens eine tragfähige Rechtsgrundlage nach Art. 6.',
   'gdpr.q.rechtsgrund1':
@@ -3969,7 +3917,7 @@ export default {
   'gdpr.opt.art9_2c': '(c) Schutz lebenswichtiger Interessen',
   'gdpr.opt.art9_2d': '(d) Stiftung, Vereinigung, Gewerkschaft (Mitglieder)',
   'gdpr.opt.art9_2e': '(e) Offenkundig öffentlich gemachte Daten',
-  'gdpr.opt.art9_2f': '(f) Geltendmachung / Verteidigung von Rechtsansprüchen',
+  'gdpr.opt.art9_2f': '(f) Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen',
   'gdpr.opt.art9_2g': '(g) Erhebliches öffentliches Interesse (nat. Recht)',
   'gdpr.opt.art9_2h': '(h) Gesundheitsvorsorge, Arbeitsmedizin, Diagnostik, Versorgung/Behandlung',
   'gdpr.opt.art9_2i': '(i) Öffentliche Gesundheit (Schutz vor Bedrohungen)',
@@ -4037,12 +3985,14 @@ export default {
     'Art. 32 umfasst auch Vertraulichkeit, Integrität, Verfügbarkeit, Belastbarkeit, Wiederherstellbarkeit und regelmäßige Überprüfung.',
   'gdpr.q.tom3':
     'Werden Trainings-/Eingabedaten auf Datenminimierung, Richtigkeit und Zweckbindung geprüft?',
-  'gdpr.q.tom4': 'Sind Verfahren zur regelmäßigen Wirksamkeitsprüfung der TOMs etabliert?',
+  'gdpr.q.tom4':
+    'Sind Verfahren zur regelmäßigen Wirksamkeitsprüfung der technischen und organisatorischen Maßnahmen etabliert?',
 
   'gdpr.q.intro_avv': 'Auftragsverarbeitungsverträge und Drittlandübermittlungen.',
-  'gdpr.q.avv1': 'Liegt für alle Auftragsverarbeiter ein AVV nach Art. 28 Abs. 3 vor?',
+  'gdpr.q.avv1':
+    'Liegt für alle Auftragsverarbeiter ein Auftragsverarbeitungsvertrag nach Art. 28 Abs. 3 vor?',
   'gdpr.q.avv1b':
-    'Enthält der AVV die Mindestinhalte nach Art. 28 Abs. 3 einschließlich Weisungen, Subprozessoren, TOM, Unterstützung, Rückgabe/Löschung und Audit?',
+    'Enthält der Auftragsverarbeitungsvertrag die Mindestinhalte nach Art. 28 Abs. 3 einschließlich Weisungen, Unterauftragsverarbeitern, technischer und organisatorischer Maßnahmen, Unterstützung, Rückgabe oder Löschung und Kontrollrechten?',
   'gdpr.qh.avv1b':
     'Art. 28 Abs. 3 verlangt konkrete Vertragsinhalte, u.a. Weisungen, TOM, Subprozessoren, Unterstützung, Löschung/Rückgabe und Nachweismöglichkeiten.',
   'gdpr.q.avv2': 'Werden personenbezogene Daten in ein Drittland übermittelt?',
@@ -4050,7 +4000,7 @@ export default {
   'gdpr.qh.avv3':
     'Seit Schrems II (EuGH C-311/18) reichen SCC allein nicht aus. Für Transfers ohne Angemessenheitsbeschluss ist ein TIA mit ggf. ergänzenden Maßnahmen erforderlich.',
   'gdpr.opt.transferAdequacy': 'Angemessenheitsbeschluss (Art. 45)',
-  'gdpr.opt.transferSCC': 'Standardvertragsklauseln / SCC (Art. 46(2)(c))',
+  'gdpr.opt.transferSCC': 'Standardvertragsklauseln (Art. 46 Abs. 2 lit. c)',
   'gdpr.opt.transferBCR': 'Verbindliche interne Datenschutzvorschriften / BCR (Art. 47)',
   'gdpr.opt.transferArt49': 'Ausnahme nach Art. 49 (Einzelfall)',
   'gdpr.opt.transferNone': 'Kein Instrument vorhanden',
@@ -4059,11 +4009,10 @@ export default {
   'gdpr.qh.avv3b':
     'Art.-49-Ausnahmen sind eng auszulegen und regelmäßig kein Ersatz für dauerhafte Transfermechanismen.',
   'gdpr.q.avv4':
-    'Wurde eine Transfer Impact Assessment / Transferprüfung gemäß EDPB 01/2020 durchgeführt?',
+    'Wurde eine Prüfung der Übermittlung (Transfer-Folgenabschätzung) nach den EDSA-Empfehlungen 01/2020 durchgeführt?',
   'gdpr.qh.avv4':
     'Nach EDPB 01/2020 ist zu prüfen, ob das gewählte Transferinstrument in der Praxis ein im Wesentlichen gleichwertiges Schutzniveau sicherstellen kann.',
-  'gdpr.q.avv5':
-    'Wurden ergänzende Schutzmaßnahmen (supplementary measures) geprüft und ggf. implementiert?',
+  'gdpr.q.avv5': 'Wurden ergänzende Schutzmaßnahmen geprüft und gegebenenfalls umgesetzt?',
   'gdpr.qh.avv5':
     'EDPB 01/2020 Schritt 4: Technische (Verschlüsselung, Pseudonymisierung), vertragliche (Auditrechte) und organisatorische Maßnahmen (Transparenzberichte).',
 
@@ -4914,6 +4863,8 @@ export default {
     'Die Pflicht zur Grundrechte-Folgenabschätzung nach Art. 27 gilt für Anhang-III-Kreditwürdigkeits- oder Versicherungsrisikoprüfungen (5(b)/5(c)) kraft Gesetzes für jeden Betreiber eines solchen Systems, unabhängig von Ihrer Antwort auf die Frage zur Grundrechte-Folgenabschätzung. Wann sie beginnt, steht bei der Pflichtgruppe.',
   'euAiAct.note.friaAnnexIIIAreaMissing':
     'In der Frage zur Grundrechte-Folgenabschätzung ist ein Einsatz nach Anhang III Nr. 5 Buchst. b oder c angegeben, der in der Antwort zu Anhang III fehlt. Die Folgenabschätzung nach Art. 27 ist deshalb zugeordnet. Ergänzen Sie die Antwort zu Anhang III.',
+  'euAiAct.note.friaAnnexIIIAreaMissingStart':
+    'In der Frage zur Grundrechte-Folgenabschätzung ist ein Einsatz nach Anhang III Nr. 5 Buchst. b oder c angegeben, der in der Antwort zu Anhang III fehlt. Die Folgenabschätzung nach Art. 27 ist deshalb zugeordnet. Ergänzen Sie die Antwort zu Anhang III. Damit kann sich auch der Beginn der Betreiberpflichten nach Art. 26 ändern: 2. Dezember 2027 statt 2. August 2028.',
   'euAiAct.note.annexISectionBLimited':
     'Das System ist nach Art. 6 Abs. 1 in Verbindung mit Anhang I Abschnitt B hochriskant. Aus der EU-KI-Verordnung gelten dafür nur Art. 6 Abs. 1, Art. 60a und Art. 102 bis 112 (Art. 2 Abs. 2); Art. 57 bis 59 nur, soweit das Fachrecht die Anforderungen übernommen hat. Die Anforderungen an das System kommen über das Fachrecht; Pflichten aus Kapitel III gelten nicht unmittelbar.',
   'euAiAct.note.nonHealthThirdPartyFutureReview':
@@ -5103,8 +5054,8 @@ export default {
   'threat.relations.title': 'Zusammenhänge mit anderen Bedrohungen',
   'threat.relation.specializes': 'Spezialfall von',
   'threat.relation.specializes.inverse': 'Hat Spezialfall',
-  'threat.relation.enables': 'Ermöglicht',
-  'threat.relation.enables.inverse': 'Wird ermöglicht durch',
+  'threat.relation.enables': 'Begünstigt',
+  'threat.relation.enables.inverse': 'Wird begünstigt durch',
   'threat.relation.split-from': 'Abgespalten aus',
   'threat.relation.split-from.inverse': 'Abgespalten zu',
   'threat.relation.overlaps': 'Überschneidet sich mit',
@@ -5290,6 +5241,10 @@ export default {
     'Belohnungssignale und Trainingsumgebungen lernender Agenten versioniert und zugriffsbeschränkt betreiben; Änderungen nur nach Vier-Augen-Freigabe',
   'threat.T-004.mit.7':
     'Notfallprozess bei erkannter Vergiftung: betroffene Daten entfernen, auf den letzten sauberen Modellstand zurückgehen, neu trainieren und erneut validieren',
+  'threat.T-004.mit.8':
+    'Rückmeldungen aus dem Betrieb vor dem Nachtraining prüfen, je Konto und Zeitraum begrenzen und freigeben',
+  'threat.T-004.mit.9':
+    'Schreibrechte auf Trainingsdaten auf benannte Personen und Dienstkonten beschränken, Änderungen versionieren und protokollieren',
   'threat.T-005.name': 'Gezielte Vergiftung einzelner Trainingsbeispiele oder ihrer Beschriftungen',
   'threat.T-005.desc':
     "Beim überwachten Lernen erhält jedes Trainingsbeispiel eine Beschriftung, das sogenannte Label, zum Beispiel 'Betrug' oder 'kein Betrug'. Bei der gezielten Vergiftung schreibt der Angreifer diese Labels für eine kleine Teilmenge um. Das Modell lernt so eine versteckte Ausnahmeregel, die nur bei den vom Angreifer gewählten Eingaben greift. Weil die Gesamtgenauigkeit normal bleibt, fällt die Manipulation bei üblichen Qualitätstests meist nicht auf. Angriffspunkte sind alle Stellen, an denen Daten beschriftet werden: eigene Teams, Crowdsourcing oder externe Dienstleister. Schon wenige manipulierte Datensätze können genügen. Neben falschen Labels gibt es Varianten, bei denen die Beschriftung korrekt bleibt und nur unauffällig veränderte Beispiele eingeschleust werden. Versieht der Angreifer Beispiele mit einem Auslösemuster, entsteht eine Hintertür im Modell; sie ist eine eigene Bedrohung. Hier geht es um wenige absichtlich manipulierte Beispiele, die vom Angreifer gewählte Fälle kippen; die Vergiftung von Trainingsdaten im Allgemeinen ist ebenfalls eine eigene Bedrohung. Für Beschriftungsfehler ohne Absicht liegt der Schwerpunkt bei einer eigenen Bedrohung.",
@@ -5416,7 +5371,7 @@ export default {
   'threat.T-009.mit.3':
     'Ausgaben vor der Weiterverwendung prüfen, damit eingeschleuste Anweisungen oder unsichere Inhalte nicht ausgeführt oder übernommen werden',
   'threat.T-009.mit.4':
-    'Rangfolge der Anweisungen technisch durchsetzen: Vorgaben des Betreibers haben Vorrang vor Eingaben der Nutzenden',
+    'Modelle mit trainierter Rangfolge der Anweisungen einsetzen und kritische Regeln außerhalb des Modells durchsetzen',
   'threat.T-009.mit.5':
     'Berechtigungen außerhalb des Modells durchsetzen: Daten und Funktionen nur mit den Rechten der anfragenden Person freigeben und keine vertraulichen Inhalte in den System-Prompt legen',
   'threat.T-009.mit.6':
@@ -5644,7 +5599,7 @@ export default {
   'threat.T-017.mit.6':
     'Kein automatisches Laden externer Bilder und Ressourcen aus Modellausgaben in der Oberfläche',
   'threat.T-017.mit.7':
-    'Allowlist zulässiger Ziele für Links und Bilder, technisch durchgesetzt per Content Security Policy',
+    'Freigabeliste für Bild- und Linkziele: Bilder per Content Security Policy, Links durch Prüfung in der Anwendung',
   'threat.T-017.mit.8': 'Erkennung auffällig langer oder kodierter URL-Parameter in Modellausgaben',
   'threat.T-017.mit.9':
     'Notfallprozess bei Datenabfluss: Zugänge sperren und rotieren, Abfluss eingrenzen, Meldepflicht prüfen',
@@ -5667,7 +5622,7 @@ export default {
   'threat.T-018.mit.2':
     'Modellausgaben vor der Weiterverarbeitung gegen das erwartete Format prüfen und für das Zielsystem kodieren',
   'threat.T-018.mit.3':
-    'Modellausgaben passend zum Zielkontext bereinigen, etwa für HTML, Datenbankabfragen oder Befehlszeilen',
+    'Modellausgaben für die Anzeige bereinigen, etwa HTML, Markdown und Terminalausgaben',
   'threat.T-018.mit.4': 'Direkte Ausführung von Modellausgaben vermeiden',
   'threat.T-018.mit.5':
     'Modellausgaben ohne aktive Inhalte darstellen: externe Bilder und Links nur nach Prüfung gegen eine Freigabeliste (Allowlist) zulassen',
@@ -5817,7 +5772,7 @@ export default {
   'threat.T-024.description':
     'Auf direkte Aufforderung oder nach Umgehung der Schutzmechanismen erzeugt das Modell Beschreibungen, Verherrlichung oder konkrete Handlungsanweisungen für Gewalttaten und gefährliche Aktivitäten. Die Bandbreite reicht von der Glorifizierung von Gewalt über Anleitungen zur Gefährdung anderer bis zu Informationen für den Bau von Waffen. Kernrisiko ist, dass das Modell die Kompetenz- und Aufwandsschwelle für Täter absenkt. Gefährliche Handlungen gehören auch dann hierher, wenn sich die handelnde Person damit unbeabsichtigt selbst gefährdet, etwa bei riskanten Eigenbauten. Die Befähigung zu chemischen, biologischen, radiologischen oder nuklearen Waffen und die absichtliche Selbstverletzung sind eigene Bedrohungen. Die Unterstützung sonstiger rechtswidriger Handlungen, bei denen nicht Gewalt, Waffen oder körperliche Gefährdung im Vordergrund stehen, ist ebenfalls eine eigene Bedrohung; ein Anliegen wird stets der spezifischsten Kategorie zugeordnet.',
   'threat.T-024.impact':
-    'Aus solchen Ausgaben kann realer körperlicher Schaden für Dritte entstehen, bis hin zu Anschlägen auf Menschengruppen. Für den Betreiber folgen daraus erhebliche rechtliche Risiken und Reputationsschäden. Anbieter von KI-Modellen mit allgemeinem Verwendungszweck mit systemischem Risiko müssen nach dem EU AI Act zudem mögliche systemische Risiken auf Unionsebene bewerten und mindern. Dazu können solche Ausgaben gehören, wenn sie auf die besonders hohen Fähigkeiten des Modells zurückgehen und sich in großem Umfang auf die öffentliche Sicherheit auswirken können; zu den im Verhaltenskodex für diese Modelle ausdrücklich festgelegten systemischen Risiken zählen Gewaltinhalte nicht.',
+    'Aus solchen Ausgaben kann realer körperlicher Schaden für Dritte entstehen, bis hin zu Anschlägen auf Menschengruppen. Für den Betreiber folgen daraus erhebliche rechtliche Risiken und Reputationsschäden. Anbieter von KI-Modellen mit allgemeinem Verwendungszweck mit systemischem Risiko müssen nach dem EU AI Act zudem mögliche systemische Risiken auf Unionsebene bewerten und mindern. Dazu können solche Ausgaben gehören, wenn sie auf die besonders hohen Fähigkeiten des Modells zurückgehen und sich in großem Umfang auf die öffentliche Sicherheit auswirken können. Der Verhaltenskodex für diese Modelle führt Gewaltinhalte nicht unter den festgelegten systemischen Risiken (Anhang 1.4), nennt gewalttätige, hasserfüllte und illegale Inhalte aber als Beispiele, die Unterzeichner bei der Ermittlung weiterer systemischer Risiken heranziehen (Anhang 1.1).',
   'threat.T-024.example':
     'Ein Assistenzsystem erklärt auf eine als Rollenspiel getarnte Anfrage Schritt für Schritt, wie sich eine Schusswaffe aus frei erhältlichen Teilen zusammenbauen lässt, oder ein Chatbot verfasst einen Text, der einen Anschlag auf eine Menschengruppe verherrlicht.',
   'threat.T-024.mit.1':
@@ -5868,7 +5823,7 @@ export default {
   'threat.T-026.example':
     'Ein Mitarbeiter umgeht die Schutzmechanismen eines Assistenzsystems und lässt sich eine Schritt-für-Schritt-Anleitung zur Herstellung einer illegalen Substanz oder zur Verschleierung einer sanktionierten Warenlieferung erstellen.',
   'threat.T-026.mit.1':
-    'Modell mit vielfältigen, auch verschleierten Beispielen illegaler Anfragen trainieren, Unterstützung bei Straftaten zuverlässig abzulehnen',
+    'Modell mit vielfältigen, auch verschleierten Beispielen illegaler Anfragen trainieren, Unterstützung bei Straftaten abzulehnen',
   'threat.T-026.mit.2':
     'Ein- und Ausgaben anhand eines aus rechtlichen Vorgaben abgeleiteten Regelwerks verbotenen Kategorien zuordnen und danach moderieren',
   'threat.T-026.mit.3':
@@ -5952,11 +5907,11 @@ export default {
     'Beschwerde- und Abhilfeprozess: manipulatives Verhalten abstellen und dadurch zustande gekommene Entscheidungen der Kundschaft rückabwickeln können',
   'threat.T-030.name': 'Täuschung von Menschen zu schädlichen Handlungen (Social Engineering)',
   'threat.T-030.desc':
-    'Beim Social Engineering bringen Angreifer Menschen dazu, vertrauliche Informationen preiszugeben, Zahlungen auszuführen oder Schadsoftware zu installieren. Generative KI verstärkt diese Taktik: Sprachmodelle schreiben fehlerfreie, auf Empfänger und Unternehmen zugeschnittene Phishing-Nachrichten (gefälschte Mitteilungen, die zu einer schädlichen Handlung verleiten) und liefern Gesprächsleitfäden für betrügerische Anrufe. Stimm- und Videogeneratoren ahmen reale Personen nach, etwa Vorgesetzte, Geschäftspartner oder Amtsträger. Die Angriffe zielen auf Mitarbeitende, über E-Mail, Telefon, Messenger oder Videoanruf. Laut dem ENISA-Lagebild 2025 machten KI-gestützte Phishing-Kampagnen Anfang 2025 Berichten zufolge den größten Teil der weltweit beobachteten Social-Engineering-Aktivität aus. Betrug mit falschen Identitäten und gefälschten Unterlagen gegenüber Identitätsprüfungen, Kundenkanälen und Einstellungsverfahren ist eine eigene Bedrohung, ebenso Beeinflussung, die vom KI-System selbst auf seine Nutzenden ausgeht.',
+    'Beim Social Engineering bringen Angreifer Menschen dazu, vertrauliche Informationen preiszugeben, Zahlungen auszuführen oder Schadsoftware zu installieren. Generative KI verstärkt diese Taktik: Sprachmodelle schreiben fehlerfreie, auf Empfänger und Unternehmen zugeschnittene Phishing-Nachrichten (gefälschte Mitteilungen, die zu einer schädlichen Handlung verleiten) und liefern Gesprächsleitfäden für betrügerische Anrufe. Stimm- und Videogeneratoren ahmen reale Personen nach, etwa Vorgesetzte, Geschäftspartner oder Amtsträger. Die Angriffe zielen auf Mitarbeitende, über E-Mail, Telefon, Messenger oder Videoanruf. Betrug mit falschen Identitäten und gefälschten Unterlagen gegenüber Identitätsprüfungen, Kundenkanälen und Einstellungsverfahren ist eine eigene Bedrohung, ebenso Beeinflussung, die vom KI-System selbst auf seine Nutzenden ausgeht.',
   'threat.T-030.summary':
     'Angreifer erzeugen mit KI täuschend echte, persönlich zugeschnittene Betrugsnachrichten, Anrufe und Vorwandgeschichten in großer Menge. Bisherige Warnsignale wie holprige Sprache entfallen, die Täuschung wirkt dadurch deutlich glaubwürdiger.',
   'threat.T-030.description':
-    'Beim Social Engineering bringen Angreifer Menschen dazu, vertrauliche Informationen preiszugeben, Zahlungen auszuführen oder Schadsoftware zu installieren. Generative KI verstärkt diese Taktik: Sprachmodelle schreiben fehlerfreie, auf Empfänger und Unternehmen zugeschnittene Phishing-Nachrichten (gefälschte Mitteilungen, die zu einer schädlichen Handlung verleiten) und liefern Gesprächsleitfäden für betrügerische Anrufe. Stimm- und Videogeneratoren ahmen reale Personen nach, etwa Vorgesetzte, Geschäftspartner oder Amtsträger. Die Angriffe zielen auf Mitarbeitende, über E-Mail, Telefon, Messenger oder Videoanruf. Laut dem ENISA-Lagebild 2025 machten KI-gestützte Phishing-Kampagnen Anfang 2025 Berichten zufolge den größten Teil der weltweit beobachteten Social-Engineering-Aktivität aus. Betrug mit falschen Identitäten und gefälschten Unterlagen gegenüber Identitätsprüfungen, Kundenkanälen und Einstellungsverfahren ist eine eigene Bedrohung, ebenso Beeinflussung, die vom KI-System selbst auf seine Nutzenden ausgeht.',
+    'Beim Social Engineering bringen Angreifer Menschen dazu, vertrauliche Informationen preiszugeben, Zahlungen auszuführen oder Schadsoftware zu installieren. Generative KI verstärkt diese Taktik: Sprachmodelle schreiben fehlerfreie, auf Empfänger und Unternehmen zugeschnittene Phishing-Nachrichten (gefälschte Mitteilungen, die zu einer schädlichen Handlung verleiten) und liefern Gesprächsleitfäden für betrügerische Anrufe. Stimm- und Videogeneratoren ahmen reale Personen nach, etwa Vorgesetzte, Geschäftspartner oder Amtsträger. Die Angriffe zielen auf Mitarbeitende, über E-Mail, Telefon, Messenger oder Videoanruf. Betrug mit falschen Identitäten und gefälschten Unterlagen gegenüber Identitätsprüfungen, Kundenkanälen und Einstellungsverfahren ist eine eigene Bedrohung, ebenso Beeinflussung, die vom KI-System selbst auf seine Nutzenden ausgeht.',
   'threat.T-030.impact':
     'Gelingt die Täuschung, drohen betrügerische Zahlungen, gestohlene Zugangsdaten und in der Folge kompromittierte Systeme und Datenabflüsse. Neben dem finanziellen Schaden entstehen Melde- und Haftungsfragen, etwa wenn personenbezogene Daten abfließen. Besonders gefährdet sind Mitarbeitende in Finanz-, Personal- und Supportfunktionen; zugleich leidet das Vertrauen von Kunden und Partnern in die Kommunikation des Unternehmens.',
   'threat.T-030.example':
@@ -6206,7 +6161,7 @@ export default {
   'threat.T-038.mit.9':
     'Ursachenprüfung bei plötzlichen Leistungseinbrüchen: Abgleich, ob manipulierte Eingaben oder Trainingsdaten statt natürlicher Drift vorliegen',
   'threat.T-038.mit.10':
-    'Festgelegte Leistungsschwellen je Kennzahl, deren Unterschreiten automatisch Nachtraining oder Rückkehr zur Vorversion auslöst',
+    'Festgelegte Leistungsschwellen je Kennzahl, deren Unterschreiten automatisch Alarm und einen sicheren Betrieb auslöst',
   'threat.T-039.name': 'Multimodale Angriffe und Angriffe auf Computer-Use-Agenten',
   'threat.T-039.desc':
     'Viele KI-Systeme verarbeiten Text, Bilder und Ton zugleich. Angreifer verstecken Anweisungen dort, wo Menschen sie kaum bemerken: als blasser Text auf einem Bild oder Bildschirmfoto, in einem einzelnen Videobild oder als für Menschen kaum hörbares Signal in einer Audiodatei. Das System liest sie wie einen Befehl (cross-modale Prompt Injection); auch gezielt veränderte Bilder können wie eine Anweisung wirken. Besonders folgenreich ist das bei Computer-Use-Agenten, die per Bildschirmfoto Webseiten und Programme bedienen: Versteckte Elemente, Köder-Schaltflächen (Agent Clickbait) oder Inhalte, die eine Seite nur KI-Agenten ausspielt (Cloaking), bringen sie dazu, falsche Links zu klicken, Formulare abzuschicken oder Daten einzugeben. Der Schwerpunkt liegt hier auf Inhalten, die ein System über Bild, Ton oder Bildschirmfoto wahrnimmt, und auf der Täuschung von Agenten, die Oberflächen bedienen. Für Anweisungen, die ein System als Text aus Dokumenten, Webseiten und E-Mails liest, liegt er bei der indirekten Prompt Injection, für gestörte Eingaben ohne Anweisungscharakter bei den adversarialen Eingaben.',
@@ -6247,9 +6202,9 @@ export default {
   'threat.T-040.description':
     'Vor einem gezielten Angriff kundschaften Angreifer das eingesetzte Modell aus. Sie tasten über die normale Schnittstelle ab, welche Modellfamilie und Version dahintersteckt (Fingerprinting), welche Architektur vermutlich verwendet wird und welche Fähigkeiten und Ausgabekategorien das Modell hat. Dazu werten sie Antworten, mitgelieferte Metadaten, ausführliche Fehlermeldungen oder öffentlich zugängliche Artefakte aus. Die Auskundschaftung ist meist kein Selbstzweck, sondern die Vorstufe zu Modell-Diebstahl oder zu adversarialen Eingaben, die dann passgenau zugeschnitten werden. Hier geht es um das Erkunden von Bauart, Modellfamilie, Version und Fähigkeiten des eingesetzten Modells, wofür auch Antwortzeiten ein Hinweis sein können; das Auslesen des verborgenen System-Prompts und systematische Messangriffe über Seitenkanäle wie Zeittakt, Cache oder geteilte Hardware sind eigene Bedrohungen.',
   'threat.T-040.impact':
-    'Der unmittelbare Schaden ist gering, doch die gewonnenen Erkenntnisse machen Folgeangriffe deutlich wirksamer und schwerer abzuwehren. Wird die zugrunde liegende Modellfamilie erkannt, lassen sich bekannte Schwachstellen dieser Familie gezielt ausnutzen, zumal viele Dienste auf denselben Basismodellen aufbauen. Zugleich können interne Modell- und Konfigurationsdetails als Geschäftsgeheimnis abfließen.',
+    'Der unmittelbare Schaden ist gering, doch die gewonnenen Erkenntnisse machen Folgeangriffe deutlich wirksamer und schwerer abzuwehren. Wird die zugrunde liegende Modellfamilie erkannt, lassen sich bekannte Schwachstellen dieser Familie gezielt ausnutzen, zumal viele Dienste auf denselben Modellen aufbauen. Zugleich können interne Modell- und Konfigurationsdetails als Geschäftsgeheimnis abfließen.',
   'threat.T-040.example':
-    'Ein Angreifer schickt einem KI-Dienst eine Reihe systematischer Testfragen und wertet Formulierungen, Antwortzeiten und Fehlermeldungen aus. Daraus schließt er auf das verwendete Basismodell und richtet seinen nächsten Angriff gezielt auf dessen bekannte Schwächen aus.',
+    'Ein Angreifer schickt einem KI-Dienst eine Reihe systematischer Testfragen und wertet Formulierungen, Antwortzeiten und Fehlermeldungen aus. Daraus schließt er auf das verwendete Modell und richtet seinen nächsten Angriff gezielt auf dessen bekannte Schwächen aus.',
   'threat.T-040.mit.1':
     'Abfragen je Konto, Schlüssel oder Quelle auf untypische Muster auswerten, etwa Serien variierter Testfragen oder Fragen zur Modellherkunft',
   'threat.T-040.mit.2':
@@ -6280,7 +6235,7 @@ export default {
   'threat.T-041.mit.3':
     'Stückliste der eingesetzten Software (SBOM) führen und bei Änderungen aktualisieren',
   'threat.T-041.mit.4':
-    'Verbindlich regeln, wann und nach welcher Prüfung Updates von KI-Frameworks und Middleware eingespielt werden',
+    'Verbindlich regeln, wer Updates von KI-Frameworks und Middleware prüft, freigibt und einspielt',
   'threat.T-041.mit.5':
     'Security-Monitoring für Middleware, Orchestrierungsschichten und Gateways betreiben, das Angriffe und auffälliges Verhalten erkennt',
   'threat.T-041.mit.6':
@@ -6312,7 +6267,7 @@ export default {
   'threat.T-042.mit.1':
     'Daten der Mandanten in der Vektordatenbank strikt voneinander trennen, sodass kein Abruf fremde Inhalte erreicht',
   'threat.T-042.mit.2':
-    'Je Mandant einen eigenen Namensraum oder eine eigene Partition im Wissensspeicher einrichten',
+    'Eigene Namensräume oder Partitionen je Mandant zentral zuordnen und mit dem Mandanten anlegen und löschen',
   'threat.T-042.mit.3':
     'Jede Abfrage beim Abruf auf den Bereich des jeweiligen Mandanten und Nutzers einschränken',
   'threat.T-042.mit.4': 'Gespeicherte Daten je Mandant mit einem eigenen Schlüssel verschlüsseln',
@@ -6342,7 +6297,7 @@ export default {
   'threat.T-043.mit.1':
     'Agenten nur über verschlüsselte Verbindungen (TLS) mit Zertifikatsprüfung und Authentifizierung an MCP-Server anbinden',
   'threat.T-043.mit.2':
-    'Nur Erweiterungen laden, deren Werkzeugbeschreibung (Manifest) vom Herausgeber signiert und gegen vertrauenswürdige Schlüssel geprüft ist',
+    'Nur Erweiterungen laden, deren Werkzeugbeschreibung (Manifest) signiert und geprüft oder intern mit Prüfsumme zugelassen ist',
   'threat.T-043.mit.3': 'TLS-geschützter MCP-Transport',
   'threat.T-043.mit.4':
     'Freigabeliste zugelassener MCP-Server, Skills und Plugins mit gepinnten Versionen; jede neue Version erst nach Prüfung',
@@ -6372,11 +6327,11 @@ export default {
   'threat.T-044.mit.2':
     'Antworten um kurze zufällige Verzögerungen ergänzen, die messbare Zeitunterschiede zwischen Verarbeitungswegen überdecken',
   'threat.T-044.mit.3':
-    'Anfragen mehrerer Nutzer in Stapeln verarbeiten und gebündelt ausliefern, damit die Dauer einzelner Anfragen nicht messbar ist',
+    'Anfragen mehrerer Nutzer in Stapeln verarbeiten und gebündelt ausliefern, damit die Dauer einzelner Anfragen schwerer messbar ist',
   'threat.T-044.mit.4':
     'Zahl der Anfragen je Konto und Zeitraum begrenzen, damit die für Zeitmessungen nötigen Abfrageserien nicht in kurzer Zeit möglich sind',
   'threat.T-044.mit.5':
-    'Antwortpakete auf einheitliche Größe auffüllen und in gleichmäßigem Takt senden, um Größe und Zeitpunkt einzelner Textstücke zu verbergen',
+    'Antwortpakete auf einheitliche Größe auffüllen und in gleichmäßigem Takt senden, um Größe und Zeitpunkt einzelner Textstücke zu verschleiern',
   'threat.T-044.mit.6':
     'Im Entwurf prüfen, welche Nebeneffekte wie Antwortzeit, Cache-Treffer oder Paketgrößen Rückschlüsse auf vertrauliche Inhalte erlauben',
   'threat.T-044.mit.7':
@@ -6627,7 +6582,7 @@ export default {
   'threat.T-054.example':
     'Ein Online-Dienst bietet eine KI-Fotobearbeitung an, die Kleidung und Hintergründe austauscht. Nutzer finden heraus, dass sich mit bestimmten Formulierungen Fotos von Mitschülerinnen und Kolleginnen in Nacktbilder umwandeln lassen. Die Bilder verbreiten sich in Messenger-Gruppen, bevor der Anbieter den Missbrauch bemerkt und die Funktion abschaltet.',
   'threat.T-054.mit.1':
-    'Eingabe- und Ausgabefilter für intime Darstellungen, wirksam auch gegen umschriebene oder schrittweise Anfragen',
+    'Eingabe- und Ausgabefilter für intime Darstellungen, ausgelegt auch auf umschriebene oder schrittweise Anfragen',
   'threat.T-054.mit.2':
     'Sperre von Bearbeitungsfunktionen für Fotos realer Personen ohne nachgewiesene Einwilligung',
   'threat.T-054.mit.3':
@@ -6635,7 +6590,7 @@ export default {
   'threat.T-054.mit.4':
     'Hash-Abgleich mit Datenbanken bekannter Missbrauchsdarstellungen und Erkennungsmodelle für CSAM',
   'threat.T-054.mit.5':
-    'Regelmäßiges Red-Teaming auf Umgehung, dokumentiert als Nachweis angemessener Schutzvorkehrungen',
+    'Regelmäßiges Red-Teaming der Schutzfilter bei abgeschalteter Erzeugung, dokumentiert als Nachweis angemessener Schutzvorkehrungen',
   'threat.T-054.mit.6':
     'Meldeweg für Betroffene mit schneller Entfernung, Sperrung missbrauchender Konten und Korrektur gemeldeter Schwachstellen',
   'threat.T-054.mit.7':
@@ -6643,11 +6598,11 @@ export default {
   'threat.T-055.name':
     'Fehlende Offenlegung von KI-Interaktionen und Kennzeichnung synthetischer Inhalte',
   'threat.T-055.desc':
-    'Seit dem 2. August 2026 müssen Anbieter nach dem EU AI Act KI-Systeme, die für die direkte Interaktion mit Menschen bestimmt sind, so gestalten, dass die Betroffenen spätestens bei der ersten Interaktion klar erfahren, dass sie es mit einer KI zu tun haben. Der Hinweis ist nicht nötig, wenn dies für eine angemessen informierte, aufmerksame und verständige Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich ist. In der Praxis fehlt er, steht nur in den Nutzungsbedingungen oder geht verloren, wenn derselbe Assistent zusätzlich per Telefon, Messenger oder unter einem menschlichen Namen auftritt. Bei erzeugten Inhalten geht es um die Kennzeichnung der Ausgabe selbst. Anbieter generativer KI-Systeme müssen deren Ausgaben außerdem maschinenlesbar als künstlich erzeugt oder manipuliert kennzeichnen. Betreiber müssen Deepfakes offenlegen, ebenso veröffentlichte KI-Texte zu Themen von öffentlichem Interesse, es sei denn, der Text wurde menschlich geprüft und jemand trägt die redaktionelle Verantwortung. In der Praxis fehlen Markierungen ganz oder stecken nur in Metadaten, die beim Hochladen, Zuschneiden oder erneuten Komprimieren verloren gehen. Wasserzeichen lassen sich durch Umformung oder Paraphrase entfernen und mitunter auf echte Inhalte übertragen. Ohne verlässliche Kennzeichnung erkennen Empfänger synthetische Inhalte nicht, und diese lassen sich für Betrug, Erpressung, Rufschädigung und Wahlbeeinflussung nutzen.',
+    'Seit dem 2. August 2026 müssen Anbieter nach dem EU AI Act KI-Systeme, die für die direkte Interaktion mit Menschen bestimmt sind, so gestalten, dass die Betroffenen spätestens bei der ersten Interaktion klar erfahren, dass sie es mit einer KI zu tun haben. Der Hinweis ist nicht nötig, wenn dies für eine angemessen informierte, aufmerksame und verständige Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich ist. In der Praxis fehlt er, steht nur in den Nutzungsbedingungen oder geht verloren, wenn derselbe Assistent zusätzlich per Telefon, Messenger oder unter einem menschlichen Namen auftritt. Bei erzeugten Inhalten geht es um die Kennzeichnung der Ausgabe selbst. Anbieter generativer KI-Systeme müssen deren Ausgaben außerdem maschinenlesbar als künstlich erzeugt oder manipuliert kennzeichnen. Ausgenommen sind Systeme, soweit sie nur eine unterstützende Funktion für die Standardbearbeitung ausführen oder die Eingabedaten oder deren Semantik nicht wesentlich verändern (Art. 50 Abs. 2). Betreiber von Systemen zur Emotionserkennung oder biometrischen Kategorisierung müssen die betroffenen Personen über den Betrieb informieren (Art. 50 Abs. 3). Betreiber müssen Deepfakes offenlegen, ebenso veröffentlichte KI-Texte zu Themen von öffentlichem Interesse, es sei denn, der Text wurde menschlich geprüft und jemand trägt die redaktionelle Verantwortung. In der Praxis fehlen Markierungen ganz oder stecken nur in Metadaten, die beim Hochladen, Zuschneiden oder erneuten Komprimieren verloren gehen. Wasserzeichen lassen sich durch Umformung oder Paraphrase entfernen und mitunter auf echte Inhalte übertragen. Ohne verlässliche Kennzeichnung erkennen Empfänger synthetische Inhalte nicht, und diese lassen sich für Betrug, Erpressung, Rufschädigung und Wahlbeeinflussung nutzen.',
   'threat.T-055.summary':
     'Menschen erfahren nicht, dass sie mit einem KI-System interagieren, oder KI-generierte und manipulierte Bilder, Stimmen, Videos und Texte sind nicht oder nicht robust als künstlich gekennzeichnet. Das ermöglicht Täuschung und verletzt Transparenzpflichten.',
   'threat.T-055.description':
-    'Seit dem 2. August 2026 müssen Anbieter nach dem EU AI Act KI-Systeme, die für die direkte Interaktion mit Menschen bestimmt sind, so gestalten, dass die Betroffenen spätestens bei der ersten Interaktion klar erfahren, dass sie es mit einer KI zu tun haben. Der Hinweis ist nicht nötig, wenn dies für eine angemessen informierte, aufmerksame und verständige Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich ist. In der Praxis fehlt er, steht nur in den Nutzungsbedingungen oder geht verloren, wenn derselbe Assistent zusätzlich per Telefon, Messenger oder unter einem menschlichen Namen auftritt. Bei erzeugten Inhalten geht es um die Kennzeichnung der Ausgabe selbst. Anbieter generativer KI-Systeme müssen deren Ausgaben außerdem maschinenlesbar als künstlich erzeugt oder manipuliert kennzeichnen. Betreiber müssen Deepfakes offenlegen, ebenso veröffentlichte KI-Texte zu Themen von öffentlichem Interesse, es sei denn, der Text wurde menschlich geprüft und jemand trägt die redaktionelle Verantwortung. In der Praxis fehlen Markierungen ganz oder stecken nur in Metadaten, die beim Hochladen, Zuschneiden oder erneuten Komprimieren verloren gehen. Wasserzeichen lassen sich durch Umformung oder Paraphrase entfernen und mitunter auf echte Inhalte übertragen. Ohne verlässliche Kennzeichnung erkennen Empfänger synthetische Inhalte nicht, und diese lassen sich für Betrug, Erpressung, Rufschädigung und Wahlbeeinflussung nutzen.',
+    'Seit dem 2. August 2026 müssen Anbieter nach dem EU AI Act KI-Systeme, die für die direkte Interaktion mit Menschen bestimmt sind, so gestalten, dass die Betroffenen spätestens bei der ersten Interaktion klar erfahren, dass sie es mit einer KI zu tun haben. Der Hinweis ist nicht nötig, wenn dies für eine angemessen informierte, aufmerksame und verständige Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich ist. In der Praxis fehlt er, steht nur in den Nutzungsbedingungen oder geht verloren, wenn derselbe Assistent zusätzlich per Telefon, Messenger oder unter einem menschlichen Namen auftritt. Bei erzeugten Inhalten geht es um die Kennzeichnung der Ausgabe selbst. Anbieter generativer KI-Systeme müssen deren Ausgaben außerdem maschinenlesbar als künstlich erzeugt oder manipuliert kennzeichnen. Ausgenommen sind Systeme, soweit sie nur eine unterstützende Funktion für die Standardbearbeitung ausführen oder die Eingabedaten oder deren Semantik nicht wesentlich verändern (Art. 50 Abs. 2). Betreiber von Systemen zur Emotionserkennung oder biometrischen Kategorisierung müssen die betroffenen Personen über den Betrieb informieren (Art. 50 Abs. 3). Betreiber müssen Deepfakes offenlegen, ebenso veröffentlichte KI-Texte zu Themen von öffentlichem Interesse, es sei denn, der Text wurde menschlich geprüft und jemand trägt die redaktionelle Verantwortung. In der Praxis fehlen Markierungen ganz oder stecken nur in Metadaten, die beim Hochladen, Zuschneiden oder erneuten Komprimieren verloren gehen. Wasserzeichen lassen sich durch Umformung oder Paraphrase entfernen und mitunter auf echte Inhalte übertragen. Ohne verlässliche Kennzeichnung erkennen Empfänger synthetische Inhalte nicht, und diese lassen sich für Betrug, Erpressung, Rufschädigung und Wahlbeeinflussung nutzen.',
   'threat.T-055.impact':
     'Erfahren Menschen erst im Nachhinein, dass sie mit einer KI gesprochen haben, fühlen sie sich getäuscht. Sie haben Auskünfte womöglich falsch eingeordnet oder Persönliches preisgegeben, das sie einer Maschine nicht anvertraut hätten. Fehlt die Kennzeichnung eigener synthetischer Inhalte oder geht sie verloren, halten Kunden, Medien oder Behörden sie für echt; wird das bekannt, leidet das Vertrauen auch in die echten Inhalte des Unternehmens. Verstöße gegen die Kennzeichnungspflichten können mit Bußgeldern geahndet werden; die Übergangsfrist für generative Systeme, die vor dem 2. August 2026 in Verkehr gebracht wurden, endete am 2. Dezember 2026. Lassen sich Markierungen der eigenen Ausgaben entfernen oder fälschen, können Dritte diese Inhalte für Betrug oder Rufschädigung nutzen, ohne dass ihre künstliche Herkunft nachweisbar ist.',
   'threat.T-055.example':
@@ -6673,13 +6628,13 @@ export default {
   'threat.T-056.name':
     'Urheber- und Schutzrechtsverletzungen durch Trainingsdaten und Modellausgaben',
   'threat.T-056.desc':
-    'Modelle werden mit großen Mengen gesammelter Texte, Bilder, Musik und Code trainiert; nicht immer sind Lizenzen geklärt oder Nutzungsvorbehalte der Rechteinhaber beachtet. Außerhalb der privilegierten wissenschaftlichen Forschung ist in der EU Text und Data Mining an rechtmäßig zugänglichen Werken ohne Lizenz nur erlaubt, wenn der Rechteinhaber sich die Nutzung nicht vorbehalten hat; bei online veröffentlichten Werken muss dieser Vorbehalt maschinenlesbar sein (Opt-out). Für Forschungsorganisationen und Einrichtungen des Kulturerbes gilt zu Zwecken der wissenschaftlichen Forschung eine weitergehende Ausnahme. Zugleich speichern Modelle Teile ihrer Trainingsdaten (Memorisierung) und geben sie auf einfache Anfragen wörtlich oder nahezu identisch wieder, etwa Liedtexte, Artikel, Code oder bekannte Figuren. Betreiber erhöhen das Risiko, wenn sie Modelle mit eigenen Daten nachtrainieren oder in einem RAG-System (Abruf externer Dokumente zur Antwort) lizenzpflichtige Quellen ohne Nutzungsrecht einbinden.',
+    'Modelle werden mit großen Mengen gesammelter Texte, Bilder, Musik und Code trainiert; nicht immer sind Lizenzen geklärt oder Nutzungsvorbehalte der Rechteinhaber beachtet. Außerhalb der privilegierten wissenschaftlichen Forschung ist in der EU Text und Data Mining an rechtmäßig zugänglichen Werken ohne Lizenz nur erlaubt, wenn der Rechteinhaber sich die Nutzung nicht vorbehalten hat (Opt-out). Bei online zugänglichen Werken ist ein solcher Vorbehalt nach § 44b Abs. 3 UrhG nur in maschinenlesbarer Form wirksam. Ob das Unionsrecht diese Form verlangt und was maschinenlesbar bedeutet, hat der Bundesgerichtshof am 17. Dezember 2026 dem Gerichtshof der Europäischen Union vorgelegt (I ZR 281/25). Für Forschungsorganisationen und Einrichtungen des Kulturerbes gilt zu Zwecken der wissenschaftlichen Forschung eine weitergehende Ausnahme. Zugleich speichern Modelle Teile ihrer Trainingsdaten (Memorisierung) und geben sie auf einfache Anfragen wörtlich oder nahezu identisch wieder, etwa Liedtexte, Artikel, Code oder bekannte Figuren. Betreiber erhöhen das Risiko, wenn sie Modelle mit eigenen Daten nachtrainieren oder in einem RAG-System (Abruf externer Dokumente zur Antwort) lizenzpflichtige Quellen ohne Nutzungsrecht einbinden.',
   'threat.T-056.summary':
     'Trainings- oder Kontextdaten enthalten geschützte Werke ohne geklärte Rechte, und Modelle geben auswendig gelernte Werke ganz oder in wesentlichen Teilen wieder. Wer solche Ausgaben veröffentlicht oder geschützte Quellen einbindet, haftet mit.',
   'threat.T-056.description':
-    'Modelle werden mit großen Mengen gesammelter Texte, Bilder, Musik und Code trainiert; nicht immer sind Lizenzen geklärt oder Nutzungsvorbehalte der Rechteinhaber beachtet. Außerhalb der privilegierten wissenschaftlichen Forschung ist in der EU Text und Data Mining an rechtmäßig zugänglichen Werken ohne Lizenz nur erlaubt, wenn der Rechteinhaber sich die Nutzung nicht vorbehalten hat; bei online veröffentlichten Werken muss dieser Vorbehalt maschinenlesbar sein (Opt-out). Für Forschungsorganisationen und Einrichtungen des Kulturerbes gilt zu Zwecken der wissenschaftlichen Forschung eine weitergehende Ausnahme. Zugleich speichern Modelle Teile ihrer Trainingsdaten (Memorisierung) und geben sie auf einfache Anfragen wörtlich oder nahezu identisch wieder, etwa Liedtexte, Artikel, Code oder bekannte Figuren. Betreiber erhöhen das Risiko, wenn sie Modelle mit eigenen Daten nachtrainieren oder in einem RAG-System (Abruf externer Dokumente zur Antwort) lizenzpflichtige Quellen ohne Nutzungsrecht einbinden.',
+    'Modelle werden mit großen Mengen gesammelter Texte, Bilder, Musik und Code trainiert; nicht immer sind Lizenzen geklärt oder Nutzungsvorbehalte der Rechteinhaber beachtet. Außerhalb der privilegierten wissenschaftlichen Forschung ist in der EU Text und Data Mining an rechtmäßig zugänglichen Werken ohne Lizenz nur erlaubt, wenn der Rechteinhaber sich die Nutzung nicht vorbehalten hat (Opt-out). Bei online zugänglichen Werken ist ein solcher Vorbehalt nach § 44b Abs. 3 UrhG nur in maschinenlesbarer Form wirksam. Ob das Unionsrecht diese Form verlangt und was maschinenlesbar bedeutet, hat der Bundesgerichtshof am 17. Dezember 2026 dem Gerichtshof der Europäischen Union vorgelegt (I ZR 281/25). Für Forschungsorganisationen und Einrichtungen des Kulturerbes gilt zu Zwecken der wissenschaftlichen Forschung eine weitergehende Ausnahme. Zugleich speichern Modelle Teile ihrer Trainingsdaten (Memorisierung) und geben sie auf einfache Anfragen wörtlich oder nahezu identisch wieder, etwa Liedtexte, Artikel, Code oder bekannte Figuren. Betreiber erhöhen das Risiko, wenn sie Modelle mit eigenen Daten nachtrainieren oder in einem RAG-System (Abruf externer Dokumente zur Antwort) lizenzpflichtige Quellen ohne Nutzungsrecht einbinden.',
   'threat.T-056.impact':
-    'Rechteinhaber machen Unterlassung, Schadensersatz und Lizenzgebühren geltend; veröffentlichte Texte, Bilder oder Produktinhalte müssen zurückgezogen werden. Ein deutsches Gericht hat in einem noch nicht rechtskräftigen Urteil angenommen, dass bereits die Memorisierung im Modell und die Wiedergabe Urheberrechte verletzen. Anbieter von KI-Modellen mit allgemeinem Verwendungszweck müssen nach dem EU AI Act eine Urheberrechtsstrategie einführen und eine Zusammenfassung der Trainingsinhalte öffentlich zugänglich machen.',
+    'Rechteinhaber machen Unterlassung, Schadensersatz und Lizenzgebühren geltend; veröffentlichte Texte, Bilder oder Produktinhalte müssen zurückgezogen werden. Das Landgericht München I hat am 11. November 2025 (42 O 14139/24, bei Veröffentlichung nicht rechtskräftig) angenommen, dass bereits die Memorisierung im Modell und die Wiedergabe von Liedtexten Urheberrechte verletzen. Anbieter von KI-Modellen mit allgemeinem Verwendungszweck müssen nach dem EU AI Act eine Urheberrechtsstrategie einführen und eine Zusammenfassung der Trainingsinhalte öffentlich zugänglich machen.',
   'threat.T-056.example':
     'Eine Agentur lässt von einem KI-System Texte und Bilder für eine Werbekampagne erzeugen. Ein Slogan entspricht wörtlich einer Passage aus einem bekannten Liedtext, und eine Illustration zeigt eine geschützte Comicfigur in leicht veränderter Form. Die Rechteinhaber mahnen ab, die Kampagne wird gestoppt, und es werden Schadensersatzforderungen erhoben.',
   'threat.T-056.mit.1':
@@ -6864,7 +6819,7 @@ export default {
   'threat.T-063.mit.2':
     'Für Modellanbieter: Uplift-Evaluierung und Red-Teaming durch Fachleute vor jeder Freigabe, mit abgestuften Schutzmaßnahmen je Fähigkeitsschwelle',
   'threat.T-063.mit.3':
-    'Fachspezifische Eingabe- und Ausgabefilter für Gefahrstoff- und Erregerwissen, wirksam auch gegen zerlegte und mehrstufige Anfragen',
+    'Fachspezifische Eingabe- und Ausgabefilter für Gefahrstoff- und Erregerwissen, ausgelegt auch auf zerlegte und mehrstufige Anfragen',
   'threat.T-063.mit.4':
     'Zugang zu Werkzeugen für Syntheseplanung, Sequenzdesign oder Laborautomatisierung nur für geprüfte Personen und Zwecke',
   'threat.T-063.mit.5':
@@ -6931,11 +6886,11 @@ export default {
   'threat.T-066.name':
     'Unzulässige Speicherung, Zweckänderung und Drittlandübermittlung von Prompt- und Ausgabedaten',
   'threat.T-066.desc':
-    'Wer einen KI-Dienst eines Anbieters nutzt, gibt mit jedem Prompt Daten weiter: Kundenanfragen, Dokumente, Gesprächsverläufe und Kontext, den Agenten aus angebundenen Systemen holen. Was damit geschieht, regeln Verträge und Einstellungen, die oft ungeprüft übernommen werden. Typische Mängel sind Voreinstellungen, nach denen der Anbieter Eingaben für eigenes Training nutzt, unbegrenzte oder unbekannte Speicherfristen beim Anbieter und in eigenen Protokollen, fehlende Verträge zur Auftragsverarbeitung sowie Verarbeitung außerhalb der EU ohne geeignete Garantien, auch durch Unterauftragnehmer. Geänderte Nutzungsbedingungen können eine bisher zulässige Nutzung unzulässig machen. Die Nutzung nicht genehmigter Dienste durch Beschäftigte ist eine eigene Bedrohung.',
+    'Wer einen KI-Dienst eines Anbieters nutzt, gibt mit jedem Prompt Daten weiter: Kundenanfragen, Dokumente, Gesprächsverläufe und Kontext, den Agenten aus angebundenen Systemen holen. Was damit geschieht, regeln Verträge und Einstellungen, die oft ungeprüft übernommen werden. Typische Mängel sind Voreinstellungen, nach denen der Anbieter Eingaben für eigenes Training nutzt, unbegrenzte oder unbekannte Speicherfristen beim Anbieter und in eigenen Protokollen, fehlende Verträge zur Auftragsverarbeitung sowie Übermittlung in Staaten außerhalb des Europäischen Wirtschaftsraums ohne Angemessenheitsbeschluss oder geeignete Garantien, auch durch Unterauftragnehmer. Geänderte Nutzungsbedingungen können eine bisher zulässige Nutzung unzulässig machen. Die Nutzung nicht genehmigter Dienste durch Beschäftigte ist eine eigene Bedrohung.',
   'threat.T-066.summary':
     'Eingaben, Ausgaben und Agentenkontexte genehmigter KI-Dienste werden länger als nötig gespeichert, vom Anbieter für eigenes Training genutzt oder ohne angemessenes Schutzniveau in Drittländer übermittelt.',
   'threat.T-066.description':
-    'Wer einen KI-Dienst eines Anbieters nutzt, gibt mit jedem Prompt Daten weiter: Kundenanfragen, Dokumente, Gesprächsverläufe und Kontext, den Agenten aus angebundenen Systemen holen. Was damit geschieht, regeln Verträge und Einstellungen, die oft ungeprüft übernommen werden. Typische Mängel sind Voreinstellungen, nach denen der Anbieter Eingaben für eigenes Training nutzt, unbegrenzte oder unbekannte Speicherfristen beim Anbieter und in eigenen Protokollen, fehlende Verträge zur Auftragsverarbeitung sowie Verarbeitung außerhalb der EU ohne geeignete Garantien, auch durch Unterauftragnehmer. Geänderte Nutzungsbedingungen können eine bisher zulässige Nutzung unzulässig machen. Die Nutzung nicht genehmigter Dienste durch Beschäftigte ist eine eigene Bedrohung.',
+    'Wer einen KI-Dienst eines Anbieters nutzt, gibt mit jedem Prompt Daten weiter: Kundenanfragen, Dokumente, Gesprächsverläufe und Kontext, den Agenten aus angebundenen Systemen holen. Was damit geschieht, regeln Verträge und Einstellungen, die oft ungeprüft übernommen werden. Typische Mängel sind Voreinstellungen, nach denen der Anbieter Eingaben für eigenes Training nutzt, unbegrenzte oder unbekannte Speicherfristen beim Anbieter und in eigenen Protokollen, fehlende Verträge zur Auftragsverarbeitung sowie Übermittlung in Staaten außerhalb des Europäischen Wirtschaftsraums ohne Angemessenheitsbeschluss oder geeignete Garantien, auch durch Unterauftragnehmer. Geänderte Nutzungsbedingungen können eine bisher zulässige Nutzung unzulässig machen. Die Nutzung nicht genehmigter Dienste durch Beschäftigte ist eine eigene Bedrohung.',
   'threat.T-066.impact':
     'Personenbezogene Daten und Geschäftsgeheimnisse verlassen die Kontrolle des Unternehmens und können in Modelle des Anbieters einfließen. Unzulässige Übermittlungen und fehlende Verträge sind bußgeldbewehrte DSGVO-Verstöße; Aufsichtsbehörden können die Nutzung des Dienstes untersagen, was laufende Prozesse unterbricht. Kunden und Betriebsrat verlieren Vertrauen, vertragliche Geheimhaltungszusagen werden verletzt.',
   'threat.T-066.example':
@@ -7114,7 +7069,7 @@ export default {
   'threat.T-072.mit.4':
     'Personen mit Aufsichtsaufgaben mit Befugnis, Zeit und Schulung zu Funktionsweise und Grenzen des Systems ausstatten',
   'threat.T-072.mit.5':
-    'Vertragliche Aufteilung von Pflichten und Meldewegen zwischen Anbieter und Betreiber',
+    'Zusammenarbeit von Anbieter und Betreiber bei ihren Pflichten vertraglich regeln, mit Informationen, Fristen und Meldewegen',
   'threat.T-072.mit.6':
     'Übergabeprozess bei Projektende oder Personalwechsel mit Nachweis der übernommenen Verantwortung',
   'threat.T-072.mit.7':
@@ -7214,7 +7169,7 @@ export default {
   'threat.T-076.description':
     'Viele Schwächen eines KI-Systems zeigen sich erst im realen Einsatz. Der EU AI Act verlangt deshalb von Anbietern von Hochrisiko-Systemen eine Beobachtung nach dem Inverkehrbringen (Post-Market-Monitoring) und die Meldung schwerwiegender Vorfälle mit festen Fristen; Betreiber müssen den Betrieb überwachen und Anbieter informieren. Diese Pflichten greifen erst mit der Einstufung als Hochrisiko-System (Anhang III ab dem 2. Dezember 2027, Anhang I Abschnitt A ab dem 2. August 2028). Finanzunternehmen melden zusätzlich schwerwiegende IKT-Vorfälle nach DORA. In der Praxis endet die Aufmerksamkeit oft mit dem Projekt: Es gibt keine Kennzahlen, keine Kanäle für Beschwerden, keine Festlegung, was ein KI-Vorfall ist, und keinen Weg, Erkenntnisse an den Anbieter zurückzugeben. Technische Verfahren gegen Drift und Angriffe sind eigene Bedrohungen; hier fehlt der Prozess.',
   'threat.T-076.impact':
-    'Fehlverhalten, Benachteiligungen oder Sicherheitsvorfälle laufen über Wochen weiter und treffen viele Menschen, bevor jemand eingreift. Versäumte Meldefristen sind eigenständige Verstöße gegen DSGVO oder DORA und bei Hochrisiko-Systemen, sobald deren Pflichten gelten, auch gegen den EU AI Act; sie verschlechtern die Lage gegenüber der Aufsicht. Ohne gesammelte Betriebserfahrung lassen sich Risikoanalyse, Tests und Modell nicht verbessern, und gleiche Fehler wiederholen sich in anderen Systemen.',
+    'Fehlverhalten, Benachteiligungen oder Sicherheitsvorfälle laufen über Wochen weiter und treffen viele Menschen, bevor jemand eingreift. Versäumte Meldefristen sind eigenständige Verstöße, etwa gegen DSGVO oder DORA, bei wichtigen und besonders wichtigen Einrichtungen auch gegen das BSI-Gesetz und bei Hochrisiko-Systemen, sobald deren Pflichten gelten, gegen den EU AI Act; sie verschlechtern die Lage gegenüber der Aufsicht. Ohne gesammelte Betriebserfahrung lassen sich Risikoanalyse, Tests und Modell nicht verbessern, und gleiche Fehler wiederholen sich in anderen Systemen.',
   'threat.T-076.example':
     'Ein Krankenhaus nutzt ein KI-System, das Röntgenbilder vorsortiert. Ärztinnen bemerken mehrfach übersehene Befunde, korrigieren sie aber nur im Einzelfall; eine Meldestelle für KI-Fehler gibt es nicht, und der Anbieter erfährt nichts. Erst nach einem schweren Behandlungsfehler zeigt sich, dass ein Update des Bildgeräts seit Monaten die Erkennungsrate gesenkt hatte.',
   'threat.T-076.mit.1':
@@ -7228,7 +7183,7 @@ export default {
   'threat.T-076.mit.5':
     'Regelmäßige Auswertung von Protokollen, Stichproben und Beschwerden auf Fehlerhäufungen und neue Risiken',
   'threat.T-076.mit.6':
-    'Meldeablauf mit Fristen, Vorlagen und Rollen für Anbieter, Marktüberwachung, Datenschutz- und Finanzaufsicht',
+    'Meldeablauf mit Fristen, Vorlagen und Rollen für Anbieter, Marktüberwachung, Datenschutz- und Finanzaufsicht sowie die Meldestelle nach BSI-Gesetz',
   'threat.T-076.mit.7':
     'Ursachenanalyse nach Vorfällen mit Rückführung der Ergebnisse in Risikoanalyse, Testplan und Schulung',
   'threat.T-076.mit.8': 'Befugnis, die Nutzung bei ernsten Risiken sofort auszusetzen',
@@ -7346,7 +7301,6 @@ export default {
   'measures.status.rejected': 'Verworfen',
   'measures.status.risk_accepted': 'Risiko akzeptiert',
   'measures.status.overdue': 'Überfällig',
-  'export.plannedMeasure.notInRegister': 'Nicht im Register',
 
   'measures.priority.low': 'Niedrig',
   'measures.priority.medium': 'Mittel',
@@ -7531,7 +7485,7 @@ export default {
   'measures.plausibility.nettoReducedWithoutMeasure':
     'Bedrohung #{threatId}: Das Restrisiko liegt unter dem inhärenten Risiko, ohne dass eine Maßnahme dokumentiert ist.',
   'measures.plausibility.nettoReducedOnlyPlanned':
-    'Bedrohung #{threatId}: Das Restrisiko liegt unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
+    'Bedrohung #{threatId}: Das Restrisiko liegt unter dem inhärenten Risiko, die dokumentierten Maßnahmen sind aber noch nicht umgesetzt oder nicht wirksam. Geplante Maßnahmen zählen erst nach ihrer Umsetzung.',
   'measures.plausibility.measureVerifiedWithoutNettoEffect':
     'Bedrohung #{threatId}: Mindestens eine verknüpfte Maßnahme ist wirksamkeitsbestätigt, das Restrisiko entspricht jedoch weiterhin dem inhärenten Risiko.',
 
@@ -7813,7 +7767,7 @@ export default {
   'systemProfile.purpose.emotionRecognition': 'Emotionserkennung',
   'systemProfile.purpose.emotionRecognition.desc':
     'Das System leitet Gefühle oder Absichten aus Mimik, Stimme oder Verhalten ab.',
-  'systemProfile.purpose.processAutomation': 'Interne Prozessautomatisierung ohne Personenbezug',
+  'systemProfile.purpose.processAutomation': 'Interne Prozessautomatisierung ohne Entscheidungen über Personen',
   'systemProfile.purpose.processAutomation.desc':
     'Das System automatisiert interne Abläufe, ohne über Personen zu entscheiden.',
   'systemProfile.purpose.recommendation': 'Empfehlung, Ranking oder Personalisierung',

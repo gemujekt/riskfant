@@ -47,6 +47,7 @@ import {
   formatExportDateTime,
 } from '../export-text-rules.js';
 import { getState } from '../../core/state.js';
+import { annexStartDates } from '../xlsx/eu-ai-act-labels.js';
 import { buildAiActModel } from '../xlsx/eu-ai-act-workbook.js';
 import {
   FRIA_OBLIGATION_ID,
@@ -55,9 +56,10 @@ import {
 } from '../../data/eu-ai-act/fria.js';
 import {
   resolveHighRiskStart,
-  transitionStartDates,
+  fallsUnderBothAnnexes,
+  transitionStartDate,
 } from '../../data/eu-ai-act/high-risk-start.js';
-import { publicAuthorityNote } from '../../data/eu-ai-act/transition-rule.js';
+import { transitionNotes } from '../../data/eu-ai-act/transition-rule.js';
 import { toEuAiActLegalCalendarDate } from '../../data/eu-ai-act/legal-date.js';
 import { getAiActNormCalendarRetrievedAt } from '../../data/eu-ai-act/norm-calendar.js';
 import {
@@ -134,6 +136,7 @@ import {
   buildPdfMeasureProjection,
   drawMeasuresSection,
   measureTraceRows,
+  snapshotItems,
 } from './report-measures-v2.js';
 import {
   buildAiActPdfRequirementDescription,
@@ -253,6 +256,11 @@ export function obligationStartDate(obligation) {
  */
 export function earliestObligationDeadline(obligations = [], todayIso = null) {
   const dated = obligations
+    // A group under both annexes counts with each of its two dates.
+    .flatMap((entry) => {
+      const dates = annexStartDates(entry?.deadlineInfo).map((baseline) => baseline.date);
+      return dates.length ? dates.map((deadlineDate) => ({ ...entry, deadlineDate })) : [entry];
+    })
     .map((entry) => {
       if (!entry) return null;
       const operativeDeadlineDate =
@@ -285,6 +293,20 @@ export function earliestObligationDeadline(obligations = [], todayIso = null) {
   return { ...dated[dated.length - 1], isPast: true };
 }
 
+/** Obligation groups each measure of the register is linked to: { measure id: [obligation id] }. */
+function obligationsByMeasure(options) {
+  return Object.fromEntries(
+    snapshotItems(options).map((m) => [
+      String(m.id),
+      [
+        ...new Set(
+          (m.links || []).filter((l) => l?.type === 'euAiActObligation').map((l) => l.obligationId),
+        ),
+      ],
+    ]),
+  );
+}
+
 /**
  * Complete data model of the report, exported for the smoke test.
  * Pure composition of existing state reads, no domain logic of its own.
@@ -300,6 +322,7 @@ export function buildAiActV2Model(lang = 'de', options = {}) {
     fria,
     dora,
     measures: buildPdfMeasureProjection('euAiAct', options),
+    obligationsByMeasure: obligationsByMeasure(options),
     provenance: buildAiActProvenance(base.provenance),
     nextDeadline: earliestObligationDeadline(base.obligations),
   };
@@ -371,12 +394,6 @@ function classificationTitle(model, locale) {
   return sanitizePdfText(base.riskClassLabel || base.riskClassRaw);
 }
 
-/** Start dates of Chapter III the transition rule replaces: one date, or the date of each annex. */
-export function transitionDatesText(dates, locale) {
-  const days = dates.map((date) => formatIsoDateShort(date, locale));
-  return days.length > 1 ? LA('transitionBothDates', locale, ...days) : days[0];
-}
-
 /** Text of the high-risk class; the tense follows the day the obligations of Chapter III apply from. */
 export function highRiskBody(locale, role, legalAsOf) {
   const { annexIII, annexI, sectionBOnly } = resolveHighRiskStart(
@@ -385,14 +402,15 @@ export function highRiskBody(locale, role, legalAsOf) {
   );
   const when = (start) => LA(start.applies ? 'since' : 'from', locale, formatIsoDateShort(start.date, locale));
   if (sectionBOnly) return LA('verdictBodyHighSectionB', locale, role);
-  const transition = transitionStartDates(getState('aiact') || {});
-  if (transition.length) {
+  const aiact = getState('aiact') || {};
+  const transition = transitionStartDate(aiact);
+  if (transition) {
     return LA(
       'verdictBodyHighTransition',
       locale,
       role,
-      transitionDatesText(transition, locale),
-      publicAuthorityNote(locale),
+      formatIsoDateShort(transition, locale),
+      transitionNotes(locale, { bothAnnexes: fallsUnderBothAnnexes(aiact) }),
     );
   }
   if (annexIII && annexI)

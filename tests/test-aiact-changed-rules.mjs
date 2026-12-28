@@ -86,11 +86,11 @@ test('AI literacy follows from the provider or deployer role, whichever question
   assert.ok(!classify(privateUse).obligations.includes('aiLiteracy'));
 });
 
-test('a system under Annex I, Section B only gets no literacy group from the added role', () => {
+test('a system under Annex I, Section B only gets the literacy group from the added role as well', () => {
   const machine = classify({ ...IMPORTER_USES_ITSELF, HR1: ['machinery'] });
   assert.equal(machine.aiActRiskClass, 'high');
   assert.ok(machine.obligations.includes('annexISectionBLimited'));
-  assert.ok(!machine.obligations.includes('aiLiteracy'));
+  assert.ok(machine.obligations.includes('aiLiteracy'));
 });
 
 test('every combination of role answers in scope carries AI literacy for provider and deployer', () => {

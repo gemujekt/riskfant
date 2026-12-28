@@ -193,12 +193,12 @@ export function matrixExcludedCount(items, kind) {
 
 const MATRIX_EXCLUDED_FALLBACKS = Object.freeze({
   inherent: Object.freeze({
-    one: '1 applicable threat without an assessed inherent risk is not shown.',
-    many: '{count} applicable threats without an assessed inherent risk are not shown.',
+    one: '1 relevant threat without an assessed inherent risk is not shown.',
+    many: '{count} relevant threats without an assessed inherent risk are not shown.',
   }),
   residual: Object.freeze({
-    one: '1 applicable threat without an assessed residual risk is not shown.',
-    many: '{count} applicable threats without an assessed residual risk are not shown.',
+    one: '1 relevant threat without an assessed residual risk is not shown.',
+    many: '{count} relevant threats without an assessed residual risk are not shown.',
   }),
 });
 

@@ -1,0 +1,16 @@
+/* Entry of a new assessment */
+.st-ways { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; }
+/* Drop area and example cards take the height the neighbouring panel needs. */
+.st-ways > .panel { align-content: stretch; grid-template-rows: auto auto auto 1fr; }
+.st-ways > .st-example { grid-template-rows: auto auto 1fr; }
+.st-drop { width: 100%; align-content: center; cursor: pointer; }
+.st-drop:hover, .st-drop.on { border-color: var(--accent); background: var(--accent-soft); }
+.st-drop svg { color: var(--accent); }
+.st-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.st-note:empty { display: none; }
+/* The text-wrap rule for spans in a callout would lift the ban on breaks. */
+.st-note .nw { white-space: nowrap; }
+.st-course { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 20px; }
+@container outlet (max-width: 1000px) {
+  .st-examples { grid-template-columns: minmax(0, 1fr); }
+}

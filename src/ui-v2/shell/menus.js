@@ -3,7 +3,7 @@ import * as __rkfAi from '../modules/vorschlaege/index.js';
 import { h, icon, fill, fmtDate } from '../lib/dom.js';
 import { emptyDoc, store } from '../lib/store.js';
 import { registry } from '../lib/registry.js';
-import { toast, dialog, popover, closePopover, confirmDialog, go } from './services.js';
+import { toast, dialog, popover, closePopover, confirmDialog, go, goWhenOpen } from './services.js';
 import {
   restoreDialog,
   projectImportDialog,
@@ -13,7 +13,8 @@ import {
   errorLogSection,
   backupReminder,
   exportProjectFile,
-  assessmentMeta,
+  replaceContent,
+  workfileKeptNote,
   combinedState,
   downloadText,
   uniqueAssessmentName,
@@ -35,21 +36,25 @@ import {
 import * as CMP from '../../../packages/domain-core/dist/compare/index.js';
 import { compareCtx, currentBaselineCatalog } from '../modules/risiko/vergleich.js';
 import { modelStamp } from '../modules/risiko/model.js';
-import { discardMeasureInput, hasUnsavedMeasureInput } from '../modules/risiko/measure-input.js';
+import { hasUnsavedInput, leaveWithoutQuestion } from './unsaved.js';
+import { firstView, isEmptyAssessment } from '../modules/start/rules.js';
+import { isUntouchedAssessment } from '../modules/start/untouched.js';
 export { openHelpHub, openLegalHub, licenseNoticeDialog };
 
 // Storage safeguard copy in the interface language (filled before the shell mounts).
 const sg = () => pick(STORAGE_SAFEGUARD_COPY);
-const item = (label, { ic, run, danger, sub, checked } = {}) => {
+const item = (label, { ic, run, danger, sub, checked, off } = {}) => {
   return h(
     'button',
     {
-      class: `menu-i${danger ? ' danger' : ''}`,
+      class: `menu-i${danger ? ' danger' : ''}${off ? ' locked' : ''}`,
       type: 'button',
       role: checked == null ? 'menuitem' : 'menuitemradio',
       'aria-checked': checked == null ? null : String(checked),
+      'aria-disabled': off ? 'true' : null,
       'data-probe': '',
       onclick: () => {
+        if (off) return;
         closePopover();
         run?.();
       },
@@ -96,20 +101,17 @@ export function openProjectMenu(anchor, ctx, direct) {
         ic: 'upload',
         run: () => projectImportDialog(),
       }),
-      open && __rkfAi.aiProposalsAvailable()
-        ? item(t('v2.ai.menu'), {
-            ic: 'upload',
-            run: () => __rkfAi.aiProposalsImportDialog(),
-            sub: t('v2.ai.menuSub'),
-          })
-        : null,
-      open && __rkfAi.aiProposalsAvailable()
-        ? item(t('v2.ai.guide.menu'), {
-            ic: 'help',
-            run: () => __rkfAi.aiMcpGuide(),
-            sub: t('v2.ai.guide.menuSub'),
-          })
-        : null,
+      open && item(t('v2.ai.menu'), {
+        ic: 'upload',
+        run: () => __rkfAi.aiProposalsImportDialog(),
+        off: !__rkfAi.aiProposalsAvailable(),
+        sub: t(__rkfAi.aiProposalsAvailable() ? 'v2.ai.menuSub' : 'v2.ai.menuOtherModel'),
+      }),
+      open && item(t('v2.ai.guide.menu'), {
+        ic: 'help',
+        run: () => __rkfAi.aiMcpGuide(),
+        sub: t('v2.ai.guide.menuSub'),
+      }),
       open && item(t('v2.shell.project.importCombined'), {
         ic: 'upload',
         run: combinedImportDialog,
@@ -277,6 +279,10 @@ function historyDialog() {
   const hist = [...(store.get('versioning.history', []) || [])].reverse();
   const current = store.get('versioning.current', 'v1.0');
   const baseline = store.get('compare.baselineData');
+  // Later entries can carry the number of the version they were made in: the newest one names the current
+  // version, the oldest one the version that was saved.
+  const newest = hist.findIndex((v) => (v.num || v.version) === current);
+  const saved = hist.findLastIndex((v) => isBaselineOfVersion(baseline, v.num || v.version));
   dialog({
     title: t('v2.shell.project.history'),
     sub: t('v2.shell.history.sub', {
@@ -310,7 +316,7 @@ function historyDialog() {
               h(
                 'tbody',
                 {},
-                hist.map((v) =>
+                hist.map((v, i) =>
                   h(
                     'tr',
                     {},
@@ -330,22 +336,21 @@ function historyDialog() {
                       h(
                         'div',
                         { class: 'row' },
-                        (v.num || v.version) === current
+                        i === newest
                           ? h(
                               'span',
                               { class: 'pill accent', 'data-current-version': '' },
                               t('v2.shell.history.current'),
                             )
                           : null,
-                        isBaselineOfVersion(baseline, v.num || v.version)
+                        i === saved
                           ? h(
                               'span',
                               { class: 'pill neutral', 'data-baseline-version': '' },
                               t('v2.shell.history.isBaseline'),
                             )
                           : null,
-                        (v.num || v.version) !== current ||
-                          isBaselineOfVersion(baseline, v.num || v.version)
+                        (v.num || v.version) !== current || i === saved
                           ? h(
                               'button',
                               {
@@ -393,7 +398,12 @@ const docTitle = () => {
 };
 
 /** New analysis: without portfolio the open assessment is emptied; with portfolio a new, empty assessment is created. */
-function newAnalysisFlow() {
+async function newAnalysisFlow() {
+  // The open assessment is still untouched: it is the new one, a second would only be left over.
+  if (await isUntouchedAssessment(store.assessments().find((a) => a.active))) {
+    go('start');
+    return;
+  }
   // The only backup of this flow is the project file of the first step;
   // nothing is saved automatically.
   const step1 = () =>
@@ -428,13 +438,17 @@ function newAnalysisFlow() {
       if (keepCatalog)
         for (const key of ['threatCatalog', 'baseCatalog'])
           if (store.get(key)) doc[key] = store.get(key);
-      store.createAssessment({
-        name: uniqueAssessmentName(field.value.trim() || t('v2.shell.common.newAssessment')),
+      const name = field.value.trim();
+      const id = store.createAssessment({
+        name: uniqueAssessmentName(name || t('v2.shell.common.newAssessment')),
         doc: keepCatalog ? doc : null,
         open: true,
         empty: true,
       });
-      go('system');
+      void goWhenOpen(
+        store.created(id).then((r) => r.ok && store.openAssessmentNow(id)),
+        firstView(name),
+      );
       toast(t('v2.shell.newAnalysis.createdPortfolio'), { saved: true, kind: 'success' });
     };
     dialog({
@@ -467,6 +481,11 @@ function newAnalysisFlow() {
           ],
     });
   };
+  // Without input there is nothing to save as a project file.
+  if (isEmptyAssessment(store.doc)) {
+    step2();
+    return;
+  }
   step1();
 }
 
@@ -474,11 +493,23 @@ function clearAutosaveFlow() {
   confirmDialog({
     title: t('v2.shell.autosave.clearTitle'),
     text: t('v2.shell.autosave.clearText', { title: docTitle() }),
+    more: workfileKeptNote(),
     confirmLabel: t('v2.shell.autosave.deletePermanently'),
     danger: true,
-    onConfirm: () => {
-      store.resetActiveToEmpty();
-      dropAssessmentMeta(store.activeId);
+    onConfirm: async () => {
+      const id = store.activeId;
+      const cleared = await replaceContent(id, () => {
+        store.resetActiveToEmpty();
+        return { ok: true };
+      });
+      if (!cleared.ok) {
+        const action = t('v2.views.release.action.delete');
+        toast(t('v2.views.release.failed', { action, reason: cleared.reason }), { kind: 'error', ms: 8000 });
+        return;
+      }
+      dropAssessmentMeta(id);
+      store.setLastExport(id, null);
+      go('start');
       toast(t('v2.shell.autosave.cleared'), { saved: true });
     },
   });
@@ -545,7 +576,7 @@ export function openStatusCenter(anchor, asDialog = false) {
     });
   if (!navigator.storage?.persisted) persist.textContent = na;
   const lastExportText = () => {
-    const le = assessmentMeta().lastExport;
+    const le = store.assessments().find((a) => a.active)?.lastExport;
     return le
       ? `${fmtDate(le.at, { dateStyle: 'medium', timeStyle: 'short' })}, ${le.version}`
       : t('v2.shell.status.neverExported');
@@ -619,8 +650,12 @@ export function openStatusCenter(anchor, asDialog = false) {
 
 /** Switching the language reloads the page: input of an open form is named before it is lost. */
 function changeLanguage(next) {
-  const run = () => void switchLanguage(next, { flush: () => store.flush() });
-  if (next === lang() || !hasUnsavedMeasureInput()) {
+  // The change of the language reloads the application; input in an open form is not stored.
+  const run = () => {
+    leaveWithoutQuestion();
+    void switchLanguage(next, { flush: () => store.flush() });
+  };
+  if (next === lang() || !hasUnsavedInput()) {
     run();
     return;
   }
@@ -629,10 +664,7 @@ function changeLanguage(next) {
     text: t('v2.shell.language.unsavedText'),
     confirmLabel: t('v2.shell.language.unsavedConfirm'),
     danger: true,
-    onConfirm: () => {
-      discardMeasureInput();
-      run();
-    },
+    onConfirm: run,
   });
 }
 
@@ -660,11 +692,25 @@ export function openLanguage(anchor) {
 }
 
 // ── Quick search: jumps to a threat, question, obligation or measure ─────────
+/** What an area is looked for besides its name: v2.shell.search.words.<route>, separated by semicolons. */
+function areaWord(route, ql) {
+  const key = `v2.shell.search.words.${route.replaceAll('/', '.')}`;
+  const words = t(key);
+  if (ql.length < 3 || words === key) return '';
+  return words.split('; ').find((word) => word.toLowerCase().includes(ql)) || '';
+}
+
 export function openCommandPalette(ctx) {
   if (store.activeId === null) return; // every hit belongs to the open assessment
   let q = '';
   let sel = 0;
-  const list = h('div', { class: 'cmd-list', role: 'listbox', id: 'cmd-list' });
+  const list = h('div', {
+    class: 'cmd-list',
+    role: 'listbox',
+    id: 'cmd-list',
+    'aria-label': t('v2.shell.search.title'),
+  });
+  const none = h('div', { role: 'status' });
   const items = () => [...list.querySelectorAll('.cmd-i')];
   // The field keeps focus; arrow keys move the selected hit, which the field names as its active option.
   const select = (i) => {
@@ -679,21 +725,27 @@ export function openCommandPalette(ctx) {
     const ql = q.trim().toLowerCase();
     const res = [];
     // Areas read exactly like the navigation: same names, same order, group on the right, no type pill.
+    // An area that is only found by one of its words comes after those with a matching name and says which.
     const areas = [...registry.views.values()]
-      .filter(
-        (v) =>
-          v.nav && // only areas of this build
-          (!ql ||
-            v.nav.label.toLowerCase().includes(ql) ||
-            (v.title || '').toLowerCase().includes(ql)),
-      )
+      .filter((v) => v.nav) // only areas of this build
+      .map((v) => {
+        const named =
+          v.nav.label.toLowerCase().includes(ql) || (v.title || '').toLowerCase().includes(ql);
+        return { v, named, word: named ? '' : areaWord(v.route, ql) };
+      })
+      .filter((x) => x.named || x.word)
       .sort(
         (a, b) =>
-          navGroupOrder(a.nav.group) - navGroupOrder(b.nav.group) ||
-          (a.nav.order || 0) - (b.nav.order || 0),
+          b.named - a.named ||
+          navGroupOrder(a.v.nav.group) - navGroupOrder(b.v.nav.group) ||
+          (a.v.nav.order || 0) - (b.v.nav.order || 0),
       );
-    for (const v of areas)
-      res.push({ label: v.nav.label, sub: navGroupLabel(v.nav.group), route: v.route });
+    for (const { v, word } of areas)
+      res.push({
+        label: v.nav.label,
+        sub: [word, navGroupLabel(v.nav.group)].filter(Boolean).join(', '),
+        route: v.route,
+      });
     if (ql.length >= 2)
       for (const p of registry.search) {
         try {
@@ -724,7 +776,29 @@ export function openCommandPalette(ctx) {
           h('span', { class: 'faint' }, r.sub || ''),
         ),
       ),
-      res.length ? null : h('div', { class: 'empty' }, t('v2.shell.search.noResults')),
+    );
+    list.hidden = !res.length;
+    fill(
+      none,
+      res.length
+        ? null
+        : h(
+            'div',
+            { class: 'empty' },
+            h('p', {}, t('v2.shell.search.noResults')),
+            h(
+              'button',
+              {
+                class: 'btn s',
+                type: 'button',
+                onclick: () => {
+                  closeAll();
+                  openHelpHub(ctx);
+                },
+              },
+              t('v2.shell.search.toHelp'),
+            ),
+          ),
     );
     sel = 0;
     if (res.length) input.setAttribute('aria-activedescendant', 'cmd-i-0');
@@ -755,7 +829,7 @@ export function openCommandPalette(ctx) {
   dialog({
     title: t('v2.shell.search.title'),
     actions: [],
-    body: h('div', { class: 'stack' }, input, list),
+    body: h('div', { class: 'stack' }, input, list, none),
   });
   run();
 }

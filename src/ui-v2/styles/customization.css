@@ -104,6 +104,12 @@ dialog.dlg.cust-dlg .dlg-b:has(.rkf-customization-editor-host:not([hidden])) {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.cust-dlg .rkf-modal-btn.primary:disabled {
+  opacity: 1;
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--muted);
+}
 .cust-dlg .rkf-modal-btn[hidden] {
   display: none;
 }
@@ -291,13 +297,14 @@ dialog.dlg.cust-dlg .dlg-b:has(.rkf-customization-editor-host:not([hidden])) {
   min-height: 38px;
   margin-top: 4px;
   padding: 8px 34px 8px 12px;
-  border-color: var(--line);
+  border-color: var(--line-field);
   border-radius: var(--r);
   background-color: var(--surface);
   font-size: var(--fs);
+  font-weight: 400;
 }
 .cust-dlg .rkf-customization-select:hover {
-  border-color: var(--line-strong);
+  border-color: var(--muted);
 }
 .cust-dlg .rkf-customization-select:focus-visible {
   border-color: transparent;
@@ -401,6 +408,10 @@ dialog.dlg.cust-dlg .dlg-b:has(.rkf-customization-editor-host:not([hidden])) {
 .cust-dlg .rkf-customization-editor select,
 .cust-dlg .rkf-customization-editor textarea {
   font-size: var(--fs);
+}
+.cust-dlg .rkf-customization-editor-field:not(.is-invalid) :is(input:not([type='checkbox'], [type='radio']), select, textarea):not(:focus-visible),
+.cust-dlg .rkf-customization-threat-picker > input:not(:focus-visible) {
+  border-color: var(--line-field);
 }
 
 /* Model preview: the level names are shown in full (wrapped, never cut off). */

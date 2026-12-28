@@ -24,6 +24,7 @@
 .rail-foot { border-top: 1px solid var(--line-soft); padding: 10px 18px; font-size: var(--fs-xs); color: var(--muted); display: grid; gap: 2px; }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: none; cursor: pointer; font-size: var(--fs-xs); justify-self: start; text-align: left; }
 .linkbtn:hover { color: var(--accent-hover); }
+.linkbtn > svg { vertical-align: -.15em; }
 
 /* Top bar */
 .topbar { display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line-soft); min-width: 0; }
@@ -77,7 +78,7 @@
 .page-h p { color: var(--muted); max-width: 80ch; text-wrap: balance; }
 .legal-line { display: flex; gap: 8px; align-items: center; font-size: var(--fs-xs); color: var(--muted); padding: 8px 14px; border: 1px solid var(--line-soft); border-radius: 18px; background: var(--surface); }
 .legal-line svg { flex: none; color: var(--warn); }
-.legal-line .linkbtn { margin-left: auto; }
+.legal-line .linkbtn { margin-left: auto; flex: none; }
 /* Key figure rows fill every line completely: no gap at the end of a short last row. */
 .kpi-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .kpi-row > * { flex: 1 1 0; min-width: 140px; }
@@ -171,7 +172,14 @@
 :root.top-hidden .content:has(> .save-banner ~ .save-banner ~ .save-banner) { grid-template-rows: auto auto auto minmax(0, 1fr); }
 /* Narrow windows: the navigation and the page edges give way to the work area. */
 @media (max-width: 1023px) { :root { --rail-w: 208px; } .page { padding-inline: 16px; } .rail-scroll { padding-inline: 6px; } .topbar .btn.icon { padding: 5px; } }
-@media print { .focus-exit { display: none !important; } }
+@media print {
+  .focus-exit { display: none !important; }
+  /* On paper every view uses the whole width and as many pages as it needs. This file comes after
+     components.css, so the frame is released here. */
+  html, body { height: auto; overflow: visible; }
+  .frame, .content { display: block; height: auto; }
+  .outlet { overflow: visible; }
+}
 @media (max-width: 1440px) { .syschip { min-width: 150px; } .syschip > .muted { display: none; } .topbar { padding: 0 14px; gap: 4px; } }
 /* Last fitTopbar form: the chip gives up its minimum before the header overflows the window. */
 .topbar[data-chip="narrow"] .syschip { min-width: 72px; }

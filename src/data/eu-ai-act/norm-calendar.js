@@ -13,6 +13,7 @@ import {
   START_DATE_OPEN_LABELS,
   START_DATE_OPEN_STATUS,
 } from './annex-iii-exception-start.js';
+import { SCOPE_OPEN_LABELS, SCOPE_OPEN_STATUS } from './section-b-scope.js';
 import { DESIGN_CHANGE_LABELS, DESIGN_CHANGE_STATUS } from './transition-rule.js';
 import {
   AI_ACT_BINDING_LEVEL,
@@ -64,6 +65,7 @@ export const AI_ACT_DEADLINE_STATUS = Object.freeze({
   },
   [START_DATE_OPEN_STATUS]: START_DATE_OPEN_LABELS,
   [DESIGN_CHANGE_STATUS]: DESIGN_CHANGE_LABELS,
+  [SCOPE_OPEN_STATUS]: SCOPE_OPEN_LABELS,
   noStatutoryDeadline: {
     labelEn: 'No statutory deadline',
     labelDe: 'Keine gesetzliche Frist',
@@ -686,6 +688,18 @@ function hasProductIntegratedContext(context = {}) {
   return annexIBasis || (productIntegrated && !highRiskBasisText.includes('annex iii'));
 }
 
+/**
+ * High-risk through a product under Annex I, Section B, without one under Section A. Art. 2(2) names
+ * no obligation of Chapter III for Section B: beside Annex III, the date of Annex I assigns none.
+ */
+function isLimitedToSectionB(context = {}) {
+  const basis = listFrom(context.highRiskBasis ?? context.flowchart?.highRiskBasis).map(String);
+  if (basis.some((entry) => /\bAnnex I, Section [AB]\b/.test(entry)))
+    return !basis.some((entry) => /\bAnnex I, Section A\b/.test(entry));
+  const { annexISectionA, annexISectionB } = resolveClassificationContext(context).annexIContext;
+  return annexISectionB.length > 0 && annexISectionA.length === 0;
+}
+
 function normalizeDeadlineKey(key) {
   return key && typeof key === 'string' ? key : 'requiresLegalClassification';
 }
@@ -724,8 +738,9 @@ function resolveDeadlineKey(obligation = {}, context = {}) {
   }
   if (requestedKey !== CONTEXTUAL_HIGH_RISK_DEADLINE_KEY) return requestedKey;
 
-  const productIntegrated = hasProductIntegratedContext(context);
   const annexIII = hasAnyAnnexIIIContext(context);
+  const productIntegrated =
+    hasProductIntegratedContext(context) && !(annexIII && isLimitedToSectionB(context));
   const certainHighRiskArea = hasCertainHighRiskAreaContext(context);
   // Mixed Annex I product + Annex III: the two portions carry different
   // statutory transition dates (2 Aug 2028 vs. 2 Dec 2027), so route to a

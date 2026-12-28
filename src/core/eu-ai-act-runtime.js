@@ -732,6 +732,8 @@ function inferValidatedReplayFromAnswers(answers = {}, confirmAgain = null) {
     const questionId = state.currentQuestion;
     const question = getQuestion(questionId);
     visited.add(questionId);
+    // Its answer was taken out to be confirmed: the default never stands in for it.
+    if (questionId === confirmAgain) break;
     const hasImportedAnswer = Object.prototype.hasOwnProperty.call(available, questionId);
     if (
       !hasImportedAnswer &&

@@ -3,6 +3,11 @@ import { h, icon, append, normalizeTexts } from '../../lib/dom.js';
 import { setSafeHtml } from '../../../utils/render-safe.js';
 import { getAiActDeadlineStatusLabel } from '../../../data/eu-ai-act/norm-calendar.js';
 import {
+  purposeLegalText,
+  purposesForQuestion,
+  purposesWithoutAnswer,
+} from '../../../threat-profiles/ai-act-purposes.js';
+import {
   ensureRuntime,
   runtimeState,
   currentQuestion,
@@ -20,6 +25,9 @@ import {
   preselectFromReplay,
   preselectRoleFromProfile,
   profileRole,
+  resultBeforeRevisit,
+  unaskedAnswers,
+  activeMeasuresOf,
 } from './runtime.js';
 import {
   wt,
@@ -47,7 +55,7 @@ import {
   decisionPath,
 } from './ui.js';
 import { canContinue, hr5Parts } from './weiter.js';
-import { openFacts, isRiskClass } from './status-model.js';
+import { openFacts, isRiskClass, prohibitionStarted } from './status-model.js';
 import {
   isQuestionAddedToPath,
   onlyRulesChanged,
@@ -93,11 +101,21 @@ export function renderEinstufung(el, ctx) {
 
   const doAndRender = (fn, { focus = false, effect = false } = {}) => {
     const before = effect ? effectSnapshot(runtimeState()) : null;
+    const result = effect ? resultBeforeRevisit(store) : null;
     const qid = currentQuestion()?.id;
     fn();
     if (effect) {
-      const after = effectSnapshot(runtimeState());
-      ui.lastEffect = { qid, before, after };
+      const now = runtimeState();
+      ui.lastEffect = {
+        qid,
+        done: now.completed === true,
+        // A correction is compared with the result it started from, once the check is complete again.
+        result: result && now.completed ? effectSnapshot(result) : null,
+        correcting: Boolean(result),
+        before,
+        after: effectSnapshot(now),
+        unasked: unaskedAnswers(store).length,
+      };
     }
     ui.focusTitle = focus;
   };
@@ -127,7 +145,7 @@ export function renderEinstufung(el, ctx) {
 
   const main = h('div', { class: 'stack' });
   if (!(st.answerPath || []).length) ap(main, introCard());
-  if (ui.lastEffect) ap(main, effectCard(ui.lastEffect));
+  if (ui.lastEffect) ap(main, effectCard(store, ui.lastEffect));
   if (q && !st.completed) ap(main, questionCard(ctx, st, q, ui, doAndRender));
   else ap(main, doneCard(ctx, st));
   ap(main, catalogue(ctx, st, q, comp));
@@ -226,6 +244,7 @@ function importReview(ctx, st) {
         .filter(Boolean),
     ),
   ];
+  const started = prohibitionStarted(st);
   const answered = new Set((st.answerPath || []).map((x) => x.questionId));
   const firstQ = [
     ...(r.reconfirmationQuestionIds || []),
@@ -245,21 +264,29 @@ function importReview(ctx, st) {
       'div',
       { class: 'stack-s grow' },
       h('b', {}, wt('euAiAct.classificationReview.title', 'Klassifikation muss geprüft werden')),
-      h('span', {}, wt('euAiAct.classificationReview.text', '')),
       h(
-        'ul',
+        'span',
         {},
-        [...new Set(r.reasons || [])].slice(0, 6).map((x) => h('li', {}, label(x))),
-        mig.length
-          ? h(
-              'li',
-              {},
-              wt('euAiAct.classificationReview.migrationDefaults', '', {
-                questions: mig.map((id) => getQuestion(id)?.title || id).join('; '),
-              }),
-            )
-          : null,
+        started
+          ? t('v2.kivo.ein.prohibitionStarted')
+          : wt('euAiAct.classificationReview.text', ''),
       ),
+      started
+        ? null
+        : h(
+            'ul',
+            {},
+            [...new Set(r.reasons || [])].slice(0, 6).map((x) => h('li', {}, label(x))),
+            mig.length
+              ? h(
+                  'li',
+                  {},
+                  wt('euAiAct.classificationReview.migrationDefaults', '', {
+                    questions: mig.map((id) => getQuestion(id)?.title || id).join('; '),
+                  }),
+                )
+              : null,
+          ),
     ),
     h(
       'button',
@@ -513,26 +540,24 @@ function questionCard(ctx, st, q, ui, run) {
       { class: 'muted kv-mnote', role: 'note' },
       t('v2.kivo.ein.roleFromProfile', { role: roleLabel(sel) }),
     );
-  else if (
-    q.id === 'R4' &&
-    (ctx.store.doc.project?.systemProfile?.purpose || []).includes('directInteraction') &&
-    opts.some((o) => o.value === 'interactNaturalPersons') &&
-    !selSet.has('interactNaturalPersons')
-  )
-    profileNote = h(
-      'p',
-      { class: 'muted kv-mnote', role: 'note' },
-      t('v2.kivo.ein.art50ProfileHint', {
-        purpose: t('systemProfile.purpose.directInteraction'),
-      }),
-    );
+  else {
+    const offered = opts.map((o) => o.value);
+    const purposes = purposesForQuestion(ctx.store.doc.project?.systemProfile, q.id, [...selSet], offered);
+    if (purposes.length)
+      profileNote = h(
+        'div',
+        { class: 'muted kv-mnote stack-s', role: 'note' },
+        h('p', {}, t('v2.kivo.ein.purposeHint')),
+        purposeList(purposes),
+      );
+  }
 
   const tail = replayTail(ctx.store).filter((e) => e.questionId !== q.id);
   const revisiting = canCancelRevisit(ctx.store);
   // Without an earlier state to return to, the question is new or a correction was left open.
   const isNew = isQuestionAddedToPath(st.flowchart) && tail.length === replayTail(ctx.store).length;
   const revisitTitle = revisiting ? 'revisitTitle' : isNew ? 'addedTitle' : 'keptTitle';
-  const revisit = tail.length
+  const revisit = tail.length || revisiting
     ? h(
         'div',
         { class: 'callout info kv-revisit', role: 'status' },
@@ -541,7 +566,9 @@ function questionCard(ctx, st, q, ui, run) {
           'div',
           { class: 'stack-s grow' },
           h('b', {}, t(`v2.kivo.ein.${revisitTitle}`)),
-          h('span', {}, t(`v2.kivo.ein.revisitText.${plural(tail.length)}`, { n: tail.length })),
+          tail.length
+            ? h('span', {}, t(`v2.kivo.ein.revisitText.${plural(tail.length)}`, { n: tail.length }))
+            : null,
         ),
         revisiting
           ? h(
@@ -690,9 +717,21 @@ function hintBlock(ctx, q) {
   );
 }
 
+/** Purposes of the system profile with what their info field says about the law. */
+const purposeList = (ids) =>
+  h(
+    'ul',
+    { class: 'kv-mini' },
+    ids.map((id) =>
+      h('li', {}, h('b', {}, `${t(`systemProfile.purpose.${id}`)}: `), purposeLegalText(id, lang())),
+    ),
+  );
+
 function doneCard(ctx, st) {
   // One source with rail, phase bar, overview tile, portfolio and reports.
   const open = openFacts(st.answerPath);
+  const { project, euAiAct } = ctx.store.doc;
+  const purposes = purposesWithoutAnswer(project?.systemProfile, euAiAct?.answers);
   return h(
     'section',
     { class: 'panel pad stack kv-done' },
@@ -717,6 +756,14 @@ function doneCard(ctx, st) {
           ),
         )
       : null,
+    purposes.length
+      ? h(
+          'div',
+          { class: 'callout info', role: 'note', 'data-purposes': '' },
+          icon('info', 14),
+          h('div', { class: 'stack-s' }, h('b', {}, t('v2.kivo.ein.purposeUnanswered')), purposeList(purposes)),
+        )
+      : null,
     h('p', { class: 'muted' }, t('v2.kivo.ein.doneHint')),
     h(
       'div',
@@ -731,13 +778,15 @@ function doneCard(ctx, st) {
   );
 }
 
-function effectCard(eff) {
-  const { before, after, qid } = eff;
+function effectCard(store, eff) {
+  const { after, qid, done, result, correcting, unasked } = eff;
+  const before = result || eff.before;
   const add = (a, b) => b.filter((x) => !a.includes(x));
   const oblAdd = add(before.obl, after.obl),
     oblDel = add(after.obl, before.obl);
   const notesAdd = add(before.notes, after.notes),
-    rolesAdd = add(before.roles, after.roles);
+    rolesAdd = add(before.roles, after.roles),
+    rolesDel = add(after.roles, before.roles);
   const clsChanged = before.cls !== after.cls;
   const items = [];
   if (clsChanged && after.cls)
@@ -746,8 +795,10 @@ function effectCard(eff) {
         'li',
         {},
         // A role result or an exclusion is not a risk class: it is named as a result.
-        t(isRiskClass(after.cls) ? 'v2.kivo.effect.interimClass' : 'v2.kivo.effect.interimResult'),
-        before.cls ? `${riskMeta(before.cls).label} → ` : '',
+        t(
+          `v2.kivo.effect.${done ? 'final' : 'interim'}${isRiskClass(after.cls) ? 'Class' : 'Result'}`,
+        ),
+        before.cls && (result || !done) ? `${riskMeta(before.cls).label} → ` : '',
         h('b', {}, riskMeta(after.cls).label),
       ),
     );
@@ -758,11 +809,14 @@ function effectCard(eff) {
   rolesAdd.forEach((r) =>
     items.push(h('li', {}, t('v2.kivo.effect.roleAdded'), h('b', {}, roleLabel(r)))),
   );
+  rolesDel.forEach((r) => items.push(h('li', {}, t('v2.kivo.effect.roleRemoved'), roleLabel(r))));
   oblAdd.forEach((o) =>
     items.push(h('li', {}, t('v2.kivo.effect.groupAdded'), h('b', {}, titleOf(o)))),
   );
   oblDel.forEach((o) => items.push(h('li', {}, t('v2.kivo.effect.groupRemoved'), titleOf(o))));
   notesAdd.forEach((n) => items.push(h('li', {}, t('v2.kivo.effect.note'), noteText(n).text)));
+  const noChange = done ? 'noChangeDone' : correcting ? 'noChangeOpen' : 'noChange';
+  const measures = done && oblDel.length ? activeMeasuresOf(store, oblDel).length : 0;
   return h(
     'div',
     { class: 'callout neutral kv-effect', role: 'status', 'aria-live': 'polite' },
@@ -777,7 +831,9 @@ function effectCard(eff) {
           ? t('v2.kivo.effect.titleQuestion', { title: qTitle(getQuestion(qid)) })
           : t('v2.kivo.effect.titleId', { id: qid }),
       ),
-      items.length ? h('ul', {}, items) : h('span', {}, t('v2.kivo.effect.noChange')),
+      items.length ? h('ul', {}, items) : h('span', {}, t(`v2.kivo.effect.${noChange}`)),
+      measures ? h('span', {}, t(`v2.kivo.effect.measures.${plural(measures)}`, { n: measures })) : null,
+      unasked ? h('span', {}, t(`v2.kivo.effect.unasked.${plural(unasked)}`, { n: unasked })) : null,
     ),
   );
 }

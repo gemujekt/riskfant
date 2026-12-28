@@ -45,5 +45,10 @@ for (const dueDate of ['', undefined, 'soon'])
   assert.equal(isOverdue({ status: 'open', dueDate }, Date.now()), false);
 assert.equal(isOverdue({ status: 'verified', dueDate: '2020-01-01' }, Date.now()), false);
 assert.equal(TRANSFORMS.dateOnly.apply('soon'), 'soon');
+// A day the calendar does not have stays as written; it is not moved into the next month.
+for (const impossible of ['2026-02-30', '2026-31-12']) {
+  assert.equal(fmtDate(impossible), impossible);
+  assert.equal(isOverdue({ status: 'open', dueDate: impossible }, Date.parse('2030-01-01')), false);
+}
 console.log('Calendar days in four time zones: ok');
 process.exit(0);

@@ -17,7 +17,8 @@ export function storedTextArea({ value, path, write, ...attrs }) {
       class: 'input',
       ...attrs,
       oninput: (e) => write(e.target.value),
-      onchange: () => store.emit({ type: 'doc', path }),
+      // The next field has the focus only after this event. A view drawn before would take it away.
+      onchange: () => setTimeout(() => store.emit({ type: 'doc', path }), 0),
     },
     value || '',
   );

@@ -63,6 +63,10 @@
  * optional for ml-classification and gen-image (own models are common). No
  * hidden cell, no scope gate.
  *
+ * T-055 (missing disclosure of AI interaction) is include for rag-public: a public
+ * chatbot is intended to interact directly with people, the case of Article 50(1)
+ * of Regulation (EU) 2024/1689. It stays optional for the other text profiles.
+ *
  * THREAT_PROFILE_VERSION is deliberately not bumped when cells are added, so
  * the unchanged decisions keep their review subjects.
  */
@@ -164,11 +168,13 @@ export const THREAT_PROFILES = Object.freeze({
         'Welche Tools darf der Agent aufrufen und mit welchen Berechtigungen?',
         'Welche Aktionen benötigen explizite menschliche Freigabe?',
         'Kann externer oder gespeicherter Kontext zukünftige Agentenentscheidungen beeinflussen?',
+        'Welche Daten gehen an den Modellanbieter, und wie lange speichert er sie?',
       ],
       en: [
         'Which tools can the agent invoke and with which privileges?',
         'Which actions require explicit human approval?',
         'Can external or stored context influence future agent decisions?',
+        'Which data go to the model provider, and how long does the provider retain them?',
       ],
     },
     rules: toRuleMap(
@@ -463,6 +469,8 @@ export const THREAT_PROFILES = Object.freeze({
         'T-046',
         // Threats T-048 to T-067: applicability matrix level "empfohlen".
         'T-053',
+        // T-055: see header.
+        'T-055',
         'T-058',
         // Lifecycle threats T-068 to T-078: see header.
         'T-068',
@@ -493,7 +501,6 @@ export const THREAT_PROFILES = Object.freeze({
         'T-050',
         'T-052',
         'T-054',
-        'T-055',
         'T-056',
         'T-057',
         'T-060',

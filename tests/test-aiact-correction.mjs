@@ -16,6 +16,7 @@ const { emptyDoc, installStoreBackend, store } = await import('../src/ui-v2/lib/
 const Check = await import('../src/ui-v2/modules/kivo/runtime.js');
 const { buildRkfProjectFile } = await import('../src/core/project-file.js');
 const { restoreModernAiActRuntime } = await import('../src/core/eu-ai-act-runtime.js');
+const { classificationState } = await import('../src/ui-v2/modules/kivo/status-model.js');
 const { actions, ensureRuntime, currentQuestion, visibleOptions } = Check;
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -267,4 +268,152 @@ test('a preselected answer can be cleared to choose another one', () => {
   openTab(workspaceOf(clone(store.doc)));
   assert.equal(currentQuestion().id, 'S1');
   assert.equal(Check.runtimeState().importedClassificationReview.reviewRequired, false);
+});
+
+test('answers a corrected path does not ask for come back with their question, after a reload as well', () => {
+  const session = openTab(workspaceOf(emptyDoc()));
+  const done = complete(A);
+  actions.revisit(store, { qid: 'HR4' });
+  answer(['none']);
+  assert.equal(stored().completed, true);
+  assert.deepEqual(Check.unaskedAnswers(store).map((entry) => entry.questionId), ['HR5', 'R5']);
+  assert.deepEqual(stored().retainedAnswers, [], 'the finished check has no open answers');
+
+  openTab(workspaceOf(clone(store.doc)), session);
+  assert.equal(Check.unaskedAnswers(store).length, 2);
+  // Leaving another correction unchanged keeps them, too.
+  actions.revisit(store, { qid: 'S1' });
+  actions.cancelRevisit(store);
+  assert.equal(Check.unaskedAnswers(store).length, 2);
+
+  actions.revisit(store, { qid: 'HR4' });
+  answer(A.HR4);
+  assert.deepEqual(answersOf(stored()), answersOf(done));
+  assert.deepEqual(Check.unaskedAnswers(store), []);
+});
+
+test('an answer that names the former role is asked again also when its question returns later', () => {
+  assessed(B);
+  actions.revisit(store, { qid: 'E1' });
+  answer('deployer');
+  answer(['establishedInEU']);
+  assert.equal(currentQuestion().id, 'R4');
+  // The check ends before the question that waits for confirmation.
+  actions.revisit(store, { qid: 'A0' });
+  answer('no');
+  assert.equal(stored().completed, true);
+  actions.revisit(store, { qid: 'A0' });
+  answer('yes');
+  assert.equal(currentQuestion().id, 'R4');
+  assert.equal(Check.formerRoleOf(store, 'R4'), 'provider');
+});
+
+test('a correction without later answers can be left, but not into another document', () => {
+  const last = () => stored().answerPath.at(-1).questionId;
+  const session = openTab(workspaceOf(emptyDoc()));
+  const done = complete({ ...B, R4: ['none'] });
+  assert.equal(last(), 'R4');
+  actions.revisit(store, { qid: 'R4' });
+  answer(['interactNaturalPersons']);
+  assert.deepEqual(Check.replayTail(store), []);
+  assert.equal(Check.canCancelRevisit(store), true);
+  const open = clone(store.doc);
+  const kept = new Map(session);
+
+  openTab(workspaceOf(open), session);
+  assert.equal(Check.canCancelRevisit(store), true);
+  actions.cancelRevisit(store);
+  assert.deepEqual(answersOf(stored()), answersOf(done));
+
+  // Another window went on with the same check in the meantime.
+  openTab(workspaceOf(open));
+  answer(NEUTRAL[currentQuestion().id]);
+  openTab(workspaceOf(clone(store.doc)), kept);
+  assert.equal(Check.canCancelRevisit(store), false);
+});
+
+test('a result that only changed rules replace stays in the document until it is confirmed', () => {
+  const now = assessed({
+    E1: 'productManufacturer',
+    E3: ['placedTogether'],
+    HR6: ['radioEquipment'],
+    HR2R: 'regulatedProduct',
+    HR7: 'yes',
+    HR8: 'yes',
+    HR3: 'requiredNonHealthSafetyOnly',
+    S1: ['productManufacturerPlacesOnMarket'],
+  });
+  assert.equal(now.aiActRiskClass, 'manufacturerOnly');
+  const earlier = {
+    obligations: now.obligations.filter((id) => id !== 'productManufacturer'),
+    aiActRiskClass: 'minimal',
+  };
+  const docWith = (result) => ({
+    ...emptyDoc(),
+    euAiAct: {
+      ...now,
+      ...result,
+      classification: result.aiActRiskClass,
+      riskClassification: result.aiActRiskClass,
+      flowchart: { ...now.flowchart, ...result },
+      questionnaireRevision: 2,
+    },
+  });
+  openTab(workspaceOf(docWith(earlier)));
+  assert.equal(stored().aiActRiskClass, 'minimal');
+  assert.equal(classificationState(Check.runtimeState()), 'rules');
+  actions.confirmRuleChange(store);
+  assert.equal(stored().aiActRiskClass, 'manufacturerOnly');
+  assert.equal(classificationState(Check.runtimeState()), 'done');
+
+  // Any other difference is replaced at once and reviewed: the document never keeps a class the
+  // answers do not give.
+  openTab(workspaceOf(docWith({ ...earlier, aiActRiskClass: 'high' })));
+  assert.equal(stored().aiActRiskClass, 'manufacturerOnly');
+  assert.equal(classificationState(Check.runtimeState()), 'review');
+});
+
+test('a legacy answer from an earlier file is asked again, everything it says is kept', async () => {
+  const LEGACY = {
+    E1: 'provider',
+    E4: ['additionalDeployerRole', 'organisationSME', 'article111LegacyTypeModel'],
+    HR2: ['lifts'],
+    HR2R: 'regulatedProduct',
+    HR7: 'yes',
+    HR8: 'yes',
+    HR3: 'requiredHealthSafety',
+    HR4: ['employment'],
+    HR5: ['yes'],
+    S1: ['placeOnMarketAI'],
+  };
+  const done = assessed(LEGACY);
+  assert.ok(done.obligations.includes('deployerHighRisk'));
+  const projectFile = await projectFileOf(store.doc);
+  assert.equal(projectFile.questionnaireRevision, 3);
+  const { questionnaireRevision: _r, ...earlierFile } = projectFile;
+  const withoutPath = ({ answerPath: _p, ...slice }) => slice;
+  const revision2 = {
+    ...done,
+    questionnaireRevision: 2,
+    flowchart: { ...done.flowchart, questionnaireRevision: 2 },
+  };
+  for (const [name, slice] of [
+    ['project file, answers only', earlierFile],
+    ['stored state with its path', revision2],
+    ['stored state without a path', withoutPath(revision2)],
+  ]) {
+    store.replaceDoc({ ...emptyDoc(), euAiAct: clone(slice) });
+    ensureRuntime(store);
+    assert.equal(currentQuestion()?.id, 'E4', name);
+    const kept = new Map(Check.replayTail(store).map((entry) => [entry.questionId, entry.answer]));
+    assert.deepEqual(kept.get('E4'), LEGACY.E4, name);
+    Check.preselectFromReplay(store);
+    assert.deepEqual(Check.runtimeState().selectedAnswer, LEGACY.E4, `${name}: preselected`);
+    // A file is confirmed answer by answer from there, as every import behind an open question.
+    for (let guard = 0; guard < 30 && currentQuestion(); guard += 1) actions.next(store);
+    const result = stored();
+    assert.deepEqual(answersOf(result), answersOf(done), name);
+    assert.deepEqual([...result.obligations].sort(), [...done.obligations].sort(), name);
+    assert.equal(result.importedClassificationReview.reviewRequired, false, name);
+  }
 });

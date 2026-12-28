@@ -436,14 +436,12 @@ export function finalizeClassification(state: ClassificationState): Classificati
   }
 
   // Art. 4 binds every provider and deployer of an AI system, whichever question established the role.
-  // It is not among the articles Art. 2(2) lists for systems under Annex I, Section B only.
+  // Whether it binds a system under Annex I, Section B only is left open (Art. 2(2)): the group is
+  // assigned there as well and carries that state instead of a start date.
   const entityRoles = cumulativeEntityRoles(newState);
   const deployerPersonalUseExcluded =
     Array.isArray(newState.exclusions) && newState.exclusions.includes('personalUse');
-  if (
-    !sectionBOnlyHighRisk
-    && (entityRoles.has('provider') || (entityRoles.has('deployer') && !deployerPersonalUseExcluded))
-  ) {
+  if (entityRoles.has('provider') || (entityRoles.has('deployer') && !deployerPersonalUseExcluded)) {
     newState.obligations.add('aiLiteracy');
   }
 

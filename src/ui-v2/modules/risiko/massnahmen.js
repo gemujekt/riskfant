@@ -7,14 +7,16 @@ import { store } from '../../lib/store.js';
 import { registry } from '../../lib/registry.js';
 import { toast } from '../../shell/services.js';
 import * as M from './model.js';
-import { OVERDUE_TONE, overdueTone } from './measure-counts.js';
+import { OVERDUE_TONE, countEvidence, overdueTone } from './measure-counts.js';
 import { t } from '../../lib/rkf.js';
 import { lang } from '../../lib/lang.js';
-import { buildMeasureListCsvRows } from '../../../export/measure-report-tabular.js';
+import { facts, oversight } from '../../lib/oversight.js';
+import { currentEvidence } from '../../../oversight/evidence.js';
+import { buildMeasureListCsvRows, formatMeasureDate } from '../../../export/measure-report-tabular.js';
 import { buildFilename, resolveExportAssessmentId } from '../../../export/utils.js';
 import { exportFileLabel } from '../../../export/export-file-names.js';
 import { measureLinkName } from '../../../measures/measure-link-name.js';
-import { pill, preserve, emptyState, kpiTile, markRequired, revealHeading } from './ui.js';
+import { pill, preserve, emptyState, kpiGrid, kpiTile, markRequired, revealHeading, unknownTarget } from './ui.js';
 import {
   draftOf,
   editField,
@@ -25,6 +27,22 @@ import {
   measureInput,
 } from './measure-input.js';
 import { emptyText } from '../../lib/empty.js';
+import { implementedAgain } from '../nachweise/actions.js';
+import { CSV_KEYS, csvText, evidenceCells } from '../nachweise/csv.js';
+import {
+  evidenceSection,
+  focusCheck,
+  openCheck,
+  statePill,
+} from '../nachweise/panel.js';
+import {
+  EVIDENCE_FILTERS,
+  carriedReductions,
+  compareByReduction,
+  confirmedWithoutEvidence,
+  evidenceStates,
+  matchesEvidence,
+} from '../nachweise/rules.js';
 
 const ui = () =>
   store.ui('risiko.mr', () => ({
@@ -35,11 +53,27 @@ const ui = () =>
     sort: 'default',
     q: '',
     overdue: false,
+    evidence: 'all',
     kpi: null,
+    // The evidence filter has set the status filter from "active" to "all".
+    widened: false,
     sel: null,
     openItems: false,
     dup: null,
+    // Compared files by record of the evidence (modules/nachweise/panel.js).
+    fileChecks: {},
   }));
+const NO_FILTER = {
+  status: 'active',
+  origin: 'all',
+  system: '',
+  assessment: '',
+  q: '',
+  overdue: false,
+  evidence: 'all',
+  kpi: null,
+  widened: false,
+};
 const PRIO = { high: 0, medium: 1, low: 2 };
 // Entries written in this interface store the actor "Sie" (data value); the display follows the language.
 const actorName = (a) => (a === 'Sie' ? t('v2.risiko.mr.you') : a);
@@ -82,6 +116,29 @@ function overduePill(m) {
   );
 }
 
+// Evidence state of every measure and the facts it rests on, once per drawing.
+function evidenceOf() {
+  const f = facts();
+  const block = oversight();
+  const byId = new Map(f.measures.map((m) => [m.id, m]));
+  const states = evidenceStates(block, f);
+  return {
+    state: (m) => states.get(m.id),
+    unrecorded: (m) => confirmedWithoutEvidence(block, m),
+    reductions: (m) => carriedReductions(byId.get(m.id), f),
+    byReduction: (a, b) => compareByReduction(byId.get(a.id), byId.get(b.id), f),
+  };
+}
+// The pill of the evidence stands next to the status where the status does not say it already.
+function evidencePill(m, ev, overdue) {
+  const state = ev.state(m);
+  if (ev.unrecorded(m) && state === 'effective')
+    return pill('neutral', t('v2.nachweise.unrecorded'));
+  if (['inactive', 'pending', 'effective'].includes(state) || (state === 'open' && overdue))
+    return null;
+  return statePill(state);
+}
+
 function defaultSort(a, b) {
   return (
     M.MM.MEASURE_STATUSES.indexOf(a.status) - M.MM.MEASURE_STATUSES.indexOf(b.status) ||
@@ -91,7 +148,7 @@ function defaultSort(a, b) {
     a.id.localeCompare(b.id)
   );
 }
-function filtered(all, u) {
+function filtered(all, u, ev) {
   let l = all;
   if (u.status === 'active') l = l.filter((m) => !M.isTerminal(m));
   else if (u.status !== 'all') l = l.filter((m) => m.status === u.status);
@@ -105,6 +162,7 @@ function filtered(all, u) {
     );
   }
   if (u.overdue) l = l.filter(M.displayOverdue);
+  if (u.evidence !== 'all') l = l.filter((m) => matchesEvidence(ev.state(m), u.evidence));
   if (u.kpi === 'verify') l = l.filter(M.verificationDue);
   if (u.kpi === 'pending') l = l.filter(M.isPending);
   if (u.kpi === 'closedOther') l = l.filter((m) => M.isTerminal(m) && m.status !== 'verified');
@@ -116,6 +174,7 @@ function filtered(all, u) {
         String(a.dueDate).localeCompare(String(b.dueDate)),
       title: (a, b) => M.titleOf(a).localeCompare(M.titleOf(b), lang()),
       updated: (a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')),
+      reduction: (a, b) => ev.byReduction(a, b) || defaultSort(a, b),
     }[u.sort] || defaultSort;
   return [...l].sort(s);
 }
@@ -124,7 +183,17 @@ export function renderMassnahmen(el, ctx) {
   const root = h('div', { class: 'page rk-mr' });
   el.append(root);
 
+  if (ctx.params.m && !M.measures().some((m) => m.id === ctx.params.m))
+    unknownTarget(ctx, 'massnahmen', 'm', 'v2.risiko.mr.unknownMeasure');
   if (ctx.params.m) ui().sel = ctx.params.m;
+  // Entry of other views to the measures without valid evidence: massnahmen?nachweis=unproven
+  if (EVIDENCE_FILTERS.includes(ctx.params.nachweis))
+    Object.assign(ui(), NO_FILTER, {
+      status: 'all',
+      evidence: ctx.params.nachweis,
+      sort: 'reduction',
+      sel: ctx.params.m || null,
+    });
   // List and detail scroll on their own: the list keeps its position, the detail only while the same
   // measure stays selected (another measure starts at its top).
   let drawnSel = ui().sel;
@@ -165,7 +234,8 @@ function build(ctx, draw) {
   const u = ui();
   const input = measureInput();
   const all = M.measures();
-  const list = filtered(all, u);
+  const ev = evidenceOf();
+  const list = filtered(all, u, ev);
   if (!u.sel || !all.some((m) => m.id === u.sel)) u.sel = list[0]?.id || null;
   const sel = all.find((m) => m.id === u.sel) || null;
   // One counting rule for tile, filter, pills and PDF (measure-counts.js): the overdue figure is
@@ -181,8 +251,11 @@ function build(ctx, draw) {
     verified: f.verified,
     closedOther: f.closedOther,
   };
+  const proof = countEvidence(
+    all.map((m) => ({ state: ev.state(m), unrecorded: ev.unrecorded(m) })),
+  );
   const setKpi = (patch) => {
-    Object.assign(u, { status: 'active', overdue: false, kpi: null }, patch);
+    Object.assign(u, { status: 'active', overdue: false, evidence: 'all', kpi: null }, patch);
     draw();
   };
   const kpi = (l, n, patch, cls, pressed, extra, hint) =>
@@ -250,16 +323,12 @@ function build(ctx, draw) {
           },
         },
         icon('plus', 14),
-        u.form
-          ? M.tt('measures.action.cancel', {}, 'Abbrechen')
-          : M.tt('measures.action.create', {}, 'Maßnahme anlegen'),
+        M.tt('measures.action.create', {}, 'Maßnahme anlegen'),
       ),
     ),
   );
 
-  const kpis = h(
-    'div',
-    { class: 'rk-kpis' },
+  const kpis = kpiGrid(
     kpi(
       t('v2.risiko.mr.kpiOpen'),
       k.open,
@@ -299,7 +368,24 @@ function build(ctx, draw) {
       { status: 'verified' },
       k.verified ? 'tone-ok' : '',
       u.status === 'verified',
+      proof.unrecorded
+        ? h('small', {}, t('v2.nachweise.kpi.unrecorded', { n: proof.unrecorded }))
+        : null,
     ),
+    // Results that need attention appear with the first one.
+    ...['gaps', 'due']
+      .filter((id) => proof[id] || u.evidence === id)
+      .map((id) =>
+        kpi(
+          t(`v2.nachweise.kpi.${id}`),
+          proof[id],
+          { status: 'all', evidence: id },
+          proof[id] ? (id === 'gaps' ? 'tone-bad' : 'tone-warn') : '',
+          u.evidence === id,
+          null,
+          t(`v2.nachweise.kpi.${id}Hint`),
+        ),
+      ),
     kpi(
       t('v2.risiko.mr.kpiClosedOther'),
       k.closedOther,
@@ -312,7 +398,7 @@ function build(ctx, draw) {
       all.length,
       { status: 'all' },
       '',
-      u.status === 'all' && !u.kpi,
+      u.status === 'all' && !u.kpi && u.evidence === 'all',
     ),
   );
 
@@ -473,6 +559,7 @@ function build(ctx, draw) {
       (v) => {
         u.status = v;
         u.kpi = null;
+        u.widened = false;
         draw();
       },
     ),
@@ -511,6 +598,20 @@ function build(ctx, draw) {
         )
       : null,
     sel_(
+      t('v2.nachweise.filter.label'),
+      u.evidence,
+      EVIDENCE_FILTERS.map((x) => [x, t(`v2.nachweise.filter.${x}`)]),
+      (v) => {
+        // Measures with a confirmed effectiveness are completed, so "active" would hide them.
+        const widen = v !== 'all' && u.status === 'active';
+        if (widen) u.status = 'all';
+        else if (v === 'all' && u.widened) u.status = 'active';
+        Object.assign(u, { evidence: v, kpi: null, widened: widen || (u.widened && v !== 'all') });
+        draw();
+      },
+      'mr-filter-evidence',
+    ),
+    sel_(
       M.tt('measures.field.sort', {}, 'Sortierung'),
       u.sort,
       [
@@ -518,6 +619,7 @@ function build(ctx, draw) {
         ['due', M.tt('measures.sort.dueDate', {}, '')],
         ['title', M.tt('measures.sort.title', {}, '')],
         ['updated', M.tt('measures.sort.updatedAt', {}, '')],
+        ['reduction', t('v2.nachweise.sort.reduction')],
       ],
       (v) => {
         u.sort = v;
@@ -567,15 +669,7 @@ function build(ctx, draw) {
           class: 'btn s',
           type: 'button',
           onclick: () => {
-            Object.assign(u, {
-              status: 'active',
-              origin: 'all',
-              system: '',
-              assessment: '',
-              q: '',
-              overdue: false,
-              kpi: null,
-            });
+            Object.assign(u, NO_FILTER);
             draw();
           },
         },
@@ -649,7 +743,9 @@ function build(ctx, draw) {
                 m.dueDate ? fmtDate(m.dueDate) : emptyText('deadline'),
               ),
               od ? overduePill(m) : null,
-              hasDraftInput(input.measures[m.id]) ? pill('warn', t('v2.risiko.mr.unsaved')) : null,
+              evidencePill(m, ev, od),
+              reductionText(ev.reductions(m)[0]),
+              hasDraftInput(input.measures[m.id], m) ? pill('warn', t('v2.risiko.mr.unsaved')) : null,
               (m.links || []).length
                 ? h(
                     'span',
@@ -676,15 +772,7 @@ function build(ctx, draw) {
                   class: 'btn',
                   type: 'button',
                   onclick: () => {
-                    Object.assign(u, {
-                      status: 'active',
-                      origin: 'all',
-                      system: '',
-                      assessment: '',
-                      q: '',
-                      overdue: false,
-                      kpi: null,
-                    });
+                    Object.assign(u, NO_FILTER);
                     draw();
                   },
                 },
@@ -736,6 +824,20 @@ function build(ctx, draw) {
     ),
   ];
 }
+
+/** "#20: 11 → 8": the largest reduction that rests on a measure. */
+const reductionText = (x) =>
+  x
+    ? h(
+        'span',
+        { class: 'faint num nw' },
+        t('v2.nachweise.reductionRow', {
+          no: x.threat.number,
+          inherent: x.threat.inherent.score,
+          residual: x.threat.residual.score,
+        }),
+      )
+    : null;
 
 /** All checkpoint sources of bundled modules (registry.checkpointSources), preselected per module. */
 function openItemsPanel(all, draw, ctx) {
@@ -916,6 +1018,70 @@ function toMeasureLink(l) {
 
 const focusId = (id) => document.getElementById(id)?.focus();
 
+/** Threats the new measure is linked to: none, one or several. */
+function threatChoice(f, draw) {
+  const known = M.allThreats();
+  const linked = f.threats || [];
+  const chosen = linked.map((key) => known.find((th) => th.key === key)).filter(Boolean);
+  const name = (th) => `${M.threatNo(th)} ${th.name}`;
+  const change = (threats) => {
+    f.threats = threats;
+    draw();
+    focusId('mf-threat');
+  };
+  const relevant = new Set(
+    M.evalAll(known)
+      .filter((e) => e.relevant === true)
+      .map((e) => e.th.key),
+  );
+  const group = (label, list) =>
+    list.length
+      ? h('optgroup', { label }, list.map((th) => h('option', { value: th.key }, name(th))))
+      : null;
+  const open = known.filter((th) => !linked.includes(th.key));
+  return h(
+    'div',
+    { class: 'field' },
+    h('label', { for: 'mf-threat' }, t('v2.risiko.mr.threats')),
+    h(
+      'select',
+      {
+        class: 'input',
+        id: 'mf-threat',
+        onchange: (e) => e.target.value && change([...linked, e.target.value]),
+      },
+      h('option', { value: '' }, t(chosen.length ? 'v2.risiko.mr.threatsMore' : 'v2.risiko.mr.threatsNone')),
+      group(t('v2.risiko.mr.threatsRelevant'), open.filter((th) => relevant.has(th.key))),
+      group(t('v2.risiko.mr.threatsOther'), open.filter((th) => !relevant.has(th.key))),
+    ),
+    chosen.length
+      ? h(
+          'ul',
+          { class: 'rk-planned', 'data-linked-threats': '' },
+          chosen.map((th) =>
+            h(
+              'li',
+              { class: 'rk-pl' },
+              h('span', { class: 'grow' }, name(th)),
+              h(
+                'button',
+                {
+                  class: 'btn ghost icon s',
+                  type: 'button',
+                  'aria-label': t('v2.risiko.mr.threatsRemove', { name: name(th) }),
+                  title: M.tt('common.remove', {}, 'Entfernen'),
+                  onclick: () => change(linked.filter((key) => key !== th.key)),
+                },
+                icon('x', 12),
+              ),
+            ),
+          ),
+        )
+      : null,
+    h('span', { class: 'hint' }, t('v2.risiko.mr.threatsHint')),
+  );
+}
+
 function createForm(all, u, input, draw) {
   const f = input.form;
   const gov = M.governanceOwner();
@@ -994,6 +1160,7 @@ function createForm(all, u, input, draw) {
         ),
       ),
     ),
+    threatChoice(f, draw),
     u.dup
       ? h(
           'div',
@@ -1032,6 +1199,9 @@ function createForm(all, u, input, draw) {
                 title: f.title.trim(),
                 description: f.description,
                 origin: { type: 'manual' },
+                links: (f.threats || [])
+                  .filter((key) => M.threatByKey(key))
+                  .map((key) => ({ type: 'threat', threatId: Number(key) })),
                 owner: owner()
                   ? { name: owner(), role: gov && gov.name === owner() ? 'riskOwner' : 'custom' }
                   : undefined,
@@ -1099,10 +1269,15 @@ function linkChip(l, ctx) {
     };
   } else if (l.type === 'euAiActObligation') {
     text = `${linkKindAndName(l)}${l.linkMigrationStatus === 'review-required' ? ', ' + M.tt('measures.linkMigration.reviewRequired', {}, '') : l.linkMigrationStatus === 'mapped' ? ', ' + M.tt('measures.linkMigration.mapped', {}, '') : ''}`;
-    go = () => ctx.go('kivo/pflichten');
+    // A new classification can drop the obligation; the measure stays and says so.
+    const { completed, obligations = [] } = store.doc.euAiAct || {};
+    const dropped = completed === true && l.obligationId && !obligations.includes(l.obligationId);
+    if (dropped) text += `, ${t('v2.kivo.link.dropped')}`;
+    const target = `?o=${encodeURIComponent(l.obligationId)}&r=${encodeURIComponent(l.requirementKey || '')}`;
+    go = () => ctx.go(`kivo/pflichten${dropped || !l.obligationId ? '' : target}`);
   } else if (l.type === 'gdprCheckpoint') {
     text = linkKindAndName(l);
-    go = () => ctx.go('dsgvo/bewertung');
+    go = () => ctx.go(`dsgvo/bewertung?flag=${encodeURIComponent(l.flagId)}`);
   }
   return h(
     'button',
@@ -1290,52 +1465,6 @@ function detail(m, ctx, u, draw) {
           ),
         ),
       );
-    if (to === 'verified')
-      fields.push(
-        h(
-          'div',
-          { class: 'rk-2col' },
-          h(
-            'div',
-            { class: 'field' },
-            h('label', { class: 'req' }, T('verificationMethod')),
-            inp('method'),
-          ),
-          h(
-            'div',
-            { class: 'field' },
-            h('label', { class: 'req' }, T('verifiedBy')),
-            inp('verifiedBy'),
-          ),
-          h(
-            'div',
-            { class: 'field' },
-            h('label', { class: 'req' }, T('verifiedAt')),
-            inp('verifiedAt', { type: 'date' }),
-          ),
-          h(
-            'div',
-            { class: 'field' },
-            h('label', { class: 'req' }, T('verificationResult')),
-            h(
-              'select',
-              {
-                class: 'input',
-                onchange: (ev) => {
-                  d.result = ev.target.value;
-                },
-              },
-              M.MM.MEASURE_VERIFICATION_RESULTS.map((r) =>
-                h(
-                  'option',
-                  { value: r, selected: d.result === r ? true : null },
-                  M.tt('measures.verificationResult.' + r, {}, r),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
     if (to === 'risk_accepted')
       fields.push(
         h(
@@ -1412,13 +1541,6 @@ function detail(m, ctx, u, draw) {
                     : null;
                 input.dueDate = d.dueDate ?? m.dueDate;
               }
-              if (to === 'verified')
-                input.verification = {
-                  method: d.method,
-                  verifiedBy: d.verifiedBy,
-                  verifiedAt: d.verifiedAt,
-                  result: d.result || M.MM.MEASURE_VERIFICATION_RESULTS[0],
-                };
               if (to === 'risk_accepted')
                 input.riskAcceptance = { acceptedBy: d.acceptedBy, reason: d.reason };
               let errs = [];
@@ -1430,6 +1552,7 @@ function detail(m, ctx, u, draw) {
                 draw();
                 return;
               }
+              if (to === 'implemented') implementedAgain(m.id);
               // The store write already redrew the panel with the transition still open; close it.
               closeStatus();
               toast(t('v2.risiko.mr.statusToast', { status: M.statusName(to) }), {
@@ -1512,7 +1635,8 @@ function detail(m, ctx, u, draw) {
         : null,
       h('dt', {}, t('v2.risiko.col.number')),
       h('dd', {}, measureNo(m.id)),
-      m.verification
+      // The section "Effectiveness" below shows the check of an implemented measure in full.
+      m.verification && m.status !== 'verified' && !currentEvidence(oversight(), m.id)
         ? [
             h('dt', {}, t('v2.risiko.mr.verification')),
             h(
@@ -1541,6 +1665,7 @@ function detail(m, ctx, u, draw) {
           )
         : h('p', { class: 'faint' }, t('v2.risiko.mr.noLinks')),
     ),
+    evidenceSection(m, u, { ctx, draw }),
     h(
       'div',
       { class: 'stack-s' },
@@ -1555,9 +1680,14 @@ function detail(m, ctx, u, draw) {
               class: `btn s${draft.status?.to === to ? ' pri' : ''}`,
               type: 'button',
               onclick: () => {
-                draft.status = { to, errors: [] };
+                // Confirming the effectiveness and recording its evidence are one step.
+                const confirming = to === 'verified';
+                if (!confirming) draft.status = { to, errors: [] };
+                else if (!hasStatusInput(draft)) draft.status = null;
                 if (!hasEditInput(draft)) draft.edit = null;
+                if (confirming) openCheck(m, { result: 'effective' });
                 draw();
+                if (confirming) focusCheck(m);
               },
             },
             M.statusName(to),
@@ -1713,11 +1843,6 @@ function detail(m, ctx, u, draw) {
 }
 
 function exportCsv(list) {
-  const esc = (v) => {
-    let s = v == null ? '' : String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   // Shared table builder of the exports: translated headers,
   // status and priority texts, dates in the interface language; the title as
   // shown in the register (M.titleOf).
@@ -1737,8 +1862,16 @@ function exportCsv(list) {
     assessmentId: resolveExportAssessmentId({ now: new Date() }),
     systemId: store.doc.project?.appId || store.doc.system?.appId || '',
   });
-  const lines = rows.map((row) => row.map(esc).join(';'));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  // The state of the evidence follows the columns of the register, one row per measure.
+  const label = (key) => t(`v2.nachweise.${key}`);
+  const date = (value) => formatMeasureDate(value, lang());
+  const states = evidenceStates(oversight(), facts());
+  const evidence = [
+    CSV_KEYS.map((key) => label(`csv.${key}`)),
+    ...list.map((m) => evidenceCells(oversight(), m, { state: states.get(m.id), label, date })),
+  ];
+  const table = rows.map((row, i) => [...row, ...evidence[i]]);
+  const blob = new Blob([csvText(table)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   // Same file name scheme (local time, system name) as every other table

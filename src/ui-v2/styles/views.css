@@ -6,7 +6,7 @@
   .si-grid { grid-template-columns: minmax(0, 1fr); }
   .si-grid > * { position: static; }
 }
-.si-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.si-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; align-items: end; }
 .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .type-tile { display: flex; justify-content: space-between; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-l); padding: 8px 8px 8px 10px; background: var(--surface); }
 .type-tile.on { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -54,7 +54,7 @@
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
 .cert { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-l); padding: 8px 10px; }
 .switch { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-.switch input { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: var(--line); position: relative; cursor: pointer; flex: none; margin: 0; }
+.switch input { appearance: none; width: 32px; height: 18px; border-radius: 9px; background: var(--line-field); position: relative; cursor: pointer; flex: none; margin: 0; }
 .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: left .15s; }
 .switch input:checked { background: var(--accent); }
 .switch input:checked::after { left: 16px; }
@@ -68,8 +68,12 @@
 
 /* Systemübersicht */
 .ov-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+/* Narrow work area: version, release and time of saving stand below the name instead of squeezing it. */
+@container outlet (max-width: 860px) { .ov-hero { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 /* Cards hug their content: the action follows the last line, no empty band above it. */
 .ov-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+/* With the long card on the left, the rows keep the height of the compact cards on the right. */
+.ov-tiles:has(> .ov-tile:nth-child(3):last-child) { grid-template-rows: auto 1fr; }
 .ov-tile { display: grid; gap: 10px; align-content: start; }
 /* The three module tiles share one build: title and status on top, action across the full width below. */
 .ov-tile > * { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -81,15 +85,24 @@
   .ov-tiles:has(> .ov-tile:nth-child(3):last-child) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .ov-tiles:has(> .ov-tile:nth-child(3):last-child) > .ov-tile:first-child { grid-row: span 2; }
 }
+.ov-tile { text-wrap: pretty; }
 .ov-tile h3 { margin: 0; }
 /* Title and status pill of every module card share the head line and wrap together instead of pushing
    the pill into the card padding. */
 .ov-tile .spread { flex-wrap: wrap; row-gap: 6px; }
 .next-step { display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: var(--r-xl); background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent-line); }
+.next-step > :is(svg, .btn) { flex: none; }
 .next-step > svg { color: var(--accent); }
 .next-step .next-step-l { font-size: var(--fs-s); color: var(--accent); }
 .next-step .btn { margin-left: auto; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .next-step .btn:hover { background: var(--accent-hover); }
+/* From result to release: three cards of one height, the action at the bottom edge of each. */
+.ov-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@container outlet (max-width: 700px) { .ov-path { grid-template-columns: minmax(0, 1fr); } }
+.ov-path-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ov-path-card .spread { flex-wrap: wrap; row-gap: 6px; }
+.ov-path-card p { margin: 0; line-height: 1.5; }
+.ov-path-card > .btn { margin-top: auto; width: 100%; justify-content: center; }
 
 /* Export-Center */
 .xc-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -97,6 +110,8 @@
 .xc-filter { position: sticky; top: 0; display: grid; gap: 14px; }
 /* Cards of a row share four row tracks (head, text, contents, buttons) through subgrid: the
    „Inhalt des Exports“ disclosure and the buttons of neighbouring cards sit at the same height. */
+/* Choice of the contents of a report */
+.ct-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; }
 .xc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); grid-auto-rows: auto; gap: 12px; align-items: stretch; }
 .xc-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 10px; padding: 18px 20px; align-content: start; }
 .xc-card > .xc-body { display: grid; gap: 10px; align-content: start; }
@@ -107,6 +122,7 @@
 .xc-card .xc-note { margin: 0; }
 .xc-card ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-s); display: grid; gap: 2px; }
 .xc-group h2 { margin: 8px 0 8px; }
+.xc-group > p { margin-bottom: 12px; }
 
 /* Portfolio */
 .pf-table td { vertical-align: middle; }
@@ -133,7 +149,7 @@
 .wiz-drop:hover { border-color: var(--accent-line); background: var(--accent-soft); }
 .wiz-report { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line-soft); border-radius: var(--r-l); background: var(--surface-2); }
 .wiz-report-row { display: flex; gap: 10px; align-items: baseline; font-size: var(--fs-s); }
-.wiz-report-row > b { min-width: 170px; font-weight: var(--w-title); }
+.wiz-report-row > b { min-width: 192px; font-weight: var(--w-title); }
 .wiz-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .wiz-mode:disabled { cursor: not-allowed; opacity: .6; }
 .wiz-mode:disabled:hover { border-color: var(--line); background: var(--surface); }
@@ -166,6 +182,9 @@
 .content:has(> .save-banner) { grid-template-rows: auto var(--top-h) minmax(0, 1fr); }
 .content:has(> .save-banner ~ .save-banner) { grid-template-rows: auto auto var(--top-h) minmax(0, 1fr); }
 .content:has(> .save-banner ~ .save-banner ~ .save-banner) { grid-template-rows: auto auto auto var(--top-h) minmax(0, 1fr); }
+/* A card can name a threat of the user: a long word breaks inside the card. */
+.xc-card { min-width: 0; }
+.xc-body { overflow-wrap: anywhere; }
 /* Export cards: badge, file chip and module label wrap instead of overflowing at 1280 px */
 .xc-card > .spread, .ds-exp > .spread { flex-wrap: wrap; row-gap: 6px; }
 /* Portfolio table: rows take a light accent tint on hover. */
@@ -185,7 +204,7 @@
    checks below; the head row has the same two lines, so every figure keeps its heading. */
 @container outlet (max-width: 860px) {
   .pf-table, .pf-table > :is(thead, tbody) { display: block; }
-  .pf-table tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .9fr) 38px; }
+  .pf-table tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .9fr) 48px; }
   .pf-table tbody td .pill { white-space: normal; }
   .pf-table td .stack-s > *, .pf-measures > * { min-width: 0; max-width: 100%; }
   .pf-table tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
@@ -196,8 +215,11 @@
    The name breaks anywhere when it has to, the DPIA line breaks like the measure line. */
 .pf-name { overflow-wrap: anywhere; }
 .pf-table td .muted.pf-dpia { white-space: normal; text-wrap: balance; max-width: 13em; }
+.pf-table td .pf-release, .pf-table td .pf-release > span:not(.pill) { white-space: normal; }
 .flow-pre { white-space: pre-wrap; font-family: inherit; font-size: var(--fs-s); }
 .save-banner[data-real] { border-color: var(--bad-line); }
+/* Notice of the shared runtime at the lower edge in other browsers: the surfaces of the interface. */
+:root .rkf-browser-hint { --bg-primary: var(--surface); --bg-secondary: var(--surface-2); --text-primary: var(--ink); --border-light: var(--line); }
 .save-banner.reminder { background: var(--warn-bg); color: var(--warn); border-bottom-color: var(--warn-line); }
 /* Legal texts (imprint, privacy notice): clear sections, label and value side by side, readable line length. */
 .rkf-legal-content { display: grid; gap: 22px; max-width: 78ch; }

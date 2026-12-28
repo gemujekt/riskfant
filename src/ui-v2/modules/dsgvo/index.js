@@ -95,18 +95,30 @@ export function register() {
       status(ctx) {
         const x = m(ctx);
         if (!x.answeredAny) return { state: 'none', text: t('v2.dsgvo.nav.noInput') };
-        if (x.finalizedAt)
-          return fstate(x).changed
-            ? { state: 'attn', text: t('v2.dsgvo.nav.changedSinceFinal') }
-            : x.overall.answered < x.overall.total
-              ? { state: 'attn', text: t('v2.dsgvo.nav.finalizedWithOpen') }
-              : evidenceOpen(x)
-                ? // Completed, but evidence of the obligations status is still open: no plain "done".
-                  {
-                    state: 'attn',
-                    text: t('v2.dsgvo.nav.finalizedEvidenceOpen', { n: evidenceOpen(x) }),
-                  }
-                : { state: 'done', text: t('v2.dsgvo.nav.finalized') };
+        // Recommendations of high priority: gaps that the check itself found.
+        const findings = x.recs.items.filter((r) => r.priority === 'high').length;
+        if (x.finalizedAt) {
+          if (fstate(x).changed) return { state: 'attn', text: t('v2.dsgvo.nav.changedSinceFinal') };
+          // The rules changed and give another level for the same answers: completed again to confirm it.
+          if (fstate(x).levelThen) return { state: 'attn', text: t('v2.dsgvo.nav.confirmResult') };
+          // Outside the scope of the GDPR, the other questions and the obligations do not apply.
+          if (x.ev.status === 'not-applicable')
+            return { state: 'done', text: t('v2.dsgvo.nav.finalizedNotApplicable') };
+          if (x.overall.answered < x.overall.total)
+            return { state: 'attn', text: t('v2.dsgvo.nav.finalizedWithOpen') };
+          // Completed, but not a plain "done": the DPIA check or evidence of an obligation is open.
+          if (x.banner.status === 'review-required')
+            return { state: 'attn', done: true, open: 'dpia', findings, text: t('v2.dsgvo.nav.finalizedDpiaOpen') };
+          if (evidenceOpen(x))
+            return {
+              state: 'attn',
+              done: true,
+              open: 'evidence',
+              findings,
+              text: t('v2.dsgvo.nav.finalizedEvidenceOpen', { n: evidenceOpen(x) }),
+            };
+          return { state: 'done', findings, text: t('v2.dsgvo.nav.finalized') };
+        }
         return {
           state: x.banner.tone === 'danger' || x.banner.tone === 'warning' ? 'attn' : 'part',
           p: x.overall.percent,
@@ -245,7 +257,9 @@ export function register() {
                 // Changed since the completion: the card says so, like rail and report.
                 fstate(x).changed
                   ? h('span', { class: 'pill warn' }, t('v2.dsgvo.nav.changedSinceFinal'))
-                  : null,
+                  : fstate(x).levelThen
+                    ? h('span', { class: 'pill warn' }, t('v2.dsgvo.nav.confirmResult'))
+                    : null,
                 // Background signals are internal rule state: not counted on the card. Open evidence of
                 // the obligations status is, so "abgeschlossen" never stands alone next to it.
                 evidenceOpen(x)
@@ -299,7 +313,7 @@ function nextStep(x) {
     return {
       text: t('v2.dsgvo.next.notApplicable.text'),
       label: t('v2.dsgvo.next.notApplicable.label'),
-      route: 'dsgvo/bewertung?sec=scope',
+      route: 'dsgvo/bericht',
       priority: 5,
     };
   const review = x.banner.review;
@@ -378,6 +392,17 @@ function nextStep(x) {
       route: 'dsgvo/bericht',
       priority: 5,
     };
+  const { levelThen } = fstate(x);
+  if (levelThen)
+    return {
+      text: t('v2.dsgvo.final.rulesChanged', {
+        then: riskLabel(levelThen),
+        now: riskLabel(x.ev.riskLevel),
+      }),
+      label: t('v2.dsgvo.next.finalize.label'),
+      route: 'dsgvo/bericht',
+      priority: 5,
+    };
   if (!x.finalizedAt)
     return {
       text: t('v2.dsgvo.next.finalize.text'),
@@ -388,7 +413,7 @@ function nextStep(x) {
   return {
     text: t('v2.dsgvo.next.done.text'),
     label: t('v2.dsgvo.nav.report'),
-    route: 'dsgvo/bericht?exp=1',
+    route: 'dsgvo/bericht',
     priority: 9,
   };
 }

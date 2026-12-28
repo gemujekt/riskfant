@@ -603,6 +603,7 @@ async function commitInternal({
   documents = [],
   operationId: requested,
   scrub = false,
+  contentChanged = documents.length > 0 || cells.some((cell) => cell.key !== KEY_ACTIVE_PROJECT),
 } = {}) {
   if (!installed) return failure(PORTFOLIO_REPOSITORY_UNAVAILABLE);
   if (writerLost) return failure('portfolio-writer-lost', { cause: writerLost.reason });
@@ -764,7 +765,7 @@ async function commitInternal({
     kind: 'batch',
     ids: result.results.map((entry) => entry.id).filter(Boolean),
     operationId: opId,
-    contentChanged: documents.length > 0 || cells.some((cell) => cell.key !== KEY_ACTIVE_PROJECT),
+    contentChanged,
   });
   // The external marker follows the rewritten manifest. The step reads
   // the manifest status, so it also runs after a batch reconciled from its
@@ -1095,16 +1096,17 @@ export const PORTFOLIO_PROJECTS_UNCHANGED = 'portfolio-projects-unchanged';
 
 /**
  * Patch registry rows (metadata only).
- * `updater(projects) => projects | null | PORTFOLIO_PROJECTS_UNCHANGED`.
+ * `updater(projects) => projects | null | PORTFOLIO_PROJECTS_UNCHANGED`. `contentChanged: false`:
+ * bookkeeping that leaves nothing new to back up.
  */
-export function updateRepositoryProjects(updater) {
+export function updateRepositoryProjects(updater, { contentChanged } = {}) {
   return enqueue(async () => {
     const next = updater(repositoryProjects());
     if (next === PORTFOLIO_PROJECTS_UNCHANGED) return { ok: true, skipped: true };
     if (!Array.isArray(next)) return failure('project-not-found');
     const checked = checkRegistry(next);
     if (!checked.ok) return failure('projects-registry-invalid', { details: checked.reason });
-    return commitInternal({ cells: registryCells(next) });
+    return commitInternal({ cells: registryCells(next), contentChanged });
   });
 }
 
@@ -1149,8 +1151,12 @@ export function releaseRepositoryWorkingDocument() {
 /**
  * Delete one project completely: document purge and registry row in
  * one transaction; the pointer is cleared when it named the project.
+ * `untouched`: nobody entered anything in it, so the history of the registry
+ * holds nothing to remove and the published manifest stays as it is. The next
+ * start then still recognizes its first publication when localStorage was
+ * lost (portfolio-first-start.js), as in a crash in the first seconds.
  */
-export function deleteRepositoryProject(id) {
+export function deleteRepositoryProject(id, { untouched = false } = {}) {
   return enqueue(async () => {
     if (!validPortfolioProjectId(id)) return failure('no-id');
     const { store } = installed.working;
@@ -1182,7 +1188,7 @@ export function deleteRepositoryProject(id) {
     const committed = await commitInternal({
       cells,
       documents: [{ id, delete: true }],
-      scrub: true,
+      scrub: !untouched,
     });
     if (!committed.ok && active) {
       // Re-select the document only when it provably still exists: a verified

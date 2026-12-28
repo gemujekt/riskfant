@@ -17,7 +17,7 @@ import { GDPR_STORAGE_KEY } from '../../core/dsgvo-state.js';
 import { emptyDoc, store } from './store.js';
 import { toast } from '../shell/services.js';
 import { foldAiActCopies } from './ai-act-slice.js';
-import { hasUnsavedMeasureInput } from '../modules/risiko/measure-input.js';
+import { hasUnsavedInput } from '../shell/unsaved.js';
 import { t } from './rkf.js';
 import { sourceKindOfFormat } from './source-kinds.js';
 import { buildPortfolioFilename } from '../../export/utils.js';
@@ -274,6 +274,13 @@ export function onWorkingFileAdoption(fn) {
   onAdoption = typeof fn === 'function' ? fn : null;
 }
 
+/**
+ * Names the open assessment and its stored state, null while it holds input. The input of a form or a
+ * dialog that is typed but not saved belongs to the content it was made for.
+ */
+const editMark = () =>
+  hasUnsavedInput() || document.querySelector('dialog[open][data-entered]') ? null : store.editMark;
+
 // Presentation of the app's working-file flows in this shell: its toasts, its portfolio, its opening.
 const HOST = Object.freeze({
   toast: (text, tone = 'info', ms) =>
@@ -288,12 +295,14 @@ const HOST = Object.freeze({
     store.syncFromBackend('workspace');
     return store.openAssessmentNow(id);
   },
-  // Typed but not saved input about measures ends with the content it was made for: ask instead.
-  editMark: () => (hasUnsavedMeasureInput() ? null : store.editMark),
-  adoptSnapshot: async (id, { snapshot, ...rest }) =>
+  // Without a mark the user is asked. Reading the file takes time in which somebody can start to type, so
+  // the mark is compared again right before the content is replaced.
+  editMark,
+  adoptSnapshot: async (id, { snapshot, mark, ...rest }) =>
     (await onAdoption?.(id, {
       doc: docOfSnapshot(snapshot),
       profile: parse(snapshot[KEY_ASSESSMENT_CUSTOMIZATION_PROFILE]),
+      isUnchanged: () => editMark() === mark,
       ...rest,
     })) || { ok: false },
 });

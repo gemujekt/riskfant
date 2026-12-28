@@ -20,10 +20,14 @@ import {
   importLabel,
   importSub,
   exportCatalog,
+  useShippedCatalog,
 } from '../modules/risiko/catalog-io.js';
 import { certIntroText } from '../lib/module-names.js';
 import { lang } from '../lib/lang.js';
 import { optionHelp, phaseQuestionNote } from '../../threat-profiles/system-profile-effect.js';
+import { purposeLegalText } from '../../threat-profiles/ai-act-purposes.js';
+import { go } from '../shell/services.js';
+import { customListDialog } from '../modules/risiko/catalog.js';
 
 const SP = M.SP;
 const SYSTEM_TYPES = [
@@ -74,8 +78,8 @@ export const projectOf = () => {
     description: p.description ?? s.description ?? s.desc ?? '',
     iso27001: p.iso27001 ?? d.iso?.iso27001 ?? false,
     iso42001: p.iso42001 ?? d.iso?.iso42001 ?? false,
-    iso27701: p.iso27701 ?? false,
-    iec62443: p.iec62443 ?? false,
+    iso27701: p.iso27701 ?? d.iso?.iso27701 ?? false,
+    iec62443: p.iec62443 ?? d.iso?.iec62443 ?? false,
   };
 };
 const SYSTEM_FIELD = {
@@ -99,8 +103,9 @@ function setProject(key, value) {
 
 export function requiredDone() {
   const p = projectOf();
-  return [p.name, p.systemTypes.length, p.deploymentPhase, p.userGroup, p.owner].filter(Boolean)
-    .length;
+  return [p.name.trim(), p.systemTypes.length, p.deploymentPhase, p.userGroup, p.owner.trim()].filter(
+    Boolean,
+  ).length;
 }
 
 const catalogStand = (v) => {
@@ -181,6 +186,15 @@ function render(el, ctx) {
     );
   };
   const pillHost = h('span', { class: 'row-nw' }, requiredPill());
+  const next = h(
+    'button',
+    { class: 'btn', type: 'button', onclick: () => ctx.go(firstModuleRoute) },
+    firstModuleLabel,
+    icon('chevron', 14),
+  );
+  // The way on stands out once the required details are there.
+  const markNext = () => next.classList.toggle('pri', requiredDone() === 5);
+  markNext();
   const page = h(
     'div',
     { class: 'page si' },
@@ -211,31 +225,12 @@ function render(el, ctx) {
             time: fmtSavedAt(store.lastSavedAt),
           }),
         ),
-        h(
-          'button',
-          {
-            class: 'btn pri',
-            type: 'button',
-            onclick: () => ctx.go(firstModuleRoute),
-          },
-          firstModuleLabel,
-          icon('chevron', 14),
-        ),
+        next,
       ),
     ),
-    h(
-      'div',
-      { class: 'si-grid' },
-      h(
-        'div',
-        { class: 'stack' },
-        stammdaten(p, withProfile),
-        withProfile ? null : systemTypes(p, ctx),
-        certifications(p, ctx),
-      ),
-      h('div', { class: 'stack' }, catalogCard(ctx)),
-    ),
-    withProfile ? profilePanel(ctx) : null,
+    stammdaten(p, withProfile),
+    withProfile ? profilePanel(ctx) : systemTypes(p, ctx),
+    h('div', { class: 'si-grid' }, certifications(p, ctx), catalogCard(ctx)),
   );
   el.append(page);
   // The required-details counter follows the profile answers without re-rendering the page.
@@ -245,7 +240,9 @@ function render(el, ctx) {
       return;
     }
     page.dataset.mounted = '1';
-    if (e.type === 'doc') pillHost.replaceChildren(requiredPill());
+    if (e.type !== 'doc') return;
+    pillHost.replaceChildren(requiredPill());
+    markNext();
   });
 }
 
@@ -298,66 +295,78 @@ function stammdaten(p, withProfile) {
     'section',
     { class: 'panel pad stack', 'aria-labelledby': 'si-stamm' },
     h('h2', { id: 'si-stamm' }, t('step1.projectInfo')),
-    field(t('step1.systemName'), input('name', t('step1.systemNamePlh'), 'si-name'), {
-      req: true,
-      id: 'si-name',
-    }),
-    field(t('step1.owner'), input('owner', t('step1.ownerPlh'), 'si-owner'), {
-      req: true,
-      id: 'si-owner',
-    }),
     h(
       'div',
-      { class: 'si-2' },
-      field(
-        t('v2.views.system.optionalField', { label: t('step1.appId') }),
-        input('appId', t('step1.appIdPlh'), 'si-app'),
-        {
-          id: 'si-app',
-        },
-      ),
-      field(
-        t('v2.views.system.optionalField', { label: t('step1.grcId') }),
-        input('grcRefId', t('step1.grcIdPlh'), 'si-grc'),
-        {
-          id: 'si-grc',
-        },
-      ),
-    ),
-    // With the system profile the three project fields (system type, user group, deployment phase)
-    // follow from the answers (read-only here).
-    withProfile
-      ? derivedFields()
-      : [
-          field(t('step1.deploymentPhase'), segOf('deploymentPhase', PHASES, 'phase.'), {
-            req: true,
-          }),
-          field(t('step1.userGroup'), segOf('userGroup', GROUPS, 'userGroup.'), {
-            req: true,
-          }),
-        ],
-    field(
-      t('step1.description'),
+      { class: 'si-grid' },
       h(
-        'textarea',
-        {
-          class: 'input',
-          id: 'si-desc',
-          rows: 5,
-          placeholder: t('step1.descPlh'),
-          oninput: (e) => setProject('description', e.target.value),
-        },
-        p.description || '',
+        'div',
+        { class: 'stack' },
+        field(t('step1.systemName'), input('name', t('step1.systemNamePlh'), 'si-name'), {
+          req: true,
+          id: 'si-name',
+        }),
+        field(t('step1.owner'), input('owner', t('step1.ownerPlh'), 'si-owner'), {
+          req: true,
+          id: 'si-owner',
+        }),
+        field(
+          t('step1.description'),
+          h(
+            'textarea',
+            {
+              class: 'input',
+              id: 'si-desc',
+              rows: 3,
+              placeholder: t('step1.descPlh'),
+              oninput: (e) => setProject('description', e.target.value),
+            },
+            p.description || '',
+          ),
+          {
+            id: 'si-desc',
+            // Signal words drive nothing when the system profile decides the recommendation.
+            hint: withProfile
+              ? null
+              : signals.length
+                ? t('v2.views.system.signalsDetected', { signals: signals.join(', ') })
+                : null,
+          },
+        ),
       ),
-      {
-        id: 'si-desc',
-        // Signal words drive nothing when the system profile decides the recommendation.
-        hint: withProfile
-          ? null
-          : signals.length
-            ? t('v2.views.system.signalsDetected', { signals: signals.join(', ') })
-            : null,
-      },
+      h(
+        'div',
+        { class: 'stack' },
+        // With the system profile the three project fields (system type, user group, deployment phase)
+        // follow from the answers (read-only here).
+        withProfile
+          ? derivedFields()
+          : [
+              field(t('step1.deploymentPhase'), segOf('deploymentPhase', PHASES, 'phase.'), {
+                req: true,
+              }),
+              field(t('step1.userGroup'), segOf('userGroup', GROUPS, 'userGroup.'), {
+                req: true,
+              }),
+            ],
+        h(
+          'div',
+          { class: 'si-2' },
+          field(
+            t('v2.views.system.optionalField', { label: t('step1.appId') }),
+            input('appId', t('step1.appIdPlh'), 'si-app'),
+            {
+              id: 'si-app',
+            },
+          ),
+          field(
+            t('v2.views.system.optionalField', { label: t('step1.grcId') }),
+            input('grcRefId', t('step1.grcIdPlh'), 'si-grc'),
+            {
+              id: 'si-grc',
+            },
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -367,13 +376,19 @@ function derivedFields() {
   return live(() => {
     const p = projectOf();
     const none = t('systemProfile.derived.none');
-    const row = (labelKey, value, hintKey) => [
+    const row = (labelKey, value, hintKey, axis) => [
       h('dt', { class: 'req' }, t(labelKey)),
       h(
         'dd',
         { class: 'stack-s' },
         h('span', { class: value ? '' : 'muted' }, value || none),
-        value ? null : h('small', { class: 'faint' }, t(hintKey)),
+        value
+          ? null
+          : h(
+              'button',
+              { class: 'linkbtn', type: 'button', onclick: () => showQuestion(axis) },
+              t(hintKey),
+            ),
       ),
     ];
     return [
@@ -387,16 +402,19 @@ function derivedFields() {
           'step1.systemType',
           p.systemTypes.map((v) => t(TYPE_LABEL_KEY[v] || 'sysType.other')).join(', '),
           'v2.sp.derived.missingType',
+          'arch',
         ),
         row(
           'step1.userGroup',
           p.userGroup ? t(`userGroup.${p.userGroup}`) : '',
           'v2.sp.derived.missingUsers',
+          'users',
         ),
         row(
           'step1.deploymentPhase',
           p.deploymentPhase ? t(`phase.${p.deploymentPhase}`) : '',
           'v2.sp.derived.missingPhase',
+          'phase',
         ),
       ),
     ];
@@ -467,7 +485,9 @@ function systemTypes(p, ctx) {
 
 // ── Systemprofil (guided, five questions) ──────────────────────────────────
 const STEPS = [...SP.PROFILE_AXES, 'summary'];
-const spUi = () => store.ui('si.sp', () => ({ step: null, lastNote: '' }));
+const spUi = () => store.ui('si.sp', () => ({ step: null }));
+/** Opens a question of the panel on this page, wherever it is asked for. */
+let showQuestion = () => {};
 const currentProfile = () => M.systemProfile() || SP.emptySystemProfile();
 const defaultStep = (profile) => SP.PROFILE_AXES.find((a) => !profile[a].length) || 'summary';
 const optLabel = (axis, id) => M.profileOptionLabel(axis, id);
@@ -491,6 +511,9 @@ function euRole() {
   return SP.optionById('roles', role) ? role : '';
 }
 
+/** What the EU AI Act Check of the open assessment says about the system (profileHints). */
+const euAiActFacts = () => ({ euAiActRole: euRole(), euAiActAnswers: store.doc.euAiAct?.answers });
+
 /**
  * Save the profile; the project fields follow from the answers. One document event at the end lets
  * rail, header and lists follow.
@@ -511,6 +534,12 @@ function editProfile(mutate) {
   mutate(profile);
   return saveProfile(profile);
 }
+/** Latest entry of the version history about the profile, in the language of the interface. */
+function lastProfileNote() {
+  const [set] = t('v2.sp.history.set').split('{');
+  const notes = (store.get('versioning.history') || []).map((v) => String(v?.note || ''));
+  return notes.findLast((note) => note.startsWith(set) || note === t('v2.sp.history.reset'));
+}
 function historyNote(note) {
   store.update('versioning', (v) => {
     v = v || { history: [] };
@@ -519,7 +548,6 @@ function historyNote(note) {
     return v;
   });
 }
-const profileSignature = (p) => JSON.stringify(SP.PROFILE_AXES.map((a) => p?.[a] || []));
 
 function profilePanel(ctx) {
   const host = h('section', {
@@ -543,13 +571,17 @@ function profilePanel(ctx) {
   };
   // Own edits redraw right away; undo, restore and other writers redraw when the profile, the step-5
   // role or the catalog changed (typing in other fields leaves the card as it is).
-  const signature = () => JSON.stringify([currentProfile(), euRole(), M.allThreats().length]);
+  const signature = () => JSON.stringify([currentProfile(), euAiActFacts(), M.allThreats().length]);
   let drawn = '';
   const redraw = (opts) => {
     drawn = signature();
     draw(opts);
   };
   redraw();
+  showQuestion = (axis) => {
+    ui.step = axis;
+    redraw({ focusStep: true });
+  };
   const off = store.subscribe((e) => {
     if (!host.isConnected) {
       if (host.dataset.mounted) off();
@@ -798,11 +830,13 @@ function hintParams(hint) {
   if (hint.id === 'protectedGroup')
     return { group: optLabel('users', p.group), raise: p.raise, higher: p.higher };
   if (p.role) return { role: optLabel('roles', p.role) };
+  if (p.purpose) return { purpose: optLabel('purpose', p.purpose), legal: purposeLegalText(p.purpose, lang()) };
   return {};
 }
 const HINT_KEY = {
   roleFromStep5: 'v2.sp.hint.roleFromKivo',
   roleMismatch: 'v2.sp.hint.roleMismatch',
+  purposeWithoutAnswer: 'v2.sp.hint.purposeWithoutAnswer',
   phaseMissing: 'systemProfile.hint.phaseMissing',
 };
 function hintList(hints, draw, goStep) {
@@ -819,7 +853,17 @@ function hintList(hints, draw, goStep) {
           'div',
           { class: 'stack-s' },
           h('span', {}, t(HINT_KEY[hint.id] || `systemProfile.hint.${hint.id}`, hintParams(hint))),
-          hint.fix?.section
+          hint.fix?.route
+            ? h(
+                'div',
+                { class: 'row' },
+                h(
+                  'button',
+                  { class: 'btn s', type: 'button', onclick: () => go(hint.fix.route) },
+                  t('v2.sp.hint.toClassification'),
+                ),
+              )
+            : hint.fix?.section
             ? h(
                 'div',
                 { class: 'row' },
@@ -913,7 +957,7 @@ function effectBody(ps, compact = false) {
 }
 
 function effectPanel(profile, ps, step, draw) {
-  const hints = SP.profileHints(profile, { euAiActRole: euRole() }).filter((x) => x.axis === step);
+  const hints = SP.profileHints(profile, euAiActFacts()).filter((x) => x.axis === step);
   const goStep = (s) => {
     spUi().step = s;
     draw({ focusStep: true });
@@ -930,7 +974,7 @@ function effectPanel(profile, ps, step, draw) {
 }
 
 function summaryView(profile, ps, ctx, goStep, draw) {
-  const hints = SP.profileHints(profile, { euAiActRole: euRole() });
+  const hints = SP.profileHints(profile, euAiActFacts());
   const implied = SP.impliedArch(profile);
   return h(
     'div',
@@ -1030,18 +1074,15 @@ function summaryView(profile, ps, ctx, goStep, draw) {
 
 function toAssessment(ctx) {
   const ps = M.profileState();
-  const ui = spUi();
-  // The version history records a profile once per change.
-  if (ps.hasProfile && ui.lastNote !== profileSignature(ps.profile)) {
-    historyNote(
-      t('v2.sp.history.set', {
-        profile: ps.labels.join(', '),
-        recommended: ps.counts.recommended,
-        optional: ps.counts.optional,
-        notRelevant: ps.counts.notRelevant,
-      }),
-    );
-    ui.lastNote = profileSignature(ps.profile);
+  if (ps.hasProfile) {
+    const note = t('v2.sp.history.set', {
+      profile: ps.labels.join(', '),
+      recommended: ps.counts.recommended,
+      optional: ps.counts.optional,
+      notRelevant: ps.counts.notRelevant,
+    });
+    // The version history records a profile once per change.
+    if (lastProfileNote() !== note) historyNote(note);
   }
   // Start with the recommended and optional threats in view; nothing leaves the assessment.
   if (ps.hasProfile) store.ui('risiko.wb', () => ({})).show = 'relevant';
@@ -1057,9 +1098,7 @@ function resetProfile(ctx, draw) {
   saveProfile(SP.emptySystemProfile());
   historyNote(t('v2.sp.history.reset'));
   const undo = done();
-  const ui = spUi();
-  ui.step = null;
-  ui.lastNote = '';
+  spUi().step = null;
   store.ui('risiko.wb', () => ({})).show = 'all';
   draw({ focusStep: true });
   ctx.toast(t('v2.sp.toast.reset'), {
@@ -1216,10 +1255,22 @@ function catalogCard(ctx) {
         {
           class: 'btn',
           type: 'button',
-          onclick: () => ctx.go('risiko/bedrohungen?katalog=1'),
+          onclick: () => customListDialog(ctx),
         },
         t('v2.views.system.catalog.manageCustom'),
       ),
+      own
+        ? h(
+            'button',
+            {
+              class: 'btn',
+              type: 'button',
+              title: t('v2.risiko.catalogIo.useShippedSub'),
+              onclick: () => useShippedCatalog({ rerender: () => ctx.rerender() }),
+            },
+            t('v2.risiko.catalogIo.useShipped'),
+          )
+        : null,
     ),
   );
 }

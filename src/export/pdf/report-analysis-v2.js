@@ -58,7 +58,11 @@ import { getActiveRiskModel, getRiskBands, resolveBandLabel } from '../../data/r
 import { usesClassicStorage, bandRanges } from '../../data/risk-model/evaluation.js';
 import { composeContentVersion } from '../../data/content-version.js';
 import { resolvePlannedMeasureText } from '../catalog-measure-text.js';
-import { plannedMeasureState, plannedMeasureStatusText } from '../planned-measure-state.js';
+import {
+  isRegisterMeasureOf,
+  plannedMeasureState,
+  plannedMeasureStatusText,
+} from '../planned-measure-state.js';
 import {
   catalogWithVersion,
   contentVersionText,
@@ -72,6 +76,7 @@ import {
 } from '../risk-axis-text.js';
 import {
   exportJoinedOrEmpty,
+  formatExportDay,
   exportValueOrEmpty,
   formatExportDateTime,
 } from '../export-text-rules.js';
@@ -141,6 +146,7 @@ import {
   assessReductionEvidence,
   linkedMeasuresForThreat,
   MEASURE_BASIS,
+  registerMeasureBasis,
 } from '../../measures/netto-plausibility.js';
 import { buildPlausibilityThreatEntry } from '../../measures/netto-plausibility-notice.js';
 import {
@@ -302,25 +308,47 @@ function buildV2Record(threat, entry, locale, registerMeasures = [], options = {
   );
 
   const linkedMeasures = linkedMeasuresForThreat(registerMeasures, number);
-  const plannedTexts = readPlannedItems(entry)
+  const plannedItems = readPlannedItems(entry);
+  const plainTexts = [];
+  const plannedTexts = plannedItems
     .map((item) => {
       const text = resolvePlannedText(item, threat, locale);
-      // `plannedWithStatus`: DOM-free option of the ui-v2 interface.
-      if (!text || options.plannedWithStatus !== true) return text;
+      if (!text) return '';
+      plainTexts.push(text);
       const state = plannedMeasureState(item, threat, linkedMeasures);
-      return `${text} (${plannedMeasureStatusText(state, locale)})`;
+      const more = [
+        ['owner', String(item.owner || '').trim()],
+        ['dueDate', state.dueDate ? formatExportDay(state.dueDate, locale) : ''],
+      ]
+        .filter(([, value]) => value)
+        .map(([field, value]) => `${tFor(`measures.field.${field}`, locale)}: ${value}`);
+      // `plannedWithStatus`: DOM-free option of the ui-v2 interface.
+      const status =
+        options.plannedWithStatus === true ? plannedMeasureStatusText(state, locale) : '';
+      const details = [status, ...more].filter(Boolean).join(', ');
+      return details ? `${text} (${details})` : text;
     })
     .filter(Boolean);
   if (entry?.massnahmen) {
     const noteText = resolvePlannedText({ text: entry.massnahmen }, threat, locale);
-    if (noteText && !plannedTexts.includes(noteText)) plannedTexts.push(noteText);
+    if (noteText && !plainTexts.includes(noteText)) plannedTexts.push(noteText);
   }
 
-  const recommended = Array.isArray(threat.recommendedMitigations)
-    ? threat.recommendedMitigations
-        .map((item) => keyText(item?.labelKey, item?.label || item?.text || item?.id || ''))
-        .filter(Boolean)
-    : [];
+  // An own threat keeps its recommended measures as plain texts.
+  const recommended = (
+    [threat.recommendedMitigations, threat.mit].find((list) => Array.isArray(list) && list.length) || []
+  )
+    .map((item) =>
+      typeof item === 'string'
+        ? item.trim()
+        : keyText(item?.labelKey, item?.label || item?.text || item?.id || ''),
+    )
+    .filter(Boolean);
+  const registerOnly = linkedMeasures.filter(
+    (measure) =>
+      registerMeasureBasis(measure) !== MEASURE_BASIS.NONE &&
+      !plannedItems.some((item) => isRegisterMeasureOf(item, threat, measure)),
+  );
 
   const group = threat.groupId ? GROUPS[threat.groupId] : null;
 
@@ -339,6 +367,8 @@ function buildV2Record(threat, entry, locale, registerMeasures = [], options = {
     inherent,
     residual,
     plannedTexts: plannedTexts.map(sanitizePdfText),
+    // Measures of the threat that exist in the register only.
+    registerOnlyCount: registerOnly.length,
     recommended: recommended.map(sanitizePdfText),
     justification: sanitizePdfText(readJustification(entry)),
     nonRelevanceJustification: sanitizePdfText(readNonRelevanceJustification(entry)),
@@ -473,12 +503,13 @@ export function computeV2Stats(records) {
   );
   const avgInherent = averageScore(paired, 'inherent');
   const avgResidual = averageScore(paired, 'residual');
-  const withoutMitigation = relevant.filter((record) => record.plannedTexts.length === 0);
+  const measureCount = (record) => record.plannedTexts.length + (record.registerOnlyCount || 0);
+  const withoutMitigation = relevant.filter((record) => measureCount(record) === 0);
   const mediumPlusWithoutMitigation = withoutMitigation.filter((record) => {
     const id = isAssessedPanel(record, 'residual') ? record.residual?.band?.id : null;
     return Boolean(id) && id !== 'low';
   });
-  const mitigationCount = relevant.reduce((acc, record) => acc + record.plannedTexts.length, 0);
+  const mitigationCount = relevant.reduce((acc, record) => acc + measureCount(record), 0);
   const reductionPercent =
     avgInherent !== null && avgResidual !== null && avgInherent > 0
       ? Math.max(0, Math.round((1 - avgResidual / avgInherent) * 100))

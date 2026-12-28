@@ -490,7 +490,7 @@ export const rc = {
         label:
           'A first unit of this high-risk type and model predates the applicable Chapter III date',
         description:
-          'Record the first lawful market-placement or putting-into-service date and evidence that later units are the same type and model.',
+          'Record the first lawful market-placement or putting-into-service date and evidence that later units are the same type and model. The date is 2 December 2027 for systems under Annex III and 2 August 2028 for products under Annex I. If the system is high-risk under both annexes, the earlier date counts: 2 December 2027.',
         articleRef: 'Art. 111(2)',
         bindingLevel: 'binding-amending-law',
       },
@@ -2850,9 +2850,16 @@ export const rc = {
           (resolved.triggers.annexIII5bCredit && !hasAnnexIII5bCreditContext(e)) ||
           (resolved.triggers.annexIII5cInsurance && !hasAnnexIII5cInsuranceContext(e))
         ) {
-          e.statusNotes.push(
-            'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.',
-          );
+          if (e.highRiskBasis.some((basis) => basis.startsWith('Annex III'))) {
+            e.statusNotes.push(
+              'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.',
+            );
+          } else {
+            // High-risk under Annex I only: the deployer obligations still carry its later date.
+            e.statusNotes.push(
+              'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III. This can also change the start of the deployer obligations under Art. 26: 2 December 2027 instead of 2 August 2028.',
+            );
+          }
         }
         const declared = new Set(selectedValues(t));
         const appliesByLawRegardlessOfDeclaration =

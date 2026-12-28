@@ -300,7 +300,7 @@ const HELP = Object.freeze({
     ],
   },
   riskModelMatrix: {
-    title: ['3×3-Risikomatrix', '3×3 risk matrix'],
+    title: ['Matrix 3 × 3', '3 × 3 matrix'],
     description: [
       'Die Matrix multipliziert Eintrittswahrscheinlichkeit 1 bis 3 mit Auswirkung 1 bis 3 zu einem Risikowert von 1 bis 9; Schutzbedarf bleibt dokumentiert, zählt aber nicht zum Ergebnis.',
       'The matrix multiplies likelihood 1 to 3 by impact 1 to 3 to produce a risk value from 1 to 9; protection need remains documented but does not contribute to the result.',
@@ -317,15 +317,15 @@ const HELP = Object.freeze({
     ],
   },
   riskModelCompact: {
-    title: ['Kompaktes additives Modell', 'Compact additive model'],
+    title: ['Kompaktmodell', 'Compact model'],
     description: [
       'Das kompakte Modell addiert Schutzbedarf, Eintrittswahrscheinlichkeit und Ausnutzbarkeit auf einheitlichen Skalen von 0 bis 3 zu einer Risikohöhe von 0 bis 9.',
       'The compact model adds protection need, likelihood and exploitability on uniform scales from 0 to 3 to produce a risk score from 0 to 9.',
     ],
     bullets: [
       [
-        'Alle drei Faktoren wirken gleich skaliert auf das Ergebnis; dies ist keine 3×3-Matrix.',
-        'All three factors use the same scale and contribute; this is not a 3×3 matrix.',
+        'Alle drei Faktoren wirken gleich skaliert auf das Ergebnis; dies ist nicht die Matrix 3 × 3.',
+        'All three factors use the same scale and contribute; this is not the 3 × 3 matrix.',
       ],
       [
         'Die kleinere Skala reduziert Auswahlstufen, entfernt aber keinen Faktor aus der Formel.',
@@ -396,8 +396,8 @@ const HELP = Object.freeze({
         'Consider operational, financial, legal and person-related consequences.',
       ],
       [
-        'Im 3×3-Modell zählt Auswirkung direkt; additive Modelle verwenden Schutzbedarf.',
-        'Impact contributes in the 3×3 model; additive models use protection need.',
+        'In der Matrix 3 × 3 zählt Auswirkung direkt; additive Modelle verwenden Schutzbedarf.',
+        'Impact contributes in the 3 × 3 matrix; additive models use protection need.',
       ],
     ],
   },
@@ -430,8 +430,8 @@ const HELP = Object.freeze({
         'Assess it independently from the likelihood and exploitability of the threat.',
       ],
       [
-        'Additive Modelle rechnen ihn ein; in der 3×3-Matrix bleibt er Klassifikation.',
-        'It contributes in additive models; in the 3×3 matrix it remains a classification.',
+        'Additive Modelle rechnen ihn ein; in der Matrix 3 × 3 bleibt er Klassifikation.',
+        'It contributes in additive models; in the 3 × 3 matrix it remains a classification.',
       ],
     ],
   },

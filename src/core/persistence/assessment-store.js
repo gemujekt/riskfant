@@ -830,7 +830,7 @@ export function createWorkingDocumentStorage({ source = 'working-document-storag
 }
 
 // Source of the unsaved working state (registered by the analysis adapter): `hasPending()`, `captureUnsavedCells()` and
-// `flush(reason)`. The lifecycle (persistence/assessment-lifecycle.js) reads
+// `flush(reason)`, in a portfolio also `documentId()`, the document its cells belong to. The lifecycle (persistence/assessment-lifecycle.js) reads
 // it at visibilitychange, before the writer is released and at beforeunload.
 let workingStateSource = null;
 

@@ -54,6 +54,7 @@ const STATE_PAYLOAD_KEYS = Object.freeze([
   'threatCatalog',
   'threatProfileSelection',
   'threatProfileState',
+  'oversight',
 ]);
 
 /**
@@ -74,6 +75,7 @@ export const MODULE_STATE_PAYLOAD_KEYS = Object.freeze({
     'threatProfileSelection',
     'threatProfileState',
     'aiLifecycle',
+    'oversight',
   ]),
   euAiAct: Object.freeze([
     'euAiAct',

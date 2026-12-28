@@ -6,6 +6,6 @@ This covers the catalogue content wherever it is stored in this repository: the 
 
 **Attribution.** When you reuse the catalogue or parts of it, name the source, the catalogue version, the rights holders and the license, link to the source and indicate changes, for example:
 
-> riskfant threat catalogue, version 2026.12.23.1, gemujekt UG (haftungsbeschränkt) and the riskfant contributors, CC BY 4.0, modified.
+> riskfant threat catalogue, version 2026.12.27.1, gemujekt UG (haftungsbeschränkt) and the riskfant contributors, CC BY 4.0, modified.
 
 A derived catalogue must not be called "riskfant catalogue" (see TRADEMARKS.md). Third-party identifiers, titles and quoted legal texts keep their own terms; see NOTICE. The legal applicability notes describe the legal status on the date stated in the catalogue. They are information, not legal advice.

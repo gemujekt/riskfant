@@ -41,18 +41,25 @@ assert.equal(
   CONTENT_SOURCES['mitre-atlas-2026.09'].sha256,
   'sha256:935efa93e28294432d3e2f537eb94991ef8d1f8c58341cd360ea3321ddb66688',
 );
-// ATLAS 2026.10 is the cited release; 2026.09 is a historical source that
-// no framework cites.
+// ATLAS 2026.12 is the cited release; 2026.09 and 2026.10 are historical sources
+// that no framework cites.
 assert.equal(CONTENT_SOURCES['mitre-atlas-2026.09'].supersededBy, 'mitre-atlas-2026.10');
 assert.equal(CONTENT_SOURCES['mitre-atlas-2026.09'].releaseUse, 'historical-context-only');
 assert.equal(
   CONTENT_SOURCES['mitre-atlas-2026.10'].sha256,
   'sha256:ac41ee9f99a47084ba5fdfc77ae83a28687e12390240fffeb37df7914ffe142d',
 );
-assert.ok(
-  listFrameworks().every((framework) => !framework.sourceRefs.includes('mitre-atlas-2026.09')),
-  'no framework may cite the superseded ATLAS 2026.09 release',
+assert.equal(CONTENT_SOURCES['mitre-atlas-2026.10'].supersededBy, 'mitre-atlas-2026.12');
+assert.equal(CONTENT_SOURCES['mitre-atlas-2026.10'].releaseUse, 'historical-context-only');
+assert.equal(
+  CONTENT_SOURCES['mitre-atlas-2026.12'].sha256,
+  'sha256:bfb8d17d7f9759a56e72cb036815c3d9d167e30d7f49c1165ca8ef1580e7ffe8',
 );
+for (const superseded of ['mitre-atlas-2026.09', 'mitre-atlas-2026.10'])
+  assert.ok(
+    listFrameworks().every((framework) => !framework.sourceRefs.includes(superseded)),
+    `no framework may cite the superseded release ${superseded}`,
+  );
 
 for (const framework of listFrameworks()) {
   assert.ok(

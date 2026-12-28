@@ -1,0 +1,40 @@
+/* Review after changes */
+.ue-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ue-kind { position: relative; display: grid; font-size: var(--fs-s); cursor: pointer; }
+.ue-tile { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; align-content: start; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); transition: background .12s, border-color .12s; }
+.ue-tile > svg { color: var(--accent); }
+.ue-tile b { font-size: var(--fs); font-weight: var(--w-title); }
+.ue-kind:hover > .ue-tile { border-color: var(--accent-line); background: var(--accent-soft); }
+.ue-kind > input:checked + .ue-tile { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.ue-kind > input:focus-visible + .ue-tile { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ue-callout { align-items: center; }
+.ue-callout > svg { margin-top: 0; }
+.ue small { font-size: var(--fs-xs); }
+.ue-fields { display: grid; gap: 14px 20px; align-items: start; }
+.ue-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ue-head { align-items: flex-start; }
+.ue-head > .btn { flex: none; }
+.ue-items { list-style: none; margin: 0; padding: 0; display: grid; max-width: none; }
+details.disc > ul.disc-b.ue-items { padding: 0 14px 6px; }
+.ue-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: var(--fs-s); }
+.content .ue-item { max-width: none; }
+.ue-item:first-child { border-top: 0; }
+.ue-main > b, .ue-main > .check > b { font-size: var(--fs); font-weight: var(--w-title); }
+.ue-main > .check + *, .ue-main > .check ~ * { margin-left: 23px; }
+/* State and controls in one line; the controls keep their place whatever the state says. */
+.ue-side { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: flex-end; max-width: 380px; }
+.ue-do { flex-wrap: nowrap; gap: 14px; }
+.ue-item.done > .ue-main > b, .ue-item.out > .ue-main > .check > b { font-weight: var(--w-label); color: var(--muted); }
+.ue-earlier { max-width: 90ch; display: grid; gap: 4px; }
+.ue-earlier b { font-size: var(--fs-xs); color: var(--muted); }
+.ue-earlier p, .ue-note { white-space: pre-line; overflow-wrap: break-word; }
+.ue-note { max-width: 90ch; }
+#ue-date { width: auto; justify-self: start; }
+.ue-out { max-width: 640px; }
+.ue-own { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 20px; }
+.ue-date { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.ue-dates .ue-item { align-items: center; padding: 8px 0; }
+.ue-when { flex: none; min-width: 92px; color: var(--muted); }
+.ue-empty { max-width: 64ch; }
+[data-ue-result]:focus:not(:focus-visible), #ue-run-h:focus { outline: none; }
+.ue-further { margin-top: 12px; }

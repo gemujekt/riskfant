@@ -53,7 +53,8 @@ import {
   isHashPinned,
   EVIDENCE_ANCHORS,
 } from '../data/evidence/state-shape.js';
-import { publicAuthorityNote, transitionStatement } from '../data/eu-ai-act/transition-rule.js';
+import { scopeOpenNote } from '../data/eu-ai-act/section-b-scope.js';
+import { transitionNotes, transitionStatement } from '../data/eu-ai-act/transition-rule.js';
 import { stableUuid } from '../utils/stable-uuid.js';
 import { ensureEuAiActExportProvenance } from './eu-ai-act-provenance.js';
 
@@ -392,9 +393,15 @@ function dutyScheduled(model, wantedNumbers) {
   );
 }
 
-/** Why the obligations for the articles do not apply yet: a later date or Art. 111(2). */
+/** The transition rule as the assessed system falls under it, or undefined. */
+const transitionOf = (model) =>
+  (model?.obligations || []).map((entry) => entry.deadlineInfo?.transition).find(Boolean);
+
+/** Why the obligations for the articles do not count yet: a later date, Art. 111(2) or Art. 2(2). */
 function scheduledNote(model, wantedNumbers) {
-  if (!scheduledRowsByArticleNumbers(model, wantedNumbers).every((row) => row.designChangeOnly)) {
+  const rows = scheduledRowsByArticleNumbers(model, wantedNumbers);
+  if (rows.every((row) => row.scopeOpen)) return scopeOpenNote(currentLang());
+  if (!rows.every((row) => row.designChangeOnly)) {
     return gapNote(
       'scheduled',
       'The obligations for this point are captured in the assessment. They apply from a later date and are listed under the planned requirements.',
@@ -403,11 +410,13 @@ function scheduledNote(model, wantedNumbers) {
   return `${gapNote(
     'designChange',
     'The obligations for this point are captured in the assessment. They apply only after a significant design change (Art. 111(2)) and are listed under the planned requirements.',
-  )} ${publicAuthorityNote(currentLang())}`;
+  )} ${transitionNotes(currentLang(), transitionOf(model))}`;
 }
 
 /** Marks requirements under the transition rule of Art. 111(2) in the machine-readable formats. */
 const START_CONDITION = 'significant-design-change';
+/** Marks Art. 4 and Art. 50 for a system under Annex I, Section B only (Art. 2(2)). */
+const APPLICABILITY_OPEN = 'open-art-2-2';
 
 /** Rows whose article equals an exact tag (e.g. "Annex IV, 2"), whitespace-lax. */
 function rowsByArticleTag(model, tag) {
@@ -547,6 +556,7 @@ function rowsToContent(rows) {
     bindingLevel: asTrimmed(r && r.bindingLevel),
     completionLayer: requirementRowCompletionScope(r),
     ...(r?.designChangeOnly ? { startCondition: START_CONDITION } : {}),
+    ...(r?.scopeOpen ? { applicability: APPLICABILITY_OPEN } : {}),
     completionRequired: r?.completionRequired !== false,
     superseded: r?.superseded === true || requirementRowCompletionScope(r) === 'superseded-history',
     attestationStatus: requirementRowAttestationStatus(r),
@@ -920,13 +930,13 @@ function buildSection3(model) {
       ? [
           gapNote(
             '3.contradiction',
-            'Contradiction: the system is flagged as high-risk, but no obligations on monitoring, functioning and human control (Art. 12/13/14) are present in the model. Finalize the classification in the EU AI Act assessment.',
+            'Contradiction: the system is flagged as high-risk, but no obligations on monitoring, functioning and human control (Art. 12/13/14) are present in the model. Finalize the classification in the EU AI Act Check.',
           ),
         ]
       : [
           gapNote(
             3,
-            'No obligations on monitoring, functioning and human control (Art. 12/13/14) are present for this classification. Capture them in the EU AI Act assessment or document them separately.',
+            'No obligations on monitoring, functioning and human control (Art. 12/13/14) are present for this classification. Capture them in the EU AI Act Check or document them separately.',
           ),
         ];
   }
@@ -962,6 +972,9 @@ function buildSection4(model) {
   );
 }
 
+/** true or false as the classification decided it, null while it has not. */
+const decidedFlag = (value) => (value === null ? null : value === true);
+
 function buildSection5(model) {
   // Risk management system (Art. 9) + high-risk basis + optional threat summary.
   const rows = rowsByArticleNumbers(model, [9]);
@@ -970,7 +983,7 @@ function buildSection5(model) {
     ? model.highRiskBasis.filter(Boolean)
     : [];
   const content = {
-    highRisk: model.highRisk === true,
+    highRisk: decidedFlag(model.highRisk),
     highRiskBasis,
     obligationStatus: agg,
     requirements: rowsToContent(rows),
@@ -995,11 +1008,11 @@ function buildSection5(model) {
       isHighRiskModel(model)
         ? gapNote(
             '5.art9.contradiction',
-            'Contradiction: the system is flagged as high-risk, but no Art. 9 risk-management obligation is present in the model. Finalize the classification in the EU AI Act assessment.',
+            'Contradiction: the system is flagged as high-risk, but no Art. 9 risk-management obligation is present in the model. Finalize the classification in the EU AI Act Check.',
           )
         : gapNote(
             '5.art9',
-            'No Art. 9 risk-management obligation is present for this classification. Capture it in the EU AI Act assessment or document the risk-management system separately.',
+            'No Art. 9 risk-management obligation is present for this classification. Capture it in the EU AI Act Check or document the risk-management system separately.',
           ),
     );
   }
@@ -1018,7 +1031,7 @@ function buildSection5(model) {
     notes.push(
       gapNote(
         '5.art9.measures',
-        'No risk-management measures are recorded for the EU AI Act scope. Create them at the open requirements in the EU AI Act assessment or in the measures register (Art. 9(2)(d)).',
+        'No risk-management measures are recorded for the EU AI Act scope. Create them at the open requirements in the EU AI Act Check or in the measures register (Art. 9(2)(d)).',
       ),
     );
   }
@@ -1316,8 +1329,8 @@ export function buildAnnexIvDocument(model, meta = {}) {
       entityType: asTrimmed(m.entityType),
       entityTypeLabel: asTrimmed(m.entityTypeLabel),
       entityRoles: classificationFacts(m).entityRoles,
-      highRisk: m.highRisk === true,
-      prohibited: m.prohibited === true,
+      highRisk: decidedFlag(m.highRisk),
+      prohibited: decidedFlag(m.prohibited),
       highRiskBasis: Array.isArray(m.highRiskBasis) ? m.highRiskBasis.filter(Boolean) : [],
     },
     completeness,
@@ -1466,7 +1479,7 @@ export function buildDeployerDossier(model, meta = {}) {
       'Operation of the high-risk system',
       'Art. 26',
       [26],
-      'No Art. 26 deployer obligations are present. For a high-risk deployer they should be captured in the EU AI Act assessment.',
+      'No Art. 26 deployer obligations are present. For a high-risk deployer they should be captured in the EU AI Act Check.',
     ),
     dossierObligationSection(
       m,
@@ -1625,7 +1638,7 @@ export function buildDeployerDossier(model, meta = {}) {
         ? {
             note: tr(
               'export.annex.operator.roleMismatch',
-              'This dossier targets the deployer role; the assessment is classified as a different role. If you are a provider, use the Annex IV readiness report instead.',
+              'This dossier targets the deployer role; the assessment is classified as a different role. If you are a provider, use the Annex IV report instead.',
             ),
           }
         : {}),
@@ -1678,7 +1691,7 @@ function recommendedAlternative(format, finding, facts) {
       format: 'annex-iv',
       key: 'export.annex.stub.recommendAnnex',
       fallback:
-        'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act assessment.',
+        'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act Check.',
     };
   }
   if (format === 'annex-iv' && applicability['operator-dossier'].applies) {
@@ -1751,8 +1764,8 @@ export function buildNonApplicabilityStub(format, model, meta = {}, builtDoc = n
       entityType: facts.entityType,
       entityTypeLabel: asTrimmed(m.entityTypeLabel),
       entityRoles: facts.entityRoles,
-      highRisk: m.highRisk === true,
-      prohibited: m.prohibited === true,
+      highRisk: decidedFlag(m.highRisk),
+      prohibited: decidedFlag(m.prohibited),
     },
     verdict: {
       applies: false,
@@ -1767,7 +1780,7 @@ export function buildNonApplicabilityStub(format, model, meta = {}, builtDoc = n
       ? tr(reco.key, reco.fallback)
       : tr(
           'export.annex.stub.recommendResolve',
-          'Resolve the classification in the EU AI Act assessment before exporting a compliance artifact.',
+          'Resolve the classification in the EU AI Act Check before exporting a compliance artifact.',
         ),
     provenance: exportProvenanceOf(m, meta),
     disclaimer: tr(
@@ -2192,14 +2205,22 @@ function collectEvidenceResources(model, systemId) {
   return out;
 }
 
-/** The transition rule as an OSCAL property; the remarks state it in the export language. */
-function oscalStartCondition() {
-  return {
-    name: 'start-condition',
-    ns: ANNEX_OSCAL_NS,
-    value: START_CONDITION,
-    remarks: transitionStatement(currentLang()),
-  };
+/** The state of held-back rows as OSCAL properties; the remarks state it in the export language. */
+function oscalHeldBackProps(rows, transition) {
+  return [
+    rows.some((row) => row?.designChangeOnly) && {
+      name: 'start-condition',
+      ns: ANNEX_OSCAL_NS,
+      value: START_CONDITION,
+      remarks: transitionStatement(currentLang(), transition),
+    },
+    rows.some((row) => row?.scopeOpen) && {
+      name: 'applicability',
+      ns: ANNEX_OSCAL_NS,
+      value: APPLICABILITY_OPEN,
+      remarks: scopeOpenNote(currentLang()),
+    },
+  ].filter(Boolean);
 }
 
 /**
@@ -2211,7 +2232,7 @@ function oscalStartCondition() {
  * linked. Statements carry the requirement text WITHOUT a run tick mark.
  * @returns {object}
  */
-function buildImplementedRequirement(group, systemId, evidenceResources = []) {
+function buildImplementedRequirement(group, systemId, evidenceResources, transition) {
   const controlId = group.controlId;
   const rows = group.rows;
   const title = asTrimmed(rows[0] && rows[0].obligationTitle) || controlId;
@@ -2234,7 +2255,7 @@ function buildImplementedRequirement(group, systemId, evidenceResources = []) {
         value: completionScopes.join(','),
       },
       { name: 'binding-levels', ns: ANNEX_OSCAL_NS, value: bindingLevels.join(',') },
-      ...(rows.some((row) => row?.designChangeOnly) ? [oscalStartCondition()] : []),
+      ...oscalHeldBackProps(rows, transition),
       ...oscalAttestationProps(rows),
     ]),
   };
@@ -2276,6 +2297,9 @@ function buildImplementedRequirement(group, systemId, evidenceResources = []) {
       },
       ...(r?.designChangeOnly
         ? [{ name: 'start-condition', ns: ANNEX_OSCAL_NS, value: START_CONDITION }]
+        : []),
+      ...(r?.scopeOpen
+        ? [{ name: 'applicability', ns: ANNEX_OSCAL_NS, value: APPLICABILITY_OPEN }]
         : []),
       {
         name: 'attestation-status',
@@ -2348,7 +2372,7 @@ export function buildOscalComponentDefinition(model, meta = {}) {
   const catalogResourceUuid = stableUuid(`res:catalog:${systemId}`);
   const groups = groupRowsByControl(auditRequirementRowsOf(m));
   const implementedRequirements = groups.map((g) =>
-    buildImplementedRequirement(g, systemId, evidenceResources),
+    buildImplementedRequirement(g, systemId, evidenceResources, transitionOf(m)),
   );
 
   const partyUuid = stableUuid(`party:${owner}`);

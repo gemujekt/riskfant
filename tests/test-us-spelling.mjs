@@ -87,7 +87,13 @@ const collect = (value, path, english) => {
     for (const [key, entry] of Object.entries(value))
       collect(entry, `${path}.${key}`, key === 'en' || (english && key !== 'de'));
 };
-for (const file of ['catalog', 'reference-evidence', 'mitigation-info-details', 'threat-relation-rationales'])
+for (const file of [
+  'catalog',
+  'reference-evidence',
+  'mitigation-info-details',
+  'mitigation-former-labels',
+  'threat-relation-rationales',
+])
   collect(
     JSON.parse(fs.readFileSync(new URL(`../src/data/threats/${file}.json`, import.meta.url), 'utf8')),
     file,

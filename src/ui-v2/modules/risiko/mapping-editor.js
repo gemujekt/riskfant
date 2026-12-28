@@ -351,7 +351,7 @@ export function openMappingEditor({ profile, mode = 'new', onSaved } = {}) {
   const fromLabel = (f) => tx(`v2.risiko.exp.mapping.from.${f}`, {}, f);
 
   function renderGrid(focusKey) {
-    const active = focusKey || document.activeElement?.dataset?.fk || null;
+    const active = focusKey || document.activeElement?.closest?.('[data-fk]')?.dataset.fk || null;
     const cols = working.targetSchema;
     fill(
       grid,

@@ -27,8 +27,11 @@ import {
   collectMeasureExportSnapshot,
   requireCompleteMeasureSnapshot,
 } from '../../../export/measure-export-snapshot.js';
+import { chapterRows } from '../../../export/report-chapters.js';
+import { normalizeTableRows } from '../../../export/tabular-text.js';
 import * as M from './model.js';
 import { lang } from '../../lib/lang.js';
+import '../../lib/report-chapters.js';
 import { exportFileLabel } from '../../../export/export-file-names.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -93,7 +96,7 @@ async function measureSnapshot() {
   );
 }
 
-/** Threat CSV: block 1 risk matrix, block 2 (with measure management) measure projection + register. */
+/** Threat CSV: the risk matrix, then the measures and the decisions on residual risks, if there are any. */
 export const exportCsv = () => installed(threatCsv);
 async function threatCsv() {
   const snap = await measureSnapshot();
@@ -120,21 +123,21 @@ async function threatCsv() {
     measureSnapshot: snap,
     public: false,
   });
-  csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers: rows[0], rows: rows.slice(1) })}`;
   const further = buildUnlinkedMeasureCsvRows(
     buildUnlinkedMeasureReport({ measureSnapshot: snap }),
     { lang: lang() },
   );
-  if (further.length)
-    csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers: further[0], rows: further.slice(1) })}`;
+  const decisions = normalizeTableRows(chapterRows('decisions', lang()), lang());
+  for (const [headers, ...rest] of [rows, further, decisions].filter((table) => table.length))
+    csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers, rows: rest })}`;
   const name = fileName(exportFileLabel('threat', 'table', lang()), 'csv');
   download(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), name);
   return { name, rows: matrix.rows.length, cols: matrix.headers.length };
 }
 
-export const exportXlsx = () => installed(threatXlsx);
-async function threatXlsx() {
-  const opts = { now: new Date() };
+export const exportXlsx = (sections = null) => installed(() => threatXlsx(sections));
+async function threatXlsx(sections) {
+  const opts = { now: new Date(), sections };
   const snap = await measureSnapshot();
   opts.measureItems = snap.items;
   opts.measureSnapshot = snap;

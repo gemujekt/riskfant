@@ -13,13 +13,14 @@ import { collectMeasureExportSnapshot } from '../src/export/measure-export-snaps
 import { generateAiActReportV3 } from '../src/export/pdf/v3/aiact.js';
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
+import { UI_V2_MESSAGES } from '../src/i18n/ui-v2.js';
 import { classify } from './helpers/ai-act-answers.mjs';
 import { pdfPlainText } from './helpers/pdf-plain-bytes.mjs';
 
 // Before the start dates of Chapter III, on whatever day the test runs.
 mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-26T10:00:00Z') });
-registerTranslations('de', de);
-registerTranslations('en', en);
+registerTranslations('de', { ...de, ...UI_V2_MESSAGES.de });
+registerTranslations('en', { ...en, ...UI_V2_MESSAGES.en });
 
 /** Printed text of the report in drawing order, lines joined by a space. */
 async function reportText(lang, options = {}) {
@@ -108,8 +109,9 @@ test('the measure register names the obligation group of each measure', async ()
   });
   for (const options of [{ measureItems }, { measureItems: undefined, measureSnapshot }]) {
     const german = await reportText('de', options);
-    const register = german.slice(german.indexOf('Die Spalte Bezug'));
-    assert.match(register.slice(0, 700), /MSR-001.*Art\. 4 Art\. 16|MSR-001.*Art\. 16 Art\. 4/);
+    const start = german.search(/Die Spalte \S*Bezug/);
+    assert.ok(start > 0, 'the register names the column that leads back to the obligation group');
+    assert.match(german.slice(start, start + 700), /MSR-001.*Art\. 4 Art\. 16|MSR-001.*Art\. 16 Art\. 4/);
     assert.match(german, /Verknüpfte Maßnahmen: MSR-001/);
   }
 });

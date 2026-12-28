@@ -42,7 +42,8 @@ export function cellTexts(items, panel, type = matrixAxes().type) {
   const range = !items.length
     ? ''
     : type === 'matrix' || !scores.length
-      ? items.length === 1
+      ? // A cell of a matrix model has one level for all its threats.
+        type === 'matrix' || items.length === 1
         ? M.bandLabel(items[0][panel].band)
         : ''
       : Math.min(...scores) === Math.max(...scores)

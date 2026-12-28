@@ -8,13 +8,13 @@ import { store } from '../lib/store.js';
 import { registry } from '../lib/registry.js';
 import { measureFigures } from '../modules/risiko/model.js';
 import { measureHeadline } from '../modules/risiko/measure-counts.js';
-import { hasUnsavedMeasureInput } from '../modules/risiko/measure-input.js';
-import { isWorkingWindowHandoffActive } from '../../core/working-window-handoff.js';
 import { t } from '../lib/rkf.js';
 import { getBuildInfo } from '../../core/build-info.js';
 import {
   toast,
+  closeDialogsWithoutInput,
   dismissToasts,
+  dismissUndo,
   dialog,
   popover,
   closePopover,
@@ -33,6 +33,8 @@ import {
 import { errorLogDialog } from './flows.js';
 import { errLog, installErrorCapture, logError, onErrorLogChange } from './error-log.js';
 import { displayAssessmentName } from '../lib/assessment-name.js';
+import { documentProjectName } from '../../portfolio/project-name.js';
+import { defaultRoute } from '../modules/start/default-route.js';
 
 
 const GROUPS = ['Systemakte', 'KI-Risiko-Check', 'EU-KI-VO-Check', 'DSGVO-Check', 'Steuerung'];
@@ -121,7 +123,7 @@ export function createShell(root) {
       const r = store.kv.get(resumeKey());
       if (r) history.replaceState(null, '', '#/' + r);
     }
-    let raw = location.hash.replace(/^#\/?/, '') || 'uebersicht';
+    let raw = location.hash.replace(/^#\/?/, '') || defaultRoute();
     // Without an open assessment only the portfolio has something to show. The address keeps the view
     // that was asked for; it appears with the next assessment.
     if (store.activeId === null) raw = 'portfolio';
@@ -187,8 +189,17 @@ export function createShell(root) {
   };
   ctx.rerender = route;
   const drawRail = () => renderRail(rail, ctx);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => {
+    // A dialog belongs to the view it was opened in: going back or forward leaves both.
+    if (popNav) closeDialogsWithoutInput();
+    route();
+  });
+  let openId = store.activeId;
   store.subscribe((e) => {
+    if (store.activeId !== openId) {
+      openId = store.activeId;
+      dismissUndo();
+    }
     if (e.type === 'save') {
       renderStatusDot(top);
       return;
@@ -207,7 +218,6 @@ export function createShell(root) {
   });
   onErrorLogChange(() => renderErrorButton(top));
   installShortcuts(ctx, main);
-  installLeaveQuestion();
   renderAll();
   route();
   return ctx;
@@ -442,8 +452,7 @@ function watchTopbar(top) {
 
 // Name of the open assessment as the system information shows it (project first, then the system
 // record for files without a project name); one source for the header chip on every render and input.
-const assessmentName = (doc) =>
-  doc.project?.name || doc.system?.name || t('v2.shell.common.newAssessment');
+const assessmentName = (doc) => documentProjectName(doc) || t('v2.shell.common.newAssessment');
 function sysChipContent() {
   const doc = store.doc;
   return [
@@ -580,6 +589,7 @@ function renderRail(el, ctx) {
           h('div', { class: 'rail-g' }, navGroupLabel(g)),
           items.map((v) => {
             const st = safeStatus(v, ctx);
+            const railIcon = safeRailIcon(v);
             return h(
               'a',
               {
@@ -589,11 +599,11 @@ function renderRail(el, ctx) {
               },
               // Views without a progress of their own (overview, exports, portfolio) carry an icon,
               // never a status circle that could not turn green.
-              v.nav.railIcon
+              railIcon
                 ? h(
                     'span',
                     { class: 'sti sti-icon', 'aria-hidden': 'true' },
-                    icon(v.nav.railIcon, 14),
+                    icon(railIcon, 14),
                   )
                 : h(
                     'span',
@@ -610,7 +620,7 @@ function renderRail(el, ctx) {
                 h('span', { class: 'ri-l' }, v.nav.label),
                 st.text ? h('span', { class: 'ri-s' }, st.text) : null,
               ),
-              v.nav.railIcon
+              railIcon
                 ? null
                 : h(
                     'span',
@@ -656,6 +666,14 @@ function renderRail(el, ctx) {
   );
 }
 
+/** The icon of an entry may depend on its state; a failure there never stops the navigation. */
+function safeRailIcon(v) {
+  try {
+    return v.nav.railIcon;
+  } catch {
+    return null;
+  }
+}
 function safeStatus(v, ctx) {
   try {
     return v.nav.status ? v.nav.status(ctx) || { state: 'none' } : { state: 'none' };
@@ -721,24 +739,12 @@ function toggleTheme() {
     .forEach((b) => b.setAttribute('aria-pressed', String(next === 'dark')));
 }
 
-/**
- * Closing or reloading the page drops the input that only "Save" would store: the browser asks first.
- * Everything else is saved while typing (lib/release-backend.js).
- */
-function installLeaveQuestion() {
-  window.addEventListener('beforeunload', (e) => {
-    if (isWorkingWindowHandoffActive() || !hasUnsavedMeasureInput()) return;
-    e.preventDefault();
-    e.returnValue = true;
-  });
-}
-
 export const shortcutPrefs = { singleKey: false };
 
 function installShortcuts(ctx, main) {
   document.addEventListener('keydown', (e) => {
-    const inField =
-      /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    // In an opened selection list the entry has the focus, not the field.
+    const inField = e.target.closest?.('input, textarea, select') || e.target.isContentEditable;
     const modalOpen = document.querySelector('dialog[open]');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();

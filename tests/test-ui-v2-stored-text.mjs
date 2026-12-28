@@ -31,6 +31,8 @@ const { store } = await import('../src/ui-v2/lib/store.js');
   assert.equal(store.get('gdpr.note'), 'typed', 'stored with the input');
   assert.deepEqual(events, [], 'without drawing the view again');
   field.on.change({ target: { value: 'typed' } });
+  assert.deepEqual(events, [], 'the next field gets the focus first');
+  await new Promise((resolve) => setTimeout(resolve));
   assert.deepEqual(events, ['gdpr.note'], 'drawn when the field is left');
 }
 

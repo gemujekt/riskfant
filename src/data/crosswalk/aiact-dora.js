@@ -257,6 +257,19 @@ export function buildDoraEvidenceReportModel(availableBlocks = []) {
 }
 
 /**
+ * Topics a report names: the ones for which the assessment holds evidence, each with that evidence
+ * only. Without a relevant threat there is no risk assessment that could be evidence.
+ * @param {{ topics?: Array<object> }|null} report buildDoraEvidenceReportModel(), null outside the context
+ * @param {Record<string, { relevant?: boolean|null }>} [threats] stored ratings of the assessment
+ */
+export function reportedDoraTopics(report, threats) {
+  if (!Object.values(threats || {}).some((entry) => entry?.relevant === true)) return [];
+  return (report?.topics || [])
+    .map((topic) => ({ ...topic, evidence: topic.evidence.filter((ev) => ev.present) }))
+    .filter((topic) => topic.evidence.length);
+}
+
+/**
  * Annex III uses that put a financial entity's AI squarely in both regimes:
  * 5(b) creditworthiness/credit scoring, 5(c) insurance risk/pricing.
  */

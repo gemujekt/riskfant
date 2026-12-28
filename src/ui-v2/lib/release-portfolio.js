@@ -27,6 +27,7 @@ import {
   inspectProjectCustomizationSnapshot,
   inspectProjectRiskModelState,
 } from '../../portfolio/customization-project.js';
+import { updateRepositoryProjects } from '../../portfolio/portfolio-repository-store.js';
 import { withDocumentProjectName } from '../../portfolio/project-name.js';
 import {
   forgetStartAttempts,
@@ -34,6 +35,7 @@ import {
   noteStartAttempt,
 } from '../../core/start-guard.js';
 import { toast } from '../shell/services.js';
+import { withoutCopiedRelease } from '../../oversight/copies.js';
 import { foldAiActCopies } from './ai-act-slice.js';
 import { t } from './rkf.js';
 
@@ -145,6 +147,52 @@ export function createPortfolioApi({ getStore, cellsOf, emptyDoc }) {
     }
   }
   let syncTimer = null;
+  let switches = 0;
+  let lastSwitch = Promise.resolve();
+  async function openNow(id, load) {
+    const store = getStore();
+    clearTimeout(syncTimer);
+    const source = getActiveProjectId();
+    const flushed = source ? await store.flush() : null;
+    if (flushed?.ok === false)
+      return report(t('v2.views.release.action.saveBeforeSwitch'), flushed);
+    if (source) {
+      const meta = await persistSnapshotAndSyncMeta(source);
+      if (meta?.ok === false) return report(t('v2.views.release.action.updateOverview'), meta);
+    }
+    // The repository refuses a switch while a commit is still in flight ('working-document-busy');
+    // the switch waits for it instead of failing.
+    const switchTo = async (target) => {
+      let switched;
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        switched = await setActiveProjectId(target);
+        if (switched?.ok !== false || switched.reason !== 'working-document-busy') break;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      return switched;
+    };
+    const switched = await switchTo(id);
+    if (switched?.ok === false) return report(t('v2.views.release.action.open'), switched);
+    const model = await installProjectModel();
+    // Input during the switch still belongs to the assessment that is left: back, save it, once more.
+    const input = Boolean(source) && (store.hasPending || store.saveState === 'error');
+    if (model.ok && !input && load() !== false) {
+      if (id === heldBack) heldBack = null;
+      forgetStartAttempts();
+      return { ok: true };
+    }
+    // An assessment without its risk model would show wrong scales, and one that cannot be loaded would
+    // leave the previous one on screen over it: what was open before is open again, also none.
+    if (source !== id) {
+      await switchTo(source);
+      await installProjectModel();
+      if (model.ok && input) return openNow(id, load);
+    }
+    return report(
+      t('v2.views.release.action.open'),
+      model.ok ? { ok: false, reason: 'assessment-not-loaded' } : model,
+    );
+  }
   const api = {
     activeId: () => getActiveProjectId(),
     projects: () => listProjects(),
@@ -192,7 +240,18 @@ export function createPortfolioApi({ getStore, cellsOf, emptyDoc }) {
       const state = inspectProjectRiskModelState(loadSnapshotFor(id));
       return state.consistent ? state.riskModel || null : null;
     },
-    async createWithContent({ id, name, doc }) {
+    async createWithContent({ id, name, doc: source, restored = false }) {
+      // The release of an assessment that stays in the portfolio is not taken over by its copy. An
+      // assessment that comes back after its deletion is no copy.
+      const others = getStore()
+        .assessments()
+        .filter((a) => a.id !== id);
+      const doc = restored
+        ? source
+        : withoutCopiedRelease(
+            source,
+            others.map((a) => a.doc),
+          );
       const snapshot = snapshotOf(doc);
       if (doc.customizationProfile)
         snapshot[KEY_ASSESSMENT_CUSTOMIZATION_PROFILE] = JSON.stringify(doc.customizationProfile);
@@ -212,50 +271,25 @@ export function createPortfolioApi({ getStore, cellsOf, emptyDoc }) {
         ? report(t('v2.views.release.action.create'), result)
         : { ok: true };
     },
-    /** `load` shows the opened document and returns false when it cannot. */
-    async open(id, load) {
-      const store = getStore();
-      clearTimeout(syncTimer);
-      const source = getActiveProjectId();
-      const flushed = source ? await store.flush() : null;
-      if (flushed?.ok === false)
-        return report(t('v2.views.release.action.saveBeforeSwitch'), flushed);
-      if (source) {
-        const meta = await persistSnapshotAndSyncMeta(source);
-        if (meta?.ok === false) return report(t('v2.views.release.action.updateOverview'), meta);
-      }
-      // The repository refuses a switch while a commit is still in flight ('working-document-busy');
-      // the switch waits for it instead of failing.
-      const switchTo = async (target) => {
-        let switched;
-        for (let attempt = 0; attempt < 8; attempt += 1) {
-          switched = await setActiveProjectId(target);
-          if (switched?.ok !== false || switched.reason !== 'working-document-busy') break;
-          await new Promise((r) => setTimeout(r, 250));
-        }
-        return switched;
-      };
-      const switched = await switchTo(id);
-      if (switched?.ok === false) return report(t('v2.views.release.action.open'), switched);
-      const model = await installProjectModel();
-      // Input during the switch still belongs to the assessment that is left: back, save it, once more.
-      const input = Boolean(source) && (store.hasPending || store.saveState === 'error');
-      if (model.ok && !input && load() !== false) {
-        if (id === heldBack) heldBack = null;
-        forgetStartAttempts();
-        return { ok: true };
-      }
-      // An assessment without its risk model would show wrong scales, and one that cannot be loaded would
-      // leave the previous one on screen over it: what was open before is open again, also none.
-      if (source !== id) {
-        await switchTo(source);
-        await installProjectModel();
-        if (model.ok && input) return api.open(id, load);
-      }
-      return report(
-        t('v2.views.release.action.open'),
-        model.ok ? { ok: false, reason: 'assessment-not-loaded' } : model,
-      );
+    /** A switch is running or waiting: the repository may name another assessment than the shell shows. */
+    get switching() {
+      return switches > 0;
+    },
+    /**
+     * Opens a project. Switches run one after the other, so the last one that was asked for stays open.
+     * `load` shows the opened document and returns false when it cannot.
+     */
+    open(id, load) {
+      switches += 1;
+      const turn = lastSwitch
+        .then(() =>
+          getActiveProjectId() === id && getStore().activeId === id ? { ok: true } : openNow(id, load),
+        )
+        .finally(() => {
+          switches -= 1;
+        });
+      lastSwitch = turn.catch(() => {});
+      return turn;
     },
     async rename(id, name) {
       // Header, overview, system info and reports read the name from the document. The store saves
@@ -276,9 +310,20 @@ export function createPortfolioApi({ getStore, cellsOf, emptyDoc }) {
       const result = await updateProject(id, { name });
       if (result == null) console.warn('[ui-v2/portfolio] list name not updated', id);
     },
-    async remove(id) {
+    /** Kept with the registry entry; neither the date of the assessment nor the backup reminder moves. */
+    async setLastExport(id, lastExport) {
+      const result = await updateRepositoryProjects(
+        (projects) =>
+          projects.some((p) => p.id === id)
+            ? projects.map((p) => (p.id === id ? { ...p, lastExport } : p))
+            : null,
+        { contentChanged: false },
+      );
+      if (result?.ok === false) console.warn('[ui-v2/portfolio] last export not stored', result);
+    },
+    async remove(id, options) {
       if (id === heldBack) forgetStartAttempts();
-      const result = await deleteProject(id);
+      const result = await deleteProject(id, options);
       return result?.ok === false
         ? report(t('v2.views.release.action.delete'), result)
         : { ok: true };

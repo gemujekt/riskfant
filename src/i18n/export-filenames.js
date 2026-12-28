@@ -35,7 +35,7 @@ export const EXPORT_FILENAME_WORDS = Object.freeze({
     'kind.annexIv': 'Anhang-IV',
     'kind.oscalBundle': 'OSCAL-Buendel',
     'kind.oscalFiles': 'OSCAL-Einzeldateien',
-    'kind.operatorDossier': 'Betreiber-Dossier',
+    'kind.operatorDossier': 'Betreiberdossier',
     'kind.notApplicable': 'nicht-einschlaegig',
     'kind.mapping': 'Feldgenauer-Export',
     'kind.measuresMapping': 'Massnahmen-Feldgenauer-Export',

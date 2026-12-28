@@ -10,7 +10,8 @@
  * assessment), 4 details for the record of processing activities, 5 detailed
  * answers; measures; annexes on the legal status, document information and
  * integrity, legal notice, approval and statement. Every DPIA statement appears
- * in chapter 3 only.
+ * in chapter 3 only. presentSections() names the chapters with content, the
+ * choice of the user (`options.sections`) can leave some of them out.
  *
  * Data model: buildGdprV2Model (imported, not copied); answers and comments are
  * printed unchanged. All building blocks come from shared.js, measures.js,
@@ -21,6 +22,7 @@
 import { exportEmptyValue } from '../../export-text-rules.js';
 import { contentVersionLabel, verificationCode } from '../../provenance-labels.js';
 import { legalSourceVersionLabel } from '../../legal-source-text.js';
+import { tFor } from '../../../core/i18n.js';
 import { getState } from '../../../core/state.js';
 import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
 import { toEuAiActLegalCalendarDate } from '../../../data/eu-ai-act/legal-date.js';
@@ -79,7 +81,6 @@ import {
   makeDictChain,
   newPage,
   sectionStart,
-  sectionLabel,
   applyReportMetadata,
   downloadPdfDocument,
   drawRunningChrome,
@@ -116,29 +117,40 @@ import {
   cellText,
   cellTag,
   cellPage,
+  certificationNames,
   drawDocInfoBody,
   drawLegalBody,
   drawApprovalBody,
 } from './shared.js';
 // Data model from report-gdpr-v2.js (imported, not copied).
-import { buildGdprV2Model, DSFA_CONTENT_QUESTION_IDS } from '../report-gdpr-v2.js';
+import {
+  buildGdprV2Model,
+  DSFA_CONTENT_QUESTION_IDS,
+  readGdprV2Answers,
+} from '../report-gdpr-v2.js';
+import {
+  gdprCompletionRows,
+  gdprRequirementStateLabel,
+  gdprRiskRowLabel,
+} from '../../gdpr-completion-text.js';
+import { releaseRows } from '../../release-summary.js';
 import { countPdfTextReplacements } from '../pdf-text-safety.js';
 import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { drawMeasureRegisterBody, measureTraceRows } from './measures.js';
-import { takeGdprReportV2Extras } from '../gdpr-report-v2-extras.js';
 import { localizeLegalSource, localizeArtifactTitle } from './lexicon.js';
 import { cutEnd } from '../../../utils/text-patterns.js';
+import { chapterPlan, readingGuide } from './chapters.js';
 
 export { DSFA_CONTENT_QUESTION_IDS };
 // Re-export: the canonical WP 248 status derivation lives in the data module.
 export { buildWp248Rows };
 
 /** Template version of this report (document information). */
-export const GDPR_REPORT_V3_TEMPLATE_VERSION = '3.1.0';
+export const GDPR_REPORT_V3_TEMPLATE_VERSION = '3.2.0';
 
 const L = makeDict('pdf.v3');
 const LG = makeDict('pdf.v3.gdpr');
-const T = makeDictChain('pdf.v3.dp', 'pdf.v3.cm');
+const T = makeDictChain('pdf.v3.dp', 'pdf.v3.cm', 'v2.berichte.gdpr');
 const TA = (key, locale) => T(key, locale).split('|');
 
 const ML = 18;
@@ -146,18 +158,41 @@ const CW = 174;
 const XR = ML + CW;
 
 const RISK_TAG = { high: TAG_STYLES.bad, medium: TAG_STYLES.warn, low: TAG_STYLES.ok };
-/** Label and colour per state of a requirement (gdpr-report-v2-extras.js). */
+/** Colour per state of a requirement (GdprReportExtras below). */
 const REQ_TAG = {
-  fulfilled: ['reqDone', TAG_STYLES.ok],
-  'evidence-missing': ['reqNoEvidence', TAG_STYLES.warn],
-  'in-progress': ['reqInProgress', TAG_STYLES.warn],
-  open: ['reqOpen', TAG_STYLES.warn],
-  'not-applicable': ['reqNotApplicable', TAG_STYLES.neutral],
+  fulfilled: TAG_STYLES.ok,
+  'evidence-missing': TAG_STYLES.warn,
+  'in-progress': TAG_STYLES.warn,
+  open: TAG_STYLES.warn,
+  'not-applicable': TAG_STYLES.neutral,
 };
 const PRIO_TAG = { high: TAG_STYLES.bad, medium: TAG_STYLES.warn, low: TAG_STYLES.neutral };
 const CONTENT_IDS = DSFA_CONTENT_QUESTION_IDS;
+/** State of a detail of the record of processing, in the words of the interface. */
+const ROPA_STATUS_KEYS = {
+  documented: 'gdpr.ropa.status.documented',
+  partial: 'gdpr.ropa.status.partial',
+  gap: 'gdpr.ropa.status.gap',
+  'not-applicable': 'gdpr.ropa.status.notApplicable',
+};
 
-/** Runtime context of an export (set only while drawing). */
+/** Jump target of each chapter and annex. */
+const CHAPTER_KEYS = {
+  summary: 'ch-summary',
+  scope: 'ch-scope',
+  dpia: 'ch-dpia',
+  ropa: 'ch-ropa',
+  answers: 'ch-answers',
+  plausibility: 'ch-plausibility',
+  roles: 'ch-roles',
+  crosswalk: 'ch-crosswalk',
+  measures: 'ch-measures',
+  sources: 'app-sources',
+  docInfo: 'app-docinfo',
+  approval: 'app-approval',
+};
+
+/** Runtime context of an export (set only while drawing); `plan`: the chapters it writes. */
 let R = null;
 
 // ============================================================================
@@ -170,7 +205,7 @@ const clean = (value) => {
 };
 
 /** Projection of the model for the report (texts in the report language). */
-function buildData(model, locale) {
+function buildData(model, locale, extras) {
   const sys = getSystemData();
   const art = (a) => (a ? sanitizePdfText(localizeDsgvoArticleRef(a, locale)) : '');
   const iso = (value) => (value ? pdfDay(value, locale) : '');
@@ -335,7 +370,10 @@ function buildData(model, locale) {
     model.ropa && model.ropa.regime !== 'unresolved'
       ? {
           regime: model.ropa.regime,
-          declared: model.ropa.summary?.registerDeclared,
+          // Only an answer states whether the processing is entered in the record.
+          declared: answers['nachweis-1'] ? model.ropa.summary?.registerDeclared : undefined,
+          documented: model.ropa.summary?.counts?.documented || 0,
+          relevant: model.ropa.summary?.relevant || 0,
           fields: model.ropa.fields.map((f) => {
             const l = localizeRopaField(f, (k, p) => tPdf(k, p));
             return {
@@ -344,6 +382,7 @@ function buildData(model, locale) {
               values: (l.values || []).map((v) => sanitizePdfText(v)),
               note: sanitizePdfText(l.note || ''),
               status: f.status,
+              statusLabel: sanitizePdfText(tPdf(ROPA_STATUS_KEYS[f.status] || ROPA_STATUS_KEYS.gap)),
             };
           }),
         }
@@ -376,19 +415,24 @@ function buildData(model, locale) {
   });
   const measureItems = Array.isArray(model.measures?.items) ? model.measures.items : [];
   const project = getState('project') || {};
-  const certs = [
-    project.iso27001 && 'ISO 27001 (Information Security)',
-    project.iso42001 && 'ISO 42001 (AI Management System)',
-    project.iso27701 && 'ISO/IEC 27701:2025 (Privacy Management)',
-    project.iec62443 && 'ISA/IEC 62443 (Industrial Security)',
-  ].filter(Boolean);
   const risk = hasData
     ? model.breakdown?.effectiveRiskLevel || model.breakdown?.processingRiskLevel || ''
     : '';
   const legalStatus = model.provenance?.legalStatus || null;
   const mussReview = dpia?.mussListeReview || null;
+  const [progress, completion] = hasData
+    ? gdprCompletionRows(
+        getState('gdpr') || {},
+        readGdprV2Answers().answers,
+        model.breakdown,
+        locale,
+        extras,
+      ).map((row) => [row.map(sanitizePdfText)])
+    : [[], []];
   return {
     model,
+    progress,
+    completion,
     sys: {
       name: sanitizePdfText(clean(sys.name)),
       owner: sanitizePdfText(clean(sys.owner)),
@@ -398,7 +442,7 @@ function buildData(model, locale) {
       desc: String(sys.description || ''),
       appId: clean(sys.appId),
       grc: clean(sys.grcRefId),
-      certs: certs.join(', '),
+      certs: certificationNames(project, locale),
     },
     hasData,
     counts,
@@ -432,12 +476,14 @@ function buildData(model, locale) {
       visibleSections.findIndex((s) => s.key === 'dsfa'),
     ),
     sections,
+    allSections: visibleSections,
     secStats,
     risk,
     riskNotes: hasData
       ? gdprRiskNoteKeys(model.breakdown, answers).map((key) => sanitizePdfText(tPdf(key)))
       : [],
     riskLabel: risk ? sanitizePdfText(riskLevelLabel(risk)) : '',
+    riskName: sanitizePdfText(gdprRiskRowLabel(model.breakdown, locale)),
     actions,
     flags,
     ropa,
@@ -483,9 +529,10 @@ function keySentence(D, locale) {
   );
 }
 
-/** "Processing risk: Not evaluated because ..."; the first note is the reason. */
-const riskSentence = (D, locale) =>
-  D.riskNotes[0] ? T('chipRisk', locale, D.riskNotes[0]) : '';
+/** "Privacy risk: Not evaluated because ..."; the first note is the reason. */
+const riskSentence = (D) => (D.riskNotes[0] ? riskText(D, D.riskNotes[0]) : '');
+/** "Privacy risk: Medium", while questions are open "Provisional privacy risk: Medium". */
+const riskText = (D, value) => `${D.riskName}: ${value}`;
 
 const wpTag = (st) =>
   st === 'yes' || st === 'derived'
@@ -547,7 +594,7 @@ function drawCover(doc, D, logoImage) {
       });
     if (D.risk)
       tags.push({
-        label: T('chipRisk', locale, D.riskLabel),
+        label: riskText(D, D.riskLabel),
         style: RISK_TAG[D.risk] || TAG_STYLES.neutral,
       });
   }
@@ -557,7 +604,7 @@ function drawCover(doc, D, logoImage) {
       doc,
       T('coverKey', locale),
       // The cover names the reason next to the level; the summary carries every note.
-      [keySentence(D, locale), D.risk === 'not-evaluated' ? riskSentence(D, locale) : '']
+      [keySentence(D, locale), D.risk === 'not-evaluated' ? riskSentence(D) : '']
         .filter(Boolean)
         .join(' '),
     ),
@@ -573,7 +620,18 @@ function drawCover(doc, D, logoImage) {
         },
         ...(D.status === 'not-applicable'
           ? []
-          : [{ value: String(D.wpMet.length), label: T('kpiWp', locale), qual: T('kpiWpQual', locale) }]),
+          : [
+              {
+                value: String(D.wpMet.length),
+                label: T('kpiWp', locale),
+                qual: [
+                  T('kpiWpQual', locale),
+                  R.plan.has('dpia') && T('kpiWpRef', locale, R.plan.numbers.dpia),
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              },
+            ]),
         {
           value: String(D.actions.length),
           label: T('kpiActions', locale),
@@ -597,9 +655,12 @@ function drawCover(doc, D, logoImage) {
       [T('dcType', locale), D.sys.types],
       [T('dcPhase', locale), [D.sys.phase, D.sys.users].filter(Boolean).join(', ')],
       [T('dcBasis', locale), D.legal.basisVal],
+      ...D.completion,
+      ...(R.plan.has('release') ? releaseRows(locale) : []),
     ]),
   );
-  if (D.hasData && (D.listedCase || D.mussHit.length || D.wpMet.length)) {
+  // The entries lead to the chapter on the determination.
+  if (R.plan.has('dpia') && (D.listedCase || D.mussHit.length || D.wpMet.length)) {
     const first = (D.listedCase ? 1 : 0) + Math.min(2, D.mussHit.length);
     const rows = [
       ...(D.listedCase
@@ -646,50 +707,56 @@ function drawCover(doc, D, logoImage) {
 // CHAPTERS
 // ============================================================================
 
-function chapter(doc, y, key, numberKey, title, { first = false } = {}) {
-  const number = R.numbers[numberKey];
-  const top = chapterTop(doc, y, { first, flow: R.flow });
-  return navChapterHead(doc, R, top, { key, number, label: sectionLabel(number), title });
+function chapter(doc, y, id, title) {
+  return navChapterHead(doc, R, chapterTop(doc, y, { flow: R.flow }), {
+    key: CHAPTER_KEYS[id],
+    number: R.plan.numbers[id],
+    label: R.plan.ref(id),
+    title,
+  });
 }
 
 function drawSummary(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-summary', 'summary', T('ch1', locale), { first: true });
+  y = chapter(doc, y, 'summary', T('ch1', locale));
   y = navSubHead(doc, R, y, T('ch1a', locale), { key: 'ch-summary-result', minAfter: 14 });
-  if (!D.hasData) y = drawParagraph(doc, y, T('keyNoData', locale), { after: 4 });
-  else {
-    const crit = D.wpMet.length
-      ? T(
-          // "In addition" only after another ground.
-          `resultCriteria${D.mussHit.length || D.listedCase ? '' : 'Only'}${D.wpMet.length === 1 ? 'One' : ''}`,
-          locale,
-          D.wpMet.length,
-          D.wpMet.map((w) => `${w.label} (${w.id})`).join(', '),
-        )
-      : D.status === 'not-applicable'
-        ? ''
-        : T(
-            D.wp.some((w) => w.status === 'open') ? 'resultNoCriteriaOpen' : 'resultNoCriteria',
-            locale,
-          );
-    const trig = !D.mussHit.length
+  if (!D.hasData) return drawParagraph(doc, y, T('keyNoData', locale), { after: 0 });
+  const crit = D.wpMet.length
+    ? T(
+        // "In addition" only after another ground.
+        `resultCriteria${D.mussHit.length || D.listedCase ? '' : 'Only'}${D.wpMet.length === 1 ? 'One' : ''}`,
+        locale,
+        D.wpMet.length,
+        D.wpMet.map((w) => `${w.label} (${w.id})`).join(', '),
+      )
+    : D.status === 'not-applicable'
       ? ''
-      : D.mussHit.length === 1
-        ? T('resultTrigger', locale, D.mussHit[0].no, D.mussHit[0].title)
-        : T('resultTriggers', locale, D.mussHit.length, D.mussHit.map((m) => m.no).join(', '));
-    y = drawParagraph(doc, y, [keySentence(D, locale), trig, crit].filter(Boolean).join(' '), {
-      after: D.riskNotes.length ? 2 : 4,
-    });
-    if (D.riskNotes.length)
-      y = drawParagraph(
-        doc,
-        y,
-        D.risk === 'not-evaluated'
-          ? [riskSentence(D, locale), ...D.riskNotes.slice(1)].join(' ')
-          : [`${T('chipRisk', locale, D.riskLabel)}.`, ...D.riskNotes].join(' '),
-        { after: 4 },
-      );
-  }
+      : T(
+          D.wp.some((w) => w.status === 'open') ? 'resultNoCriteriaOpen' : 'resultNoCriteria',
+          locale,
+        );
+  const trig = !D.mussHit.length
+    ? ''
+    : D.mussHit.length === 1
+      ? T('resultTrigger', locale, D.mussHit[0].no, D.mussHit[0].title)
+      : [
+          T('resultTriggers', locale, D.mussHit.length, D.mussHit.map((m) => m.no).join(', ')),
+          R.plan.has('dpia') && T('resultTriggersRef', locale, R.plan.numbers.dpia),
+        ]
+          .filter(Boolean)
+          .join(' ');
+  y = drawParagraph(doc, y, [keySentence(D, locale), trig, crit].filter(Boolean).join(' '), {
+    after: D.riskNotes.length ? 2 : 4,
+  });
+  if (D.riskNotes.length)
+    y = drawParagraph(
+      doc,
+      y,
+      D.risk === 'not-evaluated'
+        ? [riskSentence(D), ...D.riskNotes.slice(1)].join(' ')
+        : [`${riskText(D, D.riskLabel)}.`, ...D.riskNotes].join(' '),
+      { after: 4 },
+    );
   y = navSubHead(doc, R, y, T('ch1b', locale), { key: 'ch-summary-actions', minAfter: 16 });
   if (D.actions.length) {
     const w = [22, 120, 32];
@@ -718,7 +785,7 @@ function drawSummary(doc, D, y) {
   if (D.flags.length) {
     y = drawParagraph(doc, y, T('flagsIntro', locale), { size: 8, color: MUTED, after: 1.5 });
     y = drawBullets(doc, y, D.flags, { after: 1.5 });
-    if (D.measureItems.length) {
+    if (R.plan.has('measures') && D.measureItems.length) {
       y = drawLinkRun(
         doc,
         y,
@@ -733,24 +800,24 @@ function drawSummary(doc, D, y) {
       y += 2;
     }
   } else y = drawParagraph(doc, y, T('flagsNone', locale), { after: 2 });
-  if (D.measures && D.hasData && D.measures.availability?.complete !== false) {
-    y = drawParagraph(
-      doc,
-      y,
-      R.numbers.measures
-        ? T('measuresFlowLink', locale, D.measureItems.length, R.numbers.measures)
-        : T('measuresFlowB', locale, D.measures.sourceCount ?? 0),
-      { size: 8, after: 3 },
-    );
-  } else y += 2;
+  if (R.plan.has('measures'))
+    y = drawParagraph(doc, y, T('measuresFlowLink', locale, R.plan.numbers.measures), {
+      size: 8,
+      after: 3,
+    });
+  else y += 2;
   y = navSubHead(doc, R, y, T('ch1d', locale), { key: 'ch-summary-limits', minAfter: 10 });
-  return drawParagraph(doc, y, T('limitsBody', locale), { after: 0 });
+  const limits = [
+    T('limitsBody', locale),
+    showContent(D) && T(R.plan.has('dpia') ? 'limitsDpiaContents' : 'limitsDpia', locale),
+    R.plan.has('ropa') && T('limitsRopa', locale),
+  ];
+  return drawParagraph(doc, y, limits.filter(Boolean).join(' '), { after: 0 });
 }
 
 function drawScope(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-scope', 'scope', T('ch2', locale));
-  y = navSubHead(doc, R, y, T('ch2a', locale), { key: 'ch-scope-system', minAfter: 24 });
+  y = chapter(doc, y, 'scope', T('ch2', locale));
   const rows = [
     [T('sysName', locale), D.sys.name],
     [T('sysOwner', locale), D.sys.owner],
@@ -761,10 +828,10 @@ function drawScope(doc, D, y) {
     [T('sysDesc', locale), D.sys.desc],
     [T('sysCerts', locale), D.sys.certs],
   ].filter(([, v]) => String(v || '').trim());
-  y = rows.length
-    ? drawKvTable(doc, y, rows, { labelW: 44 })
-    : drawParagraph(doc, y, T('sysEmpty', locale), { after: 0 });
-  y += 5;
+  if (rows.length) {
+    y = navSubHead(doc, R, y, T('ch2a', locale), { key: 'ch-scope-system', minAfter: 24 });
+    y = drawKvTable(doc, y, rows, { labelW: 44 }) + 5;
+  }
   y = navSubHead(doc, R, y, T('ch2b', locale), { key: 'ch-scope-frame', minAfter: 24 });
   const rv = D.mussReview;
   const sector = (key) => T(`frSector.${key === 'public' ? 'public' : 'nonPublic'}`, locale);
@@ -795,17 +862,17 @@ function drawScope(doc, D, y) {
     { labelW: 44 },
   );
   y += 5;
-  y = navSubHead(doc, R, y, T('ch2c', locale), { key: 'ch-scope-basis', minAfter: 14 });
-  y = drawParagraph(
-    doc,
-    y,
-    D.hasData
-      ? T('basisBody', locale, D.counts.answered, D.counts.total, D.commentCount, R.asOfDate)
-      : T('basisBodyEmpty', locale, R.asOfDate),
-    { after: 2 },
-  );
-  // Three scales: processing status, risk level, criterion value
-  y = drawParagraph(doc, y, LG('scaleNote', locale), { size: 8, color: MUTED, after: 4 });
+  if (D.hasData) {
+    y = navSubHead(doc, R, y, T('ch2c', locale), { key: 'ch-scope-basis', minAfter: 14 });
+    y = drawParagraph(
+      doc,
+      y,
+      T('basisBody', locale, D.counts.answered, D.counts.total, D.commentCount, R.asOfDate),
+      { after: 2 },
+    );
+    // Three scales: processing status, risk level, criterion value
+    y = drawParagraph(doc, y, LG('scaleNote', locale), { size: 8, color: MUTED, after: 4 });
+  }
   y = navSubHead(doc, R, y, T('ch2d', locale), { key: 'ch-scope-limits', minAfter: 20 });
   y = drawParagraph(doc, y, `${T('notStatedIntro', locale)}:`, { after: 1 });
   return drawBullets(doc, y, TA('notStated', locale), { after: 0 });
@@ -832,13 +899,17 @@ function qaRows(doc, rows, w, locale, { anchorPrefix = 'q:' } = {}) {
 
 function drawDpia(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-dpia', 'dpia', T('ch3', locale));
+  y = chapter(doc, y, 'dpia', T('ch3', locale));
   if (D.status === 'not-applicable') {
     y = navSubHead(doc, R, y, T('ch3c', locale), { key: 'ch-dpia-result', minAfter: 14 });
     y = drawParagraph(doc, y, D.verdict.label, { weight: 'bold', after: 1 });
     return drawParagraph(doc, y, D.verdict.expl, { after: 0 });
   }
-  y = drawParagraph(doc, y, T('dpiaIntro', locale), { size: 8, color: MUTED, after: 3 });
+  const intro = [
+    T('dpiaIntro', locale),
+    R.plan.has('answers') && T('dpiaOnce', locale, R.plan.numbers.answers),
+  ];
+  y = drawParagraph(doc, y, intro.filter(Boolean).join(' '), { size: 8, color: MUTED, after: 3 });
   y = navSubHead(doc, R, y, T('ch3a', locale), { key: 'ch-dpia-wp', minAfter: 40 });
   const w = [10, 116, 30, 18];
   y = drawBlockTable(doc, y, {
@@ -915,37 +986,35 @@ function drawDpia(doc, D, y) {
     y = drawParagraph(doc, y, D.verdict.label, { weight: 'bold', after: 1 });
     if (D.verdict.expl) y = drawParagraph(doc, y, D.verdict.expl, { after: 2 });
   }
-  if (D.hasData) {
-    y = drawParagraph(doc, y, T('deriveIntro', locale), { size: 8, color: MUTED, after: 1 });
-    const steps = [
-      ...(D.listedCase ? [T('derive.art35', locale, D.listedCase)] : []),
-      D.mussHit.length
-        ? T(
-            'derive.muss',
-            locale,
-            D.mussHit.length <= 2
-              ? D.mussHit.map((m) => `${T('noShort', locale)} ${m.no}, ${m.title}`).join('; ')
-              : T(
-                  'derive.mussMany',
-                  locale,
-                  D.mussHit.length,
-                  D.mussHit.map((m) => m.no).join(', '),
-                ),
-          )
-        : mussGap(D, locale)
-          ? T('derive.muss', locale, mussGap(D, locale).replace(/\.$/, ''))
-          : T('derive.mussNone', locale),
-      T('derive.wp', locale, D.wpMet.length, D.wpScore ?? 0),
-      T(
-        'derive.result',
-        locale,
-        D.verdict
-          ? `${D.verdict.label}${D.basisCitation ? ` (${D.basisCitation})` : ''}`
-          : D.status || exportEmptyValue(locale),
-      ),
-    ];
-    y = drawBullets(doc, y, steps, { after: 3 });
-  } else y = drawParagraph(doc, y, T('keyNoData', locale), { after: 3 });
+  y = drawParagraph(doc, y, T('deriveIntro', locale), { size: 8, color: MUTED, after: 1 });
+  const steps = [
+    ...(D.listedCase ? [T('derive.art35', locale, D.listedCase)] : []),
+    D.mussHit.length
+      ? T(
+          'derive.muss',
+          locale,
+          D.mussHit.length <= 2
+            ? D.mussHit.map((m) => `${T('noShort', locale)} ${m.no}, ${m.title}`).join('; ')
+            : T(
+                'derive.mussMany',
+                locale,
+                D.mussHit.length,
+                D.mussHit.map((m) => m.no).join(', '),
+              ),
+        )
+      : mussGap(D, locale)
+        ? T('derive.muss', locale, mussGap(D, locale).replace(/\.$/, ''))
+        : T('derive.mussNone', locale),
+    T('derive.wp', locale, D.wpMet.length, D.wpScore ?? 0),
+    T(
+      'derive.result',
+      locale,
+      D.verdict
+        ? `${D.verdict.label}${D.basisCitation ? ` (${D.basisCitation})` : ''}`
+        : D.status || exportEmptyValue(locale),
+    ),
+  ];
+  y = drawBullets(doc, y, steps, { after: 3 });
   if (D.otherDsfa.length) {
     y = drawMinorHead(doc, y, T('otherQs', locale), 40);
     const wq = [9, 93, 36, 36];
@@ -1019,10 +1088,7 @@ function drawDpia(doc, D, y) {
 
 function drawRopa(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-ropa', 'ropa', T('ch4', locale));
-  if (D.status === 'not-applicable')
-    return drawParagraph(doc, y, tPdf('gdpr.outOfScope'), { after: 0 });
-  if (!D.ropa) return drawParagraph(doc, y, T('ropaUnresolved', locale), { after: 0 });
+  y = chapter(doc, y, 'ropa', T('ch4', locale));
   y = drawParagraph(doc, y, `${T('ropaIntro', locale)} ${T('ropaNotRegister', locale)}`, {
     after: 2,
   });
@@ -1038,20 +1104,28 @@ function drawRopa(doc, D, y) {
     color: MUTED,
     after: 3,
   });
+  y = drawParagraph(doc, y, T('ropaCount', locale, D.ropa.documented, D.ropa.relevant), {
+    weight: 'bold',
+    after: 2,
+  });
   const w = [46, 64, 64];
   return drawBlockTable(doc, y, {
     cols: w.map((x) => ({ w: x })),
     head: TA('ropaCols', locale),
     rows: D.ropa.fields.map((f) => ({
       cells: [
-        [cellText(doc, f.label, w[0]), cellText(doc, f.article, w[0], { color: MUTED, gap: 0.4 })],
+        [
+          cellText(doc, f.label, w[0]),
+          cellText(doc, f.article, w[0], { color: MUTED, gap: 0.4 }),
+          cellText(doc, f.statusLabel, w[0], { gap: 0.4 }),
+        ],
         f.values.length
           ? f.values.map((v, i) => cellText(doc, v, w[1], { gap: i ? 0.8 : 0 }))
           : [cellText(doc, T('ropaNothing', locale), w[1], { color: MUTED })],
         [
-          f.status === 'documented' || !f.note
+          f.status === 'documented'
             ? cellText(doc, T('ropaDocumented', locale), w[2], { color: MUTED })
-            : cellText(doc, f.note, w[2]),
+            : cellText(doc, f.note || f.statusLabel, w[2]),
         ],
       ],
     })),
@@ -1060,8 +1134,12 @@ function drawRopa(doc, D, y) {
 
 function drawAnswers(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-answers', 'answers', T('ch5', locale));
-  y = drawParagraph(doc, y, T('ansIntro', locale), { size: 8, color: MUTED, after: 3 });
+  y = chapter(doc, y, 'answers', T('ch5', locale));
+  // The questions on the DPIA stand in their own chapter; without it they are part of the answers.
+  const dpia = R.plan.numbers.dpia;
+  const sections = dpia ? D.sections : D.allSections;
+  const intro = [T('ansIntro', locale), dpia && T('ansDpia', locale, dpia)];
+  y = drawParagraph(doc, y, intro.filter(Boolean).join(' '), { size: 8, color: MUTED, after: 3 });
   y = navSubHead(doc, R, y, T('ch5a', locale), { key: 'ch-answers-overview', minAfter: 30 });
   const riskOf = (key) => {
     const level = D.secStats[key]?.riskLevel;
@@ -1085,8 +1163,8 @@ function drawAnswers(doc, D, y) {
       notes,
     };
   };
-  const ovRows = D.sections.map((s) => ovRow(s.key, s.title, `sec:${s.key}`));
-  const dsfaPos = D.dsfaCount ? Math.min(D.dsfaIndex, ovRows.length) : -1;
+  const ovRows = sections.map((s) => ovRow(s.key, s.title, `sec:${s.key}`));
+  const dsfaPos = dpia && D.dsfaCount ? Math.min(D.dsfaIndex, ovRows.length) : -1;
   if (dsfaPos >= 0) ovRows.splice(dsfaPos, 0, ovRow('dsfa', T('dsfaAreaTitle', locale), 'ch-dpia'));
   const wo = [62, 26, 24, 48, 14];
   y = drawBlockTable(doc, y, {
@@ -1110,7 +1188,7 @@ function drawAnswers(doc, D, y) {
   });
   y += 6;
   const w = [9, 93, 36, 36];
-  D.sections.forEach((s, si) => {
+  sections.forEach((s, si) => {
     y = navSubHead(doc, R, y, s.title, { key: `sec:${s.key}`, minAfter: 40, toc: false });
     y = drawBlockTable(doc, y, {
       cols: w.map((x) => ({ w: x })),
@@ -1120,7 +1198,7 @@ function drawAnswers(doc, D, y) {
     y += 5;
     if (dsfaPos >= 0 && si === dsfaPos - 1) y = drawDsfaPointer(doc, D, y);
   });
-  if (dsfaPos >= 0 && dsfaPos >= D.sections.length) y = drawDsfaPointer(doc, D, y);
+  if (dsfaPos >= 0 && dsfaPos >= sections.length) y = drawDsfaPointer(doc, D, y);
   return y;
 }
 
@@ -1128,11 +1206,11 @@ function drawAnswers(doc, D, y) {
 function drawDsfaPointer(doc, D, y) {
   const { locale } = R;
   y = navSubHead(doc, R, y, T('dsfaAreaTitle', locale), { minAfter: 16 });
-  const lines = v2Wrap(doc, T('ansDsfa', locale, D.dsfaCount), CW - 40, 8);
+  const lines = v2Wrap(doc, T('ansDsfa', locale, D.dsfaCount, R.plan.numbers.dpia), CW - 40, 8);
   if (y + lines.length * 4 > 273) y = newPage(doc);
   v2Lines(doc, lines, ML, y, 8, 'normal', INK);
   const base = y + 4 * 0.74;
-  const rw = drawInlineLink(doc, T('ansDsfaLink', locale, R.numbers.dpia), XR, base, 'ch-dpia', {
+  const rw = drawInlineLink(doc, T('ansDsfaLink', locale, R.plan.numbers.dpia), XR, base, 'ch-dpia', {
     align: 'right',
     accent: R.accent,
     pair: { type: 'nav', a: 'ch-answers', b: 'ch-dpia' },
@@ -1143,7 +1221,7 @@ function drawDsfaPointer(doc, D, y) {
 
 /** Plausibility notes supplied by src/ui-v2 (notes only, texts already localised). */
 function drawExtraPlausibility(doc, data, y) {
-  y = chapter(doc, y, 'ch-plausibility', 'plausibility', sanitizePdfText(data.title));
+  y = chapter(doc, y, 'plausibility', sanitizePdfText(data.title));
   if (data.intro) y = drawParagraph(doc, y, data.intro, { size: 8, color: MUTED, after: 2 });
   return drawBullets(doc, y, data.items, { after: 3 });
 }
@@ -1151,10 +1229,10 @@ function drawExtraPlausibility(doc, data, y) {
 /** Obligations by role supplied by src/ui-v2 (texts already localised). */
 function drawExtraObligations(doc, data, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-roles', 'roles', sanitizePdfText(data.title));
+  y = chapter(doc, y, 'roles', sanitizePdfText(data.title));
   if (data.intro) y = drawParagraph(doc, y, data.intro, { size: 8, color: MUTED, after: 2 });
   if (data.roleLine) y = drawParagraph(doc, y, data.roleLine, { weight: 'bold', after: 3 });
-  const w = [96, 34, 44];
+  const w = [76, 32, 66];
   data.blocks.forEach((block) => {
     y = drawMinorHead(doc, y, `${block.title}${block.article ? ` (${block.article})` : ''}`, 20);
     if (block.state) y = drawParagraph(doc, y, block.state, { size: 8, color: MUTED, after: 1.5 });
@@ -1163,13 +1241,13 @@ function drawExtraObligations(doc, data, y) {
         cols: w.map((x) => ({ w: x })),
         head: TA('rolesCols', locale),
         rows: block.reqs.map((req) => {
-          const [label, style] = REQ_TAG[req.state] || REQ_TAG.open;
+          const style = REQ_TAG[req.state] || REQ_TAG.open;
           return {
             cells: [
               [cellText(doc, req.text, w[0])],
               [cellText(doc, req.anchor || '', w[1], { color: MUTED })],
               [
-                cellTag(T(label, locale), style),
+                cellTag(sanitizePdfText(gdprRequirementStateLabel(req.state, locale)), style),
                 ...(req.evidence
                   ? [cellText(doc, req.evidence, w[2], { color: MUTED, gap: 0.6 })]
                   : []),
@@ -1187,7 +1265,7 @@ function drawExtraObligations(doc, data, y) {
 /** Overlapping regulation by the EU AI Act and the GDPR, supplied by src/ui-v2. */
 function drawExtraCrosswalk(doc, data, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-crosswalk', 'crosswalk', sanitizePdfText(data.title));
+  y = chapter(doc, y, 'crosswalk', sanitizePdfText(data.title));
   if (data.intro) y = drawParagraph(doc, y, data.intro, { size: 8, color: MUTED, after: 2 });
   if (data.summary) y = drawParagraph(doc, y, data.summary, { after: 3 });
   const w = [44, 65, 65];
@@ -1209,9 +1287,9 @@ function drawExtraCrosswalk(doc, data, y) {
 
 function drawMeasures(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-measures', 'measures', T('chMeasures', locale));
+  y = chapter(doc, y, 'measures', T('chMeasures', locale));
   if (D.measureItems.length)
-    y = drawParagraph(doc, y, T('measuresIntro', locale, D.measureItems.length, R.asOfDate), {
+    y = drawParagraph(doc, y, T('measuresIntro', locale, R.asOfDate), {
       size: 8,
       color: MUTED,
       after: 2,
@@ -1223,7 +1301,7 @@ function drawMeasures(doc, D, y) {
     projection: D.measures,
     module: 'gdpr',
     accent: R.accent,
-    refs: D.flags.length
+    refs: D.flags.length && R.plan.has('summary')
       ? {
           label: T('measuresBackCol', locale),
           width: Math.min(44, doc.getTextWidth(back) / 0.97 + 3.6),
@@ -1241,13 +1319,12 @@ function drawMeasures(doc, D, y) {
 
 // ── Annexes ──────────────────────────────────────────────────────────────────
 
-function appendix(doc, y, key, letterKey, title, { fresh = false } = {}) {
-  const letter = R.letters[letterKey];
+function appendix(doc, y, id, title, { fresh = false } = {}) {
   const top = fresh ? newPage(doc) : chapterTop(doc, y, { flow: R.flow });
   return navChapterHead(doc, R, top, {
-    key,
-    number: letter,
-    label: L('appendixLabel', R.locale, letter),
+    key: CHAPTER_KEYS[id],
+    number: R.plan.letters[id],
+    label: R.plan.ref(id),
     title,
     appendix: true,
   });
@@ -1255,9 +1332,8 @@ function appendix(doc, y, key, letterKey, title, { fresh = false } = {}) {
 
 function drawSources(doc, D, y) {
   const { locale } = R;
-  y = appendix(doc, y, 'app-sources', 'sources', T('appSources', locale));
+  y = appendix(doc, y, 'sources', T('appSources', locale));
   y = drawParagraph(doc, y, T('srcIntro', locale), { size: 8, color: MUTED, after: 3 });
-  if (!D.sources.length) return drawParagraph(doc, y, T('srcNone', locale), { after: 0 });
   const w = [58, 56, 22, 22, 16];
   return drawBlockTable(doc, y, {
     cols: w.map((x) => ({ w: x })),
@@ -1306,9 +1382,10 @@ function drawSources(doc, D, y) {
 
 function drawDocInfo(doc, D, y, context) {
   const { locale } = R;
-  y = appendix(doc, y, 'app-docinfo', 'docInfo', L('secDocInfo', locale));
+  y = appendix(doc, y, 'docInfo', L('secDocInfo', locale));
   const lg = D.legal;
   const rows = [
+    [tFor('v2.berichte.included', locale), R.plan.included],
     [L('metaVersion', locale), `${R.versionLabel}, ${L('revisionWord', locale)} ${R.revision}`],
     [T('infoPack', locale), lg.fingerprint],
     [T('infoLegal', locale), lg.pack ? T('frPackVal', locale, lg.pack, lg.count, lg.verified) : ''],
@@ -1316,8 +1393,12 @@ function drawDocInfo(doc, D, y, context) {
     [L('metaTemplate', locale), GDPR_REPORT_V3_TEMPLATE_VERSION],
     [L('docInfoLanguage', locale), locale === 'de' ? 'Deutsch' : 'English'],
     [L('metaExportDate', locale), R.asOf],
+    ...D.progress,
+    ...D.completion,
     ...docInfoIdentifierRows(locale, context.identifiers),
-    ...measureTraceRows(D.measures, locale, L('docInfoMeasureTrace', locale)),
+    ...(R.plan.has('measures')
+      ? measureTraceRows(D.measures, locale, L('docInfoMeasureTrace', locale))
+      : []),
   ];
   if (!lg.mussOn) rows.push([T('frMuss', locale), T('infoMussOff', locale)]);
   const glyphRow = docInfoGlyphRow(locale, context.glyphStats);
@@ -1336,10 +1417,50 @@ function drawLegal(doc) {
 }
 
 function drawApproval(doc) {
-  const y = appendix(doc, 0, 'app-approval', 'approval', L('secApproval', R.locale), {
+  const y = appendix(doc, 0, 'approval', L('secApproval', R.locale), {
     fresh: true,
   });
   return drawApprovalBody(doc, y, { locale: R.locale, variant: 'result' });
+}
+
+/** Chapters of the report with content (export/report-sections.js), from the data of the report. */
+function presentSections(D, extras, locale) {
+  return [
+    'summary',
+    'scope',
+    D.hasData && 'dpia',
+    D.hasData && D.ropa && 'ropa',
+    D.hasData && 'answers',
+    extras?.plausibility?.items?.length && 'plausibility',
+    extras?.obligations && 'roles',
+    extras?.crosswalk?.rows?.length && 'crosswalk',
+    (D.measureItems.length || D.measures?.availability?.complete === false) && 'measures',
+    releaseRows(locale).length && 'release',
+    D.sources.length && 'sources',
+    'approval',
+  ].filter(Boolean);
+}
+/** The model of the report; without answers it draws no conclusions. */
+function reportModel(locale, options, extras) {
+  const model = buildGdprV2Model(locale, options);
+  if (extras?.noAnswers) {
+    model.breakdown = null;
+    model.dpia = null;
+    model.flags = new Set();
+    model.actions = [];
+  }
+  return model;
+}
+/** The same for the choice of the contents, before a report is made. */
+export function presentGdprSections(locale, options = {}) {
+  const extras = options.v2Extras;
+  setPdfLangCtx(locale);
+  try {
+    const model = reportModel(locale, options, extras);
+    return presentSections(buildData(model, locale, extras), extras, locale);
+  } finally {
+    setPdfLangCtx(null);
+  }
 }
 
 // ============================================================================
@@ -1347,12 +1468,29 @@ function drawApproval(doc) {
 // ============================================================================
 
 /**
+ * Additions of the interface, every text already in the language of the report.
+ * @typedef {object} GdprReportExtras
+ * @property {boolean} [noAnswers] no answer yet: the report states no verdict
+ * @property {string} [levelThen] risk level at the completion where changed rules give another one for
+ *   the same answers; the result is then still to be confirmed
+ * @property {{ title: string, intro?: string, roleLine: string, blocks: { title: string,
+ *   article: string, state: string, reqs: { text: string, state: string, evidence: string,
+ *   anchor: string }[] }[] }} [obligations] `state` of a requirement: a GDPR_CONTROL_STATUS or
+ *   'evidence-missing' (reported without its evidence); no blocks outside the scope of the GDPR
+ * @property {{ title: string, intro: string, items: string[] }} [plausibility] notes only, never part
+ *   of the verdict
+ * @property {{ title: string, intro: string, summary: string,
+ *   rows: { label: string, aiLine: string, gdprLine: string, note: string }[] }} [crosswalk]
+ */
+
+/**
  * Builds the GDPR report and triggers the download.
  * Byte mode (`returnBytes`) for evidence bundles: /CreationDate and /ID
  * pinned, all time values via pdfNow().
  *
  * @param {string} [lang='de'] - target language 'de' | 'en'
- * @param {{ returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, layoutLog?: boolean, onProtocol?: Function, v2Extras?: object }} [options]
+ * @param {{ returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, layoutLog?: boolean, onProtocol?: Function, v2Extras?: GdprReportExtras, sections?: string[]|null }} [options]
+ *   `sections`: chosen chapters (export/report-sections.js), without a choice every one with content
  * @returns {Promise<void|Uint8Array>}
  */
 export async function generateGdprReportV3(lang = 'de', options = {}) {
@@ -1369,15 +1507,8 @@ export async function generateGdprReportV3(lang = 'de', options = {}) {
     config.locale = locale;
     const sysData = getSystemData();
     const assessmentId = resolveExportAssessmentId({ now: pdfNow() });
-    const model = buildGdprV2Model(locale, options);
-    // Optional extras supplied by src/ui-v2 (gdpr-report-v2-extras.js)
-    const extras = options.v2Extras || takeGdprReportV2Extras();
-    if (extras?.noAnswers) {
-      model.breakdown = null;
-      model.dpia = null;
-      model.flags = new Set();
-      model.actions = [];
-    }
+    const extras = options.v2Extras;
+    const model = reportModel(locale, options, extras);
     const glyphStats = countPdfTextReplacements(sysData, assessmentId, model);
     applyReportMetadata(doc, config, {
       title: LG('title', locale),
@@ -1391,7 +1522,9 @@ export async function generateGdprReportV3(lang = 'de', options = {}) {
     } catch {
       logoImage = null;
     }
-    const D = buildData(model, locale);
+    const D = buildData(model, locale, extras);
+    const plan = chapterPlan('gdpr', presentSections(D, extras, locale), options.sections, locale);
+    const { has } = plan;
     R = {
       ...createReportNav(),
       doc,
@@ -1405,81 +1538,40 @@ export async function generateGdprReportV3(lang = 'de', options = {}) {
       asOfDate: pdfDay(pdfNow(), locale),
       classification: sanitizePdfText(confidentialityLabel(locale) || ''),
       flow: !D.hasData,
-      numbers: {},
-      letters: {},
+      plan,
     };
-    let n = 0;
-    const next = () => String((n += 1));
-    R.numbers.summary = next();
-    R.numbers.scope = next();
-    if (D.hasData) {
-      R.numbers.dpia = next();
-      R.numbers.ropa = next();
-      R.numbers.answers = next();
-    }
-    if (extras?.plausibility?.items?.length) R.numbers.plausibility = next();
-    if (extras?.obligations) R.numbers.roles = next();
-    if (extras?.crosswalk?.rows?.length) R.numbers.crosswalk = next();
-    if (D.measureItems.length || D.measures?.availability?.complete === false)
-      R.numbers.measures = next();
-    let a = 0;
-    const nextLetter = () => String.fromCharCode(65 + a++);
-    R.letters.sources = nextLetter();
-    R.letters.docInfo = nextLetter();
-    R.letters.approval = nextLetter();
 
     drawCover(doc, D, logoImage);
     doc.addPage();
     const tocPage = doc.getNumberOfPages();
-    let y = drawSummary(doc, D, 0);
-    y = drawScope(doc, D, y);
-    if (R.numbers.dpia) y = drawDpia(doc, D, y);
-    if (R.numbers.ropa) y = drawRopa(doc, D, y);
-    if (R.numbers.answers) y = drawAnswers(doc, D, y);
-    if (R.numbers.plausibility) y = drawExtraPlausibility(doc, extras.plausibility, y);
-    if (R.numbers.roles) y = drawExtraObligations(doc, extras.obligations, y);
-    if (R.numbers.crosswalk) y = drawExtraCrosswalk(doc, extras.crosswalk, y);
-    if (R.numbers.measures) y = drawMeasures(doc, D, y);
-    y = drawSources(doc, D, y);
+    let y = 0;
+    if (has('summary')) y = drawSummary(doc, D, y);
+    if (has('scope')) y = drawScope(doc, D, y);
+    if (has('dpia')) y = drawDpia(doc, D, y);
+    if (has('ropa')) y = drawRopa(doc, D, y);
+    if (has('answers')) y = drawAnswers(doc, D, y);
+    if (has('plausibility')) y = drawExtraPlausibility(doc, extras.plausibility, y);
+    if (has('roles')) y = drawExtraObligations(doc, extras.obligations, y);
+    if (has('crosswalk')) y = drawExtraCrosswalk(doc, extras.crosswalk, y);
+    if (has('measures')) y = drawMeasures(doc, D, y);
+    if (has('sources')) y = drawSources(doc, D, y);
     drawDocInfo(doc, D, y, {
       identifiers: { assessmentId, appId: sysData.appId, grcRefId: sysData.grcRefId },
       glyphStats,
     });
     drawLegal(doc);
-    drawApproval(doc);
+    if (has('approval')) drawApproval(doc);
 
-    const has = (key) => R.heads.some((head) => head.key === key);
     drawTocPage(doc, R, tocPage, {
       locale,
       accent: R.accent,
-      groups: [
-        [
-          L('guideMgmt', locale),
-          T('guideMgmtWhat', locale),
-          [['ch-summary', sectionLabel(R.numbers.summary)]],
-        ],
-        [
-          L('guideExpert', locale),
-          T('guideExpertWhat', locale),
-          [
-            ['ch-scope', R.numbers.scope],
-            ['ch-dpia', R.numbers.dpia],
-            ['ch-ropa', R.numbers.ropa],
-            ['ch-answers', R.numbers.answers],
-          ]
-            .filter(([key]) => has(key))
-            .map(([key, num]) => [key, sectionLabel(num)]),
-        ],
-        [
-          L('guideAudit', locale),
-          T('guideAuditWhat', locale),
-          [
-            ['app-sources', L('appendixLabel', locale, R.letters.sources)],
-            ['app-docinfo', L('appendixLabel', locale, R.letters.docInfo)],
-            ['app-approval', L('appendixLabel', locale, R.letters.approval)],
-          ],
-        ],
-      ],
+      groups: readingGuide(
+        plan,
+        R.heads,
+        CHAPTER_KEYS,
+        (id) => T(id === 'summary' && !D.hasData ? 'guide.status' : `guide.${id}`, locale),
+        locale,
+      ),
     });
     const docLine = [
       R.assessmentId,

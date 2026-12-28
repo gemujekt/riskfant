@@ -99,6 +99,25 @@ export function needsDerivedResult(stored, runtime) {
   return runtime.completed === true && Boolean(classOf(runtime));
 }
 
+/** True when the replayed answers give another class than the stored one, for example since a prohibition applies. */
+export const resultChanged = (stored, runtime) =>
+  runtime?.completed === true && Boolean(classOf(stored)) && classOf(stored) !== classOf(runtime);
+
+/**
+ * True when the result has to be confirmed because prohibitions started to apply after the check. The
+ * review of the runtime does not tell this case from an import.
+ */
+export function prohibitionStarted(st) {
+  const { reviewRequired, derivedFieldMismatches = [] } = st?.importedClassificationReview || {};
+  const practices = st?.prohibitedPractices || [];
+  return (
+    reviewRequired === true &&
+    derivedFieldMismatches.some((m) => m.field === 'prohibited' && m.replayedValue === true) &&
+    practices.length > 0 &&
+    practices.every((v) => (st.futureProhibitionPractices || []).includes(v))
+  );
+}
+
 /** System-profile roles the role question (E1) offers under the same identifier. */
 const PROFILE_ROLES_IN_E1 = new Set([
   'provider',

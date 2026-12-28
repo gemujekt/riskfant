@@ -87,6 +87,8 @@
   --faint: #5c6878;
   --line: #dce2e9;
   --line-strong: #c4ccd6;
+  /* Outline of input fields and switches: 3:1 against every surface they stand on. */
+  --line-field: #818d9d;
   --line-soft: #e9edf1;
   --accent: #b64a1b;
   --accent-hover: #a3410f;
@@ -94,6 +96,7 @@
   --accent-soft: #fdf0e9;
   --accent-line: #f1c7b2;
   --focus: #c94a14;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23354257' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --w-title: 600; --w-heading: 650; --w-display: 650;
   --r-s: 8px; --r: 8px;
   --shadow: 0 1px 2px rgba(27,37,50,.05), 0 6px 18px -10px rgba(27,37,50,.12);
@@ -102,15 +105,17 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12161c; --surface: #1c222b; --surface-2: #171c23; --sunken: #171c23;
   --ink: #e8edf4; --ink-2: #c3cbd6; --muted: #c3cbd6; --faint: #aab4c1;
-  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37;
+  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37; --line-field: #6b788a;
   --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22;
-  --focus: #f26b2e; } }
+  --focus: #f26b2e;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3cbd6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); } }
 :root[data-theme="dark"] {
   --bg: #12161c; --surface: #1c222b; --surface-2: #171c23; --sunken: #171c23;
   --ink: #e8edf4; --ink-2: #c3cbd6; --muted: #c3cbd6; --faint: #aab4c1;
-  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37;
+  --line: #313a46; --line-strong: #46515f; --line-soft: #262d37; --line-field: #6b788a;
   --accent: #f26b2e; --accent-hover: #ff8450; --accent-ink: #12161c; --accent-soft: #3a2419; --accent-line: #6b3a22;
   --focus: #f26b2e;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3cbd6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Table headers keep the base weight: they never wrap, so the heavier title weight
@@ -138,7 +143,7 @@
   :root .rk-res col.rk-c-risk { width: 108px; }
   :root .rk-res col.rk-c-meas { width: 124px; }
   :root .rk-res col.rk-c-act { width: 96px; }
-  :root .rk-res th { white-space: normal; }
+  :root .rk-res :is(th, td .pill) { white-space: normal; }
   /* Threat list: the detail gets more of the width; list head and risk pills wrap as whole items. */
   :root .wb-grid { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); }
   :root .wb-lh { flex-wrap: wrap; row-gap: 4px; flex: none; }

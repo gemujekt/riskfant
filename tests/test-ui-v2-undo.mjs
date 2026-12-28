@@ -9,6 +9,10 @@ import {
   revertValue,
 } from '../src/ui-v2/lib/undo.js';
 import { store } from '../src/ui-v2/lib/store.js';
+import { oversight, writeOversight } from '../src/ui-v2/lib/oversight.js';
+import { recordDecision } from '../src/oversight/decisions.js';
+import { currentEvidence } from '../src/oversight/evidence.js';
+import { saveCheck } from '../src/ui-v2/modules/nachweise/actions.js';
 import * as M from '../src/ui-v2/modules/risiko/model.js';
 import {
   changeCustomThreat,
@@ -131,5 +135,45 @@ const after = { 10: { text: 'a' }, 12: { relevant: false } };
   assert.deepEqual(names(), ['102 Second', '103 Third']);
   assert.equal(M.entryOf(6).relevant, false);
   assert.equal(nextCustomNumber(), 104);
+}
+{
+  // The decision on the residual risk of an own threat ends and comes back with it.
+  store.set('oversight', undefined);
+  writeOversight((block) =>
+    recordDecision(
+      block,
+      { key: '103', residual: { score: 9 } },
+      { type: 'accept', decidedBy: 'Kim', reason: 'r', validUntil: '2027-03-01' },
+      { modelId: 'm', now: '2026-12-27T10:00:00.000Z' },
+    ),
+  );
+  const undoRemove = removeCustomThreat(M.threatByKey(103));
+  assert.deepEqual([oversight().decisions, oversight().decisionHistory.length], [{}, 1]);
+  assert.equal(undoRemove(), true);
+  assert.deepEqual([oversight().decisions[103].decidedBy, oversight().decisionHistory], ['Kim', []]);
+}
+{
+  // A check writes the evidence and the status of the measure: both go back, or none of them.
+  store.set('oversight', undefined);
+  const check = {
+    result: 'effective',
+    method: 'test',
+    checkedBy: 'Kim',
+    checkedAt: '2026-12-20',
+    validUntil: '2027-12-20',
+    reference: 'Case 118',
+    note: '',
+    fileName: '',
+    sha256: '',
+  };
+  const states = () => [store.get('measures.items')[0].status, currentEvidence(oversight(), 'MSR-001')?.reference];
+  store.set('measures.items', [{ id: 'MSR-001', title: 'A', status: 'implemented', links: [] }]);
+  assert.equal(saveCheck('MSR-001', check)(), true);
+  assert.deepEqual(states(), ['implemented', undefined]);
+  assert.equal(store.get('oversight'), undefined, 'no empty block stays behind');
+  const undo = saveCheck('MSR-001', check);
+  M.writeMeasures((ms) => (ms.items[0].description = 'later'));
+  assert.equal(undo(), false);
+  assert.deepEqual(states(), ['verified', 'Case 118']);
 }
 console.log('Undo: ok');

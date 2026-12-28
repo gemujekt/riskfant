@@ -1,6 +1,7 @@
 // Mounts the interface: styles, content (rkf), shared views, modules, shell.
 // Called by app.js once the store backend is installed (after boot, storage authority and working
 // window).
+import { guardUnsavedInput } from './shell/unsaved.js';
 import './styles/tokens.css';
 import './styles/components.css';
 import './styles/shell.css';
@@ -21,10 +22,18 @@ import { register as registerPortfolio } from './views/portfolio.js';
 import * as dsgvo from './modules/dsgvo/index.js';
 import * as kivo from './modules/kivo/index.js';
 import * as risiko from './modules/risiko/index.js';
+import * as wirkungsketten from './modules/wirkungsketten/index.js';
+import * as freigabe from './modules/freigabe/index.js';
+import * as ueberpruefung from './modules/ueberpruefung/index.js';
+import * as start from './modules/start/index.js';
 const modules = [
   ['dsgvo', dsgvo],
   ['kivo', kivo],
   ['risiko', risiko],
+  ['wirkungsketten', wirkungsketten],
+  ['freigabe', freigabe],
+  ['ueberpruefung', ueberpruefung],
+  ['start', start],
 ];
 
 let mounted = null;
@@ -46,5 +55,6 @@ export function mountUiV2(root = document.getElementById('app')) {
   // Test and inspection hook (used by the E2E suites).
   mounted = createShell(root);
   window.__rkfShell = { ctx: mounted };
+  guardUnsavedInput();
   return mounted;
 }

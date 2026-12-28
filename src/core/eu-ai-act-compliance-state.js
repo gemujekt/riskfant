@@ -6,6 +6,7 @@
 
 import { START_DATE_OPEN_STATUS } from '../data/eu-ai-act/annex-iii-exception-start.js';
 import { enrichAssessedObligationDeadline } from '../data/eu-ai-act/high-risk-start.js';
+import { SCOPE_OPEN_STATUS } from '../data/eu-ai-act/section-b-scope.js';
 import { DESIGN_CHANGE_STATUS } from '../data/eu-ai-act/transition-rule.js';
 import { getState, setState } from './state.js';
 import {
@@ -554,6 +555,19 @@ export function toggleEuAiActComplianceRequirement({
   return setEuAiActComplianceChecks(nextChecks, { attestations: nextAttestations });
 }
 
+/**
+ * Requirements that only concern relying on an exception of Art. 50(1), by evidence key, with the answer
+ * that rules the exception out. An exception that is still open keeps its requirement.
+ */
+const EXCEPTION_RULED_OUT = Object.freeze({
+  naturalPersonLawEnforcementException: { question: 'R4C', answer: 'exceptionDoesNotApply' },
+  naturalPersonObviousnessException: { question: 'R4B', answer: 'notObvious' },
+});
+function isExceptionRuledOut(item, answers) {
+  const rule = EXCEPTION_RULED_OUT[item.evidenceKey];
+  return Boolean(rule) && [answers?.[rule.question]].flat().includes(rule.answer);
+}
+
 function requirementApplicationMetadata(obligation, requirement) {
   const legalLayer =
     requirement.legalLayer || obligation.legalLayer || AI_ACT_LEGAL_LAYER.currentLaw;
@@ -572,10 +586,12 @@ function requirementApplicationMetadata(obligation, requirement) {
   return {
     ...(deadlineInfo.status === START_DATE_OPEN_STATUS ? { startDateOpen: true } : {}),
     ...(deadlineInfo.status === DESIGN_CHANGE_STATUS ? { designChangeOnly: true } : {}),
-    // Under the transition rule still the date of the provision: confirmations are stored with it.
+    ...(deadlineInfo.status === SCOPE_OPEN_STATUS ? { scopeOpen: true } : {}),
+    // A state in place of the date keeps the date of the provision: confirmations are stored with it.
     provisionApplicableFrom:
       explicitDate ||
-      deadlineInfo.transition?.startDates[0] ||
+      deadlineInfo.transition?.provisionDate ||
+      deadlineInfo.scopeOpen?.startDate ||
       resolveAiActOperativeApplicationDate(deadlineInfo),
     applicationBaselineReviewRequired:
       deadlineInfo.status === 'requiresLegalReview' ||
@@ -770,6 +786,9 @@ function buildComplianceLegalOptions(aiactState, options) {
   };
 }
 
+/** A state in place of the start date: the requirement never counts as applying now. */
+const isHeldBack = (item) => item.designChangeOnly === true || item.scopeOpen === true;
+
 function resolveRequirementLegalLayer(item, legalStatus) {
   const amendmentInForce = legalStatus.operativeLayer === AI_ACT_LEGAL_LAYER.inForce;
   if (item.bindingLevel === 'voluntary-non-conclusive') {
@@ -797,7 +816,7 @@ function resolveRequirementLegalLayer(item, legalStatus) {
   if (!adoptedFuture) {
     const provisionApplicableFrom = normalizeIsoDate(item.provisionApplicableFrom);
     const provisionApplicable =
-      item.designChangeOnly !== true &&
+      !isHeldBack(item) &&
       provisionApplicableFrom !== null &&
       legalStatus.asOfDate >= provisionApplicableFrom;
     return {
@@ -822,6 +841,7 @@ function resolveRequirementLegalLayer(item, legalStatus) {
   );
   const provisionApplicable =
     amendmentInForce &&
+    !isHeldBack(item) &&
     (!provisionApplicableFrom ||
       legalStatus.asOfDate >= provisionApplicableFrom ||
       (legalStatus.activationMode === 'static-in-force' &&
@@ -861,11 +881,9 @@ function startedToApplySince(attestation, item) {
   );
 }
 
-/** The transition rule of Art. 111(2) asks for nothing a confirmation of the duty did not cover. */
-function coveredByTransitionRule(attestation, item) {
-  return (
-    item.designChangeOnly === true && attestation.attestedCompletionLayer === 'operative-compliance'
-  );
+/** A requirement that is held back asks for nothing a confirmation of the duty did not cover. */
+function coveredWhileHeldBack(attestation, item) {
+  return isHeldBack(item) && attestation.attestedCompletionLayer === 'operative-compliance';
 }
 
 function resolveComplianceAttestation(
@@ -907,7 +925,7 @@ function resolveComplianceAttestation(
       attestation.attestedCompletionLayer !== item.completionLayer &&
       item.completionLayer !== 'optional-implementation-support' &&
       !startedToApplySince(attestation, item) &&
-      !coveredByTransitionRule(attestation, item)
+      !coveredWhileHeldBack(attestation, item)
     ) {
       reasons.push('completion-layer-changed');
     }
@@ -990,6 +1008,7 @@ export function buildEuAiActComplianceViewState(aiactState = {}, options = {}) {
     },
     attestationNormalizationOptions,
   );
+  const answers = aiactState.answers || aiactState.flowchart?.answers || {};
   const obligationSource =
     aiactState.obligations instanceof Set
       ? [...aiactState.obligations]
@@ -1055,9 +1074,11 @@ export function buildEuAiActComplianceViewState(aiactState = {}, options = {}) {
             (!item.evidenceKey || item.evidenceNote.trim().length > 0),
         }));
       const supersededItems = resolvedItems.filter((item) => item.superseded === true);
-      const items = resolvedItems.filter(
+      const published = resolvedItems.filter(
         (item) => item.superseded !== true && item.hiddenFromPublishedAssessment !== true,
       );
+      const notApplicableItems = published.filter((item) => isExceptionRuledOut(item, answers));
+      const items = published.filter((item) => !notApplicableItems.includes(item));
       const operativeItems = items.filter(
         (item) => item.completionRequired && item.completionLayer === 'operative-compliance',
       );
@@ -1107,6 +1128,7 @@ export function buildEuAiActComplianceViewState(aiactState = {}, options = {}) {
         sections: Array.isArray(obligation.sections) ? obligation.sections : [],
         requirements: Array.isArray(obligation.requirements) ? obligation.requirements : [],
         items,
+        notApplicableItems,
         nextItems,
         checkedCount,
         totalCount,

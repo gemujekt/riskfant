@@ -125,10 +125,6 @@ export const RECOVERY_COPY = Object.freeze({
     'Wiederherstellung wird protokolliert, gespeichert und nachgeprüft …',
     'Recording, saving and verifying restoration …',
   ],
-  standaloneRestart: [
-    'Der neue Arbeitsstand wurde gespeichert und zurückgelesen. Laden Sie die Anwendung neu, um ihn zu prüfen und weiterzuarbeiten. Die vorherige Sitzung bleibt bis dahin gesperrt. Bewahren Sie beide Sicherungsdateien auf.',
-    'The new working state was saved and read back. Reload the application to review it and continue. The previous session remains blocked until then. Keep both backup files.',
-  ],
   standaloneUncertain: [
     'Die Wiederherstellung ist noch nicht vollständig bestätigt. Bearbeiten Sie keine Daten. Laden Sie die Anwendung neu, damit das Wiederanlaufprotokoll geprüft wird. Behalten Sie alle Sicherungsdateien und Browserdaten.',
     'Restoration is not fully confirmed. Do not edit any data. Reload the application so the recovery journal can be checked. Keep all backup files and browser data.',
@@ -148,11 +144,6 @@ export const RECOVERY_COPY = Object.freeze({
   standaloneBootStopped: [
     'Die Bearbeitung wurde zum Schutz Ihrer Daten angehalten. Sichern Sie den lesbaren Rohstand und stellen Sie anschließend eine gültige Sicherung wieder her. Ein fehlerhafter Stand wird nicht als leeres Assessment überschrieben.',
     'Editing was stopped to protect your data. Back up the readable raw state, then restore a valid backup. A damaged state is not overwritten as an empty assessment.',
-  ],
-  standaloneReload: ['Anwendung neu laden', 'Reload application'],
-  standaloneFileReload: [
-    'Bitte laden Sie diese lokale HTML-Datei manuell neu (Browser-Schaltfläche oder Cmd/Ctrl+R). Ein automatischer file://-Wechsel wird nicht ausgelöst.',
-    'Reload this local HTML file manually (browser reload button or Cmd/Ctrl+R). Automatic file:// navigation is not triggered.',
   ],
   backup: ['Gespeicherte Assessments sichern', 'Back up saved assessments'],
   partialCheck: ['Teilrettung prüfen', 'Check partial recovery'],
@@ -211,8 +202,8 @@ export const RECOVERY_COPY = Object.freeze({
     'This backup contains complete saved assessment snapshots and their project metadata, including damaged records and records no longer listed in the overview. It is not an image of the entire portfolio: inventory, recovery archives, global settings, usable file links and keys are excluded. Use the additional raw backup for archives and keep keys safe separately. The file contains confidential data and is not encrypted.',
   ],
   'source-metadata-archived': [
-    'Die ursprünglichen Projektangaben bleiben als Herkunftsnachweis in der Kopie erhalten. Tags werden im Portfolio übernommen. Die Kopie erhält eine neue Identität; alte Datumsangaben, Speicherverknüpfungen und Freigaben werden nicht aktiviert. Bearbeitungsstände werden aus den Assessment-Inhalten neu ermittelt.',
-    'Original project metadata is retained as provenance in the copy. Tags are restored in the portfolio. The copy gets a new identity; old timestamps, storage links and approvals are not activated. Progress is recalculated from the assessment content.',
+    'Die ursprünglichen Projektangaben bleiben als Herkunftsnachweis in der Kopie erhalten. Tags werden im Portfolio übernommen. Die Kopie erhält eine neue Identität; alte Datumsangaben und Speicherverknüpfungen werden nicht aktiviert. Steht das ursprüngliche Assessment noch im Portfolio, gilt seine Freigabe nicht für die Kopie und erscheint dort im Verlauf; sonst bleibt sie in Kraft. Bearbeitungsstände werden aus den Assessment-Inhalten neu ermittelt.',
+    'Original project metadata is retained as provenance in the copy. Tags are restored in the portfolio. The copy gets a new identity; old timestamps and storage links are not activated. If the original assessment is still in the portfolio, its release does not apply to the copy and appears in its history; otherwise the release stays in force. Progress is recalculated from the assessment content.',
   ],
   metadataInvalid: [
     'Die Projektangaben oder ihr Herkunftsnachweis sind beschädigt, mehrdeutig, zu umfangreich oder verwenden ein nicht unterstütztes Format. Sie werden nicht still entfernt. Behalten Sie die Originaldatei und wählen Sie eine andere Sicherung oder einen anderen Eintrag. Geben Sie bei Bedarf nur den Fehlercode weiter.',

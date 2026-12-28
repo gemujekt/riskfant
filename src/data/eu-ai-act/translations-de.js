@@ -180,7 +180,7 @@ export const TRANSLATIONS_DE = {
           label:
             'Eine erste Einheit dieses Hochrisiko-Typs und -Modells liegt vor dem einschlägigen Kapitel-III-Termin',
           description:
-            'Datum des ersten rechtmäßigen Inverkehrbringens bzw. der Inbetriebnahme und Gleichheit von Typ und Modell späterer Einheiten dokumentieren.',
+            'Datum des ersten rechtmäßigen Inverkehrbringens bzw. der Inbetriebnahme und Gleichheit von Typ und Modell späterer Einheiten dokumentieren. Maßgeblich ist der 2. Dezember 2027 für Systeme nach Anhang III und der 2. August 2028 für Produkte nach Anhang I. Ist das System nach beiden Anhängen hochriskant, zählt der frühere Termin, der 2. Dezember 2027.',
         },
         significantDesignChange: {
           label: 'Das Hochrisiko-KI-System weist eine erhebliche Designänderung auf',

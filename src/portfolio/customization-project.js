@@ -1018,6 +1018,16 @@ function modelChangeBlock(snapshot, targetModel) {
   };
 }
 
+/** Whether the preset would change the risk model of an assessment whose threats already rest on one. */
+export function blocksRiskModel(snapshot, presetId) {
+  try {
+    const model = riskModelForProfile(presetId ? { riskConfiguration: { presetId } } : null);
+    return Boolean(modelChangeBlock(snapshot, model));
+  } catch {
+    return false;
+  }
+}
+
 export function customizationValidationContextForSnapshot(snapshot, options = {}) {
   let autosave = null;
   try {

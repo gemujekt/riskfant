@@ -12,7 +12,7 @@
  * SECURITY / PURITY:
  *   - No DOM, no window, no I/O, no Date.now() - deterministic, identical in Node
  *     and the browser; only the day of a point in time depends on the time zone.
- *     Only the CSV cell helpers and the calendar helper are imported.
+ *     Only the CSV cell helpers and the calendar helpers are imported.
  *   - Transforms are a FROZEN registry; `applyPipeline` does only registry lookup
  *     (no eval / Function / dynamic dispatch). A throwing transform is caught.
  *   - `source` paths must be in SOURCE_PATHS (a profile can never read arbitrary
@@ -20,6 +20,7 @@
  */
 
 import { localDay } from '../core/calendar.js';
+import { isCalendarDay } from '../utils/calendar-day.js';
 import { escapeCSV, neutralizeCsvFormula } from './utils.js';
 
 export const MAPPING_PROFILE_SCHEMA_VERSION = '1.0';
@@ -331,10 +332,14 @@ function numberOrNull(v) {
   const n = asString(v).trim() === '' ? NaN : Number(v);
   return Number.isFinite(n) ? n : null;
 }
-/** Day of a date: a point in time gives the local day like every report, anything else its text. */
+/**
+ * Day of a date: a point in time gives the local day like every report, anything else its text, also a
+ * date the calendar does not have.
+ */
 function dayOf(v) {
   const text = asString(v);
-  return (/^\d{4}-\d{2}-\d{2}T/.test(text) && localDay(text)) || text.slice(0, 10);
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})T/.exec(text) || [];
+  return (day && isCalendarDay(+year, +month, +day) && localDay(text)) || text.slice(0, 10);
 }
 
 // Transform definitions. `validateArg` here returns a REASON CODE (or null);

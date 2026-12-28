@@ -9,8 +9,10 @@
  * the requested language, like the catalog lists of the PDF report. The catalog mitigation is found
  * by its id (origin.catalogMitigationId, e.g. "T-010.mit.1") or, for measures without that id (project
  * files without it, demo data, the public export projection, which drops the id), by the title among
- * the mitigations of the linked threats. Titles changed by the user stay as they are. Display only:
- * the stored measure and all machine-readable exports keep their title.
+ * the mitigations of the linked threats. A title the catalog has reworded since then stays the title
+ * under which the measure was planned and implemented, in the requested language. Titles changed by
+ * the user stay as they are. Display only: the stored measure and all machine-readable exports keep
+ * their title.
  */
 import {
   profileControl,
@@ -19,6 +21,7 @@ import {
 } from '../data/threats/profile-control.js';
 import { tFor } from '../core/i18n.js';
 import { listThreats } from '../data/threats/index.js';
+import { formerMitigationLabelOf } from '../data/threats/mitigation-identity.js';
 
 const LANGS = ['de', 'en'];
 const norm = (s) =>
@@ -102,12 +105,15 @@ export function catalogMitigationOf(measure) {
         (t) => linked.has(String(t?.number ?? '')) || linked.has(String(t?.id ?? '')),
       )
     : threats;
-  for (const threat of scope) {
-    const found = (threat?.recommendedMitigations || []).find((m) =>
-      candidateValues(m).includes(title),
-    );
-    if (found) return found;
-  }
+  // A current title always wins over a former one.
+  for (const matches of [
+    (m) => candidateValues(m).includes(title),
+    (m) => formerMitigationLabelOf(m, title),
+  ])
+    for (const threat of scope) {
+      const found = (threat?.recommendedMitigations || []).find(matches);
+      if (found) return found;
+    }
   return null;
 }
 
@@ -130,5 +136,6 @@ export function measureDisplayTitle(measure, language) {
   const translated = labelOf(mitigation, language === 'en' ? 'en' : 'de');
   if (!translated) return title;
   if (!title || candidateValues(mitigation).includes(norm(title))) return translated;
-  return title;
+  const former = formerMitigationLabelOf(mitigation, title);
+  return former ? former[language === 'en' ? 'en' : 'de'] : title;
 }

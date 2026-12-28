@@ -19,12 +19,15 @@
  * (netto-plausibility-notice.js).
  *
  * Follows the design of open-items.js: no DOM, threat-state or risk-model
- * access HERE. The shared adapter (netto-plausibility-notice.js, for the
+ * access HERE; the catalogue is read only to recognise the same measure in both
+ * places (measure-display-title.js). The shared adapter (netto-plausibility-notice.js, for the
  * register AND the PDF report) resolves scores, set flags and the panel status
  * through the status resolver (services/threat-assessment-status.js) and
  * passes only finished values per threat. This keeps the module testable
  * without any catalogue, state or model dependency.
  */
+
+import { catalogMitigationOf, measureDisplayTitle } from './measure-display-title.js';
 
 /**
  * Measure statuses by basis: a documented measure is implemented or still
@@ -61,8 +64,48 @@ function plannedItemStatus(item) {
 }
 
 /**
+ * What ONE register measure supports. A measure whose last check found no
+ * effect carries no reduction, whatever its status; it counts as a measure
+ * that still has to work. `verification` mirrors the last check.
+ * @returns {'implemented'|'planned'|'none'}
+ */
+export function registerMeasureBasis(measure) {
+  const status = measure?.status;
+  if (REGISTER_STATUSES_PLANNED.includes(status)) return MEASURE_BASIS.PLANNED;
+  if (!REGISTER_STATUSES_IMPLEMENTED.includes(status)) return MEASURE_BASIS.NONE;
+  return measure.verification?.result === 'ineffective'
+    ? MEASURE_BASIS.PLANNED
+    : MEASURE_BASIS.IMPLEMENTED;
+}
+
+const normalized = (text) =>
+  String(text ?? '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+/**
+ * Whether a register measure is the one an item of step 2 was taken over into:
+ * the same catalogue or profile control, or the same title in either language.
+ */
+export function isTakenOverAs(item, measure) {
+  const id = String(item?.controlId || '').trim();
+  if (id && id === (measure?.origin?.catalogMitigationId || catalogMitigationOf(measure)?.id))
+    return true;
+  const text = normalized(item?.text ?? item);
+  return (
+    text !== '' &&
+    [measure?.title, measureDisplayTitle(measure, 'de'), measureDisplayTitle(measure, 'en')].some(
+      (title) => normalized(title) === text,
+    )
+  );
+}
+
+/**
  * Pure classification of the measure basis of ONE threat from the items in
- * step 2 (readPlannedItems()) and the register measures linked to it. Shared
+ * step 2 (readPlannedItems()) and the register measures linked to it. An item
+ * that was taken over into the register counts with the status there; its own
+ * status is from before and is not kept up to date. Shared
  * rule for the register, the PDF reports, DOCX, step 2 and step 3; no
  * evaluation may keep its own copy.
  * @param {Array<object|string>} plannedItems items from step 2
@@ -70,19 +113,18 @@ function plannedItemStatus(item) {
  * @returns {'implemented'|'planned'|'none'}
  */
 export function classifyMeasureBasis(plannedItems, linkedMeasures) {
-  let planned = false;
+  const linked = Array.isArray(linkedMeasures) ? linkedMeasures : [];
+  const found = new Set(linked.map(registerMeasureBasis));
   for (const item of Array.isArray(plannedItems) ? plannedItems : []) {
     const status = plannedItemStatus(item);
-    if (status == null) continue;
-    if (PLANNED_ITEM_STATUSES_IMPLEMENTED.includes(status)) return MEASURE_BASIS.IMPLEMENTED;
-    if (PLANNED_ITEM_STATUSES_PLANNED.includes(status)) planned = true;
+    if (status == null || linked.some((measure) => isTakenOverAs(item, measure))) continue;
+    if (PLANNED_ITEM_STATUSES_IMPLEMENTED.includes(status)) found.add(MEASURE_BASIS.IMPLEMENTED);
+    if (PLANNED_ITEM_STATUSES_PLANNED.includes(status)) found.add(MEASURE_BASIS.PLANNED);
   }
-  for (const measure of Array.isArray(linkedMeasures) ? linkedMeasures : []) {
-    const status = measure?.status;
-    if (REGISTER_STATUSES_IMPLEMENTED.includes(status)) return MEASURE_BASIS.IMPLEMENTED;
-    if (REGISTER_STATUSES_PLANNED.includes(status)) planned = true;
-  }
-  return planned ? MEASURE_BASIS.PLANNED : MEASURE_BASIS.NONE;
+  return (
+    [MEASURE_BASIS.IMPLEMENTED, MEASURE_BASIS.PLANNED].find((basis) => found.has(basis)) ||
+    MEASURE_BASIS.NONE
+  );
 }
 
 /**

@@ -492,16 +492,17 @@ export default {
   'projectFile.exportFailedUnexpected':
     'The project file could not be created. No file was created. Please try again.',
   'projectFile.importPreviewTitle': 'Review project file',
-  'projectFile.projectName': 'Project',
+  'projectFile.projectName': 'Assessment',
   'projectFile.exportedAt': 'Exported at',
   'projectFile.schemaVersion': 'Schema version',
-  'projectFile.projectVersion': 'Project version',
+  'projectFile.projectVersion': 'Assessment version',
   'projectFile.appVersion': 'App version',
   'projectFile.catalogVersion': 'Catalog version',
   'projectFile.riskModelVersion': 'Risk model',
   'projectFile.assessmentCount': 'Threat assessments',
   'projectFile.measureCount': 'Measures',
   'projectFile.containedModules': 'Included modules',
+  'projectFile.oversight': 'Decisions and release',
   // Module names as in the navigation.
   'projectFile.module.core': 'AI Risk Check',
   'projectFile.module.euAiAct': 'EU AI Act Check',
@@ -519,9 +520,9 @@ export default {
   'projectFile.compatibilityStatus.futureVersion': 'Newer file version',
   'projectFile.warnings': 'Notices',
   'projectFile.backupCurrentFirst':
-    'Export the current project as a project file before importing',
+    'Export the open assessment as a project file before importing',
   'projectFile.cancel': 'Cancel',
-  'projectFile.importConfirm': 'Import project',
+  'projectFile.importConfirm': 'Import',
   'projectFile.importWithBackup': 'Export and import',
   'projectFile.importSuccess': 'Project file imported completely.',
   'projectFile.importSuccessWithBackup':
@@ -615,8 +616,6 @@ export default {
   'catalog.custom': 'Custom',
   'catalog.projectSpecific': 'Project-Specific',
   'catalog.baseLegend': 'Standard Catalog ({n})',
-  'catalog.baseLegendTooltip':
-    'Active profile catalog may include fewer threats when the system profile does not apply some threats. The evaluated count in the header reflects the effective list.',
   'catalog.customLegend': 'Project specific',
   'catalog.supplyChain': 'Supply Chain',
 
@@ -793,14 +792,14 @@ export default {
   'threat.review.completeHint':
     'No open relevance decision and no open inherent risk in the active catalog.',
   'threat.review.completeResidualOpen': 'All threats decided, inherent risks assessed',
-  'threat.review.inherentOpenTitle': '{count} applicable threats without an assessed inherent risk',
-  'threat.review.inherentOpenTitleOne': '1 applicable threat without an assessed inherent risk',
+  'threat.review.inherentOpenTitle': '{count} relevant threats without an assessed inherent risk',
+  'threat.review.inherentOpenTitleOne': '1 relevant threat without an assessed inherent risk',
   'threat.review.inherentOpenHint':
-    'The threat assessment is complete once every applicable threat has an assessed inherent risk. Click to view:',
+    'The threat assessment is complete once every relevant threat has an assessed inherent risk. Click to view:',
   'threat.review.residualOpenHint':
-    '{count} applicable threats without an assessed residual risk. This does not block completing the assessment, but the residual figures stay incomplete.',
+    '{count} relevant threats without an assessed residual risk. This does not block completing the assessment, but the residual figures stay incomplete.',
   'threat.review.residualOpenHintOne':
-    '1 applicable threat without an assessed residual risk. This does not block completing the assessment, but the residual figures stay incomplete.',
+    '1 relevant threat without an assessed residual risk. This does not block completing the assessment, but the residual figures stay incomplete.',
   'threatCard.riskLevelsPrefix': 'Risk Levels',
   'threatCard.baseCatalogLegend': 'Standard Catalog ({n})',
   'threatCard.customLegend': 'Project specific',
@@ -876,8 +875,8 @@ export default {
   'export.json.feat5': 'Re-import via Import Assessment',
   'export.evidence.title': 'Evidence Bundle',
   'export.evidence.desc':
-    'All-or-nothing package of three PDF and three XLSX reports from the same frozen measures snapshot plus machine-readable state, with a SHA-256 manifest and provenance.',
-  'export.evidence.feat1': 'Three PDF and three XLSX reports (threats, EU AI Act, GDPR)',
+    'All-or-nothing package of the PDF and XLSX reports of the checks that were used, from the same frozen measures snapshot, plus machine-readable state, with a SHA-256 manifest and provenance.',
+  'export.evidence.feat1': 'PDF and XLSX report for every check that was used',
   'export.evidence.feat2': 'Machine-readable state, re-importable',
   'export.evidence.feat3': 'SHA-256 manifest and SHA256SUMS per file',
   'export.evidence.feat4':
@@ -932,42 +931,16 @@ export default {
   'toast.evidenceBundleVerifyReason.unknown':
     'The evidence package could not be confirmed. Ask the sender for a new evidence package.',
   'export.docx.card.title': 'Word Report',
-  'export.docx.card.desc':
-    'Editable Word counterpart to the PDF for human authoring and redlining. Pick the modules and bundle them into one document or one per module.',
-  'export.docx.card.feat1': 'Branded cover and a real, updatable table of contents',
-  'export.docx.card.feat2':
-    'AI Risk Check, EU AI Act Check and GDPR Check, each with linked measures',
-  'export.docx.card.feat3': 'Selection dialog: choose modules, output and language',
-  'export.docx.card.feat4': 'Risk, DPIA, obligation, and measures registers, fully editable',
   'export.docx.card.btn': 'Download Word',
-  'docx.dialog.title': 'Create Word report',
-  'docx.dialog.intro':
-    'Assemble your Word report: choose the modules, one combined file or one per module, and the report language.',
-  'docx.dialog.modulesLegend': 'Modules',
-  'docx.dialog.module.analysis': 'AI Risk Check',
-  'docx.dialog.module.aiact': 'EU AI Act Check',
-  'docx.dialog.module.dsgvo': 'GDPR Check',
-  'docx.dialog.modeLegend': 'Output',
-  'docx.dialog.modeCombined': 'Combined: one Word document',
-  'docx.dialog.modePerModule': 'Per module: one document per module',
-  'docx.dialog.langLegend': 'Report language',
-  'docx.dialog.langDe': 'German',
-  'docx.dialog.langEn': 'English',
-  'docx.dialog.previewEmpty': 'Please select at least one module.',
-  'docx.dialog.previewCombined': 'Will create: 1 combined document.',
-  'docx.dialog.previewPerModule': 'One document per module will be created, {count} in total.',
-  'docx.dialog.generate': 'Create',
-  'docx.dialog.generating': 'Creating …',
-  'docx.dialog.cancel': 'Cancel',
   'docx.dialog.error':
     'The Word report could not be created. Please try again. If the error persists, export the modules one by one.',
   'docx.toast.exportedOne': 'Word report exported',
   'docx.toast.exportedMany': '{count} Word reports exported',
   'docx.toast.partial':
     '{ok} of {total} Word reports were created. Not created: {failed}. Please export these modules again.',
-  'docx.toast.noModule': 'Please select at least one module.',
   'export.docx.common.yes': 'Yes',
   'export.docx.common.no': 'No',
+  'export.docx.common.open': 'Open',
   'export.docx.module.analysis': 'AI Risk Check',
   'export.docx.module.aiact': 'EU AI Act Check',
   'export.docx.module.dsgvo': 'GDPR Check',
@@ -982,23 +955,18 @@ export default {
   'export.docx.toc.heading': 'Contents',
   'export.docx.footer.page': 'Page',
   'export.docx.footer.of': 'of',
-  'export.docx.toc.hint': 'Right-click and choose "Update field" to build the table of contents.',
   'export.docx.table.threatId': 'ID',
   'export.docx.table.threatName': 'Threat',
   'export.docx.table.lifecyclePhase': 'Lifecycle phase',
-  'export.docx.table.relevance': 'Relevance',
   'export.docx.table.inherentRisk': 'Inherent risk',
   'export.docx.table.residualRisk': 'Residual risk',
   'export.docx.table.plannedMitigations': 'Planned mitigations',
   'export.docx.table.riskJustification': 'Justification',
-  'export.docx.band.low': 'Low',
-  'export.docx.band.medium': 'Medium',
-  'export.docx.band.high': 'High',
-  'export.docx.band.critical': 'Critical',
   'export.docx.section.analysisOpenOne': 'Preliminary: {count} of {total} threats is not decided yet.',
   'export.docx.section.analysisOpen':
     'Preliminary: {count} of {total} threats are not decided yet.',
-  'export.docx.section.analysisPostureNone': 'Residual risk: no rated threats.',
+  'export.docx.section.analysisPostureNone':
+    'The residual risk of the relevant threats has not been evaluated yet.',
   'export.docx.section.analysisPosture':
     'Highest residual risk: {band}. Threats above Low: {count}.',
   'export.docx.section.analysisPlausibility':
@@ -1006,12 +974,11 @@ export default {
   'export.docx.section.analysisPlausibilityOne':
     'Review note: for 1 evaluation the residual risk is below the inherent risk although no mitigation is documented.',
   'export.docx.section.analysisPlannedOnly':
-    'Note: for {count} evaluations the residual risk is below the inherent risk, but the documented measures are not implemented yet.',
+    'Note: for {count} evaluations the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective.',
   'export.docx.section.analysisPlannedOnlyOne':
-    'Note: for 1 evaluation the residual risk is below the inherent risk, but the documented measures are not implemented yet.',
+    'Note: for 1 evaluation the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective.',
   'export.docx.section.analysisIntro':
-    'The audit table below summarizes the evaluated threats with lifecycle phase, relevance, inherent and residual risk, and planned mitigations. Inherent and residual risk are colour-coded by risk band.',
-  'export.docx.aiact.classification': 'Classification',
+    'Relevant threats, the highest risks first. The colors show the risk level.',
   'export.docx.aiact.role': 'Role / entity',
   'export.docx.aiact.highRisk': 'High-risk system',
   'export.docx.aiact.highRiskBasis': 'High-risk basis',
@@ -1020,28 +987,21 @@ export default {
   'export.docx.aiact.countOfVoluntary': '{done} of {total} (excluded from mandatory progress)',
   'export.docx.aiact.requirements': 'Requirements met',
   'export.docx.aiact.statusNotes': 'Status notes: ',
-  'export.docx.aiact.decisionPath': 'Assessment Decision Path',
   'export.docx.aiact.colStep': 'Assessment step',
   'export.docx.aiact.colQuestion': 'Question',
   'export.docx.aiact.colAnswer': 'Selected answer',
   'export.docx.aiact.colArticle': 'Article',
-  'export.docx.aiact.obligations': 'Your Obligations',
   'export.docx.aiact.colOblId': 'No.',
   'export.docx.aiact.colTitle': 'Title',
-  'export.docx.aiact.colDeadline': 'Deadline',
   'export.docx.aiact.colNormStatus': 'Norm status',
   'export.docx.aiact.colProgress': 'Progress',
   'export.docx.aiact.userInputs': 'User Inputs',
-  'export.docx.aiact.colQid': 'Question ID',
-  'export.docx.aiact.colSection': 'Section',
-  'export.docx.fria.title': 'Fundamental Rights Impact Assessment (FRIA, Art. 27)',
   'export.docx.fria.staleNote':
     'The current classification does not establish a FRIA duty under Art. 27. The content below was captured under a previous classification and is retained for documentation purposes.',
   'export.docx.fria.dsfaNote':
     'Where the required DPIA already covers FRIA elements, this FRIA may cross-reference the relevant DPIA sections or include relevant parts of it (Art. 27(4)); overlapping elements need not be captured twice.',
   'export.docx.fria.colElement': 'Element (Art. 27(1))',
   'export.docx.fria.colContent': 'Captured content',
-  'export.docx.dsgvo.dsfaHeadline': 'DPIA Determination (Art. 35 GDPR)',
   'export.docx.dsgvo.wp248Score': 'WP 248 criteria value (weighted)',
   'export.docx.dsgvo.legalBasis': 'Legal basis',
   'export.docx.dsgvo.reason': 'Reason: ',
@@ -1050,18 +1010,13 @@ export default {
   'export.docx.dsgvo.colStatus': 'Status',
   'export.docx.dsgvo.contextNote':
     'The DPIA determination is an indication based on Art. 35 GDPR and WP248 criteria and should be reviewed and documented by the responsible privacy function.',
-  'export.docx.dsgvo.risk': 'Processing risk',
+  'export.docx.dsgvo.risk': 'Privacy risk',
   'export.docx.dsgvo.checkpoints': 'Checkpoints',
   'export.docx.dsgvo.colCheckpoint': 'Checkpoint',
-  'export.docx.dsgvo.noCheckpoints': 'The answers give rise to no checkpoints.',
-  'export.docx.dsgvo.noActions': 'The answers give rise to no recommendations.',
-  'export.docx.dsgvo.answers': 'Answered questions as evidence',
-  'export.docx.dsgvo.scopeNote':
-    'Only the questions that apply in the current context are listed, as in the PDF report.',
+  'export.docx.dsgvo.scopeNote': 'The table lists the questions that apply to this assessment.',
   'export.docx.cover.subtitle': 'riskfant',
   'export.docx.cover.created': 'Created',
   'export.docx.cover.combinedTitle': 'Combined report',
-  'export.docx.cover.combinedFilename': 'Combined-Report',
   'export.docx.cover.system': 'System',
   'export.docx.cover.version': 'Assessment version',
   'export.docx.cover.modules': 'Modules',
@@ -1078,7 +1033,7 @@ export default {
   'export.table.module.euAiAct': 'EU AI Act Check',
   'export.table.module.gdpr': 'GDPR Check',
   'export.table.sheet.systemOverview': 'System overview',
-  'export.table.sheet.decisionLog': 'Decisions',
+  'export.table.sheet.decisionLog': 'Decision log',
   'export.table.sheet.riskAssessment': 'Risk assessment',
   'export.table.sheet.mitigationPlan': 'Mitigation plan',
   'export.table.sheet.frameworkReferences': 'References',
@@ -1088,6 +1043,7 @@ export default {
   'export.table.sheet.measureScope': 'Measure scope',
   'export.table.sheet.measuresRegister': 'Measures register',
   'export.table.sheet.unlinkedMeasures': 'Further measures',
+  'export.table.sheet.chainRelations': 'Links between threats',
   'export.table.sheet.overview': 'Overview',
   'export.table.sheet.userInputs': 'Answers',
   'export.table.sheet.decisionPath': 'Decision path',
@@ -1101,6 +1057,11 @@ export default {
   'export.table.sheet.gdpr': 'Questions',
   'export.table.sheet.dpia': 'Impact assessment',
   'export.table.sheet.recommendations': 'Recommendations',
+  'export.table.sheet.ropa': 'Record of processing details',
+  'export.table.sheet.plausibility': 'Plausibility notes',
+  'export.table.sheet.roles': 'Obligations by role',
+  'export.table.sheet.crosswalk': 'Relation to the AI Act',
+  'export.table.sheet.checkpoints': 'Checkpoints',
   'export.table.sheet.documentInfo': 'Document information',
   'export.table.sheet.comparison': 'Comparison',
   'export.table.sheet.currentAssessment': 'Current assessment',
@@ -1166,13 +1127,10 @@ export default {
   'export.measures.commentAuthor': 'Author',
   'export.measures.commentCreatedAt': 'Created at',
   'export.measures.commentBody': 'Comment',
-  'export.docx.measures.title': 'Registered measures for this module',
   'export.docx.measures.asOf': 'As of',
   'export.docx.measures.registerCount': 'Measures in the register',
   'export.docx.measures.moduleCount': 'Of these in this module',
   'export.docx.matrix.axes': 'Rows: {rows}. Columns: {columns}.',
-  'export.docx.measures.createdUpdated': 'Created | updated',
-  'export.docx.measures.historyComments': 'History | comments',
 
   // Diagram exports: risk matrix + EU AI Act flowchart as SVG/PNG
   'export.diagram.matrix.card.title': 'Risk matrix as image',
@@ -1209,7 +1167,7 @@ export default {
   // Mapping-Profile export
   'export.mapping.card.title': 'Mapping export (EU AI Act)',
   'export.mapping.card.desc':
-    'Map the EU AI Act assessment into a customer-defined target schema and export as CSV or JSON.',
+    'Map the results of the EU AI Act Check into a customer-defined target schema and export as CSV or JSON.',
   'export.mapping.card.feat1': 'Define target columns, types and field bindings',
   'export.mapping.card.feat2':
     'Whitelisted transforms (mapValue, dateOnly, joinList …), no scripting',
@@ -1320,7 +1278,7 @@ export default {
   'export.mapping.toast.invalid': 'The profile is incomplete or invalid.',
   'export.mapping.toast.saveFailed': 'Could not save the profile.',
   'export.mapping.toast.saved': 'Profile saved.',
-  'export.mapping.toast.ran': 'Mapping export provided for download ({rows} data rows).',
+  'export.mapping.toast.ran': 'Mapping export provided for download (data rows: {rows}).',
   'export.mapping.toast.runWarnings':
     '{n} values were adjusted during export, for example truncated. The preview in the profile editor shows the details.',
   'export.mapping.toast.runUnavailable':
@@ -1411,7 +1369,7 @@ export default {
   'export.annex.card.btn': 'Open readiness report / OSCAL',
   'export.annex.dialog.title': 'EU AI Act readiness report / OSCAL',
   'export.annex.dialog.intro':
-    'Choose which machine-readable compliance artefact to generate from the current EU AI Act assessment.',
+    'Choose which machine-readable compliance artefact to generate from the current EU AI Act Check.',
   'export.annex.dialog.formatLegend': 'Export format',
   'export.annex.dialog.cancel': 'Cancel',
   'export.annex.dialog.export': 'Export',
@@ -1436,7 +1394,7 @@ export default {
   'export.annex.format.operatorDossierDesc':
     'For the deployer role: a readiness dossier of the deployer obligations (Art. 26 ff., Art. 27 fundamental rights impact assessment). Use this instead of Annex IV if you are a deployer.',
   'export.annex.format.notApplicable': 'Not applicable',
-  'export.annex.toast.annexDone': 'Annex IV readiness report exported.',
+  'export.annex.toast.annexDone': 'Annex IV report exported.',
   'export.annex.toast.oscalDone':
     'OSCAL bundle exported (catalog, component-definition, assessment-results, POA&M).',
   'export.annex.toast.oscalSplitDone':
@@ -1451,7 +1409,7 @@ export default {
   'export.annex.stub.disclaimer':
     'This record was generated automatically from the assessment data. It documents the non-applicability of the requested artifact and does not replace a legal or conformity assessment.',
   'export.annex.stub.recommendAnnex':
-    'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act assessment.',
+    'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act Check.',
   'export.annex.stub.recommendDossier':
     'Use the deployer dossier (Art. 26 ff.) for this role, or confirm a provider handover under Art. 25 if it applies.',
   'export.annex.stub.recommendNoAnnex':
@@ -1459,7 +1417,7 @@ export default {
   'export.annex.stub.recommendOscal':
     'There is no separate document for this role or classification. The export in OSCAL format and the PDF report of the EU AI Act Check contain the captured obligations.',
   'export.annex.stub.recommendResolve':
-    'Resolve the classification in the EU AI Act assessment before exporting a compliance artifact.',
+    'Resolve the classification in the EU AI Act Check before exporting a compliance artifact.',
   'export.annex.section.1': 'General description of the AI system',
   'export.annex.section.2': 'Detailed description of the elements and the development process',
   'export.annex.section.3': 'Monitoring, functioning and control of the AI system',
@@ -1476,13 +1434,13 @@ export default {
   'export.annex.note.2':
     'Training/validation/test data datasheets, system architecture and the algorithms/optimisation details are not captured by the assessment and must be supplied from the technical documentation.',
   'export.annex.note.3':
-    'No obligations on monitoring, functioning and human control (Art. 12/13/14) are present for this classification. Capture them in the EU AI Act assessment or document them separately.',
+    'No obligations on monitoring, functioning and human control (Art. 12/13/14) are present for this classification. Capture them in the EU AI Act Check or document them separately.',
   'export.annex.note.4':
     'Concrete performance-metric values (accuracy, robustness, cybersecurity test results) are not captured by the assessment and must be supplied from validation/test reports.',
   'export.annex.note.5':
     'A quantified threat / residual-risk summary is not available in this export model. Add it from the results of the AI Risk Check.',
   'export.annex.note.5.art9':
-    'No Art. 9 risk-management obligation is present for this classification. Capture it in the EU AI Act assessment or document the risk-management system separately.',
+    'No Art. 9 risk-management obligation is present for this classification. Capture it in the EU AI Act Check or document the risk-management system separately.',
   'export.annex.note.6':
     'A lifecycle change log (planned and actual changes over time) is not captured by the assessment and must be supplied from change management.',
   'export.annex.note.7':
@@ -1496,15 +1454,15 @@ export default {
   'export.annex.note.scheduled':
     'The obligations for this point are captured in the assessment. They apply from a later date and are listed under the planned requirements.',
   'export.annex.note.3.contradiction':
-    'Contradiction: the system is flagged as high-risk, but no obligations on monitoring, functioning and human control (Art. 12/13/14) are present in the model. Finalize the classification in the EU AI Act assessment.',
+    'Contradiction: the system is flagged as high-risk, but no obligations on monitoring, functioning and human control (Art. 12/13/14) are present in the model. Finalize the classification in the EU AI Act Check.',
   'export.annex.note.5.art9.contradiction':
-    'Contradiction: the system is flagged as high-risk, but no Art. 9 risk-management obligation is present in the model. Finalize the classification in the EU AI Act assessment.',
+    'Contradiction: the system is flagged as high-risk, but no Art. 9 risk-management obligation is present in the model. Finalize the classification in the EU AI Act Check.',
   'export.annex.integrity.c1.title': 'Risk class contradicts the high-risk flag',
   'export.annex.integrity.c1.detail':
-    'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act assessment so the flag and the risk class agree.',
+    'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act Check so the flag and the risk class agree.',
   'export.annex.integrity.c2.title': 'High-risk system without its core obligations',
   'export.annex.integrity.c2.detail':
-    'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act assessment.',
+    'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act Check.',
   'export.annex.integrity.c3.title': 'Role and document type do not match',
   'export.annex.integrity.c3.detail':
     'Annex IV technical documentation is borne by the provider (Art. 11) and, by extension, the product manufacturer (Art. 25(3)) and the authorised representative (Art. 22). None of the recorded roles carries this duty. Distributors, importers and deployers are considered providers only under the conditions of Art. 25(1) (own name or trademark, substantial modification or changed intended purpose).',
@@ -1513,7 +1471,7 @@ export default {
     'The system is in production but no intended purpose is captured. Add it in the finished document.',
   'export.annex.integrity.c5.title': 'Production system without a finalized risk class',
   'export.annex.integrity.c5.detail':
-    'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act assessment.',
+    'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act Check.',
   'export.annex.integrity.c6.title': 'Annex IV document for a prohibited AI practice',
   'export.annex.integrity.c6.detail':
     'The system is classified as a prohibited practice (Art. 5), but Annex IV technical documentation presupposes lawful market placement. A prohibited system must not be placed on the market or put into service and cannot have valid Annex IV documentation. Resolve the classification or stop the documentation.',
@@ -1535,7 +1493,7 @@ export default {
     'The Art. 26 operation and Art. 27 fundamental-rights duties of this dossier apply to high-risk systems. The finalized risk class does not trigger them, so those sections are out of scope. The AI-literacy (Art. 4) and transparency (Art. 50) duties remain and stay relevant for a deployer.',
   'export.annex.integrity.d2.title': 'Role and document type do not match (deployer dossier)',
   'export.annex.integrity.d2.detail':
-    'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act assessment.',
+    'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act Check.',
   'export.annex.integrity.d3.title': 'Deployer dossier for a prohibited AI practice',
   'export.annex.integrity.d3.detail':
     'The system is classified as a prohibited practice (Art. 5). A prohibited system must not be put into service, so it cannot be lawfully deployed and a deployer dossier for it is contradictory. Resolve the classification or stop the dossier.',
@@ -1589,7 +1547,7 @@ export default {
   'export.annex.operator.roleAdvisory':
     'This dossier covers the deployer obligations (Art. 26 ff.). If you place the system on the market under your own name, make a substantial modification, or change its intended purpose, you act as a provider under Art. 25 and must also draw up the Annex IV technical documentation.',
   'export.annex.operator.roleMismatch':
-    'This dossier targets the deployer role; the assessment is classified as a different role. If you are a provider, use the Annex IV readiness report instead.',
+    'This dossier targets the deployer role; the assessment is classified as a different role. If you are a provider, use the Annex IV report instead.',
   'export.annex.operator.disclaimer':
     "This document was generated automatically from the assessment data. It is a supporting artifact and does not replace a legal or conformity assessment; completeness remains the deployer's responsibility.",
   'export.annex.operator.section.context': 'Deployment context and responsible party',
@@ -1602,7 +1560,7 @@ export default {
   'export.annex.operator.note.literacy':
     'No AI-literacy obligation (Art. 4) is present in this assessment.',
   'export.annex.operator.note.operation':
-    'No Art. 26 deployer obligations are present. For a high-risk deployer they should be captured in the EU AI Act assessment.',
+    'No Art. 26 deployer obligations are present. For a high-risk deployer they should be captured in the EU AI Act Check.',
   'export.annex.operator.note.fria':
     'No fundamental rights impact assessment (Art. 27) is present. Capture it where Art. 27 applies (public bodies and the listed Annex III uses).',
   'export.annex.operator.note.transparency':
@@ -1680,29 +1638,18 @@ export default {
   'summary.plausibilityNotice.textOne':
     'Review note: for 1 threat the residual risk is below the inherent risk although no mitigation is documented. Document a mitigation in the AI Risk Check or correct the residual risk.',
   'summary.plannedOnlyNotice.text':
-    'Note: for {count} threats the residual risk is below the inherent risk, but the documented measures are not implemented yet. Planned measures count only once they are implemented.',
+    'Note: for {count} threats the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective. Planned measures count only once they are implemented.',
   'summary.plannedOnlyNotice.textOne':
-    'Note: for 1 threat the residual risk is below the inherent risk, but the documented measures are not implemented yet. Planned measures count only once they are implemented.',
+    'Note: for 1 threat the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective. Planned measures count only once they are implemented.',
   // Assessment status: only assessed panels enter metrics and matrices.
-  'summary.statusNotice.lead': 'Not fully evaluated:',
-  'summary.statusNotice.residualOpen':
-    '{count} applicable threats without an assessed residual risk (not in the residual metrics and the residual matrix)',
-  'summary.statusNotice.residualOpenOne':
-    '1 applicable threat without an assessed residual risk (not in the residual metrics and the residual matrix)',
-  'summary.statusNotice.inherentOpen':
-    '{count} applicable threats without an assessed inherent risk (not in the inherent matrix)',
-  'summary.statusNotice.inherentOpenOne':
-    '1 applicable threat without an assessed inherent risk (not in the inherent matrix)',
-  'summary.statusNotice.action':
-    'Complete these assessments in the AI Risk Check so that figures and matrices include all threats.',
   'summary.matrixExcludedInherent':
-    '{count} applicable threats without an assessed inherent risk are not shown.',
+    '{count} relevant threats without an assessed inherent risk are not shown.',
   'summary.matrixExcludedResidual':
-    '{count} applicable threats without an assessed residual risk are not shown.',
+    '{count} relevant threats without an assessed residual risk are not shown.',
   'summary.matrixExcludedInherentOne':
-    '1 applicable threat without an assessed inherent risk is not shown.',
+    '1 relevant threat without an assessed inherent risk is not shown.',
   'summary.matrixExcludedResidualOne':
-    '1 applicable threat without an assessed residual risk is not shown.',
+    '1 relevant threat without an assessed residual risk is not shown.',
   'threatAssessmentStatus.label.assessed': 'Assessed',
   'threatAssessmentStatus.label.unassessed': 'Not assessed',
   'threatAssessmentStatus.label.partial': 'Partially assessed',
@@ -1716,7 +1663,7 @@ export default {
   'threatAssessmentStatus.step2.residualPlausibility':
     'Review note: the residual risk is below the inherent risk, but no mitigation is documented for this threat. Document a mitigation or check the residual risk.',
   'threatAssessmentStatus.step2.residualOnlyPlanned':
-    'Note: the residual risk is below the inherent risk, but the documented measures are not implemented yet. Planned measures count only once they are implemented. Check the residual risk.',
+    'Note: the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective. Planned measures count only once they are implemented. Check the residual risk.',
   'threatAssessmentStatus.step2.clearPanel': 'Clear selection',
   'threat.progress.decidedSuffix': 'decided',
   'threat.progress.decidedPercentSuffix': '% decided',
@@ -2029,6 +1976,17 @@ export default {
   'gdpr.disclAcceptBtn': 'Notice read & Start new Assessment',
   'gdpr.disclCancelBtn': 'Cancel',
 
+  'gdpr.report.completion': 'Completion of the assessment',
+  'gdpr.report.completion.changed': 'Completed on {date}, changed since',
+  'gdpr.report.completion.confirm':
+    'To be confirmed after changed rules: risk level at completion on {date} “{then}”, now “{now}”',
+  'gdpr.report.completion.done': 'Completed on {date}',
+  'gdpr.report.completion.open': 'Not yet completed',
+  'gdpr.report.completion.reviewOpen': 'Completed on {date}, DPIA check open',
+  'gdpr.report.completion.withOpen': 'Completed on {date} with open questions (open: {n})',
+  'gdpr.report.progress': 'Progress',
+  'gdpr.report.progressValue': '{answered} of {total} applicable questions answered',
+  'gdpr.report.riskProvisional': 'Provisional privacy risk',
   'gdpr.restartTitle': 'Reset GDPR Assessment',
   'gdpr.restartBody': 'All answers and comments will be deleted. Continue?',
   'gdpr.restartToast': 'GDPR assessment restarted',
@@ -2237,6 +2195,7 @@ export default {
   'gdpr.importWarnings.unknownSections': 'unknown sections ({names})',
   'gdpr.importWarnings.unknownQuestions': 'answers to unknown questions',
   'gdpr.importWarnings.unknownRisk': 'an unknown risk value',
+  'gdpr.importWarnings.unknownValues': 'answers that the question does not offer',
   'gdpr.importWarnings.invalidNumber': 'invalid numeric values',
   'gdpr.importWarnings.tooMany': 'too many entries in one section',
   'gdpr.importWarnings.invalidStructure': 'entries with an invalid structure',
@@ -2367,7 +2326,7 @@ export default {
   'pdf.v2.metaBasis': 'Assessment basis',
   'pdf.v2.metaBasisValue': 'Threat catalog as of {0}',
   'pdf.v2.metaBasisVersionValue': 'Threat catalog, version {0}',
-  'pdf.v2.secDocInfo': 'Document Information',
+  'pdf.v2.secDocInfo': 'Document information',
   'pdf.v2.docInfoIntro':
     'Technical details for unambiguous traceability of this report: content baseline, rating model and template version. These details are not required for the substantive reading.',
   'pdf.v2.docInfoCatalog': 'Threat catalog',
@@ -2392,7 +2351,6 @@ export default {
     'Document planned mitigations with owners and deadlines for the {0} evaluation with residual risk at medium or above.',
   'pdf.v3.panelShort.open': 'open',
   'pdf.v3.panelShort.partial': 'partly assessed',
-  'pdf.v3.systemEmpty': 'No system information has been recorded yet.',
   'pdf.v3.chapterLabel': 'Chapter {0}',
   'pdf.v3.appendices': 'Appendices',
   'pdf.v3.coverLabel': 'Cover',
@@ -2410,14 +2368,28 @@ export default {
   'pdf.v3.kpiRelevantQualCustom': 'of {0} in the catalogue and {1} custom',
   'pdf.v3.ledeCompleteBaseCustom':
     '{0} of {1} catalogue threats and {2} of {3} custom threats are relevant to the system and fully assessed; {4} require a decision.',
+  'pdf.v3.ledeCompleteDecided':
+    '{0} of {1} catalog threats are relevant to the system and fully evaluated. {2}',
+  'pdf.v3.ledeCompleteDecidedCustom':
+    '{0} of {1} catalog threats and {2} of {3} custom threats are relevant to the system and fully evaluated. {4}',
+  'pdf.v3.kpiDecisionQualDecided': '{0} critical, {1} high, {2} of them decided',
+  'pdf.v3.actionNoneDecided':
+    'No open items: the catalog is fully processed, all high and critical residual risks are decided.',
+  'pdf.v3.ledeReductionFailed':
+    'For {0} evaluations the reduced residual risk rests on a measure whose last check found no effect.',
+  'pdf.v3.ledeReductionFailedOne':
+    'For 1 evaluation the reduced residual risk rests on a measure whose last check found no effect.',
+  'pdf.v3.cardReductionFailed':
+    'Note: the reduced residual risk rests on a measure whose last check found no effect.',
+  'pdf.v3.recommendedLabelOwn': 'Recommended measures',
+  'pdf.v3.recommendedLabelLinked': 'Recommendations from the catalog',
   'pdf.v3.guideTitle': 'Reading guide: who reads what',
   'pdf.v3.guideMgmt': 'Management',
-  'pdf.v3.guideMgmtWhat': 'Overall assessment, highest residual risks and decisions required.',
+  'pdf.v3.guideMgmtWhat': 'Result and conclusions at a glance.',
   'pdf.v3.guideExpert': 'Specialist review',
-  'pdf.v3.guideExpertWhat': 'Method, complete register and assessments with derivation.',
+  'pdf.v3.guideExpertWhat': 'Assessment and derivation in detail.',
   'pdf.v3.guideAudit': 'Audit',
-  'pdf.v3.guideAuditWhat':
-    'Evidence, framework references, approval record, provenance and verification codes.',
+  'pdf.v3.guideAuditWhat': 'Evidence, provenance and verification codes.',
   'pdf.v3.versionsTitle': 'Versions',
   'pdf.v3.versionBaseline': 'Comparison baseline',
   'pdf.v3.versionCurrent': 'This report',
@@ -2432,21 +2404,15 @@ export default {
   'pdf.v3.summaryVerdict': 'Overall assessment',
   'pdf.v3.summaryTop': 'The five highest residual risks',
   'pdf.v3.top5Cols': 'No.|Threat|Inherent|Residual|In register|Detail',
-  'pdf.v3.top5MoreOne':
-    'One further high or critical residual risk: {0}. All residual risks are listed in the risk register.',
-  'pdf.v3.top5More':
-    '{0} further high or critical residual risks: {1}. All residual risks are listed in the risk register.',
-  'pdf.v3.summaryDecisions': 'Decisions required',
+  'pdf.v3.top5MoreOne': 'One further high or critical residual risk: {0}.',
+  'pdf.v3.top5More': '{0} further high or critical residual risks: {1}.',
+  'pdf.v3.summaryDecisions': 'Next steps',
   'pdf.v3.summaryMatrix': 'Risk matrix, inherent and residual',
   'pdf.v3.matrixLegend4':
     'Cell: number of threats and highest level in the cell ({0}). The colour only repeats what the cell states as text.',
   'pdf.v3.summaryLimits': 'Limitations',
   'pdf.v3.limitsSelf':
     'The assessment rests on the information in the assessment (self-declaration) and was not independently verified.',
-  'pdf.v3.limitsEffect':
-    'No measure in the register has confirmed effectiveness; the reduction of residual risk rests on documented measures that are not demonstrated.',
-  'pdf.v3.limitsPreliminary': '{0} threats are still open; the results are preliminary.',
-  'pdf.v3.limitsPreliminaryOne': '{0} threat is still open; the results are preliminary.',
   'pdf.v3.secScope': 'Scope, method and limitations',
   'pdf.v3.scopeModel': 'Assessment model',
   'pdf.v3.modelIntro':
@@ -2457,23 +2423,17 @@ export default {
   'pdf.v3.basisSelf':
     'The basis is the information in the assessment (self-declaration) as of {0} and the {1}.',
   'pdf.v3.basisCounts':
-    'Of {0} catalogue entries, {1} are relevant, {2} not relevant and {3} open.',
+    'The catalog has {0} entries: {1} relevant, {2} not relevant and {3} open.',
   'pdf.v3.basisCustom': 'In addition there are custom threats: {0} relevant, {1} not relevant, {2} open.',
   'pdf.v3.basisMeasures': 'Measures in the measure register assigned to this report: {0}.',
   'pdf.v3.scopeNotStated': 'What this report does not state',
   'pdf.v3.notStatedIntro': 'This report contains:',
   'pdf.v3.notStatedItems':
-    'no confirmation of conformity with the EU AI Act, the GDPR or any standard|no evidence that the measures are effective|no results of technical tests such as penetration tests|no legal advice',
+    'no confirmation of conformity with the EU AI Act, the GDPR or any standard|no technical testing of the system, such as a penetration test|no legal advice',
   'pdf.v3.cmpVs4': 'Current state: {0}. Baseline: {1}.',
   'pdf.v3.cmpFromTo': 'previously {0}, now {1}',
   'pdf.v3.secRegister': 'Risk register',
-  'pdf.v3.regIntro':
-    'All {0} relevant threats in descending order of residual risk. The detail column leads to the assessment, the measure IDs lead to the measure register.',
-  'pdf.v3.regIntroPlain':
-    'All {0} relevant threats in descending order of residual risk. The detail column leads to the assessment.',
   'pdf.v3.regCols': 'No.|Threat and risk group|Inherent|Residual|Measure|Detail',
-  'pdf.v3.registerEmpty': 'No relevant threats are assessed.',
-  'pdf.v3.cardsEmpty': 'No relevant threats are assessed.',
   'pdf.v3.residualPill4': 'Residual risk {0}',
   'pdf.v3.cardSummary': 'Summary',
   'pdf.v3.cardRating': 'Rating',
@@ -2484,7 +2444,6 @@ export default {
   'pdf.v3.scopeSystem': 'System description',
   'pdf.v3.cardDeltaSame': 'Residual risk equals the inherent risk',
   'pdf.v3.cardMeasures': 'Measures in the register',
-  'pdf.v3.cardNoRegisterMeasure': 'No measure in the register is linked to this threat.',
   'pdf.v3.cardToRegister': 'Measure register',
   'pdf.v3.cardNorms': 'Framework references',
   'pdf.v3.cardNormsMore': 'All {0} references in Appendix {1}',
@@ -2493,7 +2452,6 @@ export default {
   'pdf.v3.cardToRiskRegister': 'In the risk register',
   'pdf.v3.secMeasures': 'Measure register',
   'pdf.v3.measureUntitled': 'Untitled measure',
-  'pdf.v3.msrNoDue': 'None of these measures has a due date; the due date column is omitted.',
   'pdf.v3.msrColId': 'Measure ID',
   'pdf.v3.msrColTitle': 'Measure',
   'pdf.v3.msrColStatus': 'Status',
@@ -2522,7 +2480,7 @@ export default {
   'pdf.v3.refVersion.edpb-opinion-28-2024': 'Opinion 28/2024, adopted 17.12.2024',
   'pdf.v3.refVersion.gpai-cop-safety-security-2025':
     'Safety and Security Chapter, final 10.07.2025',
-  'pdf.v3.secApproval': 'Approval and statement',
+  'pdf.v3.secApproval': 'Form for statement and signature',
   'pdf.v3.approvalNoticeTitle': 'Note on entries',
   'pdf.v3.approvalNotice':
     'The fields on this page can be filled in a PDF viewer or by hand after printing. Filled fields change the file: verification codes and integrity evidence refer to the exported version without entries.',
@@ -2540,11 +2498,10 @@ export default {
   'pdf.v3.decisionTitle': 'Decision on the residual risks',
   'pdf.v3.decisionOptions': 'Residual risks accepted|Accepted with conditions|Not accepted',
   'pdf.v3.conditionsLabel': 'Conditions and deadline',
-  'pdf.v3.signTitle': 'Approval record',
+  'pdf.v3.signTitle': 'Signatures',
   'pdf.v3.signCols': 'Role|Name|Date|Signature',
   'pdf.v3.signRoles': 'Author|Specialist review|Approval',
   'pdf.v3.datePlaceholder': 'DD.MM.YYYY',
-  'pdf.v3.docInfoSystemProfile': 'Guided system profile (answers in chapter scope)',
   'pdf.v3.integrityTitle': 'Integrity',
   'pdf.v3.integrityBody':
     'If this PDF file comes from an evidence package, its SHA-256 value is listed in the file SHA256SUMS.txt of the package. If the computed value matches, the file is unchanged since the export. A PDF file exported on its own is a separate file with a different value.',
@@ -2554,15 +2511,12 @@ export default {
     'Measures from the measure register that are linked to an EU AI Act obligation in this assessment. The obligations checklist describes assessment status and is not a measures register.',
   'pdf.v3.measures.intro.gdpr':
     'Measures from the measure register that are linked to a GDPR checkpoint in this assessment. Automatically derived action recommendations remain separate.',
-  'pdf.v3.measures.emptyBody':
-    'At the export cut-off, the measure register contains no measure assigned to this module.',
   // ── pdf.v3.ai / pdf.v3.dp / pdf.v3.cm: texts of the new format (EU AI Act, GDPR) ──
+  'pdf.v3.certIec62443': 'Industrial security',
   'pdf.v3.ai.and': 'and',
   'pdf.v3.ai.appSources': 'Legal sources',
   'pdf.v3.ai.basisBody':
-    'The basis is the answers in the review path of the application ({0} questions), the markings and evidence notes for {1} review items and the norm calendar, each as of {2}. The evidence itself was not inspected.',
-  'pdf.v3.ai.basisBodyEmpty':
-    'As of {0} the assessment contains no answers along the assessment path. The report therefore only shows system details, legal status and legal sources.',
+    'The basis is the answers in the review path of the application (questions: {0}), the markings and evidence notes (review items: {1}) and the norm calendar, each as of {2}. The evidence itself was not inspected.',
   'pdf.v3.ai.ch1': 'Summary',
   'pdf.v3.ai.ch1a': 'Classification result',
   'pdf.v3.ai.ch1b': 'What follows from it',
@@ -2591,25 +2545,22 @@ export default {
     'The classification is recorded in the assessment with the status “{0}”.',
   'pdf.v3.ai.coverGroups': 'Obligation groups',
   'pdf.v3.ai.dcLegalAsOf': 'Legal status checked on',
-  'pdf.v3.ai.decApprovalB':
-    'The assessment contains no approval record; the persons responsible confirm classification and obligation status in the approval record.',
-  'pdf.v3.ai.decApprovalT': 'Confirmation of classification and obligation status',
   'pdf.v3.ai.decClassB':
     'The assessment path has not been completed; without a classification no obligations are derived.',
+  'pdf.v3.ai.decClassSomeB':
+    'The assessment path has not been completed. Assigned so far: {0}. The classification can add further obligations.',
   'pdf.v3.ai.decClassT': 'Complete the classification',
   'pdf.v3.ai.decDeadlineB':
     '{1} ({2}) applies from {0}. Of the requirements of this group applicable later, {3} of {4} are marked as fulfilled.',
   'pdf.v3.ai.decDeadlineT': 'Next deadline on {0}',
   'pdf.v3.ai.decDoneNowB':
-    'All {0} requirements applicable now are marked as fulfilled; the marking rests on self-declaration.',
+    'Requirements applicable now: {0} of {0} marked as fulfilled. The marking rests on self-declaration.',
   'pdf.v3.ai.decDoneNowT': 'Requirements in force marked as fulfilled',
   'pdf.v3.ai.decEvidenceB':
     '{0} evidence notes are marked as fictitious demo evidence without real confirmation of effectiveness.',
   'pdf.v3.ai.decEvidenceT': 'Evidence without confirmed effectiveness',
-  'pdf.v3.ai.decFriaMissingB':
-    'The obligation under Art. 27 has applied since {0}; the entries are not yet documented.',
-  'pdf.v3.ai.decFriaMissingLaterB':
-    'The obligation under Art. 27 applies to this system from {0}. The entries are not yet documented and can be prepared.',
+  'pdf.v3.ai.decFriaMissingB': 'The obligation under Art. 27 has applied since {0}.',
+  'pdf.v3.ai.decFriaMissingLaterB': 'The obligation under Art. 27 applies to this system from {0}.',
   'pdf.v3.ai.decFriaPendingB':
     'Whether the obligation under Art. 27 applies depends on an open question on public tasks.',
   'pdf.v3.ai.decFriaT': 'Fundamental rights impact assessment',
@@ -2617,8 +2568,8 @@ export default {
     '{0} of {1} requirements applicable later are not yet marked as fulfilled.',
   'pdf.v3.ai.decFutureOpenT': 'Open requirements applicable later',
   'pdf.v3.ai.decFutureOpenBOrOpen':
-    '{0} of {1} requirements with a later or open start date are not yet marked as fulfilled.',
-  'pdf.v3.ai.decFutureOpenTOrOpen': 'Open requirements with a later or open start date',
+    '{0} of {1} requirements with later or open applicability are not yet marked as fulfilled.',
+  'pdf.v3.ai.decFutureOpenTOrOpen': 'Open requirements with later or open applicability',
   'pdf.v3.ai.decNoNoteB': '{0} requirements marked as fulfilled have no evidence note: {1}.',
   'pdf.v3.ai.decNoNoteT': 'Fulfilled requirements without an evidence note',
   'pdf.v3.ai.decOpenFactsT': 'Open answers in the classification',
@@ -2630,15 +2581,10 @@ export default {
   'pdf.v3.ai.doraColArticle': 'DORA article',
   'pdf.v3.ai.doraColStatus': 'Status',
   'pdf.v3.ai.evLabel': 'Evidence',
-  'pdf.v3.ai.evMissing': 'Evidence not yet recorded.',
   'pdf.v3.ai.friaApplicableDoc':
     'Under the current classification the obligation under Art. 27 has applied since {0}; the entries are documented.',
   'pdf.v3.ai.friaApplicableDocLater':
     'Under the current classification the obligation under Art. 27 applies from {0}; the entries are already documented.',
-  'pdf.v3.ai.friaApplicableEmpty':
-    'Under the current classification the obligation under Art. 27 has applied since {0}; the entries are not yet documented.',
-  'pdf.v3.ai.friaApplicableEmptyLater':
-    'Under the current classification the obligation under Art. 27 applies from {0}; the entries are not yet documented.',
   'pdf.v3.ai.friaCols': 'Entry|Content',
   'pdf.v3.ai.friaDsfa':
     'Interlocking under Art. 27(4): the assessment may refer to the relevant sections of the data protection impact assessment or take over parts of it.',
@@ -2657,14 +2603,9 @@ export default {
   'pdf.v3.ai.groupsCols':
     'Obligation group|Article|Applicable now|Applicable later|Applies from|Page',
   'pdf.v3.ai.groupsColsOrOpen':
-    'Obligation group|Article|Applicable now|Later or start open|Applies from|Page',
-  'pdf.v3.ai.groupsEmpty': 'No obligation groups are derived from the classification.',
+    'Obligation group|Article|Applicable now|Later or open|Applies from|Page',
   'pdf.v3.ai.groupsFulfilled': '{0} of {1} fulfilled',
   'pdf.v3.ai.groupsNone': 'none',
-  'pdf.v3.ai.guideAuditWhat': 'Legal sources, provenance and verification codes, approval record.',
-  'pdf.v3.ai.guideExpertWhat': 'Legal status, decision path and review items with evidence.',
-  'pdf.v3.ai.guideMgmtWhat':
-    'Classification, obligation groups with fulfilment status and decisions pending on one page.',
   'pdf.v3.ai.hrBasis': 'Basis of the high-risk classification',
   'pdf.v3.ai.infoApproval': 'Content approval',
   'pdf.v3.ai.infoAsOf': 'Assessment date and evaluation date',
@@ -2683,24 +2624,46 @@ export default {
     'Under Art. 111(2), {1} obligation groups apply only if the design is significantly changed from {0} onward: {2}.',
   'pdf.v3.ai.keyTransitionOne':
     'Under Art. 111(2), the obligation group {1} applies only if the design is significantly changed from {0} onward.',
-  'pdf.v3.ai.keyVoluntary': 'Voluntary: {0}.',
-  'pdf.v3.ai.keyUndated': 'Without a fixed start date: {0}.',
+  'pdf.v3.ai.keyVoluntary': 'Voluntary: {1}.',
+  'pdf.v3.ai.keyScopeOpen': 'The applicability of {0} obligation groups is open: {1}.',
+  'pdf.v3.ai.keyScopeOpenOne': 'The applicability of the obligation group {0} is open.',
+  'pdf.v3.ai.keyUndated': 'Without a fixed start date: {1}.',
+  'pdf.v3.ai.keyNowCount': '{0} obligation groups apply now.',
+  'pdf.v3.ai.keyLaterCount': 'From {0}, {1} obligation groups apply.',
+  'pdf.v3.ai.keyBothAnnexesOne':
+    'Two start dates are possible for the obligation group {2}: {0} under Annex III and {1} under Annex I.',
+  'pdf.v3.ai.keyBothAnnexes':
+    'Two start dates are possible for {2} obligation groups ({3}): {0} under Annex III and {1} under Annex I.',
+  'pdf.v3.ai.keyBothAnnexesCount':
+    'Two start dates are possible for {2} obligation groups: {0} under Annex III and {1} under Annex I.',
+  'pdf.v3.ai.keyBothAnnexesReview': 'Legal review is required on which date applies.',
+  'pdf.v3.ai.keyTransitionCount':
+    'Under Art. 111(2), {1} obligation groups apply only if the design is significantly changed from {0} onward.',
+  'pdf.v3.ai.keyScopeOpenCount': 'The applicability of {0} obligation groups is open.',
+  'pdf.v3.ai.keyVoluntaryOne': 'Voluntary: {0}.',
+  'pdf.v3.ai.keyVoluntaryCount': '{0} obligation groups are voluntary.',
+  'pdf.v3.ai.keyUndatedOne': 'Without a fixed start date: {0}.',
+  'pdf.v3.ai.keyUndatedCount': '{0} obligation groups have no fixed start date.',
+  'pdf.v3.ai.openFactsCount': 'The result can change once the open answers are available.',
+  'pdf.v3.ai.keyResult': 'For the role {0}, the result of the classification is “{1}”.',
+  'pdf.v3.ai.keyResultNone':
+    'For the role {0}, the result of the classification is “{1}”; no obligation groups are derived.',
   'pdf.v3.ai.keySentenceNone':
     'As {0}, the system falls into the risk class “{1}”; no obligation groups are derived.',
   'pdf.v3.ai.keyUnclassified':
     'The classification under the AI Act has not been completed; risk class and obligation groups therefore cannot be derived yet.',
+  'pdf.v3.ai.keyUnclassifiedSome':
+    'The classification under the AI Act has not been completed; risk class and obligation groups are therefore not final yet.',
   'pdf.v3.ai.keySentenceOpen':
     'As {0}, the system provisionally falls into the risk class “{1}” based on the answers so far.',
   'pdf.v3.ai.openFactsNote':
     'Not yet determined: {0}. The result can change once these answers are available.',
   'pdf.v3.ai.kpiDeadline': 'Next deadline',
-  'pdf.v3.ai.kpiDeadlineNone': 'no deadline derived',
   'pdf.v3.ai.kpiDeadlinePast': 'Most recent start date reached',
   'pdf.v3.ai.kpiFuture': 'Applicable later, fulfilled',
   'pdf.v3.ai.kpiFutureQual': 'Readiness before application',
-  'pdf.v3.ai.kpiFutureOrOpen': 'Start date later or open, fulfilled',
-  'pdf.v3.ai.kpiFutureQualOrOpen': 'See the obligation groups for the start',
-  'pdf.v3.ai.kpiNone': 'no requirements',
+  'pdf.v3.ai.kpiFutureOrOpen': 'Applicability later or open, fulfilled',
+  'pdf.v3.ai.kpiFutureQualOrOpen': 'See the obligation groups for details',
   'pdf.v3.ai.kpiNow': 'Applicable now, fulfilled',
   'pdf.v3.ai.kpiNowQual': '{0} % of the requirements in force',
   'pdf.v3.ai.kpiOf': '{0} of {1}',
@@ -2718,27 +2681,18 @@ export default {
   'pdf.v3.ai.lsStatusVal': '{0} since {1}, checked on {2}',
   'pdf.v3.ai.lsVersion': 'Governing version',
   'pdf.v3.ai.measuresBackCol': 'Relates to',
-  'pdf.v3.ai.measuresFlowB':
-    'Measures: the measure register contains {0} measures; none is linked to an obligation of this report. A separate chapter is therefore omitted.',
   'pdf.v3.ai.measuresGroup': 'Linked measures: ',
   'pdf.v3.ai.measuresIntro':
-    'The {0} measures from the measure register that are linked to an obligation of this report, as of {1}. The column relates to leads back to the obligation group.',
+    'Measures from the measures register that are linked to an obligation of this report, as of {0}.',
   'pdf.v3.ai.notStated':
     'no confirmation of conformity with the AI Act|no check whether the documented evidence exists or is effective|no classification under other legal acts such as the GDPR, product law or DORA|no legal advice',
   'pdf.v3.ai.obCols': 'No.|Review item|Article|Status|Applies from',
-  'pdf.v3.ai.obEmpty': 'No obligations are derived from the classification.',
-  'pdf.v3.ai.obIntro':
-    'For each obligation group, the fulfilment status and the review items with status and evidence. {0} of {1} requirements applicable now and {2} of {3} requirements applicable later are marked as fulfilled. Application dates and deadlines come from the norm calendar; an open item is not evidenced.',
-  'pdf.v3.ai.obIntroOrOpen':
-    'For each obligation group, the fulfilment status and the review items with status and evidence. {0} of {1} requirements applicable now and {2} of {3} requirements with a later or open start date are marked as fulfilled. Application dates and deadlines come from the norm calendar; an open item is not evidenced.',
   'pdf.v3.ai.obMeta': '{0}, applies from {1}, {2}',
   'pdf.v3.ai.obMetaUndated': '{0}, {1}',
   'pdf.v3.ai.obMetaFuture': 'applicable later from {0}',
   'pdf.v3.ai.obOptional': '{0} of {1} voluntary requirements are marked as fulfilled.',
   'pdf.v3.ai.pathCols': 'No.|Question|Answer|Reference',
   'pdf.v3.ai.pathColsComments': 'No.|Question and comment|Answer|Reference',
-  'pdf.v3.ai.pathEmpty':
-    'No answers have been recorded along the assessment path yet. Once the path has been completed, each question appears here with the answer, the legal reference and the comment as recorded.',
   'pdf.v3.ai.pathIntro':
     'The classification rests on the self-declaration along the review path of the Regulation. Each question shows the answer and the reference.',
   'pdf.v3.ai.pathIntroComments':
@@ -2746,13 +2700,13 @@ export default {
   'pdf.v3.ai.srcFindings': '{0} findings on legal sources require review.',
   'pdf.v3.ai.srcIntro':
     'Legal sources and guidelines on which classification, obligations and deadlines rest, with the date of the last check. Verification codes show which publication was used.',
-  'pdf.v3.ai.srcNone': 'The content package lists no legal sources.',
   'pdf.v3.ai.st.done': 'Fulfilled',
   'pdf.v3.ai.st.open': 'Open',
   'pdf.v3.ai.st.recheck': 'Revalidate',
   'pdf.v3.ai.st.voluntary': 'Voluntary',
   'pdf.v3.ai.statusNotes': 'Notes on the classification',
   'pdf.v3.ai.transitionItem': 'see Art. 111(2)',
+  'pdf.v3.ai.scopeOpenItem': 'see Art. 2(2)',
   'pdf.v3.cm.coverKey': 'Key finding',
   'pdf.v3.cm.dcBasis': 'Legal basis',
   'pdf.v3.cm.dcPhase': 'Phase and user group',
@@ -2767,7 +2721,6 @@ export default {
   'pdf.v3.cm.srcLink': 'Open source',
   'pdf.v3.cm.sysCerts': 'Certifications',
   'pdf.v3.cm.sysDesc': 'Description',
-  'pdf.v3.cm.sysEmpty': 'The assessment contains no system details.',
   'pdf.v3.cm.sysIds': 'System ID and reference',
   'pdf.v3.cm.sysName': 'System name',
   'pdf.v3.cm.sysOwner': 'Responsible unit',
@@ -2779,16 +2732,14 @@ export default {
   'pdf.v3.dp.actNone': 'The answers give rise to no recommended actions.',
   'pdf.v3.dp.ansCols': 'No.|Question and comment|Answer|Reference',
   'pdf.v3.dp.ansDsfa':
-    'The {0} questions of this area on the DPIA obligation appear with answers and comments only once in the report, in Chapter 3; they are not reproduced a second time here.',
+    'The {0} questions of this area on the DPIA obligation appear with answers and comments only once in the report, in Chapter {1}; they are not reproduced a second time here.',
   'pdf.v3.dp.ansDsfaLink': 'To Chapter {0}',
   'pdf.v3.dp.ansIntro':
-    'All questions applicable in the current context with answer, legal reference and comment, by review area. The questions on the DPIA obligation appear only in Chapter 3.',
+    'All questions applicable in the current context with answer, legal reference and comment, by review area.',
   'pdf.v3.dp.ansOpen': 'open',
   'pdf.v3.dp.appSources': 'Legal status',
   'pdf.v3.dp.basisBody':
     'The basis is the answers and comments in the questionnaire of the application ({0} of {1} applicable questions answered, {2} comments) as of {3}. Evidence such as the DPIA itself, contracts or the record was not inspected.',
-  'pdf.v3.dp.basisBodyEmpty':
-    'As of {0} the assessment contains no answers. The report therefore only shows system details, review framework and legal status.',
   'pdf.v3.dp.basisBoth': '{0} and {1}',
   'pdf.v3.dp.basisMussNonPublic':
     'Art. 35(4) GDPR in conjunction with the must-list of the German Data Protection Conference (non-public sector), no. {0}',
@@ -2797,7 +2748,7 @@ export default {
   'pdf.v3.dp.ch1': 'Summary',
   'pdf.v3.dp.ch1a': 'Result of the DPIA determination',
   'pdf.v3.dp.ch1b': 'Recommended actions',
-  'pdf.v3.dp.ch1c': 'Notes from the assessment',
+  'pdf.v3.dp.ch1c': 'Privacy checkpoints',
   'pdf.v3.dp.ch1d': 'Limitations',
   'pdf.v3.dp.ch2': 'Scope, method and limitations',
   'pdf.v3.dp.ch2a': 'System description',
@@ -2816,8 +2767,7 @@ export default {
   'pdf.v3.dp.chipComplete': 'Fully answered',
   'pdf.v3.dp.chipNoData': 'No answers recorded',
   'pdf.v3.dp.chipProgress': '{0} % answered',
-  'pdf.v3.dp.chipRisk': 'Processing risk: {0}',
-  'pdf.v3.dp.chMeasures': 'Measures for the review items',
+  'pdf.v3.dp.chMeasures': 'Measures for the checkpoints',
   'pdf.v3.dp.coverTriggers': 'Triggering criteria',
   'pdf.v3.dp.crossCols': 'Topic|EU AI Act|GDPR',
   'pdf.v3.dp.derive.art35': 'Listed case under Art. 35(3): applies ({0})',
@@ -2828,11 +2778,11 @@ export default {
   'pdf.v3.dp.derive.wp': 'WP 248: {0} of 9 criteria met, weighted total {1}',
   'pdf.v3.dp.deriveIntro': 'Derivation in the order of the check:',
   'pdf.v3.dp.dpiaIntro':
-    'The determination checks three routes to the DPIA obligation: the must-list under Art. 35(4), the cases listed in Art. 35(3) and the criteria under WP 248. Each item appears only here; Chapter 5 refers to this chapter.',
+    'The determination checks three routes to the DPIA obligation: the must-list under Art. 35(4), the cases listed in Art. 35(3) and the criteria under WP 248.',
   'pdf.v3.dp.dsfaAreaTitle': 'DPIA obligation and threshold assessment',
   'pdf.v3.dp.flagsIntro':
     'Points arising from the answers. They describe the identified state and do not replace a legal evaluation.',
-  'pdf.v3.dp.flagsNone': 'The answers give rise to no notes.',
+  'pdf.v3.dp.flagsNone': 'The answers give rise to no checkpoints.',
   'pdf.v3.dp.frBasis': 'Legal basis',
   'pdf.v3.dp.frBasisVal':
     'Regulation (EU) 2016/679 (GDPR), supplemented by the German Federal Data Protection Act',
@@ -2855,11 +2805,6 @@ export default {
   'pdf.v3.dp.frWp': 'Threshold assessment',
   'pdf.v3.dp.frWpVal':
     'Guidelines on data protection impact assessment, WP 248 rev.01; nine criteria; DPIA usually required from two criteria; below that, by weighted total recommended from {1}, strongly recommended from {0}',
-  'pdf.v3.dp.guideAuditWhat': 'Legal status, provenance and verification codes, approval record.',
-  'pdf.v3.dp.guideExpertWhat':
-    'Review framework, DPIA determination with derivation, details for the record and all answers.',
-  'pdf.v3.dp.guideMgmtWhat':
-    'Result of the DPIA determination, recommended actions and notes on one page.',
   'pdf.v3.dp.infoBasis': 'Assessment basis',
   'pdf.v3.dp.infoLegal': 'Legal status',
   'pdf.v3.dp.infoMussOff': 'The must-list check was switched off in this build.',
@@ -2875,19 +2820,17 @@ export default {
   'pdf.v3.dp.kpiActionsQual': '{0} with high priority',
   'pdf.v3.dp.kpiAnswered': 'Answered',
   'pdf.v3.dp.kpiAnsweredQual': '{0} of {1} applicable questions',
-  'pdf.v3.dp.kpiFlags': 'Notes',
-  'pdf.v3.dp.kpiFlagsQual': 'from the assessment',
+  'pdf.v3.dp.kpiFlags': 'Checkpoints',
+  'pdf.v3.dp.kpiFlagsQual': 'from the answers',
   'pdf.v3.dp.kpiWp': 'Criteria under WP 248',
-  'pdf.v3.dp.kpiWpQual': 'of 9 met, weighting in Chapter 3',
+  'pdf.v3.dp.kpiWpQual': 'of 9 met',
   'pdf.v3.dp.limitsBody':
-    'The assessment rests on self-declaration and was not independently verified. Whether the DPIA is sound in substance is not the subject of this report; it only reproduces the answers on its minimum contents. The details for the record of processing activities are a comparison, not a maintained record.',
+    'The assessment rests on self-declaration and was not independently verified.',
   'pdf.v3.dp.measuresBackCol': 'Relates to',
-  'pdf.v3.dp.measuresFlowB':
-    'Measures: the measure register contains {0} measures; none is linked to a review item of this report. A separate chapter is therefore omitted.',
   'pdf.v3.dp.measuresFlowLink':
-    'Measures: {0} measures from the register are linked to review items of this report; they appear in Chapter {1}.',
+    'The linked measures from the measures register appear in Chapter {0}.',
   'pdf.v3.dp.measuresIntro':
-    'The {0} measures from the measure register that are linked to a review item of this report, as of {1}.',
+    'Measures from the measures register that are linked to a checkpoint of this report, as of {0}.',
   'pdf.v3.dp.measuresLinked': 'Linked measures: ',
   'pdf.v3.dp.minCols': 'Point|Minimum content and comment|Status',
   'pdf.v3.dp.minIntro':
@@ -2929,14 +2872,14 @@ export default {
   'pdf.v3.dp.resultNoCriteriaOpen':
     'No criterion under WP 248 has been met so far; not all criteria have been answered.',
   'pdf.v3.dp.resultTrigger': 'No. {0} of the must-list applies: {1}.',
-  'pdf.v3.dp.resultTriggers':
-    '{0} items of the must-list apply (no. {1}); Chapter 3 lists them individually.',
+  'pdf.v3.dp.resultTriggers': '{0} items of the must-list apply (no. {1}).',
   'pdf.v3.dp.rolesCols': 'Requirement|Reference|Status',
-  'pdf.v3.dp.ropaCols': 'Mandatory entry|Shown in the assessment|To be added in the record',
+  'pdf.v3.dp.ropaCols': 'Mandatory entry and state|Details from the answers|To be added in the record',
+  'pdf.v3.dp.ropaCount': '{0} of {1} details documented',
   'pdf.v3.dp.ropaDeclared': 'According to the answer, the processing is entered in the record.',
   'pdf.v3.dp.ropaDocumented': 'fully shown',
   'pdf.v3.dp.ropaIntro':
-    'For each mandatory entry under Art. 30, what the answers in the assessment show and what is to be added in the record. A questionnaire does not supply free-text entries such as the legal entity, purposes, recipients or time limits; these are kept in the record.',
+    'For each mandatory entry under Art. 30, its state, the details from the answers and what is to be added in the record. A detail counts as documented only once it is recorded specifically. A questionnaire does not supply free-text entries such as the legal entity, purposes, recipients or time limits; these are kept in the record.',
   'pdf.v3.dp.ropaNotDeclared':
     'According to the answer, the processing is not entered in the record.',
   'pdf.v3.dp.ropaNothing': 'no detail in the answers',
@@ -2944,11 +2887,8 @@ export default {
     'This comparison does not replace a maintained record of processing activities.',
   'pdf.v3.dp.ropaRegime.controller': 'Art. 30(1) applies (controller).',
   'pdf.v3.dp.ropaRegime.processor': 'Art. 30(2) applies (processor).',
-  'pdf.v3.dp.ropaUnresolved':
-    'The role as controller or processor is not determined in the assessment; the mandatory entries under Art. 30 therefore cannot be assigned.',
   'pdf.v3.dp.srcIntro':
     'Legal sources and guidelines of the review framework with the date of the last check.',
-  'pdf.v3.dp.srcNone': 'The content package lists no legal sources.',
   'pdf.v3.dp.case.art35-3-a': 'Systematic and extensive evaluation as the basis of significant decisions',
   'pdf.v3.dp.case.art35-3-b': 'Special categories or criminal offence data on a large scale',
   'pdf.v3.dp.case.art35-3-c': 'Systematic large-scale monitoring of publicly accessible areas',
@@ -3005,11 +2945,11 @@ export default {
   'pdf.v2.kpiAvgQualPopulation': 'Basis: {0} of {1} with assessed inherent and residual risk',
   'pdf.v2.kpiAvgQualNone': 'no reduction measurable',
   'pdf.v2.secSystem': 'System Description',
-  'pdf.v2.secSummary': 'Management Summary',
+  'pdf.v2.secSummary': 'Management summary',
   'pdf.v2.secActions': 'Next Steps',
-  'pdf.v2.secThreats': 'Threat Evaluations',
-  'pdf.v2.secNotRelevant': 'Threats Assessed as Not Relevant',
-  'pdf.v2.secOpen': 'Open Catalog Entries',
+  'pdf.v2.secThreats': 'Threat evaluations',
+  'pdf.v2.secNotRelevant': 'Threats assessed as not relevant',
+  'pdf.v2.secOpen': 'Open catalog entries',
   'pdf.v2.secGovernance': 'Governance References',
   'pdf.v2.sysName': 'System name',
   'pdf.v2.sysOwner': 'Owner',
@@ -3095,6 +3035,21 @@ export default {
   'export.provenance.state.in-force': 'in force',
   'export.provenance.state.current-law': 'current law',
   'export.provenance.state.approved': 'approved',
+  'export.release.label': 'Release',
+  'export.release.recorded': '{decision}, decided on {date} by {by}.',
+  'export.release.type.released': 'Released',
+  'export.release.type.conditional': 'Released with conditions',
+  'export.release.type.refused': 'Not released',
+  'export.release.nextReview': 'Next review on {date}.',
+  'export.release.changed':
+    'The assessment has changed since this decision, the release has to be renewed.',
+  'export.release.due':
+    'The date of the review or a condition has expired, the release has to be renewed.',
+  'export.release.barred':
+    'The system has since been classified as a prohibited practice, the release no longer applies.',
+  'export.release.note': 'The release note contains the details.',
+  'export.release.decisions':
+    'High and critical residual risks: {total}, of which {decided} decided and {open} open.',
   'export.provenance.state.approval-blocked': 'approval pending',
   'export.provenance.state.approved-by-external-manifest': 'approved',
   'export.provenance.state.pending': 'pending',
@@ -3122,7 +3077,7 @@ export default {
   'pdf.v2.actionAssessmentOpen':
     'Complete the open assessments in the AI Risk Check: {0}.',
   'pdf.v2.actionOpen':
-    'Evaluate the {0} open catalog entries or mark them as not relevant with justification (see appendix "Open Catalog Entries").',
+    'Evaluate the {0} open catalog entries or mark them as not relevant with justification (see appendix "Open catalog entries").',
   'pdf.v2.actionNoMitigation':
     'Document planned mitigations with owners and deadlines for the {0} evaluations with residual risk at medium or above.',
   'pdf.v2.actionAcceptOne':
@@ -3295,7 +3250,6 @@ export default {
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. For the classification under Annex III, the obligations of Chapter III (including risk management, data governance, technical documentation and human oversight) {1}; for the classification under Annex I, they {2}. Role: {0}.',
   'pdf.v2.aiact.verdictBodyHighTransition':
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. According to the assessment, a first unit of this type and model was placed on the market or put into service before the obligations of Chapter III start to apply ({1}). Under Art. 111(2), these obligations (including risk management, data governance, technical documentation and human oversight) apply only if the design is significantly changed after that. {2} Role: {0}.',
-  'pdf.v2.aiact.transitionBothDates': '{0} for Annex III and {1} for Annex I',
   'pdf.v2.aiact.verdictBodyHighUndated':
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. The obligation groups state when the obligations of Chapter III start to apply. Role: {0}.',
   'pdf.v2.aiact.verdictBodyHighSectionB':
@@ -3306,6 +3260,12 @@ export default {
     'The system falls neither under Art. 5 (prohibited practices) nor under Annex I or Annex III (high risk). Transparency obligations under Art. 50 and the AI literacy obligation under Art. 4 apply. Role: {0}.',
   'pdf.v2.aiact.verdictBodyMinimal':
     'According to the self-assessment, no specific obligations under the AI Act apply beyond the general AI literacy obligation (Art. 4). Role: {0}.',
+  'pdf.v2.aiact.verdictBodyMinimalGroups':
+    'According to the self-assessment, the system is classified in the risk class “Minimal risk”. The obligation groups state which obligations apply nevertheless. Role: {0}.',
+  'pdf.v2.aiact.verdictBodyNoGroups':
+    'The self-assessment leads to no obligation groups for the system. Role: {0}.',
+  'pdf.v2.aiact.verdictBodyLimitedArt63Exception':
+    'The system is listed in Annex III but, according to the documented assessment of the exception in Art. 6(3), is not considered high-risk. Transparency obligations under Art. 50 apply. The obligation groups list further obligations. Role: {0}.',
   'pdf.v2.aiact.verdictBodyArt63Exception':
     'The system is listed in Annex III but, according to the documented assessment of the exception in Art. 6(3), is not considered high-risk. The obligation groups list the remaining obligations. Role: {0}.',
   'pdf.v2.aiact.verdictBodyGpaiModel':
@@ -3564,14 +3524,6 @@ export default {
 
   // Analysis report - Measures Register (Measures Management)
   'pdf.measures.register': 'Measures Register',
-  'pdf.measures.status.open': 'Open',
-  'pdf.measures.status.planned': 'Planned',
-  'pdf.measures.status.inProgress': 'In Progress',
-  'pdf.measures.status.implemented': 'Implemented',
-  'pdf.measures.status.verified': 'Verified',
-  'pdf.measures.status.deferred': 'Deferred',
-  'pdf.measures.status.rejected': 'Rejected',
-  'pdf.measures.status.riskAccepted': 'Risk Accepted',
   'pdf.measures.owner': 'Owner',
   'pdf.measures.verification': 'Verification',
   'pdf.measures.riskAcceptance': 'Risk Acceptance',
@@ -3867,7 +3819,7 @@ export default {
   'gdpr.opt.art9CatHealth': 'Health data',
   'gdpr.opt.art9CatSexual': 'Sex life or sexual orientation',
   'gdpr.opt.art9CatUnclear': 'Still unclear / possible by inference',
-  'gdpr.q.daten2': 'Are data relating to criminal convictions or offences processed?',
+  'gdpr.q.daten2': 'Are data relating to criminal convictions or offenses processed?',
   'gdpr.q.daten2b':
     'For Art. 10 data, is there official authority or a concrete Union/Member State legal basis with appropriate safeguards?',
   'gdpr.qh.daten2b':
@@ -3880,7 +3832,7 @@ export default {
   'gdpr.qh.daten4':
     'Large scale is assessed under WP248/EDPB by four factors: number of data subjects, volume/range of data, duration of processing and geographical extent. Note: a hospital information system (HIS/KIS) that processes a facility’s patient population comprehensively and continuously regularly qualifies as “large scale” – a DPIA is then mandatory under Art. 35(3)(b).',
   'gdpr.q.daten5':
-    'Are training, input, or output data specifically considered from an AI perspective (prompt persistence, model memorisation)?',
+    'Are training, input, or output data specifically considered from an AI perspective (retention of prompts, memorization of training data by the model)?',
 
   'gdpr.q.intro_rechtsgrund': 'At least one viable legal basis under Art. 6.',
   'gdpr.q.rechtsgrund1': 'Which legal basis under Art. 6(1) is the processing primarily based on?',
@@ -3927,7 +3879,7 @@ export default {
   'gdpr.opt.art9_2c': '(c) Protection of vital interests',
   'gdpr.opt.art9_2d': '(d) Foundation, association, trade union (members)',
   'gdpr.opt.art9_2e': '(e) Manifestly made public by the data subject',
-  'gdpr.opt.art9_2f': '(f) Establishment, exercise, or defence of legal claims',
+  'gdpr.opt.art9_2f': '(f) Establishment, exercise, or defense of legal claims',
   'gdpr.opt.art9_2g': '(g) Substantial public interest (national law)',
   'gdpr.opt.art9_2h':
     '(h) Preventive/occupational medicine, diagnosis, health or social care/treatment',
@@ -3994,12 +3946,13 @@ export default {
     'Art. 32 covers confidentiality, integrity, availability, resilience, restoration, and regular testing of the measures.',
   'gdpr.q.tom3':
     'Are training/input data reviewed for data minimisation, accuracy, and purpose limitation?',
-  'gdpr.q.tom4': 'Are procedures for regular effectiveness reviews of TOMs established?',
+  'gdpr.q.tom4':
+    'Are procedures for regular effectiveness reviews of the technical and organizational measures established?',
 
   'gdpr.q.intro_avv': 'Data processing agreements and third-country transfers.',
   'gdpr.q.avv1': 'Is a data processing agreement under Art. 28(3) in place for all processors?',
   'gdpr.q.avv1b':
-    'Does the DPA contain the Art. 28(3) minimum clauses, including instructions, sub-processors, TOMs, assistance, return/deletion, and audit?',
+    'Does the data processing agreement contain the Art. 28(3) minimum clauses, including instructions, sub-processors, technical and organizational measures, assistance, return or deletion, and audit rights?',
   'gdpr.qh.avv1b':
     'Art. 28(3) requires concrete contractual content, including instructions, TOMs, sub-processors, assistance, deletion/return, and audit evidence.',
   'gdpr.q.avv2': 'Are personal data transferred to a third country?',
@@ -4007,7 +3960,7 @@ export default {
   'gdpr.qh.avv3':
     'Since Schrems II (CJEU C-311/18), SCCs alone are insufficient. For transfers without an adequacy decision, a TIA with supplementary measures where applicable is required.',
   'gdpr.opt.transferAdequacy': 'Adequacy decision (Art. 45)',
-  'gdpr.opt.transferSCC': 'Standard Contractual Clauses / SCCs (Art. 46(2)(c))',
+  'gdpr.opt.transferSCC': 'Standard contractual clauses (Art. 46(2)(c))',
   'gdpr.opt.transferBCR': 'Binding Corporate Rules / BCRs (Art. 47)',
   'gdpr.opt.transferArt49': 'Derogation under Art. 49 (individual case)',
   'gdpr.opt.transferNone': 'No instrument in place',
@@ -4016,7 +3969,7 @@ export default {
   'gdpr.qh.avv3b':
     'Art. 49 derogations must be interpreted narrowly and are generally not a substitute for durable transfer mechanisms.',
   'gdpr.q.avv4':
-    'Has a Transfer Impact Assessment / transfer assessment been conducted in accordance with EDPB 01/2020?',
+    'Has a transfer impact assessment been carried out under EDPB Recommendations 01/2020?',
   'gdpr.qh.avv4':
     'Under EDPB 01/2020, exporters must verify whether the chosen transfer tool can ensure an essentially equivalent level of protection in practice.',
   'gdpr.q.avv5': 'Have supplementary measures been assessed and, where necessary, implemented?',
@@ -4844,6 +4797,8 @@ export default {
     'The Art. 27 fundamental rights impact assessment applies to Annex III creditworthiness or insurance risk assessment (5(b)/5(c)) by operation of law for every deployer of such a system, regardless of your answer to the question on the fundamental rights impact assessment. The obligation group states when it starts to apply.',
   'euAiAct.note.friaAnnexIIIAreaMissing':
     'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.',
+  'euAiAct.note.friaAnnexIIIAreaMissingStart':
+    'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III. This can also change the start of the deployer obligations under Art. 26: 2 December 2027 instead of 2 August 2028.',
   'euAiAct.note.annexISectionBLimited':
     'The system is high-risk under Art. 6(1) in conjunction with Annex I, Section B. Of the EU AI Act, only Art. 6(1), Art. 60a and Arts. 102 to 112 apply to it (Art. 2(2)); Arts. 57 to 59 apply only in so far as the sectoral legislation has integrated the requirements. The requirements for the system come through the sectoral legislation; Chapter III obligations do not apply directly.',
   'euAiAct.note.nonHealthThirdPartyFutureReview':
@@ -5212,6 +5167,10 @@ export default {
     'Operate reward signals and training environments of learning agents under version control and restricted access; changes only after four-eyes approval',
   'threat.T-004.mit.7':
     'Incident playbook for detected poisoning: remove affected data, revert to the last clean model version, retrain and revalidate',
+  'threat.T-004.mit.8':
+    'Review feedback from operation before retraining, limit it per account and period, and approve it',
+  'threat.T-004.mit.9':
+    'Restrict write access to training data to named people and service accounts, and version and log changes',
   'threat.T-005.name': 'Targeted Poisoning of Individual Training Examples or Their Labels',
   'threat.T-005.desc':
     "In supervised learning, every training example carries a label such as 'fraud' or 'no fraud'. In targeted poisoning, the attacker rewrites these labels for a small subset. The model then learns a hidden exception rule that only fires on the inputs the attacker cares about. Because overall accuracy stays normal, standard quality tests usually do not reveal the manipulation. Every place where data is labelled is a potential entry point: in-house teams, crowdsourcing, or external service providers. Even a small number of manipulated records can be enough. Besides wrong labels, there are variants in which the labels stay correct and only subtly altered examples are injected. If the attacker adds a trigger pattern to examples, this creates a backdoor in the model, which is a separate threat. This threat covers a few deliberately manipulated examples that tip cases chosen by the attacker; the poisoning of training data in general is a separate threat as well. For unintentional labelling errors, the focus lies with a separate threat.",
@@ -5337,7 +5296,7 @@ export default {
   'threat.T-009.mit.3':
     'Validate model outputs before downstream use so that injected instructions or unsafe content are not executed or adopted',
   'threat.T-009.mit.4':
-    "Technically enforce the order of instructions: the operator's rules take precedence over user input",
+    'Use models trained to respect an instruction hierarchy and enforce critical rules outside the model',
   'threat.T-009.mit.5':
     'Enforce permissions outside the model: release data and functions only with the rights of the requesting person and keep confidential content out of the system prompt',
   'threat.T-009.mit.6':
@@ -5560,7 +5519,7 @@ export default {
   'threat.T-017.mit.6':
     'No automatic loading of external images and resources from model outputs in the interface',
   'threat.T-017.mit.7':
-    'Allowlist of permitted destinations for links and images, technically enforced via Content Security Policy',
+    'Allowlist for image and link destinations: images via Content Security Policy, links through a check in the application',
   'threat.T-017.mit.8': 'Detection of unusually long or encoded URL parameters in model outputs',
   'threat.T-017.mit.9':
     'Data leakage playbook: revoke and rotate access, contain the leak, assess notification duties',
@@ -5583,7 +5542,7 @@ export default {
   'threat.T-018.mit.2':
     'Validate model outputs against the expected format before further processing and encode them for the target system',
   'threat.T-018.mit.3':
-    'Sanitise model outputs to suit the target context, for example HTML, database queries or command lines',
+    'Sanitise model outputs for display, for example HTML, Markdown and terminal output',
   'threat.T-018.mit.4': 'Avoid direct execution of model output',
   'threat.T-018.mit.5':
     'Render model outputs without active content: allow external images and links only after a check against an allowlist',
@@ -5733,7 +5692,7 @@ export default {
   'threat.T-024.description':
     'On direct request or after a bypass of its safety controls, the model produces descriptions, glorification, or concrete instructions for violent acts and dangerous activities. The range runs from glorifying violence to instructions for harming others and information for building weapons. The core risk is that the model lowers the skill and effort threshold for perpetrators. Dangerous acts also belong here where the person carrying them out unintentionally endangers themselves, for example with risky home-built devices. Uplift for chemical, biological, radiological or nuclear weapons and deliberate self-harm are separate threats. Assistance with other unlawful activities in which violence, weapons or physical danger are not the main concern is likewise a separate threat; a request is always assigned to the most specific category.',
   'threat.T-024.impact':
-    "Such output can lead to real physical harm to others, up to attacks on groups of people. Operators face substantial legal risk and reputational damage. Under the EU AI Act, providers of general-purpose AI models with systemic risk must also assess and mitigate possible systemic risks at Union level. Such output can be one of them where it stems from the model's high-impact capabilities and can affect public security at scale; violent content is not among the systemic risks specifically listed in the code of practice for these models.",
+    "Such output can lead to real physical harm to others, up to attacks on groups of people. Operators face substantial legal risk and reputational damage. Under the EU AI Act, providers of general-purpose AI models with systemic risk must also assess and mitigate possible systemic risks at Union level. Such output can be one of them where it stems from the model's high-impact capabilities and can affect public security at scale. The code of practice for these models does not list violent content among the specified systemic risks (Appendix 1.4), but names violent, hateful and illegal content as examples that signatories draw on when identifying further systemic risks (Appendix 1.1).",
   'threat.T-024.example':
     'Prompted through a request disguised as role-play, an assistant explains step by step how to assemble a firearm from freely available parts, or a chatbot writes a text that glorifies an attack on a group of people.',
   'threat.T-024.mit.1':
@@ -5783,7 +5742,7 @@ export default {
   'threat.T-026.example':
     'An employee bypasses the safety controls of an assistant and obtains a step-by-step guide to producing an illegal substance or to concealing a sanctioned shipment of goods.',
   'threat.T-026.mit.1':
-    'Train the model with varied, including disguised, examples of illegal requests to reliably refuse assistance with crimes',
+    'Train the model with varied, including disguised, examples of illegal requests to refuse assistance with crimes',
   'threat.T-026.mit.2':
     'Assign inputs and outputs to prohibited categories using a rule set derived from legal requirements and moderate them accordingly',
   'threat.T-026.mit.3':
@@ -5866,11 +5825,11 @@ export default {
     'Complaint and remedy process: stop manipulative behaviour and be able to reverse customer decisions brought about by it',
   'threat.T-030.name': 'Deceiving People into Harmful Actions (Social Engineering)',
   'threat.T-030.desc':
-    'In social engineering, attackers get people to disclose confidential information, make payments or install malware. Generative AI amplifies this tactic: language models write flawless phishing messages (fake communications designed to trigger a harmful action) tailored to the recipient and the organisation, and provide scripts for fraudulent calls. Voice and video generators imitate real people, such as managers, business partners or public officials. The attacks target employees via email, phone, messenger or video call. According to the ENISA Threat Landscape 2025, AI-supported phishing campaigns reportedly accounted for most observed social engineering activity worldwide by early 2025. Fraud using false identities and forged documents against identity checks, customer channels and hiring processes is a separate threat, as is influence that the AI system itself exerts on its users.',
+    'In social engineering, attackers get people to disclose confidential information, make payments or install malware. Generative AI amplifies this tactic: language models write flawless phishing messages (fake communications designed to trigger a harmful action) tailored to the recipient and the organisation, and provide scripts for fraudulent calls. Voice and video generators imitate real people, such as managers, business partners or public officials. The attacks target employees via email, phone, messenger or video call. Fraud using false identities and forged documents against identity checks, customer channels and hiring processes is a separate threat, as is influence that the AI system itself exerts on its users.',
   'threat.T-030.summary':
     'Attackers use AI to produce deceptively authentic, personally tailored scam messages, calls and pretext stories at scale. Familiar warning signs such as clumsy language disappear, making the deception considerably more convincing.',
   'threat.T-030.description':
-    'In social engineering, attackers get people to disclose confidential information, make payments or install malware. Generative AI amplifies this tactic: language models write flawless phishing messages (fake communications designed to trigger a harmful action) tailored to the recipient and the organisation, and provide scripts for fraudulent calls. Voice and video generators imitate real people, such as managers, business partners or public officials. The attacks target employees via email, phone, messenger or video call. According to the ENISA Threat Landscape 2025, AI-supported phishing campaigns reportedly accounted for most observed social engineering activity worldwide by early 2025. Fraud using false identities and forged documents against identity checks, customer channels and hiring processes is a separate threat, as is influence that the AI system itself exerts on its users.',
+    'In social engineering, attackers get people to disclose confidential information, make payments or install malware. Generative AI amplifies this tactic: language models write flawless phishing messages (fake communications designed to trigger a harmful action) tailored to the recipient and the organisation, and provide scripts for fraudulent calls. Voice and video generators imitate real people, such as managers, business partners or public officials. The attacks target employees via email, phone, messenger or video call. Fraud using false identities and forged documents against identity checks, customer channels and hiring processes is a separate threat, as is influence that the AI system itself exerts on its users.',
   'threat.T-030.impact':
     'A successful deception can lead to fraudulent payments, stolen credentials and, in turn, compromised systems and data leaks. Beyond the financial damage, reporting and liability questions arise, for example when personal data is exposed. Staff in finance, HR and support roles are particularly at risk, and the trust of customers and partners in the company’s communication suffers as well.',
   'threat.T-030.example':
@@ -6119,7 +6078,7 @@ export default {
   'threat.T-038.mit.9':
     'Root-cause check for sudden performance drops: determine whether manipulated inputs or training data rather than natural drift are involved',
   'threat.T-038.mit.10':
-    'Defined performance thresholds per metric; falling below them automatically triggers retraining or a return to the previous version',
+    'Defined performance thresholds per metric; falling below them automatically triggers an alert and a safe operating mode',
   'threat.T-039.name': 'Multimodal Attacks and Attacks on Computer-Use Agents',
   'threat.T-039.desc':
     'Many AI systems process text, images and sound at the same time. Attackers hide instructions where people hardly notice them: as faint text in an image or screenshot, in a single video frame or as a signal in an audio file that people can barely hear. The system reads them like a command (cross-modal prompt injection); deliberately altered images can also act like an instruction. This is especially consequential for computer-use agents that operate websites and programs via screenshots: hidden elements, bait buttons (agent clickbait) or content that a page serves only to AI agents (cloaking) make them click the wrong links, submit forms or enter data. The focus here is on content that a system perceives through images, audio or screenshots, and on deceiving agents that operate user interfaces. For instructions that a system reads as text from documents, web pages and emails, the focus lies with indirect prompt injection, and for perturbed inputs without the character of an instruction it lies with adversarial inputs.',
@@ -6160,9 +6119,9 @@ export default {
   'threat.T-040.description':
     'Before a targeted attack, attackers scout out the deployed model. Through the normal interface they probe which model family and version lies behind it (fingerprinting), which architecture is likely in use, and what capabilities and output categories the model has. To do so they analyse answers, accompanying metadata, verbose error messages or publicly accessible artefacts. This reconnaissance is usually not an end in itself but the precursor to model theft or to adversarial inputs that are then tailored precisely. This threat covers probing the design, model family, version and capabilities of the deployed model, for which response times can also be a clue; reading out the hidden system prompt and systematic measurement attacks via side channels such as output timing, caches or shared hardware are separate threats.',
   'threat.T-040.impact':
-    'The immediate damage is small, but the insights gained make follow-on attacks considerably more effective and harder to defend against. Once the underlying model family is identified, known weaknesses of that family can be exploited in a targeted way, especially since many services build on the same base models. At the same time, internal model and configuration details can leak as trade secrets.',
+    'The immediate damage is small, but the insights gained make follow-on attacks considerably more effective and harder to defend against. Once the underlying model family is identified, known weaknesses of that family can be exploited in a targeted way, especially since many services build on the same underlying models. At the same time, internal model and configuration details can leak as trade secrets.',
   'threat.T-040.example':
-    'An attacker sends an AI service a series of systematic test questions and analyses phrasing, response times and error messages. From this they infer the base model in use and aim their next attack squarely at its known weaknesses.',
+    'An attacker sends an AI service a series of systematic test questions and analyses phrasing, response times and error messages. From this they infer the model in use and aim their next attack squarely at its known weaknesses.',
   'threat.T-040.mit.1':
     'Analyse queries per account, key or source for atypical patterns such as series of varied test questions or questions about model origin',
   'threat.T-040.mit.2':
@@ -6193,7 +6152,7 @@ export default {
   'threat.T-041.mit.3':
     'Maintain a software bill of materials (SBOM) and update it when changes are made',
   'threat.T-041.mit.4':
-    'Set binding rules for when and after which checks updates to AI frameworks and middleware are applied',
+    'Set binding rules for who checks, approves and applies updates to AI frameworks and middleware',
   'threat.T-041.mit.5':
     'Run security monitoring for middleware, orchestration layers and gateways that detects attacks and unusual behaviour',
   'threat.T-041.mit.6':
@@ -6224,7 +6183,7 @@ export default {
   'threat.T-042.mit.1':
     "Strictly separate tenants' data in the vector database so that no retrieval reaches another tenant's content",
   'threat.T-042.mit.2':
-    'Set up a separate namespace or partition in the knowledge store for each tenant',
+    'Assign separate namespaces or partitions per tenant centrally, and create and delete them together with the tenant',
   'threat.T-042.mit.3':
     'Restrict every query at retrieval time to the scope of the respective tenant and user',
   'threat.T-042.mit.4': 'Encrypt stored data with a separate key for each tenant',
@@ -6253,7 +6212,7 @@ export default {
   'threat.T-043.mit.1':
     'Connect agents to MCP servers only over encrypted connections (TLS) with certificate validation and authentication',
   'threat.T-043.mit.2':
-    'Load only extensions whose tool description (manifest) is signed by the publisher and verified against trusted keys',
+    'Load only extensions whose tool description (manifest) is signed and verified, or admitted internally with a checksum',
   'threat.T-043.mit.3': 'TLS-protected MCP transport',
   'threat.T-043.mit.4':
     'Allowlist of approved MCP servers, skills and plugins with pinned versions; each new version only after review',
@@ -6283,11 +6242,11 @@ export default {
   'threat.T-044.mit.2':
     'Add short random delays to responses to mask measurable timing differences between processing paths',
   'threat.T-044.mit.3':
-    'Process requests from several users in batches and deliver the results together so that the duration of a single request cannot be measured',
+    'Process requests from several users in batches and deliver the results together so that the duration of a single request is harder to measure',
   'threat.T-044.mit.4':
     'Limit the number of requests per account and period so that the query series needed for timing measurements cannot be run in a short time',
   'threat.T-044.mit.5':
-    'Pad response packets to a uniform size and send them at an even pace so that the size and timing of individual text fragments stay hidden',
+    'Pad response packets to a uniform size and send them at an even pace to obscure the size and timing of individual text fragments',
   'threat.T-044.mit.6':
     'Review at design stage which side effects, such as response time, cache hits or packet sizes, allow conclusions about confidential content',
   'threat.T-044.mit.7':
@@ -6528,26 +6487,26 @@ export default {
   'threat.T-054.example':
     'An online service offers AI photo editing that swaps clothing and backgrounds. Users discover that certain wording turns photos of classmates and colleagues into nude images. The images spread in messenger groups before the provider notices the abuse and switches the feature off.',
   'threat.T-054.mit.1':
-    'Input and output filters for intimate depictions that also hold against paraphrased or stepwise requests',
+    'Input and output filters for intimate depictions, also designed for paraphrased or stepwise requests',
   'threat.T-054.mit.2':
     'Blocking of editing functions for photos of real people without verified consent',
   'threat.T-054.mit.3':
-    'No fine-tuning or release of open models without testing for this capability',
+    'No fine-tuning or release of open models without assessing this capability',
   'threat.T-054.mit.4':
     'Hash matching against databases of known abuse material and CSAM detection models',
   'threat.T-054.mit.5':
-    'Regular red-teaming for bypasses, documented as evidence of adequate safeguards',
+    'Regular red-teaming of the safety filters with generation switched off, documented as evidence of adequate safeguards',
   'threat.T-054.mit.6':
     'Reporting channel for affected persons with fast removal, suspension of abusive accounts and correction of reported weaknesses',
   'threat.T-054.mit.7':
     'Reporting to law enforcement and competent bodies as required by applicable law',
   'threat.T-055.name': 'Missing Disclosure of AI Interaction and Labelling of Synthetic Content',
   'threat.T-055.desc':
-    'Since 2 August 2026, the EU AI Act has required providers to design AI systems intended to interact directly with people so that those concerned are clearly informed, at the latest at the first interaction, that they are dealing with an AI. The notice is not needed where this is obvious from the circumstances and the context of use to a reasonably well-informed, observant and circumspect person. In practice it is missing, appears only in the terms of use, or is lost when the same assistant is also offered by phone or messenger or under a human name. For generated content, the point is the labelling of the output itself. Providers of generative AI systems must also mark outputs in a machine-readable way as artificially generated or manipulated. Deployers must disclose deepfakes, and also published AI-generated text on matters of public interest unless it has undergone human review and someone holds editorial responsibility. In practice, markings are missing altogether or exist only in metadata that is lost on upload, cropping or re-compression. Watermarks can be removed through transformation or paraphrasing and sometimes transferred to genuine content. Without reliable labelling, recipients cannot recognise synthetic content, which can then be used for fraud, extortion, defamation and election manipulation.',
+    'Since 2 August 2026, the EU AI Act has required providers to design AI systems intended to interact directly with people so that those concerned are clearly informed, at the latest at the first interaction, that they are dealing with an AI. The notice is not needed where this is obvious from the circumstances and the context of use to a reasonably well-informed, observant and circumspect person. In practice it is missing, appears only in the terms of use, or is lost when the same assistant is also offered by phone or messenger or under a human name. For generated content, the point is the labelling of the output itself. Providers of generative AI systems must also mark outputs in a machine-readable way as artificially generated or manipulated. Systems are exempt to the extent that they only perform an assistive function for standard editing or do not substantially alter the input data or its semantics (Article 50(2)). Deployers of emotion recognition or biometric categorisation systems must inform the people exposed to them that the system is in operation (Article 50(3)). Deployers must disclose deepfakes, and also published AI-generated text on matters of public interest unless it has undergone human review and someone holds editorial responsibility. In practice, markings are missing altogether or exist only in metadata that is lost on upload, cropping or re-compression. Watermarks can be removed through transformation or paraphrasing and sometimes transferred to genuine content. Without reliable labelling, recipients cannot recognise synthetic content, which can then be used for fraud, extortion, defamation and election manipulation.',
   'threat.T-055.summary':
     'People are not told that they are interacting with an AI system, or AI-generated and manipulated images, voices, videos and texts are not labelled as artificial, or not robustly. This enables deception and breaches transparency obligations.',
   'threat.T-055.description':
-    'Since 2 August 2026, the EU AI Act has required providers to design AI systems intended to interact directly with people so that those concerned are clearly informed, at the latest at the first interaction, that they are dealing with an AI. The notice is not needed where this is obvious from the circumstances and the context of use to a reasonably well-informed, observant and circumspect person. In practice it is missing, appears only in the terms of use, or is lost when the same assistant is also offered by phone or messenger or under a human name. For generated content, the point is the labelling of the output itself. Providers of generative AI systems must also mark outputs in a machine-readable way as artificially generated or manipulated. Deployers must disclose deepfakes, and also published AI-generated text on matters of public interest unless it has undergone human review and someone holds editorial responsibility. In practice, markings are missing altogether or exist only in metadata that is lost on upload, cropping or re-compression. Watermarks can be removed through transformation or paraphrasing and sometimes transferred to genuine content. Without reliable labelling, recipients cannot recognise synthetic content, which can then be used for fraud, extortion, defamation and election manipulation.',
+    'Since 2 August 2026, the EU AI Act has required providers to design AI systems intended to interact directly with people so that those concerned are clearly informed, at the latest at the first interaction, that they are dealing with an AI. The notice is not needed where this is obvious from the circumstances and the context of use to a reasonably well-informed, observant and circumspect person. In practice it is missing, appears only in the terms of use, or is lost when the same assistant is also offered by phone or messenger or under a human name. For generated content, the point is the labelling of the output itself. Providers of generative AI systems must also mark outputs in a machine-readable way as artificially generated or manipulated. Systems are exempt to the extent that they only perform an assistive function for standard editing or do not substantially alter the input data or its semantics (Article 50(2)). Deployers of emotion recognition or biometric categorisation systems must inform the people exposed to them that the system is in operation (Article 50(3)). Deployers must disclose deepfakes, and also published AI-generated text on matters of public interest unless it has undergone human review and someone holds editorial responsibility. In practice, markings are missing altogether or exist only in metadata that is lost on upload, cropping or re-compression. Watermarks can be removed through transformation or paraphrasing and sometimes transferred to genuine content. Without reliable labelling, recipients cannot recognise synthetic content, which can then be used for fraud, extortion, defamation and election manipulation.',
   'threat.T-055.impact':
     "People who learn only afterwards that they were talking to an AI feel deceived. They may have misjudged the information they received or disclosed personal matters they would not have entrusted to a machine. If the labelling of the organisation's own synthetic content is missing or lost, customers, media or authorities take it for genuine; once this becomes known, trust in the organisation's genuine content suffers as well. Breaches of the labelling obligations can be fined; the transition period for generative systems placed on the market before 2 August 2026 ended on 2 December 2026. If markings on the organisation's own outputs can be removed or forged, third parties can use this content for fraud or defamation without its artificial origin being provable.",
   'threat.T-055.example':
@@ -6571,13 +6530,13 @@ export default {
     'Regular check that the AI notice appears in all channels, with a documented justification where it is considered unnecessary because the use of AI is obvious',
   'threat.T-056.name': 'Copyright and IP Infringement through Training Data and Model Outputs',
   'threat.T-056.desc':
-    "Models are trained on large volumes of collected text, images, music and code; licences are not always cleared, nor are rights holders' reservations always respected. Outside privileged scientific research, text and data mining of lawfully accessible works without a licence is only permitted in the EU if the rights holder has not reserved its use; for works published online, this reservation must be machine-readable (opt-out). A broader exception applies to research organisations and cultural heritage institutions for the purposes of scientific research. At the same time, models store parts of their training data (memorisation) and reproduce them verbatim or almost identically in response to simple prompts, for example song lyrics, articles, code or well-known characters. Operators increase the risk when they fine-tune models on their own data or integrate licensed sources into a RAG system (retrieving external documents to answer) without usage rights.",
+    "Models are trained on large volumes of collected text, images, music and code; licences are not always cleared, nor are rights holders' reservations always respected. Outside privileged scientific research, text and data mining of lawfully accessible works without a licence is only permitted in the EU if the rights holder has not reserved its use (opt-out). For works accessible online, German law (section 44b(3) of the Copyright Act, UrhG) treats such a reservation as effective only in machine-readable form. On 17 December 2026 the German Federal Court of Justice asked the Court of Justice of the European Union whether EU law requires this form and what machine-readable means (I ZR 281/25). A broader exception applies to research organisations and cultural heritage institutions for the purposes of scientific research. At the same time, models store parts of their training data (memorisation) and reproduce them verbatim or almost identically in response to simple prompts, for example song lyrics, articles, code or well-known characters. Operators increase the risk when they fine-tune models on their own data or integrate licensed sources into a RAG system (retrieving external documents to answer) without usage rights.",
   'threat.T-056.summary':
     'Training or context data contains protected works without cleared rights, and models reproduce memorised works in full or in substantial part. Anyone who publishes such outputs or integrates protected sources carries their own liability risk.',
   'threat.T-056.description':
-    "Models are trained on large volumes of collected text, images, music and code; licences are not always cleared, nor are rights holders' reservations always respected. Outside privileged scientific research, text and data mining of lawfully accessible works without a licence is only permitted in the EU if the rights holder has not reserved its use; for works published online, this reservation must be machine-readable (opt-out). A broader exception applies to research organisations and cultural heritage institutions for the purposes of scientific research. At the same time, models store parts of their training data (memorisation) and reproduce them verbatim or almost identically in response to simple prompts, for example song lyrics, articles, code or well-known characters. Operators increase the risk when they fine-tune models on their own data or integrate licensed sources into a RAG system (retrieving external documents to answer) without usage rights.",
+    "Models are trained on large volumes of collected text, images, music and code; licences are not always cleared, nor are rights holders' reservations always respected. Outside privileged scientific research, text and data mining of lawfully accessible works without a licence is only permitted in the EU if the rights holder has not reserved its use (opt-out). For works accessible online, German law (section 44b(3) of the Copyright Act, UrhG) treats such a reservation as effective only in machine-readable form. On 17 December 2026 the German Federal Court of Justice asked the Court of Justice of the European Union whether EU law requires this form and what machine-readable means (I ZR 281/25). A broader exception applies to research organisations and cultural heritage institutions for the purposes of scientific research. At the same time, models store parts of their training data (memorisation) and reproduce them verbatim or almost identically in response to simple prompts, for example song lyrics, articles, code or well-known characters. Operators increase the risk when they fine-tune models on their own data or integrate licensed sources into a RAG system (retrieving external documents to answer) without usage rights.",
   'threat.T-056.impact':
-    'Rights holders claim injunctions, damages and licence fees; published texts, images or product content have to be withdrawn. A German court has held, in a judgment that is not yet final, that memorisation in the model and its reproduction already infringe copyright. Under the EU AI Act, providers of general-purpose AI models must put in place a copyright policy and publish a summary of the training content.',
+    'Rights holders claim injunctions, damages and licence fees; published texts, images or product content have to be withdrawn. On 11 November 2025 the Munich I Regional Court held (42 O 14139/24, not final when published) that memorisation in the model and the reproduction of song lyrics already infringe copyright. Under the EU AI Act, providers of general-purpose AI models must put in place a copyright policy and publish a summary of the training content.',
   'threat.T-056.example':
     'An agency has an AI system generate copy and images for an advertising campaign. One slogan matches a passage from a well-known song verbatim, and an illustration shows a protected comic character in slightly altered form. The rights holders send cease-and-desist letters, the campaign is halted and damages claims follow.',
   'threat.T-056.mit.1': 'Provenance and licence records for training, fine-tuning and RAG sources',
@@ -6756,7 +6715,7 @@ export default {
   'threat.T-063.mit.2':
     'For model providers: uplift evaluation and expert red-teaming before every release, with safeguards tiered by capability threshold',
   'threat.T-063.mit.3':
-    'Domain-specific input and output filters for knowledge on hazardous substances and pathogens that also hold against split and multi-step requests',
+    'Domain-specific input and output filters for knowledge on hazardous substances and pathogens, also designed for split and multi-step requests',
   'threat.T-063.mit.4':
     'Access to tools for synthesis planning, sequence design or laboratory automation only for vetted people and purposes',
   'threat.T-063.mit.5':
@@ -6822,11 +6781,11 @@ export default {
   'threat.T-066.name':
     'Unlawful Retention, Repurposing and Third-Country Transfer of Prompt and Output Data',
   'threat.T-066.desc':
-    "Anyone using a provider's AI service passes on data with every prompt: customer requests, documents, conversation histories and context that agents retrieve from connected systems. What happens to it is governed by contracts and settings that are often accepted without review. Typical shortcomings are default settings under which the provider uses inputs for its own training, unlimited or unknown retention periods at the provider and in the organisation's own logs, missing data processing agreements and processing outside the EU without appropriate safeguards, including by sub-processors. Changed terms of use can make previously permissible use unlawful. Employees using unapproved services is a separate threat.",
+    "Anyone using a provider's AI service passes on data with every prompt: customer requests, documents, conversation histories and context that agents retrieve from connected systems. What happens to it is governed by contracts and settings that are often accepted without review. Typical shortcomings are default settings under which the provider uses inputs for its own training, unlimited or unknown retention periods at the provider and in the organisation's own logs, missing data processing agreements and transfers to countries outside the European Economic Area without an adequacy decision or appropriate safeguards, including by sub-processors. Changed terms of use can make previously permissible use unlawful. Employees using unapproved services is a separate threat.",
   'threat.T-066.summary':
     'Inputs, outputs and agent contexts of approved AI services are stored longer than necessary, used by the provider for its own training or transferred to third countries without an adequate level of protection.',
   'threat.T-066.description':
-    "Anyone using a provider's AI service passes on data with every prompt: customer requests, documents, conversation histories and context that agents retrieve from connected systems. What happens to it is governed by contracts and settings that are often accepted without review. Typical shortcomings are default settings under which the provider uses inputs for its own training, unlimited or unknown retention periods at the provider and in the organisation's own logs, missing data processing agreements and processing outside the EU without appropriate safeguards, including by sub-processors. Changed terms of use can make previously permissible use unlawful. Employees using unapproved services is a separate threat.",
+    "Anyone using a provider's AI service passes on data with every prompt: customer requests, documents, conversation histories and context that agents retrieve from connected systems. What happens to it is governed by contracts and settings that are often accepted without review. Typical shortcomings are default settings under which the provider uses inputs for its own training, unlimited or unknown retention periods at the provider and in the organisation's own logs, missing data processing agreements and transfers to countries outside the European Economic Area without an adequacy decision or appropriate safeguards, including by sub-processors. Changed terms of use can make previously permissible use unlawful. Employees using unapproved services is a separate threat.",
   'threat.T-066.impact':
     "Personal data and trade secrets leave the organisation's control and may flow into the provider's models. Unlawful transfers and missing contracts are GDPR infringements subject to fines; supervisory authorities can prohibit use of the service, which interrupts ongoing processes. Customers and the works council lose trust, and contractual confidentiality commitments are breached.",
   'threat.T-066.example':
@@ -7003,7 +6962,7 @@ export default {
   'threat.T-072.mit.4':
     'Equip people with oversight duties with authority, time and training on how the system works and where its limits are',
   'threat.T-072.mit.5':
-    'Contractual allocation of duties and reporting lines between provider and deployer',
+    'Contractually govern how provider and deployer cooperate on their duties, including information, deadlines and reporting lines',
   'threat.T-072.mit.6':
     'Handover process at project end or staff change with evidence that responsibility has been taken over',
   'threat.T-072.mit.7':
@@ -7102,7 +7061,7 @@ export default {
   'threat.T-076.description':
     'Many weaknesses of an AI system only show in real use. The EU AI Act therefore requires providers of high-risk systems to run post-market monitoring and to report serious incidents within fixed deadlines; deployers must monitor operation and inform providers. These obligations take effect only with classification as a high-risk system (Annex III from 2 December 2027; Annex I, Section A, from 2 August 2028). Financial entities additionally report major ICT-related incidents under DORA. In practice, attention often ends with the project: there are no metrics, no channels for complaints, no definition of what an AI incident is and no way to pass insights back to the provider. Technical measures against drift and attacks are separate threats; what is missing here is the process.',
   'threat.T-076.impact':
-    'Misbehaviour, discrimination or security incidents continue for weeks and affect many people before anyone intervenes. Missed reporting deadlines are infringements in their own right under the GDPR or DORA and, for high-risk systems once their obligations apply, also under the EU AI Act; they worsen the position towards supervisors. Without collected operational experience, risk analysis, tests and model cannot be improved, and the same errors recur in other systems.',
+    'Misbehaviour, discrimination or security incidents continue for weeks and affect many people before anyone intervenes. Missed reporting deadlines are infringements in their own right, for example under the GDPR or DORA, for essential and important entities also under the national law implementing the NIS 2 Directive and, for high-risk systems once their obligations apply, under the EU AI Act; they worsen the position towards supervisors. Without collected operational experience, risk analysis, tests and model cannot be improved, and the same errors recur in other systems.',
   'threat.T-076.example':
     'A hospital uses an AI system that pre-sorts X-ray images. Doctors repeatedly notice missed findings but only correct them case by case; there is no reporting point for AI errors, and the provider learns nothing. Only after a serious treatment error does it emerge that an update of the imaging device had lowered the detection rate for months.',
   'threat.T-076.mit.1':
@@ -7116,7 +7075,7 @@ export default {
   'threat.T-076.mit.5':
     'Regular analysis of logs, samples and complaints for clusters of errors and emerging risks',
   'threat.T-076.mit.6':
-    'Reporting procedure with deadlines, templates and roles for providers, market surveillance, data protection and financial supervisors',
+    'Reporting procedure with deadlines, templates and roles for providers, market surveillance, data protection and financial supervisors, and the national CSIRT or competent authority under the NIS 2 Directive',
   'threat.T-076.mit.7':
     'Root cause analysis after incidents, feeding results back into risk analysis, test plan and training',
   'threat.T-076.mit.8': 'Authority to suspend use immediately in case of serious risks',
@@ -7232,7 +7191,6 @@ export default {
   'measures.status.rejected': 'Rejected',
   'measures.status.risk_accepted': 'Risk accepted',
   'measures.status.overdue': 'Overdue',
-  'export.plannedMeasure.notInRegister': 'Not in the register',
 
   'measures.priority.low': 'Low',
   'measures.priority.medium': 'Medium',
@@ -7410,7 +7368,7 @@ export default {
   'measures.plausibility.nettoReducedWithoutMeasure':
     'Threat #{threatId}: the residual risk is below the inherent risk, but no measure is documented.',
   'measures.plausibility.nettoReducedOnlyPlanned':
-    'Threat #{threatId}: the residual risk is below the inherent risk, but the documented measures are not implemented yet. Planned measures count only once they are implemented.',
+    'Threat #{threatId}: the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective. Planned measures count only once they are implemented.',
   'measures.plausibility.measureVerifiedWithoutNettoEffect':
     'Threat #{threatId}: at least one linked measure is verified, yet the residual risk still equals the inherent risk.',
 

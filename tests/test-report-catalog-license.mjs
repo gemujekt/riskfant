@@ -8,6 +8,7 @@ import { registerTranslations, setLanguage, tFor } from '../src/core/i18n.js';
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
 import { prepareCatalogImport } from '../src/core/catalog-upload.js';
+import { setState } from '../src/core/state.js';
 import { getDefaultCatalog, resetCatalog, setCatalog } from '../src/data/threats/index.js';
 import { projectEditableCatalog } from '../src/export/customer-json-projection.js';
 import { buildDocxReports } from '../src/export/docx-report-build.js';
@@ -18,6 +19,8 @@ import { usSpelling } from '../src/utils/us-spelling.js';
 
 registerTranslations('de', de);
 registerTranslations('en', en);
+// A check that was not used has no report.
+setState('threats', { 1: { relevant: true } });
 
 const OWN = [
   {

@@ -51,9 +51,9 @@ export default {
     'v2.views.common.version': 'Version',
     'v2.views.common.workingFile': 'Arbeitsdatei',
     'v2.views.cust.assign.openHint':
-      'Dieses Assessment ist geöffnet. Öffnen Sie zuerst ein anderes Assessment.',
+      'Dieses Assessment ist geöffnet. Öffnen Sie zuerst ein anderes oder legen Sie ein neues an.',
     'v2.views.cust.assign.openRequired':
-      'Dieses Assessment ist gerade geöffnet. Öffnen Sie im Portfolio ein anderes Assessment, dann können Sie das Profil hier zuweisen oder entfernen.',
+      'Dieses Assessment ist gerade geöffnet. Öffnen Sie im Portfolio ein anderes oder legen Sie ein neues an, dann können Sie das Profil hier zuweisen oder entfernen.',
     'v2.views.cust.assign.openStatus': 'Assessment ist geöffnet',
     'v2.views.cust.checksum': 'Inhaltsprüfsumme (SHA-256)',
     'v2.views.cust.origin': 'Herkunft',
@@ -144,7 +144,7 @@ export default {
     'v2.views.pf.dpia': 'DSFA: {status}',
     'v2.views.pf.dpiaNone': 'DSFA: noch keine Aussage',
     'v2.views.pf.dpiaStatus.notApplicable': 'nicht anwendbar',
-    'v2.views.pf.dpiaStatus.notRequired': 'nicht erforderlich',
+    'v2.views.pf.dpiaStatus.notRequired': 'kein Pflichttatbestand',
     'v2.views.pf.dpiaStatus.presumed': 'in der Regel erforderlich',
     'v2.views.pf.dpiaStatus.required': 'erforderlich',
     'v2.views.pf.dpiaStatus.review': 'Prüfung offen',
@@ -156,6 +156,13 @@ export default {
     'v2.views.pf.filter.dpia': 'DSFA erforderlich',
     'v2.views.pf.filter.high': 'Hohe Risiken',
     'v2.views.pf.filter.overdue': 'Maßnahmen überfällig',
+    'v2.views.pf.filter.review': 'Überprüfung fällig',
+    'v2.views.pf.release.released': 'Freigegeben am {date}',
+    'v2.views.pf.release.conditional': 'Mit Auflagen freigegeben am {date}',
+    'v2.views.pf.release.refused': 'Freigabe abgelehnt am {date}',
+    'v2.views.pf.release.next': '{release}, nächste Überprüfung {date}',
+    'v2.views.pf.release.due': 'Überprüfung fällig seit {date}',
+    'v2.views.pf.release.running': 'Überprüfung läuft',
     'v2.views.pf.import': 'Importieren',
     'v2.views.pf.isolation':
       'Jedes Assessment wird getrennt gespeichert. Wenn Sie ein anderes öffnen, sehen Sie genau dessen Stand.',
@@ -202,6 +209,8 @@ export default {
     'v2.views.pf.residual.critical': '{n} Kritisch',
     'v2.views.pf.residual.high': '{n} Hoch',
     'v2.views.pf.residual.none': 'kein Hoch oder Kritisch',
+    'v2.views.pf.residual.noneSoFar': 'bisher kein Hoch oder Kritisch',
+    'v2.views.pf.residual.notRelevant': 'keine relevante Bedrohung',
     'v2.views.pf.residual.notAssessed': 'noch nicht bewertet',
     'v2.views.pf.residualLabel': 'Restrisiko: {value}',
     'v2.views.pf.search': 'Assessments durchsuchen',
@@ -297,60 +306,6 @@ export default {
     'v2.views.pkg.what.vaultBody':
       'legt das Assessment ebenfalls direkt an, schreibt die verschlüsselte Datei und erzeugt die separate Schlüsseldatei.',
     'v2.views.pkg.whatTitle': 'Was passiert beim Import?',
-    'v2.views.pkgExport.button': 'Ausgewählte Module exportieren',
-    'v2.views.pkgExport.creating': 'Paket wird erstellt …',
-    'v2.views.pkgExport.encrypting': 'Datei wird verschlüsselt …',
-    'v2.views.pkgExport.exported': 'Assessment-Paket exportiert',
-    'v2.views.pkgExport.fmt.json': 'Offenes JSON-Paket',
-    'v2.views.pkgExport.fmt.jsonBadge': 'offen lesbar',
-    'v2.views.pkgExport.fmt.jsonDesc': 'Direkt lesbar, prüfbar und zum Wiedereinlesen geeignet.',
-    'v2.views.pkgExport.fmt.vaultBadge': 'verschlüsselt',
-    'v2.views.pkgExport.fmt.vaultDesc':
-      'Geschützte Datei für Übergabe und Wiedereinlesen. Sie gehört mit ihrer Schlüsseldatei zusammen; ohne die passende Schlüsseldatei lässt sie sich nicht öffnen.',
-    'v2.views.pkgExport.formatIntro':
-      'Beide Formate enthalten denselben Umfang. Das offene JSON-Paket ist direkt lesbar. Die verschlüsselte Datei schützt den Inhalt; dazu entsteht eine separate Schlüsseldatei, ohne die sie sich nicht öffnen lässt.',
-    'v2.views.pkgExport.formatTitle': 'Exportformat',
-    'v2.views.pkgExport.info.catalogs': 'Kataloge und Konflikte',
-    'v2.views.pkgExport.info.catalogsBody':
-      'Die verwendeten Bedrohungs- und Fragenkataloge sind im Paket enthalten. Weichen sie beim Import von Ihren Katalogen ab, wird das angezeigt; Ihre Kataloge bleiben unverändert.',
-    'v2.views.pkgExport.info.encryption': 'Verschlüsselung',
-    'v2.views.pkgExport.info.encryptionBadge': 'Schlüssel separat',
-    'v2.views.pkgExport.info.encryptionBody':
-      'Die Datei wird nach anerkanntem Standard verschlüsselt. Die Schlüsseldatei ist nicht darin enthalten; beim Einlesen wählen Sie sie getrennt aus.',
-    'v2.views.pkgExport.info.format': 'Paketformat',
-    'v2.views.pkgExport.info.formatBadge': 'aktiv',
-    'v2.views.pkgExport.info.formatBody':
-      'Das Paket enthält die gewählten Module und eine Prüfsumme. Beim Import lässt sich damit feststellen, ob die Datei verändert wurde.',
-    'v2.views.pkgExport.infoTitle': 'Hinweise zum Export',
-    'v2.views.pkgExport.mod.basis': 'Basisdaten',
-    'v2.views.pkgExport.mod.basisDesc':
-      'Systemname, Systemtyp, Phase, Nutzerkreis, Verantwortung, Kennungen, Beschreibung und Zertifizierungen.',
-    'v2.views.pkgExport.mod.compare': 'Vergleich',
-    'v2.views.pkgExport.mod.compareDesc':
-      'Geladene Vergleichsbasis und Vergleichsergebnisse, sofern vorhanden.',
-    'v2.views.pkgExport.mod.euAiActDesc':
-      'Antworten, Einstufung, Pflichtenprüfung, Ergebnis und der verwendete Fragenkatalog.',
-    'v2.views.pkgExport.mod.gdprDesc':
-      'Antworten, Kommentare, Fortschritt je Abschnitt, Bewertung, Risiko, Hinweise und Handlungsempfehlungen.',
-    'v2.views.pkgExport.mod.summary': 'Auswertung',
-    'v2.views.pkgExport.mod.summaryDesc':
-      'Kennzahlen, Risikoverteilung, höchste Risiken und Maßnahmenüberblick, abgeleitet aus den Bedrohungen.',
-    'v2.views.pkgExport.mod.threats': 'Bedrohungen und Kataloge',
-    'v2.views.pkgExport.mod.threatsDesc':
-      'Verwendeter Bedrohungskatalog, eigene Bedrohungen, Bewertungen, Begründungen und verknüpfte Maßnahmen.',
-    'v2.views.pkgExport.mod.versioning': 'Versionierung',
-    'v2.views.pkgExport.mod.versioningDesc':
-      'Dokumentversion, Versionsverlauf und Änderungsprotokoll.',
-    'v2.views.pkgExport.noModule': 'Bitte mindestens ein Fachmodul auswählen.',
-    'v2.views.pkgExport.scopeIntro':
-      'Standard ist das vollständige Assessment. Für gezielte Übergaben können Sie einzelne Module abwählen. Was ein Modul fachlich braucht, etwa die Bedrohungen für Auswertung und Vergleich, kommt automatisch mit.',
-    'v2.views.pkgExport.scopeTitle': 'Exportumfang',
-    'v2.views.pkgExport.snapshot': 'Gesamtstand zum Wiedereinlesen',
-    'v2.views.pkgExport.snapshotBadge': 'immer enthalten',
-    'v2.views.pkgExport.snapshotBody':
-      'Damit sich das Paket wieder einlesen lässt, ist immer ein Gesamtstand enthalten. Bei Teilpaketen umfasst er nur die gewählten Module und die automatisch ergänzten Daten.',
-    'v2.views.pkgExport.title': 'Assessment-Paket exportieren',
-    'v2.views.pkgExport.vaultExported': 'Verschlüsselte Datei und Schlüsseldatei exportiert',
     'v2.views.release.action.create': 'Das Anlegen des Assessments',
     'v2.views.release.action.delete': 'Das Löschen',
     'v2.views.release.action.open': 'Das Öffnen des Assessments',
@@ -382,7 +337,7 @@ export default {
     'v2.views.system.certModule': 'des {name}s',
     'v2.views.system.certNote': 'Hinweis zu Zertifizierungen',
     'v2.views.system.intro':
-      'Gemeinsame Grundlage aller Module. Name, Systemtyp, Phase, Nutzerkreis und Verantwortung erscheinen in jedem Bericht.',
+      'Gemeinsame Grundlage aller Module. Name, Systemtyp, Phase, Nutzergruppe und Verantwortung erscheinen in jedem Bericht.',
     'v2.views.system.optionalField': '{label} (optional)',
     'v2.views.system.requiredCount': '{n} von 5 Pflichtangaben',
     'v2.views.system.requiredShort': '{n}/5 Pflichtangaben',
@@ -402,7 +357,7 @@ export default {
     'v2.views.system.toast.typeChanged': 'Systemtyp geändert.',
     'v2.views.system.versionSaved': '{version}, gespeichert {time}',
     'v2.views.wiz.chooseFile': 'Datei auswählen',
-    'v2.views.wiz.docStats': '{n} Einträge, {bytes} Byte',
+    'v2.views.wiz.docStats': 'Entschiedene Bedrohungen: {threats}, Maßnahmen: {measures}',
     'v2.views.wiz.otherFile': 'Andere Datei wählen',
     'v2.views.wiz.steps': 'Schritte',
     'v2.views.workfile.already':
@@ -466,9 +421,10 @@ export default {
     'v2.views.common.vault': 'Encrypted file',
     'v2.views.common.version': 'Version',
     'v2.views.common.workingFile': 'Working file',
-    'v2.views.cust.assign.openHint': 'This assessment is open. Open another assessment first.',
+    'v2.views.cust.assign.openHint':
+      'This assessment is open. Open another one first, or create a new one.',
     'v2.views.cust.assign.openRequired':
-      'This assessment is currently open. Open another assessment in the portfolio, then you can assign or remove the profile here.',
+      'This assessment is currently open. Open another one in the portfolio or create a new one, then you can assign or remove the profile here.',
     'v2.views.cust.assign.openStatus': 'Assessment is open',
     'v2.views.cust.checksum': 'Content checksum (SHA-256)',
     'v2.views.cust.origin': 'Origin',
@@ -555,7 +511,7 @@ export default {
     'v2.views.pf.dpia': 'DPIA: {status}',
     'v2.views.pf.dpiaNone': 'DPIA: no statement yet',
     'v2.views.pf.dpiaStatus.notApplicable': 'not applicable',
-    'v2.views.pf.dpiaStatus.notRequired': 'not required',
+    'v2.views.pf.dpiaStatus.notRequired': 'no mandatory trigger',
     'v2.views.pf.dpiaStatus.presumed': 'usually required',
     'v2.views.pf.dpiaStatus.required': 'required',
     'v2.views.pf.dpiaStatus.review': 'review open',
@@ -566,6 +522,13 @@ export default {
     'v2.views.pf.filter.dpia': 'DPIA required',
     'v2.views.pf.filter.high': 'High risks',
     'v2.views.pf.filter.overdue': 'Measures overdue',
+    'v2.views.pf.filter.review': 'Review due',
+    'v2.views.pf.release.released': 'Released on {date}',
+    'v2.views.pf.release.conditional': 'Released with conditions on {date}',
+    'v2.views.pf.release.refused': 'Release refused on {date}',
+    'v2.views.pf.release.next': '{release}, next review {date}',
+    'v2.views.pf.release.due': 'Review due since {date}',
+    'v2.views.pf.release.running': 'Review in progress',
     'v2.views.pf.import': 'Import',
     'v2.views.pf.isolation':
       'Each assessment is stored separately. When you open another one, you see exactly its state.',
@@ -611,6 +574,8 @@ export default {
     'v2.views.pf.residual.critical': '{n} Critical',
     'v2.views.pf.residual.high': '{n} High',
     'v2.views.pf.residual.none': 'no high or critical',
+    'v2.views.pf.residual.noneSoFar': 'no high or critical so far',
+    'v2.views.pf.residual.notRelevant': 'no relevant threat',
     'v2.views.pf.residual.notAssessed': 'not yet assessed',
     'v2.views.pf.residualLabel': 'Residual risk: {value}',
     'v2.views.pf.search': 'Search assessments',
@@ -704,60 +669,6 @@ export default {
     'v2.views.pkg.what.vaultBody':
       'also adds the assessment immediately, writes the encrypted file and creates the separate key file.',
     'v2.views.pkg.whatTitle': 'What happens during import?',
-    'v2.views.pkgExport.button': 'Export selected modules',
-    'v2.views.pkgExport.creating': 'Creating package …',
-    'v2.views.pkgExport.encrypting': 'Encrypting file …',
-    'v2.views.pkgExport.exported': 'Assessment package exported',
-    'v2.views.pkgExport.fmt.json': 'Open JSON package',
-    'v2.views.pkgExport.fmt.jsonBadge': 'openly readable',
-    'v2.views.pkgExport.fmt.jsonDesc':
-      'Directly readable, verifiable and suitable for importing again.',
-    'v2.views.pkgExport.fmt.vaultBadge': 'encrypted',
-    'v2.views.pkgExport.fmt.vaultDesc':
-      'Protected file for handover and importing again. It belongs together with its key file; without the matching key file, it cannot be opened.',
-    'v2.views.pkgExport.formatIntro':
-      'Both formats contain the same scope. The open JSON package is directly readable. The encrypted file protects the content; a separate key file is created with it, without which it cannot be opened.',
-    'v2.views.pkgExport.formatTitle': 'Export format',
-    'v2.views.pkgExport.info.catalogs': 'Catalogs and conflicts',
-    'v2.views.pkgExport.info.catalogsBody':
-      'The threat and question catalogs used are included in the package. If they differ from your catalogs on import, this is shown; your catalogs stay unchanged.',
-    'v2.views.pkgExport.info.encryption': 'Encryption',
-    'v2.views.pkgExport.info.encryptionBadge': 'key kept separately',
-    'v2.views.pkgExport.info.encryptionBody':
-      'The file is encrypted using a recognized standard. The key file is not included in it; you choose it separately when importing.',
-    'v2.views.pkgExport.info.format': 'Package format',
-    'v2.views.pkgExport.info.formatBadge': 'active',
-    'v2.views.pkgExport.info.formatBody':
-      'The package contains the selected modules and a checksum. On import, this shows whether the file was changed.',
-    'v2.views.pkgExport.infoTitle': 'About this export',
-    'v2.views.pkgExport.mod.basis': 'Basic data',
-    'v2.views.pkgExport.mod.basisDesc':
-      'System name, system type, phase, user group, owner, identifiers, description and certifications.',
-    'v2.views.pkgExport.mod.compare': 'Comparison',
-    'v2.views.pkgExport.mod.compareDesc':
-      'Loaded comparison baseline and comparison results, if available.',
-    'v2.views.pkgExport.mod.euAiActDesc':
-      'Answers, classification, obligation review, result and the question catalog used.',
-    'v2.views.pkgExport.mod.gdprDesc':
-      'Answers, comments, progress per section, assessment, risk, notes and recommended actions.',
-    'v2.views.pkgExport.mod.summary': 'Results',
-    'v2.views.pkgExport.mod.summaryDesc':
-      'Key figures, risk distribution, highest risks and measures overview, derived from the threats.',
-    'v2.views.pkgExport.mod.threats': 'Threats and catalogs',
-    'v2.views.pkgExport.mod.threatsDesc':
-      'Threat catalog used, custom threats, evaluations, justifications and linked measures.',
-    'v2.views.pkgExport.mod.versioning': 'Versioning',
-    'v2.views.pkgExport.mod.versioningDesc': 'Document version, version history and change log.',
-    'v2.views.pkgExport.noModule': 'Select at least one module.',
-    'v2.views.pkgExport.scopeIntro':
-      'The default is the complete assessment. For targeted handovers you can deselect individual modules. Whatever a module needs, such as the threats for results and comparison, is included automatically.',
-    'v2.views.pkgExport.scopeTitle': 'Export scope',
-    'v2.views.pkgExport.snapshot': 'Full state for importing again',
-    'v2.views.pkgExport.snapshotBadge': 'always included',
-    'v2.views.pkgExport.snapshotBody':
-      'So that the package can be read in again, a full state is always included. For partial packages it covers only the selected modules and the data added automatically.',
-    'v2.views.pkgExport.title': 'Export assessment package',
-    'v2.views.pkgExport.vaultExported': 'Encrypted file and key file exported',
     'v2.views.release.action.create': 'Creating the assessment',
     'v2.views.release.action.delete': 'Deleting',
     'v2.views.release.action.open': 'Opening the assessment',
@@ -808,7 +719,7 @@ export default {
     'v2.views.system.toast.typeChanged': 'System type changed.',
     'v2.views.system.versionSaved': '{version}, saved {time}',
     'v2.views.wiz.chooseFile': 'Choose file',
-    'v2.views.wiz.docStats': '{n} entries, {bytes} bytes',
+    'v2.views.wiz.docStats': 'Decided threats: {threats}, measures: {measures}',
     'v2.views.wiz.otherFile': 'Choose another file',
     'v2.views.wiz.steps': 'Steps',
     'v2.views.workfile.already':

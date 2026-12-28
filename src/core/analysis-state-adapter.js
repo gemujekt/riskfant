@@ -90,7 +90,7 @@ import { publicJsonExportLabel } from '../export/export-policy.js';
 import {
   projectEditableCatalog,
 } from '../export/customer-json-projection.js';
-import { buildGeneratorStamp } from './build-info.js';
+import { buildGeneratorStamp, getBuildInfo } from './build-info.js';
 import {
   refreshCatalogView,
   resetCatalogView,
@@ -621,7 +621,8 @@ function readProjectField(system, project, systemKey, projectKey = systemKey) {
 
 function restoredSystemTypes(system = {}, project = {}, threatProfileState = {}) {
   const projectTypes = normalizeSystemTypes(project.systemTypes);
-  if (projectTypes.length) return projectTypes;
+  // With a guided system profile the type follows from its answers, also when there are none.
+  if (projectTypes.length || project[SYSTEM_PROFILE_STATE_KEY]) return projectTypes;
   const systemTypes = normalizeSystemTypes(system.systemTypes);
   if (systemTypes.length) return systemTypes;
   const flatTypes = normalizeSystemTypes(system.type);
@@ -984,6 +985,8 @@ export async function buildCombinedAssessmentPayloadForExport(extra = {}, docume
   // The runtime keeps a normalized subset of the system record; the stored values win.
   for (const key of ['system', 'project'])
     payload[key] = { ...asObject(payload[key]), ...clone(asObject(stored[key])) };
+  // The document keeps the version it was once read with; the file names the one that writes it.
+  if (hasOwn(payload, 'appVersion')) payload.appVersion = getBuildInfo().versionLabel;
   const { collectMeasureExportSnapshot, completeRegisterItems } =
     await import('../export/measure-export-snapshot.js');
   payload.measures = {
@@ -4451,6 +4454,8 @@ export async function exportCombinedJson({ documentState = null } = {}) {
   try {
     await flushExportState('combined-json-export');
     const blob = await buildCombinedAssessmentPayloadForExport({}, documentState);
+    const { withPresentGdprRiskLevel } = await import('../services/scoring.js');
+    if (blob.gdpr) blob.gdpr = withPresentGdprRiskLevel(blob.gdpr);
     downloadBlob(
       new Blob([JSON.stringify(blob, null, 2)], { type: 'application/json' }),
       buildFilename(

@@ -15,6 +15,6 @@
  *   gdpr.js      GDPR/DPIA report
  * Data models are the V2 ones (imported, not copied).
  */
-export { generateAnalysisReportV3 } from './analysis.js';
-export { generateAiActReportV3 } from './aiact.js';
-export { generateGdprReportV3 } from './gdpr.js';
+export { generateAnalysisReportV3, presentAnalysisSections } from './analysis.js';
+export { generateAiActReportV3, presentAiActSections } from './aiact.js';
+export { generateGdprReportV3, presentGdprSections } from './gdpr.js';

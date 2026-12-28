@@ -155,25 +155,34 @@ export function createReleaseBackend({
     }, WRITE_BACK_DELAY_MS);
   }
 
+  /** Unsaved input the document before left in its emergency copy is kept and reported. */
+  const settleJournalOfOthers = () => port.lifecycle?.()?.settleJournalOfOthers?.();
+
+  /**
+   * Every project of the registry. The open one keeps the document that is passed, the others are read
+   * from their stored snapshots (read only, for the overview).
+   */
+  const listProjects = (openId, doc, stamp = new Date().toISOString()) =>
+    portfolio.projects().map((p) => ({
+      id: p.id,
+      name: p.name || t('v2.views.common.newAssessment'),
+      createdAt: p.createdAt || stamp,
+      updatedAt: p.updatedAt || p.lastModified || p.createdAt || stamp,
+      lastExport: p.lastExport || null,
+      dataset: 'eigen',
+      ...(p.id === openId ? { doc } : portfolio.readDoc(p.id)),
+    }));
+
   const backend = {
+    listProjects,
     loadWorkspace() {
       const activeId = portfolio ? portfolio.activeId() : WORKING_ID;
-      // Every project of the registry. The open one is the bound working document (`doc`), the others
-      // are read from their stored snapshots (read only, for the overview).
-      const items = (doc, stamp) =>
-        portfolio.projects().map((p) => ({
-          id: p.id,
-          name: p.name || t('v2.views.common.newAssessment'),
-          createdAt: p.createdAt || stamp,
-          updatedAt: p.updatedAt || p.lastModified || p.createdAt || stamp,
-          dataset: 'eigen',
-          ...(p.id === activeId ? { doc } : portfolio.readDoc(p.id)),
-        }));
       // No project is open: there is no working document to read or to complete.
       if (!activeId) {
-        const list = items(null, new Date().toISOString());
+        const list = listProjects(null, null);
         current = null;
         documentId = null;
+        settleJournalOfOthers();
         return { version: 1, activeId: null, items: list };
       }
       // Never mistake an unreadable document for an empty one: the boot fails into the recovery screen.
@@ -203,6 +212,7 @@ export function createReleaseBackend({
           confirmed.set(key, readWorkingCell(key) ?? null);
         current = doc;
         documentId = activeId;
+        settleJournalOfOthers();
         writeBackAfterLoad();
       };
       const now = new Date().toISOString();
@@ -224,7 +234,7 @@ export function createReleaseBackend({
           ],
         };
       }
-      const list = items(doc, stamp);
+      const list = listProjects(activeId, doc, stamp);
       loaded(activeId);
       return { version: 1, activeId, items: list };
     },
@@ -269,7 +279,8 @@ export function createReleaseBackend({
   };
 
   // Source of unsaved working state for the IndexedDB lifecycle (journal deltas, leave prompt,
-  // flush before the writer is released).
+  // flush before the writer is released). `documentId` names the document these cells belong to: while a
+  // switch runs, the interface still holds the one before.
   registerWorkingStateSource({
     hasPending: () => getStore().hasPending || unsavedCells().length > 0,
     captureUnsavedCells: () => unsavedCells().map((c) => [c.key, c.value]),

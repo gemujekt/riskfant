@@ -33,6 +33,7 @@ const INPUTS = [
   'Reviewed 2 August 2026 — unauthorised catalogue',
   'Art. 5 / §12 — Prüfung (a)(b)',
   '1 · Sicherung',
+  'Checked on Dec 21, 2026 by the auditor',
 ];
 
 const doc = { project: { name: INPUTS[0] }, notes: INPUTS.slice(1), due: '2026-12-01' };

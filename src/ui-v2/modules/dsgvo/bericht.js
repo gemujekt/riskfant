@@ -22,6 +22,7 @@ import {
   artRef,
   conditionHint,
   finalizeAction,
+  finalState,
   pctText,
   dispText,
 } from './engine.js';
@@ -137,6 +138,15 @@ function build(ctx, st) {
           : null,
         // Nothing to complete without answers.
         m.answeredAny ? finalizeButton(ctx, m) : null,
+        // Completed and unchanged: the way on. Before that, completing is the next step.
+        completed(m)
+          ? h(
+              'button',
+              { class: 'btn pri', type: 'button', onclick: () => ctx.go('freigabe') },
+              t('v2.dsgvo.report.toRelease'),
+              icon('chevron', 12),
+            )
+          : null,
       ),
     ),
   );
@@ -302,6 +312,11 @@ function build(ctx, st) {
     ),
   );
   return page;
+}
+
+function completed(m) {
+  const final = finalState(m, Number(store.ui('dsgvo', {}).editedAfterFinal || 0));
+  return Boolean(m.finalizedAt) && !final.changed && !final.levelThen;
 }
 
 function finalizeButton(ctx, m) {

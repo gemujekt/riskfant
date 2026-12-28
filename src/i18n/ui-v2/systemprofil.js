@@ -11,7 +11,7 @@
 export default {
   de: {
     'v2.sp.pageIntro':
-      'Gemeinsame Grundlage aller Module. Name, Verantwortung und das Systemprofil erscheinen in jedem Bericht. Das Systemprofil bestimmt, welche Bedrohungen der KI-Risiko-Check empfiehlt.',
+      'Gemeinsame Grundlage aller Module. Name, Verantwortung, Systemtyp, Nutzergruppe und Bereitstellungsphase erscheinen in den Berichten. Das Systemprofil bestimmt, welche Bedrohungen der KI-Risiko-Check empfiehlt.',
     'v2.sp.intro':
       'Fünf kurze Fragen zu Ihrem System. Die Antworten bestimmen, welche Bedrohungen empfohlen sind. Ausgeblendet wird dabei nichts: Alle Bedrohungen bleiben in der Bewertung, in den Zählungen und in den Exporten.',
     'v2.sp.search': 'Systemprofil: {option}',
@@ -24,6 +24,9 @@ export default {
     'v2.sp.hint.roleFromKivo': 'Im EU-KI-VO-Check ist als Rolle {role} angegeben.',
     'v2.sp.hint.roleMismatch':
       'Im EU-KI-VO-Check ist als Rolle {role} angegeben, im Systemprofil nicht.',
+    'v2.sp.hint.purposeWithoutAnswer':
+      'Im EU-KI-VO-Check fehlt eine passende Antwort zu „{purpose}“. {legal}',
+    'v2.sp.hint.toClassification': 'Zur Einstufung',
     'v2.sp.noProfile':
       'Noch keine Auswahl. Ohne Systemprofil zeigt die Bedrohungsliste alle {total} Bedrohungen ohne Empfehlung.',
     'v2.sp.effectNote':
@@ -31,14 +34,12 @@ export default {
     'v2.sp.level.notRelevant': 'Laut Profil nicht relevant',
     'v2.sp.level.none': 'Ohne Empfehlung',
     'v2.sp.higherSeverity': 'Höhere Schwere möglich',
-    'v2.sp.derived.title': 'Systemtyp, Benutzergruppe und Bereitstellungsphase',
+    'v2.sp.derived.title': 'Systemtyp, Nutzergruppe und Bereitstellungsphase',
     'v2.sp.derived.intro':
-      'Diese Angaben ergeben sich aus dem Systemprofil. So erscheinen sie in Berichten, Exporten und im Portfolio.',
-    'v2.sp.derived.introNoPortfolio':
       'Diese Angaben ergeben sich aus dem Systemprofil. So erscheinen sie in Berichten und Exporten.',
-    'v2.sp.derived.missingType': 'Ergibt sich aus der Frage zur Architektur.',
-    'v2.sp.derived.missingUsers': 'Ergibt sich aus der Frage, wer das System nutzt.',
-    'v2.sp.derived.missingPhase': 'Ergibt sich aus der Frage zur Bereitstellungsphase.',
+    'v2.sp.derived.missingType': 'Frage zur Architektur beantworten',
+    'v2.sp.derived.missingUsers': 'Frage zu Nutzenden beantworten',
+    'v2.sp.derived.missingPhase': 'Frage zur Bereitstellungsphase beantworten',
     'v2.sp.history.set':
       'Systemprofil festgelegt: {profile}. Empfohlen {recommended}, optional {optional}, laut Profil nicht relevant {notRelevant}.',
     'v2.sp.history.reset': 'Systemprofil zurückgesetzt.',
@@ -66,7 +67,7 @@ export default {
   },
   en: {
     'v2.sp.pageIntro':
-      'Shared basis of all modules. Name, owner and the system profile appear in every report. The system profile determines which threats the AI Risk Check recommends.',
+      'Shared basis of all modules. Name, owner, system type, user group and deployment phase appear in the reports. The system profile determines which threats the AI Risk Check recommends.',
     'v2.sp.intro':
       'Five short questions about your system. The answers determine which threats are recommended. Nothing is hidden: all threats stay in the assessment, in the counts and in the exports.',
     'v2.sp.search': 'System profile: {option}',
@@ -79,6 +80,9 @@ export default {
     'v2.sp.hint.roleFromKivo': 'The EU AI Act Check states the role {role}.',
     'v2.sp.hint.roleMismatch':
       'The EU AI Act Check states the role {role}, the system profile does not.',
+    'v2.sp.hint.purposeWithoutAnswer':
+      'The EU AI Act Check has no matching answer to “{purpose}”. {legal}',
+    'v2.sp.hint.toClassification': 'Go to the classification',
     'v2.sp.noProfile':
       'Nothing selected yet. Without a system profile, the threat list shows all {total} threats without a recommendation.',
     'v2.sp.effectNote':
@@ -88,12 +92,10 @@ export default {
     'v2.sp.higherSeverity': 'Higher severity possible',
     'v2.sp.derived.title': 'System type, user group and deployment phase',
     'v2.sp.derived.intro':
-      'These details follow from the system profile. This is how they appear in reports, exports and the portfolio.',
-    'v2.sp.derived.introNoPortfolio':
       'These details follow from the system profile. This is how they appear in reports and exports.',
-    'v2.sp.derived.missingType': 'Follows from the architecture question.',
-    'v2.sp.derived.missingUsers': 'Follows from the question who uses the system.',
-    'v2.sp.derived.missingPhase': 'Follows from the deployment phase question.',
+    'v2.sp.derived.missingType': 'Answer the architecture question',
+    'v2.sp.derived.missingUsers': 'Answer the question about users',
+    'v2.sp.derived.missingPhase': 'Answer the deployment phase question',
     'v2.sp.history.set':
       'System profile set: {profile}. Recommended {recommended}, optional {optional}, not relevant by the profile {notRelevant}.',
     'v2.sp.history.reset': 'System profile reset.',

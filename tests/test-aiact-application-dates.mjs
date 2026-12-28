@@ -20,7 +20,11 @@ import {
 } from '../src/core/eu-ai-act-compliance-state.js';
 import { CONTENT_SOURCES } from '../src/data/content-sources.js';
 import { AI_ACT_LEGAL_SOURCE_REGISTRY_TOKEN } from '../src/data/eu-ai-act/legal-status.js';
-import { resolveFriaStart, resolveHighRiskStart } from '../src/data/eu-ai-act/high-risk-start.js';
+import {
+  enrichAssessedObligationDeadline,
+  resolveFriaStart,
+  resolveHighRiskStart,
+} from '../src/data/eu-ai-act/high-risk-start.js';
 import { resolveAiActDeadline } from '../src/data/eu-ai-act/norm-calendar.js';
 import { OBLIGATIONS_CATALOG } from '../src/data/eu-ai-act/obligations.js';
 import { TRANSLATIONS_DE } from '../src/data/eu-ai-act/translations-de.js';
@@ -29,6 +33,7 @@ import { keySentence } from '../src/export/pdf/v3/aiact.js';
 import { aiActReviewReasonsLabel, aiActTokenLabel } from '../src/export/xlsx/eu-ai-act-labels.js';
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
+import { classify } from './helpers/ai-act-answers.mjs';
 import { DECEMBER_12_SOURCES } from './helpers/eu-ai-act-historical-source-stamps.mjs';
 
 registerTranslations('de', de);
@@ -86,6 +91,25 @@ test('Annex I, Section B: no obligations of Chapter III, on any day', () => {
   }
   assert.equal(resolveHighRiskStart({ highRiskBasis: [ANNEX_I_B] }).sectionBOnly, true);
   assert.equal(resolveHighRiskStart({ highRiskBasis: [ANNEX_I_B, ANNEX_III] }).sectionBOnly, false);
+});
+
+test('Annex III beside Annex I: the date of Annex I counts for products under Section A only', () => {
+  const EMPLOYMENT = { HR4: ['employment'], HR5: ['yes'], E4: ['additionalDeployerRole'] };
+  const datesOf = (state) =>
+    ['providerHighRisk', 'deployerHighRisk'].map((id) => {
+      assert.ok([...state.obligations].some((entry) => (entry.id ?? entry) === id), id);
+      const { deadlineInfo } = enrichAssessedObligationDeadline(OBLIGATIONS_CATALOG[id], state);
+      return deadlineInfo.date ?? deadlineInfo.dualStatutoryBaselines.map((entry) => entry.date);
+    });
+  const both = ['2027-12-02', '2028-08-02'];
+  for (const [laws, expected] of [
+    [{}, '2027-12-02'],
+    // Art. 2(2) names no obligation of Chapter III for Section B: they apply through Annex III.
+    [{ HR1: ['motorVehicles'] }, '2027-12-02'],
+    [{ HR2: ['lifts'] }, both],
+    [{ HR1: ['motorVehicles'], HR2: ['lifts'] }, both],
+  ])
+    assert.deepEqual(datesOf(classify({ ...EMPLOYMENT, ...laws })), [expected, expected]);
 });
 
 test('the fundamental rights impact assessment applies from 2 December 2027', () => {

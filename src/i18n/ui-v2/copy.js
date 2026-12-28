@@ -37,8 +37,10 @@ export default {
     'v2.copy.trPdf.contents5': 'Nächste Schritte',
     'v2.copy.trPdf.contents6': 'Bewertung je relevanter Bedrohung',
     'v2.copy.trPdf.contents7': 'Angelegte Maßnahmen',
+    'v2.copy.trPdf.contents11':
+      'Soweit vorhanden: Entscheidungen über Restrisiken, Nachweise der Wirksamkeit, Wirkungsketten, Freigabe des Systems und Überprüfungen nach Änderungen',
     'v2.copy.trPdf.contents8':
-      'Anhänge: nicht relevante Bedrohungen, offene Katalogeinträge, Governance-Referenzen, Dokumentinformationen',
+      'Anhänge: nicht relevante Bedrohungen, offene Katalogeinträge, Normbezug, Dokumentinformationen, Formular für Stellungnahme und Unterschrift',
     'v2.copy.trPdf.contents9': 'Rechtliche Hinweise',
     'v2.copy.trPdf.contents10': 'Jede Seite trägt unten den Vermerk „{label}“',
     'v2.copy.trPdf.contents10Both':
@@ -49,7 +51,7 @@ export default {
     'v2.copy.trXlsx.desc':
       'Vollständige Arbeitsmappe mit Systemübersicht, Risikobewertung, Maßnahmenplan und Prüfkontext.',
     'v2.copy.trXlsx.descMm':
-      'Vollständige Arbeitsmappe mit Systemübersicht, Risikobewertung, Maßnahmenplan und Prüfkontext sowie dem Register der mit Bedrohungen verknüpften Maßnahmen.',
+      'Arbeitsmappe mit Systemübersicht, Risikobewertung und Maßnahmen, dazu Entscheidungen, Nachweise, Wirkungsketten, Freigabe und Überprüfungen, soweit im Assessment vorhanden.',
     'v2.copy.trXlsx.bullet1': 'Alle Bedrohungen, auch die nicht relevanten',
     'v2.copy.trXlsx.bullet2': 'Systeminformationen auf einem eigenen Blatt',
     'v2.copy.trXlsx.bullet3': 'Inhärentes Risiko und Restrisiko in eigenen Spalten',
@@ -62,6 +64,8 @@ export default {
     'v2.copy.trXlsx.contents4': 'Maßnahmenplan',
     'v2.copy.trXlsx.contents5': 'Angelegte Maßnahmen mit Umfang und Register, auf zwei Blättern',
     'v2.copy.trXlsx.contents6': 'Bezüge zu Rahmenwerken',
+    'v2.copy.trXlsx.contents7':
+      'Entscheidungen über Restrisiken, Nachweise der Wirksamkeit, Wirkungsketten, Freigabe und Überprüfungen, je auf einem eigenen Blatt',
 
     // KI-Risiko-Check: CSV export
     'v2.copy.trCsv.title': 'CSV-Export',
@@ -115,16 +119,17 @@ export default {
     'v2.copy.kivoPdf.bullet2': 'Vollständiger Entscheidungspfad',
     'v2.copy.kivoPdf.bullet3': 'Pflichtenprüfung mit Nachweisen',
     'v2.copy.kivoPdf.bullet4': 'Rechtliche Hinweise',
-    'v2.copy.kivoPdf.contents1':
-      'Deckblatt mit Risikoklasse, Rolle und Kennzahlen (operative, vorbereitende und freiwillige Punkte)',
-    'v2.copy.kivoPdf.contents2': 'Systembeschreibung, Einstufung und Entscheidungspfad',
+    'v2.copy.kivoPdf.contents1': 'Deckblatt mit Einstufung, Rolle, Kennzahlen und Pflichtgruppen',
+    'v2.copy.kivoPdf.contents2':
+      'Zusammenfassung, Systembeschreibung, Einstufung und Entscheidungspfad',
     'v2.copy.kivoPdf.contents3': 'Pflichtenprüfung mit Nachweisen',
-    'v2.copy.kivoPdf.contents4': 'Maßnahmen',
+    'v2.copy.kivoPdf.contents4': 'Maßnahmen zu den Pflichten, soweit verknüpft',
     'v2.copy.kivoPdf.contents5':
-      'Grundrechte-Folgenabschätzung mit Bezug zur DSFA, falls einschlägig',
+      'Grundrechte-Folgenabschätzung mit Bezug zur DSFA, soweit dokumentiert',
     'v2.copy.kivoPdf.contents6':
-      'Hinweise zur Verordnung über die digitale operationale Resilienz (DORA) für den Finanzsektor, falls einschlägig',
-    'v2.copy.kivoPdf.contents7': 'Anhang A: Herkunft der Inhalte',
+      'Nachweis zur Verordnung über die digitale operationale Resilienz (DORA) für den Finanzsektor, falls einschlägig',
+    'v2.copy.kivoPdf.contents7':
+      'Anhänge: Rechtsquellen, Dokumentinformationen, Formular für Stellungnahme und Unterschrift',
 
     // EU-KI-VO-Check: Excel workbook
     'v2.copy.kivoXlsx.title': 'Excel-Arbeitsmappe',
@@ -137,11 +142,10 @@ export default {
     'v2.copy.kivoXlsx.bullet4': 'Herkunft der Inhalte',
     'v2.copy.kivoXlsx.contents1': 'Übersicht, Eingaben und Entscheidungspfad',
     'v2.copy.kivoXlsx.contents2': 'Pflichten und Anforderungen mit Nachweis und Bestätigung',
-    'v2.copy.kivoXlsx.contents3': 'Verlauf der Anforderungen und Herkunft der Inhalte',
+    'v2.copy.kivoXlsx.contents3': 'Abgelöste Anforderungen und Rechtsstand mit den amtlichen Quellen',
     'v2.copy.kivoXlsx.contents4': 'Maßnahmen: Umfang und Register',
     'v2.copy.kivoXlsx.contents5':
       'Grundrechte-Folgenabschätzung und digitale operationale Resilienz (DORA), falls einschlägig',
-    'v2.copy.kivoXlsx.contents6': 'Vollständiger Stand der Einstufung',
 
     // EU-KI-VO-Check: status file
     'v2.copy.kivoJson.title': 'Statusdatei (JSON)',
@@ -195,15 +199,18 @@ export default {
     'v2.copy.dsgvoPdf.ch.result': 'Ergebnis',
     'v2.copy.dsgvoPdf.ch.dpia':
       'DSFA mit Bezug zur Grundrechte-Folgenabschätzung, falls einschlägig',
-    'v2.copy.dsgvoPdf.ch.ropa': 'Verzeichnis der Verarbeitungstätigkeiten',
+    'v2.copy.dsgvoPdf.ch.ropa': 'Angaben für das Verzeichnis von Verarbeitungstätigkeiten',
     'v2.copy.dsgvoPdf.ch.sections': 'Übersicht der Abschnitte',
     'v2.copy.dsgvoPdf.ch.answers': 'Antworten mit Kommentaren',
     'v2.copy.dsgvoPdf.ch.recs': 'Handlungsempfehlungen',
+    'v2.copy.dsgvoPdf.ch.plausibility': 'Plausibilitätshinweise, soweit vorhanden',
     'v2.copy.dsgvoPdf.ch.duties': 'Pflichtenstand nach Rolle',
-    'v2.copy.dsgvoPdf.ch.crosswalk': 'Doppelregulierung EU-KI-VO und DSGVO',
-    'v2.copy.dsgvoPdf.ch.measures': 'Maßnahmen',
+    'v2.copy.dsgvoPdf.ch.crosswalk':
+      'Doppelregulierung EU-KI-VO und DSGVO, sobald das KI-System eingestuft ist',
+    'v2.copy.dsgvoPdf.ch.measures': 'Maßnahmen zu den Prüfpunkten, soweit verknüpft',
     'v2.copy.dsgvoPdf.ch.checkpoints': 'Prüfpunkte',
-    'v2.copy.dsgvoPdf.ch.annexA': 'Anhang A mit Dokumentinformationen',
+    'v2.copy.dsgvoPdf.ch.annexA':
+      'Anhänge: Rechtsstand, Dokumentinformationen, Formular für Stellungnahme und Unterschrift',
     'v2.copy.dsgvoPdf.ch.legal': 'Rechtliche Hinweise',
 
     // DSGVO-Check: Excel workbook
@@ -218,13 +225,15 @@ export default {
     'v2.copy.dsgvoXlsx.bullet3Mm': 'Handlungsempfehlungen und Maßnahmen-Register',
     'v2.copy.dsgvoXlsx.bullet4': 'Dokumentinformationen mit System, Assessment-Kennung und Version',
     'v2.copy.dsgvoXlsx.contents1':
-      'Blatt „DSGVO“: alle sichtbaren Fragen mit Antwort, Artikel und Kommentar',
+      'Fragen: alle sichtbaren Fragen mit Antwort, Artikel und Kommentar',
     'v2.copy.dsgvoXlsx.contents2':
-      'Blatt „WP 248“: DSFA-Urteil und die neun Kriterien, auch abgeleitete',
+      'Folgenabschätzung: DSFA-Urteil und die neun Kriterien nach WP 248, auch abgeleitete',
     'v2.copy.dsgvoXlsx.contents3':
       'Handlungsempfehlungen (falls vorhanden) und Dokumentinformationen',
     'v2.copy.dsgvoXlsx.contents3Mm':
       'Handlungsempfehlungen (falls vorhanden), Maßnahmen-Register und Dokumentinformationen',
+    'v2.copy.dsgvoXlsx.contents4':
+      'Angaben für das Verzeichnis von Verarbeitungstätigkeiten, Pflichten nach Rolle mit Stand und Nachweis, Bezug zur KI-Verordnung',
 
     // DSGVO-Check: CSV export
     'v2.copy.dsgvoCsv.title': 'CSV-Export',
@@ -281,17 +290,17 @@ export default {
     // Across modules: Word report
     'v2.copy.crossDocx.title': 'Word-Bericht',
     'v2.copy.crossDocx.desc':
-      'Bearbeitbare Fassung der Berichte für eigene Ausarbeitung und Überarbeitung. Sie wählen die Module und ob ein gemeinsames Dokument oder eines je Modul entsteht.',
+      'Bearbeitbare Fassung der Berichte für eigene Ausarbeitung und Überarbeitung. Sie wählen die Inhalte und ob ein gemeinsames Dokument oder eines je Modul entsteht.',
     'v2.copy.crossDocx.bullet1': 'Deckblatt und aktualisierbares Inhaltsverzeichnis',
-    'v2.copy.crossDocx.bullet2': '{modules} jeweils mit verknüpften Maßnahmen',
+    'v2.copy.crossDocx.bullet2': '{modules}, soweit im Assessment verwendet',
     'v2.copy.crossDocx.bullet3':
       'Register für Risiken, DSFA, Pflichten und Maßnahmen, vollständig bearbeitbar',
-    'v2.copy.crossDocx.bullet4': 'Auswahl von Modulen, Ausgabe und Sprache',
+    'v2.copy.crossDocx.bullet4': 'Auswahl von Inhalten, Ausgabe und Sprache',
     'v2.copy.crossDocx.contents1': 'Deckblatt und aktualisierbares Inhaltsverzeichnis',
     'v2.copy.crossDocx.contents2':
-      'KI-Risiko-Check: Restrisiko-Übersicht, Prüfhinweise, Risikomatrix, Bewertungstabelle im Querformat, verknüpfte Maßnahmen, Bedrohungsreferenzen',
-    'v2.copy.crossDocx.contents3': '{modules} je nach Auswahl',
-    'v2.copy.crossDocx.contents4': 'Rechtlicher Hinweis mit Herkunft der Inhalte',
+      'KI-Risiko-Check: Zusammenfassung mit Risikomatrix, Risikoregister, Bedrohungsbewertungen, Maßnahmen, Entscheidungen über Restrisiken, Nachweise der Wirksamkeit, Wirkungsketten, Freigabe, Überprüfungen, Normbezug',
+    'v2.copy.crossDocx.contents3': '{modules}: dieselben Kapitel wie im PDF-Bericht',
+    'v2.copy.crossDocx.contents4': 'Dokumentinformationen und rechtlicher Hinweis',
 
     // Across modules: full export
     'v2.copy.crossJson.title': 'Gesamtexport (JSON)',
@@ -315,14 +324,16 @@ export default {
 
     // Across modules: evidence package
     'v2.copy.crossEvidence.title': 'Nachweispaket',
-    'v2.copy.crossEvidence.bullet1': 'Je ein PDF- und Excel-Bericht für {modules}',
+    'v2.copy.crossEvidence.bullet1': 'PDF- und Excel-Bericht zu jedem verwendeten Check',
     'v2.copy.crossEvidence.bullet2':
       'Maschinenlesbarer Stand, wieder einlesbar, ohne interne Angaben wie Kommentare und Verlauf der Maßnahmen',
     'v2.copy.crossEvidence.bullet3': 'Prüfsummenverzeichnis für jede Datei',
     'v2.copy.crossEvidence.bullet4':
       'Herkunftsangaben: Versionen von Anwendung, Katalog und Risikomodell',
-    'v2.copy.crossEvidence.contents1': 'Maschinenlesbarer Stand des Assessments',
-    'v2.copy.crossEvidence.contents2': 'PDF- und Excel-Bericht je Modul in einem eigenen Ordner',
+    'v2.copy.crossEvidence.contents1':
+      'Maschinenlesbarer Stand des Assessments, auch Entscheidungen, Nachweise und Freigabe mit den erfassten Namen und Begründungen',
+    'v2.copy.crossEvidence.contents2':
+      'PDF- und Excel-Bericht je verwendetem Check in einem eigenen Ordner',
     'v2.copy.crossEvidence.contents3':
       'Inhaltsverzeichnis, Prüfsummen, Herkunftsangaben und eine kurze Lesehilfe',
 
@@ -345,6 +356,28 @@ export default {
     'v2.copy.crossMapping.contents2':
       'Je Spalte der Wert aus der Bewertung des EU-KI-VO-Checks, umgewandelt nach den Regeln des Profils',
     'v2.copy.crossMapping.contents3': 'Als CSV- oder JSON-Datei, wie im Profil festgelegt',
+    'v2.copy.trChain.title': 'Wirkungskette als Bild',
+    'v2.copy.trChain.desc':
+      'Die Kette zu {threat} als Vektorgrafik (SVG) oder Pixelbild (PNG). Eine andere Bedrohung wählen Sie in „Wirkungsketten“.',
+    'v2.copy.trChain.descNone':
+      'Zeigt, welche Bedrohungen eine ausgewählte begünstigen und welche sie selbst begünstigt. Das Bild steht bereit, sobald zur ausgewählten Bedrohung ein Zusammenhang gezeigt wird.',
+    'v2.copy.trChain.bullet1': 'Bedrohungen davor und danach mit Restrisiko',
+    'v2.copy.trChain.bullet2': 'Stärke und Begründung je Zusammenhang',
+    'v2.copy.crossReleaseNote.title': 'Freigabevermerk',
+    'v2.copy.crossReleaseNote.desc':
+      'Hält fest, wer wann über den Einsatz des Systems entschieden hat, mit den Entscheidungen über hohe und kritische Restrisiken. Er ist keine Unterschrift.',
+    'v2.copy.crossReleaseNote.descNone':
+      'Über den Einsatz des Systems ist noch nicht entschieden. Den Vermerk gibt es, sobald die Entscheidung unter „Entscheidung & Freigabe“ festgehalten ist.',
+    'v2.copy.crossReleaseNote.bullet1': 'Entscheidung, Person, Datum, Auflagen und nächste Überprüfung',
+    'v2.copy.crossReleaseNote.bullet2': 'Restrisiken mit Art, Frist und Begründung der Entscheidung',
+    'v2.copy.crossReleaseNote.bullet3': 'Voraussetzungen mit ihrem Stand am Tag der Entscheidung',
+    // The parts that were recorded, joined with the list words of the language
+    'v2.copy.reports.oversight': 'Der Export enthält auch {parts}.',
+    'v2.copy.reports.part.decisions': 'Entscheidungen über Restrisiken',
+    'v2.copy.reports.part.evidence': 'Nachweise der Wirksamkeit',
+    'v2.copy.reports.part.release': 'die Freigabe des Systems',
+    'v2.copy.reports.part.review': 'Überprüfungen nach Änderungen',
+    'v2.copy.action.release': 'Entscheidung & Freigabe öffnen',
     'v2.copy.crossRegisterCsv.title': 'Maßnahmen-Register als CSV',
     'v2.copy.crossRegisterCsv.desc':
       'Exportiert die Ansicht des Maßnahmen-Registers mit den gesetzten Filtern und der Sortierung.',
@@ -408,8 +441,10 @@ export default {
     'v2.copy.trPdf.contents5': 'Next steps',
     'v2.copy.trPdf.contents6': 'Assessment of each relevant threat',
     'v2.copy.trPdf.contents7': 'Registered measures',
+    'v2.copy.trPdf.contents11':
+      'Where available: decisions on residual risks, evidence of effectiveness, threat chains, release of the system and reviews after changes',
     'v2.copy.trPdf.contents8':
-      'Appendices: threats not relevant, open catalog entries, governance references, document information',
+      'Appendices: threats that are not relevant, open catalog entries, framework references, document information, form for statement and signature',
     'v2.copy.trPdf.contents9': 'Legal notices',
     'v2.copy.trPdf.contents10': 'Every page carries the imprint “{label}” at the bottom',
     'v2.copy.trPdf.contents10Both':
@@ -420,7 +455,7 @@ export default {
     'v2.copy.trXlsx.desc':
       'Complete workbook with system overview, risk assessment, measure plan and review context.',
     'v2.copy.trXlsx.descMm':
-      'Complete workbook with system overview, risk assessment, measure plan and review context, plus the register of the measures linked to threats.',
+      'Workbook with system overview, risk assessment and measures, plus decisions, evidence, threat chains, release and reviews as far as the assessment contains them.',
     'v2.copy.trXlsx.bullet1': 'All threats, including those not relevant',
     'v2.copy.trXlsx.bullet2': 'System information on a separate sheet',
     'v2.copy.trXlsx.bullet3': 'Inherent risk and residual risk in separate columns',
@@ -433,6 +468,8 @@ export default {
     'v2.copy.trXlsx.contents4': 'Measure plan',
     'v2.copy.trXlsx.contents5': 'Registered measures with scope and register, on two sheets',
     'v2.copy.trXlsx.contents6': 'References to frameworks',
+    'v2.copy.trXlsx.contents7':
+      'Decisions on residual risks, evidence of effectiveness, threat chains, release and reviews, each on a sheet of its own',
 
     // KI-Risiko-Check: CSV export
     'v2.copy.trCsv.title': 'CSV export',
@@ -487,15 +524,16 @@ export default {
     'v2.copy.kivoPdf.bullet3': 'Obligations review with evidence',
     'v2.copy.kivoPdf.bullet4': 'Legal notices',
     'v2.copy.kivoPdf.contents1':
-      'Cover page with risk class, role and key figures (operational, preparatory and voluntary items)',
-    'v2.copy.kivoPdf.contents2': 'System description, classification and decision path',
+      'Cover page with classification, role, key figures and obligation groups',
+    'v2.copy.kivoPdf.contents2': 'Summary, system description, classification and decision path',
     'v2.copy.kivoPdf.contents3': 'Obligations review with evidence',
-    'v2.copy.kivoPdf.contents4': 'Measures',
+    'v2.copy.kivoPdf.contents4': 'Measures for the obligations, as far as linked',
     'v2.copy.kivoPdf.contents5':
-      'Fundamental rights impact assessment with reference to the DPIA, if applicable',
+      'Fundamental rights impact assessment with reference to the DPIA, as far as documented',
     'v2.copy.kivoPdf.contents6':
-      'Notes on the Digital Operational Resilience Act (DORA) for the financial sector, if applicable',
-    'v2.copy.kivoPdf.contents7': 'Annex A: origin of the content',
+      'Evidence on the Digital Operational Resilience Act (DORA) for the financial sector, if applicable',
+    'v2.copy.kivoPdf.contents7':
+      'Appendices: legal sources, document information, form for statement and signature',
 
     // EU-KI-VO-Check: Excel workbook
     'v2.copy.kivoXlsx.title': 'Excel workbook',
@@ -508,11 +546,10 @@ export default {
     'v2.copy.kivoXlsx.bullet4': 'Origin of the content',
     'v2.copy.kivoXlsx.contents1': 'Overview, inputs and decision path',
     'v2.copy.kivoXlsx.contents2': 'Obligations and requirements with evidence and confirmation',
-    'v2.copy.kivoXlsx.contents3': 'History of the requirements and origin of the content',
+    'v2.copy.kivoXlsx.contents3': 'Superseded requirements and legal status with the official sources',
     'v2.copy.kivoXlsx.contents4': 'Measures: scope and register',
     'v2.copy.kivoXlsx.contents5':
       'Fundamental rights impact assessment and digital operational resilience (DORA), if applicable',
-    'v2.copy.kivoXlsx.contents6': 'Complete state of the classification',
 
     // EU-KI-VO-Check: status file
     'v2.copy.kivoJson.title': 'Status file (JSON)',
@@ -567,15 +604,18 @@ export default {
     'v2.copy.dsgvoPdf.ch.result': 'Result',
     'v2.copy.dsgvoPdf.ch.dpia':
       'DPIA with reference to the fundamental rights impact assessment, if applicable',
-    'v2.copy.dsgvoPdf.ch.ropa': 'Record of processing activities',
+    'v2.copy.dsgvoPdf.ch.ropa': 'Details for the record of processing activities',
     'v2.copy.dsgvoPdf.ch.sections': 'Overview of the sections',
     'v2.copy.dsgvoPdf.ch.answers': 'Answers with comments',
     'v2.copy.dsgvoPdf.ch.recs': 'Recommended actions',
+    'v2.copy.dsgvoPdf.ch.plausibility': 'Plausibility notes, where available',
     'v2.copy.dsgvoPdf.ch.duties': 'Obligations by role',
-    'v2.copy.dsgvoPdf.ch.crosswalk': 'Dual regulation under the EU AI Act and the GDPR',
-    'v2.copy.dsgvoPdf.ch.measures': 'Measures',
+    'v2.copy.dsgvoPdf.ch.crosswalk':
+      'Dual regulation under the EU AI Act and the GDPR, once the AI system is classified',
+    'v2.copy.dsgvoPdf.ch.measures': 'Measures for the checkpoints, as far as linked',
     'v2.copy.dsgvoPdf.ch.checkpoints': 'Checkpoints',
-    'v2.copy.dsgvoPdf.ch.annexA': 'Annex A with document information',
+    'v2.copy.dsgvoPdf.ch.annexA':
+      'Appendices: legal status, document information, form for statement and signature',
     'v2.copy.dsgvoPdf.ch.legal': 'Legal notices',
 
     // DSGVO-Check: Excel workbook
@@ -590,12 +630,14 @@ export default {
     'v2.copy.dsgvoXlsx.bullet3Mm': 'Recommended actions and Measures register',
     'v2.copy.dsgvoXlsx.bullet4': 'Document information with system, assessment ID and version',
     'v2.copy.dsgvoXlsx.contents1':
-      'Sheet “GDPR”: all visible questions with answer, article and comment',
+      'Questions: all visible questions with answer, article and comment',
     'v2.copy.dsgvoXlsx.contents2':
-      'Sheet “WP 248”: DPIA verdict and the nine criteria, including derived ones',
+      'Impact assessment: DPIA verdict and the nine criteria under WP 248, including derived ones',
     'v2.copy.dsgvoXlsx.contents3': 'Recommended actions (if any) and document information',
     'v2.copy.dsgvoXlsx.contents3Mm':
       'Recommended actions (if any), Measures register and document information',
+    'v2.copy.dsgvoXlsx.contents4':
+      'Details for the record of processing activities, obligations by role with status and evidence, relation to the AI Act',
 
     // DSGVO-Check: CSV export
     'v2.copy.dsgvoCsv.title': 'CSV export',
@@ -651,17 +693,17 @@ export default {
     // Across modules: Word report
     'v2.copy.crossDocx.title': 'Word report',
     'v2.copy.crossDocx.desc':
-      'Editable version of the reports for your own elaboration and revision. You choose the modules and whether one combined document or one document per module is created.',
+      'Editable version of the reports for your own elaboration and revision. You choose the contents and whether one combined document or one document per module is created.',
     'v2.copy.crossDocx.bullet1': 'Cover page and updatable table of contents',
-    'v2.copy.crossDocx.bullet2': '{modules}, each with linked measures',
+    'v2.copy.crossDocx.bullet2': '{modules}, as far as they are used in the assessment',
     'v2.copy.crossDocx.bullet3':
       'Registers for risks, DPIA, obligations and measures, fully editable',
-    'v2.copy.crossDocx.bullet4': 'Choice of modules, output and language',
+    'v2.copy.crossDocx.bullet4': 'Choice of contents, output and language',
     'v2.copy.crossDocx.contents1': 'Cover page and updatable table of contents',
     'v2.copy.crossDocx.contents2':
-      'AI Risk Check: residual risk overview, review notes, risk matrix, assessment table in landscape format, linked measures, threat references',
-    'v2.copy.crossDocx.contents3': '{modules}, depending on your selection',
-    'v2.copy.crossDocx.contents4': 'Legal notice with origin of the content',
+      'AI Risk Check: summary with risk matrix, risk register, threat evaluations, measures, decisions on residual risks, evidence of effectiveness, threat chains, release, reviews, framework references',
+    'v2.copy.crossDocx.contents3': '{modules}: the same chapters as in the PDF report',
+    'v2.copy.crossDocx.contents4': 'Document information and legal notice',
 
     // Across modules: full export
     'v2.copy.crossJson.title': 'Full export (JSON)',
@@ -686,15 +728,16 @@ export default {
 
     // Across modules: evidence package
     'v2.copy.crossEvidence.title': 'Evidence package',
-    'v2.copy.crossEvidence.bullet1': 'One PDF report and one Excel report each for {modules}',
+    'v2.copy.crossEvidence.bullet1': 'PDF report and Excel report for every check that was used',
     'v2.copy.crossEvidence.bullet2':
       'Machine-readable state, re-importable, without internal details such as comments and history of the measures',
     'v2.copy.crossEvidence.bullet3': 'Checksum list for every file',
     'v2.copy.crossEvidence.bullet4':
       'Provenance data: versions of the application, catalog and risk model',
-    'v2.copy.crossEvidence.contents1': 'Machine-readable state of the assessment',
+    'v2.copy.crossEvidence.contents1':
+      'Machine-readable state of the assessment, including decisions, evidence and release with the names and reasons entered',
     'v2.copy.crossEvidence.contents2':
-      'PDF report and Excel report per module in a folder of their own',
+      'PDF report and Excel report per check used, in a folder of their own',
     'v2.copy.crossEvidence.contents3':
       'Table of contents, checksums, provenance details and a short reading guide',
 
@@ -717,6 +760,28 @@ export default {
     'v2.copy.crossMapping.contents2':
       'For each column the value from the assessment of the EU AI Act Check, converted by the rules of the profile',
     'v2.copy.crossMapping.contents3': 'As a CSV or JSON file, as set in the profile',
+    'v2.copy.trChain.title': 'Threat chain as image',
+    'v2.copy.trChain.desc':
+      'The chain of {threat} as a vector graphic (SVG) or raster image (PNG). You choose another threat in “Threat chains”.',
+    'v2.copy.trChain.descNone':
+      'Shows which threats enable a selected one and which ones it enables. The image is available once a link of the selected threat is shown.',
+    'v2.copy.trChain.bullet1': 'Threats before and after with their residual risk',
+    'v2.copy.trChain.bullet2': 'Strength and reason of every link',
+    'v2.copy.crossReleaseNote.title': 'Release note',
+    'v2.copy.crossReleaseNote.desc':
+      'Records who decided on the use of the system and when, with the decisions on high and critical residual risks. It is not a signature.',
+    'v2.copy.crossReleaseNote.descNone':
+      'There is no decision on the use of the system yet. The note is available once the decision is recorded under “Decision & release”.',
+    'v2.copy.crossReleaseNote.bullet1': 'Decision, person, date, conditions and next review',
+    'v2.copy.crossReleaseNote.bullet2': 'Residual risks with kind, date and justification of the decision',
+    'v2.copy.crossReleaseNote.bullet3': 'Conditions for the release with their state on the day of the decision',
+    // The parts that were recorded, joined with the list words of the language
+    'v2.copy.reports.oversight': 'The export also contains {parts}.',
+    'v2.copy.reports.part.decisions': 'decisions on residual risks',
+    'v2.copy.reports.part.evidence': 'evidence of effectiveness',
+    'v2.copy.reports.part.release': 'the release of the system',
+    'v2.copy.reports.part.review': 'reviews after changes',
+    'v2.copy.action.release': 'Open Decision & release',
     'v2.copy.crossRegisterCsv.title': 'Measures register as CSV',
     'v2.copy.crossRegisterCsv.desc':
       'Exports the current view of the Measures register with the filters and sorting applied.',

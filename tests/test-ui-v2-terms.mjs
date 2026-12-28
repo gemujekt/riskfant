@@ -110,6 +110,30 @@ for (const L of ['de', 'en'])
     assert.doesNotMatch([...labels][0], /\bGRC\b/);
   });
 
+const { getRiskModelPresetLabel } = await import('../src/data/risk-model/runtime-presets.js');
+const RATIONALES = (
+  await import('../src/data/threats/threat-relation-rationales.json', { with: { type: 'json' } })
+).default.texts;
+for (const L of ['de', 'en']) {
+  check(`${L}: a risk model has one name in every view`, () => {
+    for (const [id, key] of [
+      ['riskfant-default', 'standard'],
+      ['iso-3x3', 'matrix3x3'],
+      ['riskfant-additive-0-3', 'compact'],
+    ])
+      assert.ok(getRiskModelPresetLabel(id, L).startsWith(DICT[L][`v2.risiko.riskModel.${key}`]), id);
+  });
+  check(`${L}: threats are relevant, never "applicable"`, () => {
+    const bad = Object.entries(DICT[L]).filter(([, v]) =>
+      /anwendbare Bedrohung|\b(?:1|\{count\}|every) applicable threats?\b/.test(v),
+    );
+    assert.deepEqual(bad, []);
+  });
+  check(`${L}: relations between threats name them without an identifier`, () => {
+    assert.deepEqual(RATIONALES.filter((x) => /\bT-\d/.test(x[L])), []);
+  });
+}
+
 console.log(
   failures ? `${failures} Prüfung(en) fehlgeschlagen` : 'Begriffe und Abkürzungen regelkonform',
 );

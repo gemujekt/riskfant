@@ -37,8 +37,8 @@ const CATALOGUE = [
     match: /^riskfant-assessments:partition-riskfant$/,
     name: 'riskfant-assessments',
     source: "'riskfant-assessments'",
-    de: 'Ihre Assessments: Systemangaben, Bewertungen, Maßnahmen, EU-KI-VO- und DSGVO-Antworten, eigene Bedrohungen, ein eigener Katalog, das zugewiesene Portfolio-Profil mit seinen Maßnahmen und gespeicherte Versionen. Tabellen: heads (aktueller Stand je Assessment), revisions (gespeicherte Stände), operations (laufende Schreibvorgänge), meta (Verwaltungsangaben des Speichers), migration-staging (Zwischenablage, solange der Speicher beim ersten Start angelegt wird).',
-    en: 'Your assessments: system details, ratings, measures, EU AI Act and GDPR answers, custom threats, a catalogue of your own, the assigned portfolio profile with its measures and saved versions. Tables: heads (current state per assessment), revisions (saved states), operations (pending writes), meta (storage administration), migration-staging (staging area while the storage is set up on first start).',
+    de: 'Ihre Assessments: Systemangaben, Bewertungen, Maßnahmen, Entscheidungen, Nachweise, Freigaben und Überprüfungen mit den eingetragenen Namen, EU-KI-VO- und DSGVO-Antworten, eigene Bedrohungen, ein eigener Katalog, das zugewiesene Portfolio-Profil mit seinen Maßnahmen und gespeicherte Versionen. Tabellen: heads (aktueller Stand je Assessment), revisions (gespeicherte Stände), operations (laufende Schreibvorgänge), meta (Verwaltungsangaben des Speichers), migration-staging (Zwischenablage, solange der Speicher beim ersten Start angelegt wird).',
+    en: 'Your assessments: system details, ratings, measures, decisions, evidence, releases and reviews with the names entered, EU AI Act and GDPR answers, custom threats, a catalogue of your own, the assigned portfolio profile with its measures and saved versions. Tables: heads (current state per assessment), revisions (saved states), operations (pending writes), meta (storage administration), migration-staging (staging area while the storage is set up on first start).',
   },
   {
     area: 'indexeddb',

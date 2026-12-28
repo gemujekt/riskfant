@@ -27,7 +27,7 @@ export default {
     'v2.shell.language.active': 'aktiv',
     'v2.shell.language.unsavedTitle': 'Sprache wechseln?',
     'v2.shell.language.unsavedText':
-      'Es gibt Eingaben zu Maßnahmen, die noch nicht gespeichert sind. Beim Wechsel der Sprache gehen diese Eingaben verloren.',
+      'Es gibt Eingaben, die noch nicht gespeichert sind. Beim Wechsel der Sprache gehen diese Eingaben verloren.',
     'v2.shell.language.unsavedConfirm': 'Sprache wechseln',
 
     // Common
@@ -141,7 +141,7 @@ export default {
     'v2.shell.autosaveNote': 'Ihre Änderungen werden automatisch gespeichert.',
     'v2.shell.history.emptyText':
       'Speichern Sie eine Version mit Änderungsnotiz über „Projekt → Version speichern“ oder Strg+S.',
-    'v2.shell.newAnalysis.keepTitle': 'Aktuelles Projekt behalten?',
+    'v2.shell.newAnalysis.keepTitle': 'Geöffnetes Assessment behalten?',
     'v2.shell.newAnalysis.keepPortfolio':
       '„{title}“ bleibt im Portfolio erhalten. Vorher können Sie es zusätzlich als Projektdatei sichern.',
     'v2.shell.newAnalysis.continueWithoutBackup': 'Ohne Sicherung weiter',
@@ -191,7 +191,24 @@ export default {
     // Quick search
     'v2.shell.search.title': 'Suchen und springen',
     'v2.shell.search.kindArea': 'Bereich',
-    'v2.shell.search.noResults': 'Keine Treffer.',
+    'v2.shell.search.noResults':
+      'Keine Treffer. Gesucht wird in Bedrohungen, Fragen, Pflichten, Maßnahmen und Bereichen. Begriffe erklärt die Hilfe.',
+    'v2.shell.search.toHelp': 'Hilfe öffnen',
+    'v2.shell.search.words.uebersicht': 'Nächster Schritt; Stand der Freigabe',
+    'v2.shell.search.words.system':
+      'Systemprofil; Bedrohungskatalog; Eigene Bedrohungen; Zertifizierungen',
+    'v2.shell.search.words.risiko.auswertung': 'Risikomatrix; Kennzahlen',
+    'v2.shell.search.words.risiko.vergleich': 'Vergleichsbasis; Frühere Version',
+    'v2.shell.search.words.kivo.einstufung': 'Risikoklasse',
+    'v2.shell.search.words.dsgvo.bericht': 'DSFA-Ergebnis; Pflichtenstand; Abschluss',
+    'v2.shell.search.words.freigabe': 'Freigabevermerk; Risiko akzeptieren; Auflagen',
+    'v2.shell.search.words.massnahmen': 'Nachweis der Wirksamkeit; Überfällige Maßnahmen',
+    'v2.shell.search.words.ueberpruefung':
+      'Sicherheitsvorfall; Modellwechsel; Änderung melden; Termine',
+    'v2.shell.search.words.export':
+      'PDF-Bericht; Word-Bericht; Excel-Arbeitsmappe; CSV-Export; Nachweispaket; Freigabevermerk',
+    'v2.shell.search.words.portfolio':
+      'Neues Assessment; Importieren; Individualisierung; Portfolio-Profil; Sicherung & Speicher',
     'v2.shell.search.placeholder': 'z. B. „Prompt Injection“, „Art. 50“, „DSFA“, „Lieferanten“',
 
     // Website demo bar and summary
@@ -235,6 +252,7 @@ export default {
       'In Bewertungsskalen: Stufe setzen, leeren, Fokus bewegen (nur im Fokus der Skala)',
     'v2.shell.help.search': 'Hilfe durchsuchen',
     'v2.shell.help.hits': '{n} Abschnitte mit Treffern',
+    'v2.shell.help.hitsOne': '1 Abschnitt mit Treffern',
     'v2.shell.help.noHits': 'Keine Treffer. Versuchen Sie einen anderen Begriff.',
     'v2.shell.help.colExport': 'Export',
     'v2.shell.help.colFormat': 'Format',
@@ -346,7 +364,7 @@ export default {
     'v2.shell.language.active': 'active',
     'v2.shell.language.unsavedTitle': 'Switch the language?',
     'v2.shell.language.unsavedText':
-      'There is input for measures that is not saved yet. Switching the language discards this input.',
+      'There is input that is not saved yet. Switching the language discards this input.',
     'v2.shell.language.unsavedConfirm': 'Switch language',
 
     // Common
@@ -457,7 +475,7 @@ export default {
     'v2.shell.autosaveNote': 'Your changes are saved automatically.',
     'v2.shell.history.emptyText':
       'Save a version with a changelog note via “Project → Save version” or Ctrl+S.',
-    'v2.shell.newAnalysis.keepTitle': 'Keep the current project?',
+    'v2.shell.newAnalysis.keepTitle': 'Keep the open assessment?',
     'v2.shell.newAnalysis.keepPortfolio':
       '“{title}” remains in the portfolio. You can also save it as a project file first.',
     'v2.shell.newAnalysis.continueWithoutBackup': 'Continue without backup',
@@ -507,7 +525,24 @@ export default {
     // Quick search
     'v2.shell.search.title': 'Search and jump',
     'v2.shell.search.kindArea': 'Area',
-    'v2.shell.search.noResults': 'No results.',
+    'v2.shell.search.noResults':
+      'No results. The search covers threats, questions, obligations, measures and areas. The help explains terms.',
+    'v2.shell.search.toHelp': 'Open the help',
+    'v2.shell.search.words.uebersicht': 'Next step; State of the release',
+    'v2.shell.search.words.system':
+      'System profile; Threat catalog; Custom threats; Certifications',
+    'v2.shell.search.words.risiko.auswertung': 'Risk matrix; Key figures',
+    'v2.shell.search.words.risiko.vergleich': 'Comparison baseline; Earlier version',
+    'v2.shell.search.words.kivo.einstufung': 'Risk class',
+    'v2.shell.search.words.dsgvo.bericht': 'DPIA result; Obligations by role; Completion',
+    'v2.shell.search.words.freigabe': 'Release note; Accept risk; Conditions',
+    'v2.shell.search.words.massnahmen': 'Evidence of effectiveness; Overdue measures',
+    'v2.shell.search.words.ueberpruefung':
+      'Security incident; Change of model; Report a change; Dates',
+    'v2.shell.search.words.export':
+      'PDF report; Word report; Excel workbook; CSV export; Evidence package; Release note',
+    'v2.shell.search.words.portfolio':
+      'New assessment; Import; Customization; Portfolio profile; Backup & storage',
     'v2.shell.search.placeholder': 'e.g. “Prompt Injection”, “Art. 50”, “DPIA”, “suppliers”',
 
     // Website demo bar and summary
@@ -551,6 +586,7 @@ export default {
       'In rating scales: set level, clear, move focus (only while the scale has focus)',
     'v2.shell.help.search': 'Search the help',
     'v2.shell.help.hits': '{n} sections with hits',
+    'v2.shell.help.hitsOne': '1 section with hits',
     'v2.shell.help.noHits': 'No hits. Try another term.',
     'v2.shell.help.colExport': 'Export',
     'v2.shell.help.colFormat': 'Format',

@@ -30,7 +30,15 @@ export function snapshotModuleManifest(snapshot) {
     /* The manifest status reports a damaged autosave separately. */
   }
   const modules = detectCombinedAssessmentModules(autosave);
-  if (Object.keys(snapshot || {}).some((key) => /^riskfant\.gdpr\./.test(key))) modules.dsgvo = true;
+  // The cell of the GDPR check exists for every assessment; it counts once it holds an answer.
+  for (const [key, raw] of Object.entries(snapshot || {})) {
+    if (!/^riskfant\.gdpr\./.test(key)) continue;
+    try {
+      modules.dsgvo ||= detectCombinedAssessmentModules({ gdpr: JSON.parse(raw) }).dsgvo;
+    } catch {
+      modules.dsgvo = true;
+    }
+  }
   return Object.entries(modules)
     .filter(([, present]) => present)
     .map(([key]) => key)
