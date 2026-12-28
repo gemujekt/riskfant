@@ -15,6 +15,7 @@ import {
 } from '../../core/system-data.js';
 import { readEuAiActExportState } from '../../core/eu-ai-act-state.js';
 import { buildEuAiActComplianceViewState } from '../../core/eu-ai-act-compliance-state.js';
+import { transitionStatement } from '../../data/eu-ai-act/transition-rule.js';
 import {
   getAiActDeadlineLabel,
   getAiActDeadlineStatusLabel,
@@ -22,6 +23,7 @@ import {
 } from '../../data/eu-ai-act/norm-calendar.js';
 import { getDecisionPathStepLabel } from '../../data/eu-ai-act/decision-path-labels.js';
 import { buildFriaReportSection } from '../../data/eu-ai-act/fria.js';
+import { resolveEntityRolesFromSlice } from '../../data/eu-ai-act/classification-context.js';
 import {
   isDoraFinancialContext,
   availableDoraEvidenceBlocks,
@@ -45,7 +47,8 @@ import {
   getEuAiActLocalizedEvidenceField,
   localizeBundledEuAiActDemoEvidenceNote,
 } from '../../data/eu-ai-act/evidence-i18n.js';
-import { getQuestion, gpaiModelClass } from '../../services/flowchart-engine.js';
+import { isSectionBOnlyHighRisk } from '@riskfant/domain-core/eu-ai-act';
+import { getQuestion, gpaiModelClass, openFacts } from '../../services/flowchart-engine.js';
 import { normalizeEvidenceSlice } from '../../data/evidence/state-shape.js';
 import { confidentialityLabel } from '../pdf/report-v2-shared.js';
 import { XLSX_STYLE, cell, row, emptyRow, sheetFromRows } from './workbook-builder.js';
@@ -60,6 +63,7 @@ import {
 import {
   aiActReviewReasonsLabel,
   aiActTokenLabel,
+  completionLayerToken,
   localizeAiActArticleRef,
 } from './eu-ai-act-labels.js';
 import { summarizeAiActPdfClassificationReview } from '../pdf/report-aiact-public-details.js';
@@ -595,6 +599,17 @@ function orderedAnswerEntries(aiact) {
   return rows;
 }
 
+const leavesFactOpen = (questionId, answer) => openFacts([{ questionId, answer }]).length > 0;
+
+/** Steps of the decision path whose answer leaves a fact open: the classification is provisional. */
+export function openFactLabels(model) {
+  return (model.decisionRows || [])
+    .filter((row) => row.leavesOpen)
+    .map((row) =>
+      row.stepLabel && row.stepLabel !== row.questionId ? row.stepLabel : row.question,
+    );
+}
+
 function buildAiActDecisionRows(aiact) {
   const path = Array.isArray(aiact.decisionPath) ? aiact.decisionPath : [];
   const rows = path.map((step, idx) => {
@@ -623,6 +638,7 @@ function buildAiActDecisionRows(aiact) {
       answerLabel,
       rawAnswer: jsonText(answer),
       articleRefs: answerArticlesForQuestion(questionId, answer),
+      leavesOpen: leavesFactOpen(questionId, answer),
     };
   });
 
@@ -649,6 +665,7 @@ function buildAiActDecisionRows(aiact) {
       answerLabel: answerLabelsForQuestion(questionId, answer),
       rawAnswer: jsonText(answer),
       articleRefs: answerArticlesForQuestion(questionId, answer),
+      leavesOpen: leavesFactOpen(questionId, answer),
     };
   });
 }
@@ -787,6 +804,7 @@ function projectRequirementRow(obligation, item, { superseded = false } = {}) {
     sectionTitle: item.sectionTitle || '',
     requirement: item.text || '',
     ...(item.startDateOpen ? { startDateOpen: true } : {}),
+    ...(item.designChangeOnly ? { designChangeOnly: true } : {}),
     checked: item.checked === true,
     complete: item.complete === true,
     status: doneLabel(item.complete === true),
@@ -886,6 +904,23 @@ function jsonChunks(label, value, chunkSize = 30000) {
   return chunks;
 }
 
+/**
+ * Every role the obligations of the assessment follow from: the primary role, a provider role taken
+ * over under Art. 25 and the additional provider and deployer roles. As in the classification, a
+ * deployer in personal, non-professional use (Art. 3(4)) and a product manufacturer that meets no
+ * criterion of Art. 2(1)(e) do not count.
+ */
+function exportEntityRoles(aiact, primaryRole) {
+  const { entityRoles, exclusions } = resolveEntityRolesFromSlice(aiact);
+  const roles = new Set([primaryRole, normalizeAiActEntity(aiact.entityType), ...entityRoles]);
+  const productCriteria = aiact.answers?.E3;
+  if (Array.isArray(productCriteria) && productCriteria.every((value) => value === 'none')) {
+    roles.delete('productManufacturer');
+  }
+  if (exclusions.includes('personalUse')) roles.delete('deployer');
+  return [...roles].filter(Boolean);
+}
+
 function buildAiActExportModel(opts = {}) {
   const prevReportLang = _reportLang;
   // `lang` (when 'de'/'en') makes every localized model field bind to the REPORT
@@ -922,6 +957,10 @@ function buildAiActExportModelInner(opts = {}) {
   const riskClass = normalizeAiActClass(riskClassRaw);
   const prohibited = aiact.prohibited === true || riskClass === 'prohibited';
   const entityTypeRaw = aiact.effectiveEntityType || aiact.entityType || aiact.answers?.E1 || '';
+  const entityType = normalizeAiActEntity(entityTypeRaw);
+  // Prohibited practices (Art. 5) are a class of their own, not high-risk under Art. 6.
+  const highRisk =
+    !prohibited && (aiact.highRisk === true || aiact.isHighRisk === true || riskClass === 'high');
   const checkedCount = Number(complianceView.checkedCount || 0);
   const hasExplicitTotalCount = Object.prototype.hasOwnProperty.call(complianceView, 'totalCount');
   const totalCount = hasExplicitTotalCount
@@ -939,13 +978,13 @@ function buildAiActExportModelInner(opts = {}) {
     riskClass,
     riskClassRaw,
     riskClassLabel: localizeAiActClass(riskClass || riskClassRaw),
-    entityType: normalizeAiActEntity(entityTypeRaw),
+    entityType,
     entityTypeRaw,
     entityTypeLabel: localizeAiActEntity(entityTypeRaw),
-    // Prohibited practices (Art. 5) are a class of their own, not high-risk under Art. 6.
-    highRisk:
-      !prohibited &&
-      (aiact.highRisk === true || aiact.isHighRisk === true || riskClass === 'high'),
+    entityRoles: exportEntityRoles(aiact, entityType),
+    highRisk,
+    // High-risk only under Annex I, Section B: Art. 2(2) leaves Art. 11, 26 and 27 inapplicable.
+    sectionBOnlyHighRisk: highRisk && isSectionBOnlyHighRisk({ ...aiact.flowchart, ...aiact }),
     prohibited,
     highRiskBasis: Array.isArray(aiact.highRiskBasis)
       ? aiact.highRiskBasis.map(localizeAiActHighRiskBasis)
@@ -1026,6 +1065,7 @@ function buildAiActOverviewSheet(XLSX, model) {
   const tk = (key) => tr(key, key);
   const phase = displayDeploymentPhase(project.deploymentPhase || system.phase, tk) || '';
   const users = displayUserGroup(project.userGroup || system.users, tk) || '';
+  const open = openFactLabels(model);
   const rows = [
     [
       cell(
@@ -1078,7 +1118,7 @@ function buildAiActOverviewSheet(XLSX, model) {
       cell(localized('Risikoklasse', 'Risk class'), XLSX_STYLE.key),
       cell(model.riskClassLabel, aiActClassStyle(model.riskClass)),
       srcClassification(),
-      '',
+      open.length ? tr('pdf.v3.ai.openFactsNote', '').replace('{0}', open.join(', ')) : '',
     ],
     [
       cell(localized('Rolle / Entität', 'Role / entity'), XLSX_STYLE.key),
@@ -1412,7 +1452,9 @@ function buildAiActObligationsSheet(XLSX, model) {
     formatAiActList(obligation.appliesTo, ', '),
     deadlineCell(obligation.operativeDeadline, obligation.operativeDeadlineDate),
     deadlineCell(obligation.futureReadinessDeadline, obligation.futureDeadlineDate),
-    capitalFirst(obligation.deadlineStatusLabel || ''),
+    obligation.deadlineInfo?.transition
+      ? transitionStatement(currentLang())
+      : capitalFirst(obligation.deadlineStatusLabel || ''),
     deadlineSourcesText(obligation),
     obligation.summary || '',
     Number(obligation.pct || 0),
@@ -1485,7 +1527,7 @@ function buildAiActRequirementsSheet(XLSX, model) {
     aiActReviewReasonsLabel(item.attestationReviewReasons, currentLang()),
     L('legalLayer', item.legalLayer),
     L('bindingLevel', item.bindingLevel),
-    L('completionLayer', item.startDateOpen ? 'start-date-open' : item.completionLayer),
+    L('completionLayer', completionLayerToken(item)),
     boolLabel(item.completionRequired === true),
   ]);
   const rows = [

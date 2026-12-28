@@ -11,6 +11,7 @@ import {
   nextModernAiActQuestion,
   backModernAiActQuestion,
   jumpModernAiActToSection,
+  confirmModernAiActRuleChange,
   restartModernAiActRuntime,
   restoreModernAiActRuntime,
   readModernEuAiActRuntimeState,
@@ -36,7 +37,11 @@ import {
   friaHasContent,
   FRIA_FIELDS,
 } from '../../../data/eu-ai-act/fria.js';
-import { openQuestionOfStoredCheck } from '../../../core/eu-ai-act-questionnaire-revision.js';
+import {
+  EU_AI_ACT_QUESTIONNAIRE_REVISION,
+  openQuestionOfStoredCheck,
+  questionnaireRevisionOf,
+} from '../../../core/eu-ai-act-questionnaire-revision.js';
 import { getState, setState, resetState } from '../../../core/state.js';
 import { normalizeMeasure, canTransition } from '../../../measures/measure-model.js';
 import { lang } from '../../lib/lang.js';
@@ -74,6 +79,13 @@ export function ensureRuntime(store) {
   if (syncedDoc === store.doc) return;
   syncedDoc = store.doc;
   const e = store.doc.euAiAct || {};
+  // The tab keeps its entry over a reload, while another window or a restored backup may have changed
+  // the document. Since revision 3 the document holds the same later answers.
+  if (
+    questionnaireRevisionOf(e) >= EU_AI_ACT_QUESTIONNAIRE_REVISION &&
+    JSON.stringify(replayEntry(store)?.tail) !== JSON.stringify(e.retainedAnswers)
+  )
+    setReplay(store, null);
   if (hasPayload(e)) {
     // Answers without a result come from an imported file (see below).
     restoreModernAiActRuntime(clone(e), { imported: !writtenByRuntime(e) });
@@ -94,9 +106,10 @@ export function ensureRuntime(store) {
 export const aiact = () => getState('aiact') || {};
 export const friaSlice = () => getState('fria') || {};
 
+/** The check as the document stores it: with the later answers of an open correction. */
+const sliceOf = (store) => clone({ ...aiact(), retainedAnswers: replayTail(store) });
 function commit(store, options) {
-  const slice = aiact();
-  store.set('euAiAct', clone(slice), options);
+  store.set('euAiAct', sliceOf(store), options);
 }
 
 export const currentQuestion = () => getModernAiActCurrentQuestion();
@@ -111,16 +124,22 @@ export const runtimeState = () => readModernEuAiActRuntimeState({ includeEmpty: 
 // "Weiter" they are given again through the same public runtime calls (select/toggle/next) as long as
 // the tree still asks that question and the answer is still offered. Nothing is decided here: an answer
 // the tree no longer offers stops the replay and the question is asked normally.
+// The later answers (tail) are stored with the document (commit). Only the tab keeps the state from
+// before the correction (snapshot) and the answers that name a former role (confirm).
 const replayKey = (store) => `${store.activeId}:kivo-replay`;
-// The runtime itself keeps the later answers of a check that is open at an added question; they are
-// given again the same way. Such a replay has no earlier state to return to (no snapshot).
-export function pendingReplay(store) {
+function replayEntry(store) {
   try {
     const v = JSON.parse(store.kv.get(replayKey(store)) || 'null');
-    if (v && Array.isArray(v.tail) && v.tail.length) return v;
+    return v && Array.isArray(v.tail) && v.tail.length ? v : null;
   } catch {
-    // unreadable entry: only the answers kept by the runtime count
+    return null; // unreadable entry: only the answers kept by the runtime count
   }
+}
+// The runtime itself keeps the later answers of a stored document that is open at an earlier question;
+// they are given again the same way. Such a replay has no earlier state to return to (no snapshot).
+export function pendingReplay(store) {
+  const entry = replayEntry(store);
+  if (entry) return entry;
   const kept = aiact().retainedAnswers;
   return Array.isArray(kept) && kept.length ? { snapshot: null, tail: kept } : null;
 }
@@ -134,6 +153,30 @@ function offered(q, answer) {
   const want = answerValues(answer);
   return want.length > 0 && want.every((v) => vals.has(v));
 }
+/** Role an answer option states for the organisation on its own (S1, R4). */
+const statedRoles = ({ questionId, answer }) =>
+  (getQuestion(questionId)?.options || [])
+    .filter((o) => answerValues(answer).includes(String(o.value)))
+    .map((o) => o.scopeRole || o.art50Role)
+    .filter(Boolean);
+/**
+ * After a change of the main role: the later answers that name the former role, { question id: role }.
+ * They are asked again, because the tree offers them for every role.
+ */
+function answersOfFormerRole(tail, confirm, former, current) {
+  const next = {};
+  for (const entry of tail) {
+    const role = statedRoles(entry).find(
+      (r) => r !== current && (r === former || r === confirm[entry.questionId]),
+    );
+    if (role) next[entry.questionId] = role;
+  }
+  return next;
+}
+/** Former role the kept answer of a question names while it waits for confirmation, else null. */
+export const formerRoleOf = (store, questionId) =>
+  pendingReplay(store)?.confirm?.[questionId] || null;
+
 function replayForward(store) {
   const rp = pendingReplay(store);
   if (!rp) return 0;
@@ -153,11 +196,15 @@ function replayForward(store) {
         toggleModernAiActOption(v, o?.exclusive === true);
       }
     } else selectModernAiActOption(answerValues(entry.answer)[0]);
-    // Imported answers that need explicit reconfirmation are only preselected: the user confirms with "Weiter".
-    if ((st.importedClassificationReview?.reconfirmationQuestionIds || []).includes(q.id)) {
-      tail = tail.filter((e) => e !== entry);
+    // Imported answers under review and answers that name a former role are only preselected: the user
+    // confirms with "Weiter".
+    const review = st.importedClassificationReview || {};
+    if (
+      (review.reconfirmationQuestionIds || []).includes(q.id) ||
+      (review.quarantinedAnswers || []).some((x) => x.questionId === q.id) ||
+      rp.confirm?.[q.id]
+    )
       break;
-    }
     const before = (st.answerPath || []).length;
     nextModernAiActQuestion();
     if ((readModernEuAiActRuntimeState({ includeEmpty: true }).answerPath || []).length === before)
@@ -175,7 +222,8 @@ export function preselectFromReplay(store) {
   const q = getModernAiActCurrentQuestion();
   if (!rp || !q) return;
   const st = readModernEuAiActRuntimeState({ includeEmpty: true });
-  if (answerValues(st.selectedAnswer).length) return;
+  // An emptied selection is a choice in progress, not a missing one.
+  if (st.selectedAnswer != null) return;
   const entry = rp.tail.find((e) => e.questionId === q.id);
   if (!entry || !offered(q, entry.answer)) return;
   if (q.type === 'multi') {
@@ -224,16 +272,29 @@ export const actions = {
     nextModernAiActQuestion();
     // The question the user just answered leaves the replay list (their new answer wins).
     const rp = pendingReplay(store);
-    if (
-      rp &&
-      (readModernEuAiActRuntimeState({ includeEmpty: true }).answerPath || []).length > before
-    )
-      setReplay(store, { ...rp, tail: rp.tail.filter((e) => e.questionId !== qid) });
+    const st = readModernEuAiActRuntimeState({ includeEmpty: true });
+    if (rp && (st.answerPath || []).length > before) {
+      const tail = rp.tail.filter((e) => e.questionId !== qid);
+      const { [qid]: _confirmed, ...confirm } = rp.confirm || {};
+      const former = rp.tail.find((e) => e.questionId === 'E1')?.answer;
+      setReplay(store, {
+        ...rp,
+        tail,
+        confirm:
+          qid === 'E1' ? answersOfFormerRole(tail, confirm, former, st.answers.E1) : confirm,
+      });
+    }
     const n = replayForward(store);
     commit(store);
     return n;
   },
   back(store) {
+    // Within a correction the answer in between belongs to the later ones as well.
+    const previous = (aiact().answerPath || []).at(-1);
+    if (previous && pendingReplay(store)) {
+      this.revisit(store, { qid: previous.questionId });
+      return;
+    }
     backModernAiActQuestion();
     commit(store);
   },
@@ -249,7 +310,7 @@ export const actions = {
     const tail = [...path.slice(idx)]; // includes the re-opened answer, so "Zurück" from here loses nothing
     for (const e of prev?.tail || [])
       if (!tail.some((x) => x.questionId === e.questionId)) tail.push(e);
-    setReplay(store, { snapshot: prev?.snapshot || clone(aiact()), tail });
+    setReplay(store, { ...prev, snapshot: prev?.snapshot || sliceOf(store), tail });
     if (qid) this.jumpToQuestion(store, qid);
     else {
       jumpModernAiActToSection(section);
@@ -268,11 +329,9 @@ export const actions = {
     setReplay(store, null);
     commit(store);
   },
-  endRevisit(store) {
-    setReplay(store, null);
-  },
-  jumpSection(store, section) {
-    jumpModernAiActToSection(section);
+  /** Changed rules: the shown result is taken over for the unchanged answers. */
+  confirmRuleChange(store) {
+    confirmModernAiActRuleChange();
     commit(store);
   },
   /** Re-opens a specific answered question = repeated runtime "Zurück" (path replay by the runtime). */

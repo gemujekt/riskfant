@@ -388,6 +388,13 @@ export function localizedDpiaExplanationFor(dpia = {}, lang) {
       },
       lang,
     ),
+    'gdpr-not-applicable': tFor('gdpr.dpiaReason.notApplicable', lang),
+    'high-residual-risk': tFor('gdpr.dpiaReason.highResidualRisk', lang),
+    'dpia-facts-open': tFor(
+      `gdpr.dpiaReason.factsOpen${dpia?.openFacts?.length === 1 ? 'One' : ''}`,
+      lang,
+      { n: dpia?.openFacts?.length || 0 },
+    ),
     'art35-3-evaluation-open': tFor('gdpr.dpiaReason.art35EvaluationOpen', lang),
     'dsk-checklist-incomplete': tFor('gdpr.dpiaReason.dskChecklistIncomplete', lang, {
       reviewed: dpia?.mussListeReview?.reviewed || 0,
@@ -432,6 +439,12 @@ export function localizedDpiaExplanationFor(dpia = {}, lang) {
   };
 
   fallbacks['below-threshold'] = fallbacks['no-trigger-identified'];
+  // While the scale is not stated, its absence is no reason.
+  if (['daten-4', 'dsfa-5'].some((id) => dpia.openFacts?.includes(id)))
+    fallbacks['special-categories-single-criterion'] = tFor(
+      'gdpr.dpiaReason.specialCategoriesScaleOpen',
+      lang,
+    );
   const primary = fallbacks[dpia.reason] || (lang === 'en' ? '' : dpia.explanation || '');
   const explanationParts = [primary];
 

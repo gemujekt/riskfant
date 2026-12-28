@@ -64,6 +64,7 @@ import {
   START_DATE_OPEN_LABELS,
   START_DATE_OPEN_STATUS,
 } from '../data/eu-ai-act/annex-iii-exception-start.js';
+import { transitionStatement } from '../data/eu-ai-act/transition-rule.js';
 import { catalogLicenseTextKey } from './catalog-license.js';
 import { exportFileLabel } from './export-file-names.js';
 import { createDoc, writeDocxBytes, DOCX_MIME_TYPE } from './docx-lite.js';
@@ -91,10 +92,11 @@ import {
   resolveMeasureExportItems,
   unlinkedMeasuresTitle,
 } from './measure-report-tabular.js';
-import { buildAiActModel } from './xlsx/eu-ai-act-workbook.js';
+import { buildAiActModel, openFactLabels } from './xlsx/eu-ai-act-workbook.js';
 import {
   aiActReviewReasonsLabel,
   aiActTokenLabel,
+  completionLayerToken,
   localizeAiActArticleRef,
 } from './xlsx/eu-ai-act-labels.js';
 import { resolveNettoPlausibilityFindings } from '../measures/netto-plausibility-notice.js';
@@ -265,11 +267,7 @@ function requirementLayerText(item, lang) {
   const labels = [
     aiActTokenLabel('legalLayer', item.legalLayer, lang),
     aiActTokenLabel('bindingLevel', item.bindingLevel, lang),
-    aiActTokenLabel(
-      'completionLayer',
-      item.startDateOpen ? 'start-date-open' : item.completionLayer,
-      lang,
-    ),
+    aiActTokenLabel('completionLayer', completionLayerToken(item), lang),
   ].filter(Boolean);
   if (item.completionRequired === false)
     labels.push(
@@ -1117,6 +1115,7 @@ async function writeAiActSection(doc, ctx) {
   doc.heading(tFor('export.docx.aiact.classification', lang), 2);
   const classKey = String(model.riskClass || '');
   const classFill = AI_ACT_RISK_FILL[classKey];
+  const open = openFactLabels(model);
   doc.table({
     headers: [],
     rows: [
@@ -1131,6 +1130,19 @@ async function writeAiActSection(doc, ctx) {
             }
           : { text: dash(model.riskClassLabel), color: INK },
       ],
+      ...(open.length
+        ? [
+            [
+              {
+                text: tFor('pdf.v3.ai.decOpenFactsT', lang),
+                bold: true,
+                color: INK,
+                fill: KV_KEY_FILL,
+              },
+              { text: tFor('pdf.v3.ai.openFactsNote', lang, { 0: open.join(', ') }), color: INK },
+            ],
+          ]
+        : []),
       [
         { text: tFor('export.docx.aiact.role', lang), bold: true, color: INK, fill: KV_KEY_FILL },
         { text: dash(model.entityTypeLabel), color: INK },
@@ -1432,6 +1444,9 @@ async function writeAiActSection(doc, ctx) {
         size: 17,
       },
     ]);
+  }
+  if (obligations.some((obligation) => obligation?.deadlineInfo?.transition)) {
+    doc.paragraph([{ text: transitionStatement(lang), color: MUTED, size: 17 }]);
   }
 
   // Requirement-level implementation and evidence state. `complete` is the
@@ -1755,7 +1770,9 @@ async function writeDsgvoSection(doc, ctx) {
 
   const articleRef = dpia.article ? localizeDsgvoArticleRef(dpia.article, lang) : '';
   doc.keyValue([
-    [tFor('export.docx.dsgvo.wp248Score', lang), String(dpia.wpScore ?? 0)],
+    ...(status === 'not-applicable'
+      ? []
+      : [[tFor('export.docx.dsgvo.wp248Score', lang), String(dpia.wpScore ?? 0)]]),
     [tFor('export.docx.dsgvo.legalBasis', lang), dash(articleRef)],
   ]);
 

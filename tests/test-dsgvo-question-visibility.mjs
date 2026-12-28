@@ -65,18 +65,32 @@ const ALREADY_COVERED_ELSEWHERE = new Map([
   ['daten-2c', 'test-dsgvo-dsfa-muss-liste.mjs — ART10-ASYM-01'],
 ]);
 
+// Questions without a condition of their own.
+const ASKED_WITHIN_SCOPE = [
+  ...['scope-2', 'scope-3', 'scope-industry', 'scope-sector-type', 'scope-jurisdiction-country'],
+  ...['rolle-1', 'rolle-2', 'rolle-3', 'daten-1', 'daten-2', 'daten-3', 'daten-4', 'daten-5'],
+  ...['rechtsgrund-1', 'rechtsgrund-1-training', 'rechtsgrund-1-output', 'rechtsgrund-3'],
+  ...['rechte-1', 'rechte-1b', 'rechte-2', 'rechte-2b', 'rechte-3', 'rechte-4'],
+  ...['tom-1', 'tom-1b', 'tom-2', 'tom-2b', 'tom-3', 'tom-4', 'avv-2'],
+  ...Array.from({ length: 9 }, (_, i) => `dsfa-${i + 1}`),
+  ...['meldung-1', 'meldung-1b', 'meldung-2', 'meldung-3'],
+  ...['nachweis-1', 'nachweis-1b', 'nachweis-2', 'nachweis-3'],
+];
+
 // ── Fixture table: [id, minimal true-case answers, minimal false-case answers] ──
 // Each pair isolates ONLY the condition under test (verified against
 // src/data/dsgvo/questions.js). New conditional questions should get a row
 // here (or, if genuinely covered elsewhere, an ALREADY_COVERED_ELSEWHERE entry).
 const VISIBILITY_FIXTURES = [
-  // All 17 DSK positions are shown only for the non-public sector. Public
+  // Asked for every processing within the scope of the GDPR and for none outside of it.
+  ...ASKED_WITHIN_SCOPE.map((id) => [id, {}, { 'scope-1': 'no' }]),
+  // All 17 DSK positions are shown only for the non-public sector in Germany. Public
   // and unresolved jurisdictions use the explicit manual-review path instead
   // of a misleading Bundesland selector backed by no complete public catalog.
   ...MUSS_LISTE.map((entry) => [
     mussListeQuestionId(entry.listNo),
-    { 'scope-sector-type': 'non-public' },
-    { 'scope-sector-type': 'public' },
+    { 'scope-sector-type': 'non-public', 'scope-jurisdiction-country': 'de' },
+    { 'scope-sector-type': 'non-public', 'scope-jurisdiction-country': 'other' },
   ]),
   // rolle-1c: Art. 28 AVV documentation, only for the processor role.
   ['rolle-1c', { 'rolle-1': 'processor' }, { 'rolle-1': 'controller' }],
@@ -153,6 +167,16 @@ for (const [id, trueAnswers, falseAnswers] of VISIBILITY_FIXTURES) {
     );
   });
 }
+
+test('outside the scope of the GDPR no question but the deciding ones is asked', () => {
+  const asked = (answers) =>
+    ALL_QUESTIONS.filter((q) => !q.condition || q.condition(answers)).map((q) => q.id);
+  // Every follow-up condition is met, so only the scope can hide a question.
+  const rich = Object.assign({}, ...VISIBILITY_FIXTURES.map(([, answers]) => answers));
+  assert.deepEqual(asked({ ...rich, 'scope-1': 'no' }), ['scope-1']);
+  assert.deepEqual(asked({ ...rich, 'scope-2': 'no' }), ['scope-1', 'scope-2']);
+  assert.deepEqual(asked({ ...rich, 'scope-3': 'yes' }), ['scope-1', 'scope-2', 'scope-3']);
+});
 
 // ── Completeness / non-recurrence check ──
 // Every conditional question must be either fixture-covered here or listed

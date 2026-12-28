@@ -12,6 +12,7 @@ export default {
     'v2.dsgvo.ladder.applicability': 'Anwendbarkeit (Art. 2, 3)',
     'v2.dsgvo.ladder.art35Examples': 'Regelbeispiele Art. 35 Abs. 3 lit. a bis c',
     'v2.dsgvo.ladder.mussList': 'Muss-Liste Art. 35 Abs. 4',
+    'v2.dsgvo.ladder.residualRisk': 'Hohes Restrisiko angegeben (Art. 35 Abs. 1, Art. 36 Abs. 1)',
     'v2.dsgvo.ladder.wpTwoCriteria': 'WP248: zwei oder mehr Kriterien (Regelvermutung)',
     'v2.dsgvo.ladder.wpThreshold': 'Gewichteter WP248-Wert ab Schwelle „dringend empfohlen“',
     'v2.dsgvo.ladder.wpRecommend': 'Gewichteter WP248-Wert ab Schwelle „empfohlen“',
@@ -19,6 +20,7 @@ export default {
     'v2.dsgvo.ladder.art9LargeScale': 'Art. 9 in großem Umfang',
     'v2.dsgvo.ladder.art9Vulnerable': 'Art. 9 und schutzbedürftige Betroffene',
     'v2.dsgvo.ladder.evaluationOpen': 'Angabe zu Art. 35 Abs. 3 lit. a offen',
+    'v2.dsgvo.ladder.factsOpen': 'Weitere Angaben zur DSFA-Pflicht offen',
     'v2.dsgvo.ladder.mussOpen': 'Muss-Listen-Prüfung offen oder manuell',
     'v2.dsgvo.ladder.noTrigger': 'Kein Pflichttatbestand (Einzelfallentscheidung)',
     'v2.dsgvo.crosswalk.aiNotIncluded':
@@ -87,6 +89,11 @@ export default {
     'v2.dsgvo.next.evaluation.text':
       'DSFA-Prüfung offen: Stützen sich Entscheidungen auf die Bewertung (Art. 35 Abs. 3 lit. a)?',
     'v2.dsgvo.next.evaluation.label': 'Frage beantworten',
+    'v2.dsgvo.next.facts.textOne':
+      'DSFA-Prüfung offen: Es fehlt {n} Angabe, von der die DSFA-Pflicht abhängt.',
+    'v2.dsgvo.next.facts.text':
+      'DSFA-Prüfung offen: Es fehlen {n} Angaben, von denen die DSFA-Pflicht abhängt.',
+    'v2.dsgvo.next.facts.label': 'Offene Fragen beantworten',
     'v2.dsgvo.progress.hint': 'Bedingt nicht zutreffende Fragen zählen nicht als offen.',
     'v2.dsgvo.next.high.text': '{title} (hohe Priorität).',
     'v2.dsgvo.next.high.label': 'Empfehlungen ansehen',
@@ -206,6 +213,8 @@ export default {
       'Die Frage nach schutzbedürftigen Betroffenen nennt Beschäftigte ausdrücklich.',
     'v2.dsgvo.plaus.rule.vulnerable-wp248':
       'Beide Fragen betreffen Daten schutzbedürftiger Betroffener.',
+    'v2.dsgvo.plaus.rule.public-area-scale':
+      'Die Frage nach öffentlich zugänglichen Bereichen setzt eine Überwachung in großem Umfang voraus.',
     'v2.dsgvo.question.srLabel': 'Frage {no}:',
     'v2.dsgvo.question.answered': 'beantwortet',
     'v2.dsgvo.question.staleAnswer': 'Gespeicherte Antwort (zählt derzeit nicht):',
@@ -330,7 +339,7 @@ export default {
     'v2.dsgvo.ladder.stage': 'Stufe {stage}',
     'v2.dsgvo.ladder.derived':
       'Abgeleitete Kriterien zählen mit: Daten nach Art. 9 und Art. 10 als sensible Daten, außerdem schutzbedürftige Betroffene, großer Umfang und automatisierte Entscheidungen nach Art. 22 als die gleichnamigen Kriterien.',
-    'v2.dsgvo.states.title': 'Mögliche Ergebnisse der DSFA-Vorprüfung (9)',
+    'v2.dsgvo.states.title': 'Mögliche Ergebnisse der DSFA-Vorprüfung',
     'v2.dsgvo.final.withOpenTitle': 'Bewertung mit offenen Fragen abgeschlossen',
     'v2.dsgvo.final.openRest.one':
       'Eine zutreffende Frage ist noch offen und geht nicht in das Ergebnis ein.',
@@ -379,6 +388,7 @@ export default {
     'v2.dsgvo.norm.entry.edpbAiModels':
       'EDSA-Stellungnahme 28/2024: personenbezogene Daten in KI-Modellen',
     'v2.dsgvo.norm.entry.bdsgScoring37a': '§ 37a BDSG (Scoring) ersetzt § 31 BDSG',
+    'v2.dsgvo.norm.entry.bdsgDpo38': '§ 38 BDSG: Datenschutzbeauftragte nichtöffentlicher Stellen',
     'v2.dsgvo.flags.emptySelection': 'Keine aktiven Punkte in dieser Auswahl.',
     'v2.dsgvo.flags.emptyNoAnswers': 'Noch keine Antworten, daher keine Prüfpunkte.',
     'v2.dsgvo.flags.liveTitle': 'Erscheint als Prüfpunkt im Bericht',
@@ -439,14 +449,18 @@ export default {
     'v2.dsgvo.report.evidenceOpen': 'Nachweise offen: {n}',
     'v2.dsgvo.report.evidenceDone': 'alle Nachweise erfasst',
     'v2.dsgvo.final.doneOn': 'Stand vom {date}, seitdem unverändert.',
+    'v2.dsgvo.final.rulesChanged':
+      'Ihre Antworten sind unverändert, die Auswertung hat sich mit einer neuen Fassung der Anwendung geändert: Risiko-Ampel beim Abschluss „{then}“, jetzt „{now}“. Bitte prüfen Sie das Ergebnis und bestätigen Sie den Abschluss.',
     'v2.dsgvo.report.roleOpen': 'Rolle noch offen',
     'v2.dsgvo.kpi.dpiaHint': 'Nationale Listen nach Art. 35 Abs. 4 und 5 zusätzlich prüfen.',
     'v2.dsgvo.kpi.dpia.required-35-3': 'Erforderlich (Art. 35 Abs. 3)',
     'v2.dsgvo.kpi.dpia.required-muss': 'Zwingend erforderlich (Muss-Liste)',
+    'v2.dsgvo.kpi.dpia.required-35-1': 'Erforderlich (Art. 35 Abs. 1)',
     'v2.dsgvo.kpi.dpia.presumed-required': 'In der Regel erforderlich',
     'v2.dsgvo.kpi.dpia.recommended': 'Empfohlen',
     'v2.dsgvo.kpi.dpia.review-dsk': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.review-art35': 'Prüfung offen',
+    'v2.dsgvo.kpi.dpia.review-facts': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.review-manual': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.not-required': 'Kein Pflichttatbestand',
     'v2.dsgvo.kpi.dpia.not-applicable': 'DSGVO nicht anwendbar',
@@ -595,6 +609,7 @@ export default {
     'v2.dsgvo.ladder.applicability': 'Applicability (Art. 2, 3)',
     'v2.dsgvo.ladder.art35Examples': 'Listed cases under Art. 35(3)(a) to (c)',
     'v2.dsgvo.ladder.mussList': 'Must-list under Art. 35(4)',
+    'v2.dsgvo.ladder.residualRisk': 'High residual risk stated (Art. 35(1), Art. 36(1))',
     'v2.dsgvo.ladder.wpTwoCriteria': 'WP248: two or more criteria (rebuttable presumption)',
     'v2.dsgvo.ladder.wpThreshold':
       'Weighted WP248 score at or above the “strongly recommended” threshold',
@@ -603,6 +618,7 @@ export default {
     'v2.dsgvo.ladder.art9LargeScale': 'Art. 9 data on a large scale',
     'v2.dsgvo.ladder.art9Vulnerable': 'Art. 9 data and vulnerable data subjects',
     'v2.dsgvo.ladder.evaluationOpen': 'Statement on Art. 35(3)(a) open',
+    'v2.dsgvo.ladder.factsOpen': 'Further answers on the DPIA obligation open',
     'v2.dsgvo.ladder.mussOpen': 'Must-list review open or manual',
     'v2.dsgvo.ladder.noTrigger': 'No mandatory trigger (case-by-case decision)',
     'v2.dsgvo.crosswalk.aiNotIncluded':
@@ -671,6 +687,11 @@ export default {
     'v2.dsgvo.next.evaluation.text':
       'DPIA review open: are decisions based on the evaluation (Art. 35(3)(a))?',
     'v2.dsgvo.next.evaluation.label': 'Answer question',
+    'v2.dsgvo.next.facts.textOne':
+      'DPIA review open: {n} answer is missing on which the DPIA obligation depends.',
+    'v2.dsgvo.next.facts.text':
+      'DPIA review open: {n} answers are missing on which the DPIA obligation depends.',
+    'v2.dsgvo.next.facts.label': 'Answer open questions',
     'v2.dsgvo.progress.hint':
       'Questions that do not apply under the given conditions do not count as open.',
     'v2.dsgvo.next.high.text': '{title} (high priority).',
@@ -790,6 +811,8 @@ export default {
       'The question on vulnerable data subjects names employees explicitly.',
     'v2.dsgvo.plaus.rule.vulnerable-wp248':
       'Both questions concern data of vulnerable data subjects.',
+    'v2.dsgvo.plaus.rule.public-area-scale':
+      'The question on publicly accessible areas presupposes monitoring on a large scale.',
     'v2.dsgvo.question.srLabel': 'Question {no}:',
     'v2.dsgvo.question.answered': 'answered',
     'v2.dsgvo.question.staleAnswer': 'Saved answer (currently not counted):',
@@ -913,7 +936,7 @@ export default {
     'v2.dsgvo.ladder.stage': 'Stage {stage}',
     'v2.dsgvo.ladder.derived':
       'Derived criteria also count: Art. 9 and Art. 10 data as sensitive data, and vulnerable data subjects, large scale and automated decisions under Art. 22 as the criteria of the same name.',
-    'v2.dsgvo.states.title': 'Possible results of the DPIA pre-check (9)',
+    'v2.dsgvo.states.title': 'Possible results of the DPIA pre-check',
     'v2.dsgvo.final.withOpenTitle': 'Assessment completed with open questions',
     'v2.dsgvo.final.openRest.one':
       'One applicable question is still open and is not included in the result.',
@@ -961,6 +984,7 @@ export default {
       'EDPB Guidelines 9/2022 v2.0: personal data breach notification',
     'v2.dsgvo.norm.entry.edpbAiModels': 'EDPB Opinion 28/2024: personal data in AI models',
     'v2.dsgvo.norm.entry.bdsgScoring37a': 'Section 37a BDSG (scoring) replaces Section 31 BDSG',
+    'v2.dsgvo.norm.entry.bdsgDpo38': 'Section 38 BDSG: data protection officers of private bodies',
     'v2.dsgvo.flags.emptySelection': 'No active items in this selection.',
     'v2.dsgvo.flags.emptyNoAnswers': 'No answers yet, so no checkpoints.',
     'v2.dsgvo.flags.liveTitle': 'Appears as a checkpoint in the report',
@@ -1021,14 +1045,18 @@ export default {
     'v2.dsgvo.report.evidenceOpen': 'Evidence open: {n}',
     'v2.dsgvo.report.evidenceDone': 'all evidence recorded',
     'v2.dsgvo.final.doneOn': 'As of {date}, unchanged since.',
+    'v2.dsgvo.final.rulesChanged':
+      'Your answers are unchanged, but a new version of the application evaluates them differently: risk level at completion “{then}”, now “{now}”. Please review the result and confirm the completion.',
     'v2.dsgvo.report.roleOpen': 'role not yet determined',
     'v2.dsgvo.kpi.dpiaHint': 'Also check the national lists under Art. 35(4) and (5).',
     'v2.dsgvo.kpi.dpia.required-35-3': 'Required (Art. 35(3))',
     'v2.dsgvo.kpi.dpia.required-muss': 'Mandatory (must-list)',
+    'v2.dsgvo.kpi.dpia.required-35-1': 'Required (Art. 35(1))',
     'v2.dsgvo.kpi.dpia.presumed-required': 'Presumed required',
     'v2.dsgvo.kpi.dpia.recommended': 'Recommended',
     'v2.dsgvo.kpi.dpia.review-dsk': 'Review open',
     'v2.dsgvo.kpi.dpia.review-art35': 'Review open',
+    'v2.dsgvo.kpi.dpia.review-facts': 'Review open',
     'v2.dsgvo.kpi.dpia.review-manual': 'Review open',
     'v2.dsgvo.kpi.dpia.not-required': 'No mandatory trigger',
     'v2.dsgvo.kpi.dpia.not-applicable': 'GDPR does not apply',

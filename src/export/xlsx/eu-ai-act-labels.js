@@ -11,6 +11,7 @@
  * workbook and the PDF never name the same state differently.
  */
 
+import { DESIGN_CHANGE_LABELS } from '../../data/eu-ai-act/transition-rule.js';
 import { formatAiActPdfPublicStatus } from '../pdf/report-aiact-public-details.js';
 import { listEntries } from '../../utils/text-patterns.js';
 
@@ -53,6 +54,7 @@ const LABELS = Object.freeze({
     'operative-compliance': ['heute anwendbare Pflicht', 'duty applicable today'],
     'future-readiness': ['Vorbereitung einer künftigen Pflicht', 'preparation for a future duty'],
     'start-date-open': ['Geltungsbeginn offen', 'start date open'],
+    'design-change-only': [DESIGN_CHANGE_LABELS.labelDe, DESIGN_CHANGE_LABELS.labelEn],
     'optional-implementation-support': [
       'freiwillige Umsetzungshilfe',
       'voluntary implementation support',
@@ -142,6 +144,12 @@ export function aiActTokenLabel(kind, token, lang = 'de') {
   const label = entry ? entry[index] : (FALLBACK[kind] || FALLBACK.default)[index];
   // Cell values start with a capital letter, like every other value in the workbook.
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** Token of the completion layer of a requirement; without a fixed start date the state replaces it. */
+export function completionLayerToken(item) {
+  if (item.startDateOpen) return 'start-date-open';
+  return item.designChangeOnly ? 'design-change-only' : item.completionLayer;
 }
 
 /** Review reasons ("ref:reason" or "reason") as one readable, de-duplicated list. */

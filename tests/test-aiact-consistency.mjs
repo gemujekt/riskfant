@@ -175,12 +175,12 @@ test('C3 does NOT fire when the role is not captured (separate concern)', () => 
 });
 
 test('C4 fires for a production system without an intended purpose (isolated, attention)', () => {
-  // manufacturerOnly is finalized and NOT in the C7 inapplicable set, so C4 stands alone.
+  // authorisedRepresentative is finalized and NOT in the C7 inapplicable set, so C4 stands alone.
   const r = evaluateAnnexConsistency({
     documentType: ANNEX_IV_DOCUMENT_TYPE,
-    riskClass: 'manufacturerOnly',
+    riskClass: 'authorisedRepresentative',
     highRisk: false,
-    entityType: 'provider',
+    entityType: 'authorisedRepresentative',
     deploymentPhase: 'production',
     intendedPurpose: '',
     hasArt9: true,
@@ -642,22 +642,33 @@ test('D1 does NOT fire for an empty class (not finalized) nor for high/prohibite
 });
 
 test('D2: a non-deployer role producing the deployer dossier is flagged (high)', () => {
-  for (const entityType of ['provider', 'productManufacturer', 'authorisedRepresentative']) {
+  for (const entityType of [
+    'provider',
+    'productManufacturer',
+    'authorisedRepresentative',
+    'distributor',
+    'importer',
+  ]) {
     const r = evaluateDeployerConsistency({ riskClass: 'high', entityType });
     const d2 = find(r, DEPLOYER_INVARIANTS.DOSSIER_ROLE_MISMATCH);
     assert.ok(d2, `${entityType} -> D2`);
-    assert.equal(d2.severity, 'high', 'D2 is high, not critical (dual-role under Art. 25)');
+    assert.equal(d2.severity, 'high', 'D2 is high, not critical');
   }
 });
 
-test('D2 does NOT fire for deployer-side roles or an empty role', () => {
-  for (const entityType of ['deployer', 'distributor', 'importer', '']) {
+test('D2 does NOT fire for a recorded deployer role or an empty role', () => {
+  for (const facts of [
+    { entityType: 'deployer' },
+    { entityType: 'provider', entityRoles: ['provider', 'deployer'] },
+    { entityType: 'distributor', entityRoles: ['distributor', 'deployer'] },
+    { entityType: '' },
+  ]) {
     assert.ok(
       !has(
-        evaluateDeployerConsistency({ riskClass: 'high', entityType }),
+        evaluateDeployerConsistency({ riskClass: 'high', ...facts }),
         DEPLOYER_INVARIANTS.DOSSIER_ROLE_MISMATCH,
       ),
-      `${entityType || 'empty'} -> no D2`,
+      `${JSON.stringify(facts)} -> no D2`,
     );
   }
 });

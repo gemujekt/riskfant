@@ -31,6 +31,8 @@ import * as normCalendar from '../data/eu-ai-act/norm-calendar.js';
 import { EU_AI_ACT_COMPLIANCE_KEY_SCHEMA_VERSION } from '../data/eu-ai-act/compliance-controls.js';
 import {
   EU_AI_ACT_QUESTIONNAIRE_REVISION,
+  RULE_CHANGE_SOURCE,
+  isExplainedByRuleChanges,
   isQuestionAddedToPath,
   questionToConfirmAgain,
   questionnaireRevisionOf,
@@ -261,6 +263,21 @@ function confirmImportedAnswerForQuestion(questionId) {
     quarantinedAnswers,
     derivedFieldMismatches,
     reconfirmationQuestionIds,
+  });
+}
+
+const isRuleChange = (item) => item?.source === RULE_CHANGE_SOURCE;
+
+/** The changed result counts as confirmed; every other finding of the review stays. */
+function settleRuleChange() {
+  const review = importedClassificationReview;
+  const others = review.derivedFieldMismatches.filter((item) => !isRuleChange(item));
+  if (others.length === review.derivedFieldMismatches.length) return;
+  importedClassificationReview = cloneImportReview({
+    ...review,
+    // Named again by cloneImportReview for the differences that remain.
+    reasons: review.reasons.filter((reason) => reason !== 'imported-derived-fields-ignored'),
+    derivedFieldMismatches: others,
   });
 }
 
@@ -751,11 +768,14 @@ function inferValidatedReplayFromAnswers(answers = {}, confirmAgain = null) {
     state = processRuntimeAnswer(state, questionId, validation.answer);
   }
   const retained = [];
-  if (isQuestionAddedToPath(state) || (confirmAgain && state.currentQuestion === confirmAgain)) {
+  if (state.currentQuestion) {
+    const treeChanged =
+      isQuestionAddedToPath(state) || (confirmAgain && state.currentQuestion === confirmAgain);
     for (const [questionId, answer] of Object.entries(available)) {
       if (consumedAnswerIds.has(questionId) || !getQuestion(questionId)) continue;
       retained.push({ questionId, answer });
-      consumedAnswerIds.add(questionId);
+      // Behind any other gap the answers also stay in the review: each one counts once it is confirmed.
+      if (treeChanged) consumedAnswerIds.add(questionId);
     }
   }
   quarantineUnusedAnswers(available, consumedAnswerIds, quarantine);
@@ -768,7 +788,7 @@ function buildImportedClassificationReview(
   replayState,
   replayPath,
   quarantinedAnswers,
-  openAtAddedQuestion = false,
+  { withoutResult = false, earlierRevision = null } = {},
 ) {
   // An assessment without a review of its own starts with none, never with that of the last one.
   const prior = cloneImportReview(
@@ -776,15 +796,14 @@ function buildImportedClassificationReview(
   );
   const replayed = exportAnswers(replayState);
   const completed = isComplete(replayState);
-  const mismatches = [...prior.derivedFieldMismatches];
+  const differences = [];
   // `readEuAiActExportState()` deliberately enriches the top-level runtime
   // projection for reports (for example, obligation IDs become full catalogue
   // records). Those report fields are not classification inputs and therefore
   // must not be compared with the lean flowchart replay. When a canonical
   // flowchart snapshot exists, compare that snapshot only. A root-shaped
   // import without `flowchart` still has its derived claims audited below.
-  // A path that is open at a question added since has no result yet, so there is nothing to compare.
-  const containers = openAtAddedQuestion
+  const containers = withoutResult
     ? []
     : [
         {
@@ -805,7 +824,7 @@ function buildImportedClassificationReview(
       );
       const replayedValue = comparableDerivedValue(replayedField, replayed[replayedField]);
       if (!valuesEqual(importedValue, replayedValue)) {
-        mismatches.push({
+        differences.push({
           source: label,
           field: importedField,
           importedValue,
@@ -817,7 +836,7 @@ function buildImportedClassificationReview(
     for (const alias of ['classification', 'riskClassification']) {
       if (!Object.prototype.hasOwnProperty.call(value, alias)) continue;
       if (!valuesEqual(gpaiModelClass(value[alias], replayed), replayed.aiActRiskClass)) {
-        mismatches.push({
+        differences.push({
           source: label,
           field: alias,
           importedValue: cloneAuditValue(value[alias]),
@@ -830,7 +849,7 @@ function buildImportedClassificationReview(
       Object.prototype.hasOwnProperty.call(value, 'completed') &&
       Boolean(value.completed) !== completed
     ) {
-      mismatches.push({
+      differences.push({
         source: label,
         field: 'completed',
         importedValue: Boolean(value.completed),
@@ -840,8 +859,17 @@ function buildImportedClassificationReview(
     }
   }
 
+  // The answers are as good as before when only the rules changed: the new result is confirmed once.
+  const rulesChanged =
+    earlierRevision !== null && isExplainedByRuleChanges(differences, earlierRevision);
+  const mismatches = [
+    ...prior.derivedFieldMismatches,
+    ...differences.map((item) => (rulesChanged ? { ...item, source: RULE_CHANGE_SOURCE } : item)),
+  ];
   const requiresDerivedReconfirmation = mismatches.some(
-    (item) => item.reason === 'imported-derived-field-disagrees-with-validated-replay',
+    (item) =>
+      !isRuleChange(item) &&
+      item.reason === 'imported-derived-field-disagrees-with-validated-replay',
   );
   const reconfirmationQuestionIds = requiresDerivedReconfirmation
     ? [
@@ -1235,6 +1263,8 @@ function advanceWithAnswer(answer) {
   assessmentAsOf = runtimeLegalStatus?.asOfDate || assessmentAsOf;
   answerPath = [...answerPath, { questionId: question.id, answer: cloneValue(normalizedAnswer) }];
   flowState = recomputeFromPath(answerPath);
+  // Completing the check anew gives a result under the present rules.
+  if (isComplete(flowState)) settleRuleChange();
   retainedAnswers = isComplete(flowState)
     ? []
     : retainedAnswers.filter((entry) => entry.questionId !== question.id);
@@ -1453,6 +1483,19 @@ export function nextModernAiActQuestion() {
     return readModernEuAiActRuntimeState({ includeEmpty: true });
   }
   return advanceWithAnswer(selectedAnswer);
+}
+
+/**
+ * Confirm the result that changed rules give for the stored answers. Answers and ticks stay as they are.
+ *
+ * @returns {object}
+ */
+export function confirmModernAiActRuleChange() {
+  settleRuleChange();
+  assessmentAsOf = runtimeLegalStatus?.asOfDate || assessmentAsOf;
+  markTouched();
+  syncAiactStore();
+  return readModernEuAiActRuntimeState({ includeEmpty: true });
 }
 
 /**
@@ -1721,13 +1764,26 @@ export function restoreModernAiActRuntime(data, { imported = false } = {}) {
   retainedAnswers = isComplete(flowState)
     ? []
     : normalizeRetainedAnswers(reopened, replay.retained, data?.retainedAnswers ?? []);
+  const quarantined = [...preReplayQuarantine, ...replay.quarantine];
+  const storedRevision = questionnaireRevisionOf(data);
+  // Only an intact check of this application is measured by the rules it was made under.
+  const earlierRevision =
+    !imported && quarantined.length === 0 && storedRevision < EU_AI_ACT_QUESTIONNAIRE_REVISION
+      ? storedRevision
+      : null;
+  const unfinished =
+    !isComplete(flowState) && data?.completed !== true && source?.classificationFinalized !== true;
   importedClassificationReview = buildImportedClassificationReview(
     data,
     source,
     flowState,
     replay.path,
-    [...preReplayQuarantine, ...replay.quarantine],
-    openAtAddedQuestion,
+    quarantined,
+    {
+      // Open at a question added since, or left unfinished before the rules changed.
+      withoutResult: openAtAddedQuestion || (earlierRevision !== null && unfinished),
+      earlierRevision,
+    },
   );
   if (importedLegalNeedsReview) {
     importedClassificationReview = cloneImportReview({
@@ -1758,13 +1814,17 @@ export function restoreModernAiActRuntime(data, { imported = false } = {}) {
       reasons: [...importedClassificationReview.reasons, ...importLegalReviewReasons],
     });
   }
+  const { derivedFieldMismatches: findings, reasons } = importedClassificationReview;
+  const onlyRuleChanges = findings.length > 0 && findings.every(isRuleChange);
   if (
     answerPath.length > 0 &&
-    (importedClassificationReview.derivedFieldMismatches.some((item) =>
-      RECONFIRMABLE_IMPORT_MISMATCH_REASONS.has(item.reason),
+    (findings.some(
+      (item) => !isRuleChange(item) && RECONFIRMABLE_IMPORT_MISMATCH_REASONS.has(item.reason),
     ) ||
-      importedClassificationReview.reasons.some((reason) =>
-        RECONFIRMABLE_IMPORT_REVIEW_REASONS.has(reason),
+      reasons.some(
+        (reason) =>
+          RECONFIRMABLE_IMPORT_REVIEW_REASONS.has(reason) &&
+          !(onlyRuleChanges && reason === 'imported-derived-fields-ignored'),
       ))
   ) {
     importedClassificationReview = cloneImportReview({
@@ -1785,7 +1845,8 @@ export function restoreModernAiActRuntime(data, { imported = false } = {}) {
   const importedSelectedAnswer = Object.prototype.hasOwnProperty.call(data ?? {}, 'selectedAnswer')
     ? data.selectedAnswer
     : source?.selectedAnswer;
-  if (hasSelectedAnswer && importedSelectedAnswer != null) {
+  const nothingSelected = importedSelectedAnswer == null || importedSelectedAnswer.length === 0;
+  if (hasSelectedAnswer && !nothingSelected) {
     const question = getCurrentQuestion();
     const validation = validateAnswerForState(question, importedSelectedAnswer, flowState);
     if (validation.valid) {

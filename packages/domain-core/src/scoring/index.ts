@@ -78,6 +78,8 @@ interface DpiaResult {
   mussListe?: any;
   mussListeMatches?: any[];
   mussListeReview?: MussListeReviewState;
+  /** Asked questions without an answer whose answer the result depends on. */
+  openFacts?: string[];
 }
 
 interface ScoringQuestion {
@@ -112,8 +114,12 @@ export interface DsgvoScoringData {
     sectorType?: string,
     bundesland?: string,
   ) => MussListeReviewState;
+  /** Asked questions without an answer that a negative DPIA result depends on. */
+  openDpiaFacts?: (answers: AnswerMap, criteria: Set<string>) => string[];
   /** Whether a flag counts for the stated role (a gap in a duty of another role does not). */
   flagAppliesToRole?: (flag: string, answers: AnswerMap) => boolean;
+  /** Whether national law ties the appointment of a data protection officer to the DPIA result. */
+  nationalDpoDuty?: (answers: AnswerMap, dpiaStatus: string) => boolean;
 }
 
 /** Per-call runtime options. */
@@ -168,9 +174,9 @@ export function installDsgvoScoringData(data: DsgvoScoringData): void {
  * and headless callers. The SPA scoring bridge
  * installs `isDsfaMussListeEnabled` here (it reads the `__RKF_DSFA_MUSS_LISTE__`
  * build define / global opt-out, kept out of the global-free core), so that EVERY
- * surface deriving from {@link generateScoreBreakdown} — including the gdpr-calc
- * impact flags and the DSGVO information-graph, which call generateScoreBreakdown
- * WITHOUT an explicit option — honours the runtime opt-out consistently with the
+ * surface deriving from {@link generateScoreBreakdown} — including the DSGVO
+ * information-graph, which calls generateScoreBreakdown WITHOUT an explicit
+ * option — honours the runtime opt-out consistently with the
  * scoring surface.
  */
 let _mussListeDefault: () => boolean = () => true;
@@ -213,7 +219,7 @@ function isOptionOffered(question: ScoringQuestion, answer: unknown, answers: An
 }
 
 /** Whether a flag counts for the role stated in the answers. */
-export function flagCountsForRole(flag: string, answers: AnswerMap): boolean {
+function flagCountsForRole(flag: string, answers: AnswerMap): boolean {
   return DATA.flagAppliesToRole ? DATA.flagAppliesToRole(flag, answers) : true;
 }
 
@@ -647,14 +653,18 @@ export function generateScoreBreakdown(
   ) {
     impactFlags.add('right-to-object-gap');
   }
+  // Art. 37(1): public bodies (a), regular and systematic monitoring on a large scale (b), special
+  // categories or data on criminal offences on a large scale (c).
+  const largeScale = answers['daten-4'] === 'yes' || answers['dsfa-5'] === 'yes';
   if (
     answers['rolle-3'] === 'no' &&
     (answers['scope-industry'] === 'public' ||
       answers['scope-sector-type'] === 'public' ||
-      (answers['dsfa-3'] === 'yes' &&
-        (answers['dsfa-5'] === 'yes' || answers['daten-4'] === 'yes')) ||
-      ((answers['daten-1'] === 'yes' || answers['daten-2'] === 'yes') &&
-        answers['daten-4'] === 'yes'))
+      answers['dsfa-3b'] === 'yes' ||
+      (largeScale &&
+        (answers['dsfa-3'] === 'yes' ||
+          answers['daten-1'] === 'yes' ||
+          answers['daten-2'] === 'yes')))
   ) {
     impactFlags.add('dpo-appointment-duty-review');
   }
@@ -722,6 +732,11 @@ export function generateScoreBreakdown(
     options,
   );
 
+  if (answers['rolle-3'] === 'no' && DATA.nationalDpoDuty?.(answers, dpiaResult.status)) {
+    impactFlags.add('dpo-appointment-duty-review');
+    impactFlags.add('dpo-duty-national');
+  }
+
   // Missing contents of a DPIA are a gap only where a DPIA is indicated.
   if (!['required', 'presumed-required', 'recommended'].includes(dpiaResult.status)) {
     for (const flag of [...impactFlags]) {
@@ -772,6 +787,10 @@ export function generateScoreBreakdown(
     impactFlags.add('dsfa-review-required');
   }
 
+  if (hasInput && ['dpia-facts-open', 'art35-3-evaluation-open'].includes(dpiaResult.reason)) {
+    impactFlags.add('dsfa-facts-open');
+  }
+
   const gdprNotApplicable = dpiaResult.status === 'not-applicable';
   const displayCriteria = gdprNotApplicable ? [] : [...criteriaSet].sort();
   const displayScore = gdprNotApplicable ? 0 : effectiveScore;
@@ -819,6 +838,7 @@ export function generateScoreBreakdown(
       mussListe: dpiaResult.mussListe ?? null,
       mussListeMatches: dpiaResult.mussListeMatches ?? [],
       mussListeReview: dpiaResult.mussListeReview ?? null,
+      openFacts: dpiaResult.openFacts ?? [],
     },
     sections,
     triggeredFlags,
@@ -830,10 +850,11 @@ export function generateScoreBreakdown(
 
 /**
  * Determine DPIA (DSFA) requirement status. Hierarchical evaluation:
- * (0) GDPR scope gate; (1) every Art. 35(3) hard trigger and every applicable
- * Art. 35(4) positive-list hit; (2) WP248 presumptions/recommendations;
- * (3) incomplete or jurisdictionally unresolved Art. 35(4) review instead of
- * an otherwise negative result; (4) a fully reviewed negative result.
+ * (0) GDPR scope gate; (1) every Art. 35(3) hard trigger, every applicable
+ * Art. 35(4) positive-list hit and a stated high residual risk; (2) WP248
+ * presumptions/recommendations; (3) facts that are not stated and an incomplete
+ * or jurisdictionally unresolved Art. 35(4) review instead of an otherwise
+ * negative result; (4) a fully reviewed negative result.
  * Stronger findings are never hidden by an incomplete checklist, and all
  * positive-list hits and review state remain audit-visible in parallel.
  *
@@ -852,8 +873,8 @@ export function determineDpiaStatus(
   const _answers = answers && typeof answers === 'object' ? answers : {};
   // Explicit option wins; otherwise fall back to the installed runtime default
   // (ON unless an SPA bridge installed the __RKF_DSFA_MUSS_LISTE__ opt-out). This
-  // is what makes the gdpr-calc / graph paths (which call generateScoreBreakdown
-  // without an explicit option) honour the opt-out too.
+  // is what makes the graph path (which calls generateScoreBreakdown without an
+  // explicit option) honour the opt-out too.
   const mussListeEnabled =
     options.mussListe === undefined ? _mussListeDefault() : options.mussListe !== false;
 
@@ -935,11 +956,13 @@ export function determineDpiaStatus(
           total: applicableEntries.length,
           reason: 'muss-list-review-engine-unavailable',
         };
+  const openFacts = DATA.openDpiaFacts?.(_answers, _criteria) ?? [];
   const withMussListeEvidence = (result: DpiaResult): DpiaResult => ({
     ...result,
     mussListe: result.mussListe ?? mussListeMatches[0] ?? null,
     mussListeMatches,
     mussListeReview,
+    openFacts,
   });
 
   // ── 1. Art. 35(3) Hard Triggers ──
@@ -972,6 +995,21 @@ export function determineDpiaStatus(
           ? `; ${additionalMatches} weiterer/e Muss-Listen-Tatbestand/-bestände positiv.`
           : ''),
       mussListe: serializeMussListeEntry(entry),
+    });
+  }
+
+  // ── 2b. High residual risk ──
+  // Stated in the answers: Art. 35(1) requires a DPIA where a high risk is likely, listed or not,
+  // and Art. 36(1) a consultation where it remains.
+  if (_flags.has('high-residual-risk')) {
+    return withMussListeEvidence({
+      status: 'required',
+      reason: 'high-residual-risk',
+      trigger: null,
+      article: 'Art. 35 Abs. 1 DSGVO',
+      explanation:
+        'DSFA erforderlich: Nach den Angaben bleibt voraussichtlich ein hohes Risiko für die Rechte und ' +
+        'Freiheiten natürlicher Personen. Vor der Verarbeitung ist die Aufsichtsbehörde zu konsultieren.',
     });
   }
 
@@ -1049,9 +1087,8 @@ export function determineDpiaStatus(
       article: 'Art. 35(1) DSGVO i.V.m. EDSA WP248 rev.01 (C4)',
       explanation:
         'DSFA empfohlen: Verarbeitung besonderer Datenkategorien bzw. ' +
-        'strafrechtlicher Daten (WP248 rev.01, Kriterium C4). Nicht zwingend mangels ' +
-        'großem Umfang nach Art. 35 Abs. 3 lit. b, jedoch fachliche Einzelfallprüfung ' +
-        'angezeigt; bei großem Umfang wird die DSFA zwingend.',
+        'strafrechtlicher Daten (WP248 rev.01, Kriterium C4). Fachliche Einzelfallprüfung ' +
+        'angezeigt; bei großem Umfang wird die DSFA nach Art. 35 Abs. 3 lit. b zwingend.',
       mussListe: null,
     });
   }
@@ -1097,6 +1134,17 @@ export function determineDpiaStatus(
       explanation:
         `Prüfung erforderlich: Für ${openTrigger.article} fehlt die Angabe, ob sich Entscheidungen ` +
         'mit rechtlicher oder ähnlich erheblicher Wirkung auf die Bewertung stützen.',
+    });
+  }
+
+  // ── 6c. Any other open fact ──
+  if (openFacts.length > 0) {
+    return withMussListeEvidence({
+      status: 'review-required',
+      reason: 'dpia-facts-open',
+      trigger: null,
+      article: 'Art. 35 Abs. 1 und 3 DSGVO',
+      explanation: `Prüfung erforderlich: Es fehlen ${openFacts.length} Angaben, von denen die DSFA-Pflicht abhängt.`,
     });
   }
 

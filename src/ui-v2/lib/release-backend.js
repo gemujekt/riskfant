@@ -182,8 +182,10 @@ export function createReleaseBackend({
         throw Object.assign(new Error('ui-v2-working-document-unreadable'), { details: autosave });
       const gdpr = readWorkingJson(GDPR_STORAGE_KEY, { fallback: null, objectOnly: true });
       const doc = foldAiActCopies({ ...emptyDoc(), ...(autosave.missing ? {} : autosave.blob) });
-      // The write-back after the load also renews a risk level stored by an earlier version.
-      doc.gdpr = withCurrentGdprRiskLevel(gdpr || doc.gdpr || emptyDoc().gdpr);
+      // The write-back after the load also renews a risk level stored by an earlier version. The level
+      // frozen at a completion stays: it shows that a rule has changed the result since then.
+      const check = gdpr || doc.gdpr || emptyDoc().gdpr;
+      doc.gdpr = check.finalizedAt ? check : withCurrentGdprRiskLevel(check);
       doc.project = doc.project || {};
       // The first start mints the stable assessment id.
       if (!doc.project.assessmentUid) doc.project.assessmentUid = createAssessmentUid();

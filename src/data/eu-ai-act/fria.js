@@ -18,8 +18,10 @@
  * catalogue so the two cannot drift silently.
  */
 
+import { isSectionBOnlyHighRisk } from '@riskfant/domain-core/eu-ai-act';
 import {
   highRiskAnnexIIIAreas,
+  isArt63ExceptionFullyDocumented,
   resolveClassificationContext,
   resolveEntityRoles,
   resolveEntityRolesFromSlice,
@@ -368,7 +370,8 @@ export function isFriaDeployer(classification = {}) {
  *    deployer of such a system - fact-based and independent of the R5
  *    self-declaration. An explicit "none" cannot opt out of a statutory duty
  *    (Art. 27(1); Annex III, 5(b)/(c) apply objectively, unlike the
- *    public-body path below).
+ *    public-body path below). Naming 5(b) or 5(c) in R5 establishes the fact as
+ *    well when the Annex III answer (HR4) does not contain the area.
  *  - the public-law-body/private-public-service-provider path requires an
  *    EXPLICIT R5 self-declaration of `publicBodyOrService`. The classification
  *    facts alone (an eligible Annex III area) carry no information about the
@@ -387,7 +390,8 @@ export function isFriaDeployer(classification = {}) {
  * answered (including with only "none").
  *
  * @param {object} classification - { answers:{E1,R5}, highRisk, prohibited, annexIII,
- *   entityRoles?, assessmentFacts?, exclusions? } (flowchart engine state or the
+ *   entityRoles?, assessmentFacts?, exclusions?, productLawContext?,
+ *   annexISectionBLimited?, highRiskBasis? } (flowchart engine state or the
  *   output of sliceToClassification())
  * @returns {{ applicable:boolean, base:boolean, pending:boolean, triggers:{publicBodyOrService:boolean, annexIII5bCredit:boolean, annexIII5cInsurance:boolean} }}
  */
@@ -408,12 +412,24 @@ export function resolveFriaApplicability(classification = {}) {
     r5Answered ? selectedValues(Array.isArray(rawR5) ? rawR5 : [rawR5]) : [],
   );
   const eligiblePublicBodyArea = hasPublicBodyFriaAnnexIIIContext(classification);
+  // Art. 27 covers high-risk systems under Art. 6(2): a declaration in R5 does not outweigh a
+  // documented Art. 6(3) exception or the limited scope of Annex I, Section B (Art. 2(2)).
+  const exempted = isArt63ExceptionFullyDocumented(answers.HR5) ? selectedValues(answers.HR4) : [];
+  const declares = (trigger, areas) =>
+    base &&
+    !isSectionBOnlyHighRisk(classification) &&
+    declared.has(trigger) &&
+    !exempted.some((area) => areas.has(area));
 
   const triggers = {
     publicBodyOrService:
       base && eligiblePublicBodyArea && r5Answered && declared.has('publicBodyOrService'),
-    annexIII5bCredit: base && hasAnnexIII5bCreditContext(classification),
-    annexIII5cInsurance: base && hasAnnexIII5cInsuranceContext(classification),
+    annexIII5bCredit:
+      (base && hasAnnexIII5bCreditContext(classification)) ||
+      declares('annexIII5bCredit', CREDIT),
+    annexIII5cInsurance:
+      (base && hasAnnexIII5cInsuranceContext(classification)) ||
+      declares('annexIII5cInsurance', INSURANCE),
   };
 
   const applicable =
@@ -433,13 +449,15 @@ export function resolveFriaApplicability(classification = {}) {
  * `annexIII` field), kept for this module's existing
  * `{ answers, highRisk, prohibited, annexIII }` shape.
  * Carries the cumulative `entityRoles` and the `exclusions` so the deployer
- * gate sees the same role facts as the obligations catalogue.
+ * gate sees the same role facts as the obligations catalogue, and the high-risk
+ * basis that separates Annex I, Section B from Art. 6(2).
  * @param {object} aiactSlice
- * @returns {{ answers:object, highRisk:boolean, prohibited:boolean, annexIII:string[], transparencyFunctions:string[], entityRoles:string[], exclusions:string[] }}
+ * @returns {{ answers:object, highRisk:boolean, prohibited:boolean, annexIII:string[], transparencyFunctions:string[], entityRoles:string[], exclusions:string[], productLawContext:object, annexISectionBLimited:boolean, highRiskBasis:string[] }}
  */
 export function sliceToClassification(aiactSlice = {}) {
   const ctx = resolveClassificationContext(aiactSlice);
   const { entityRoles, exclusions } = resolveEntityRolesFromSlice(aiactSlice);
+  const flowchart = aiactSlice?.flowchart ?? {};
   return {
     answers: ctx.answers,
     highRisk: ctx.highRisk,
@@ -449,6 +467,10 @@ export function sliceToClassification(aiactSlice = {}) {
       aiactSlice?.transparencyFunctions ?? aiactSlice?.flowchart?.transparencyFunctions ?? [],
     entityRoles,
     exclusions,
+    productLawContext: ctx.productLawContext,
+    annexISectionBLimited:
+      aiactSlice?.annexISectionBLimited ?? flowchart.annexISectionBLimited ?? false,
+    highRiskBasis: aiactSlice?.highRiskBasis ?? flowchart.highRiskBasis ?? [],
   };
 }
 

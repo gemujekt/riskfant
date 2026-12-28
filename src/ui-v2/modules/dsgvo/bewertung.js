@@ -53,6 +53,7 @@ import {
   pruefPanel,
   nachweisPanel,
   crosswalkPanel,
+  outOfScopeNote,
   mussReview,
   plausNotes,
 } from './panels.js';
@@ -345,7 +346,9 @@ function sidebar(ctx, st, m) {
                 h(
                   'span',
                   { class: 'num' },
-                  t('v2.dsgvo.sidebar.sectionAnswered', { answered: s.answered, total: s.total }),
+                  s.total
+                    ? t('v2.dsgvo.sidebar.sectionAnswered', { answered: s.answered, total: s.total })
+                    : t('v2.dsgvo.answers.notApplicableNow'),
                 ),
                 flagsHere
                   ? h(
@@ -369,9 +372,11 @@ function sidebar(ctx, st, m) {
               { class: 'sr-only' },
               state === 'done'
                 ? t('v2.dsgvo.nav.finalized')
-                : state === 'none'
-                  ? t('v2.dsgvo.state.open')
-                  : t('v2.dsgvo.sidebar.inProgress'),
+                : !s.total
+                  ? ''
+                  : state === 'none'
+                    ? t('v2.dsgvo.state.open')
+                    : t('v2.dsgvo.sidebar.inProgress'),
             ),
           ),
           s.key === 'dsfa' && m.banner.review
@@ -440,7 +445,9 @@ function center(ctx, st, m, secKey) {
           {
             class: `pill num ${prog.total && prog.answered >= prog.total ? 'ok' : 'neutral'}`,
           },
-          `${prog.answered} / ${prog.total} ${tr('gdpr.answered', 'beantwortet')}`,
+          prog.total
+            ? `${prog.answered} / ${prog.total} ${tr('gdpr.answered', 'beantwortet')}`
+            : t('v2.dsgvo.answers.notApplicableNow'),
         ),
       ),
       h('h2', { id: 'ds-sec-h', tabindex: '-1' }, `${st.sec + 1}. ${secTitle(secKey)}`),
@@ -510,7 +517,8 @@ function center(ctx, st, m, secKey) {
         tr('dsgvo.noQuestionsVisible', fb('Keine Fragen für den aktuellen Kontext.', '')),
       ),
     );
-  if (entries.length && !shown.length)
+  if (entries.length && !active.length) list.append(outOfScopeNote());
+  else if (entries.length && !shown.length)
     list.append(
       h(
         'div',

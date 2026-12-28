@@ -159,6 +159,8 @@ button.kv-ph { cursor: pointer; } button.kv-ph:hover { border-color: var(--accen
 .kv-ev { display: grid; gap: 4px; padding-left: 26px; }
 .kv-ev label { font-size: var(--fs-s); font-weight: var(--w-title); display: flex; gap: 6px; align-items: center; }
 .kv-dl { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-end; font-size: var(--fs-xs); color: var(--muted); text-align: right; position: relative; padding-right: 22px; }
+/* A state in words instead of a date wraps and leaves the title its width. */
+.kv-obl-h > .kv-dl { max-width: 240px; }
 /* Narrow card: deadline and progress move below the title instead of running over it. */
 .kv-obl { container-type: inline-size; }
 @container (max-width: 640px) {

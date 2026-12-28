@@ -205,6 +205,8 @@ export default {
       'Gilt für Anbieter, die Bewertung ist einer anderen Rolle zugeordnet.',
     'v2.kivo.annex.reason.deployerOnly':
       'Gilt für Betreiber, die Bewertung ist einer anderen Rolle zugeordnet.',
+    'v2.kivo.annex.reason.sectionB':
+      'Gilt nicht für Systeme, die nur nach Anhang I Abschnitt B hochriskant sind, maßgeblich ist das Fachrecht.',
     'v2.kivo.annex.reason.other': 'Passt nicht zur aktuellen Einstufung oder Rolle.',
     'v2.kivo.tile.running.one': 'Einstufung läuft (1 Antwort)',
     'v2.kivo.tile.running.other': 'Einstufung läuft ({n} Antworten)',
@@ -215,6 +217,7 @@ export default {
     'v2.kivo.tile.nextDeadline': 'Nächste Frist: {title}, {label}',
     'v2.kivo.tile.appliesSince': '{title}: gilt seit {label}',
     'v2.kivo.next.reviewImportText': 'Importierte EU-KI-VO-Einstufung prüfen und neu bestätigen',
+    'v2.kivo.next.ruleChangeText': 'Geändertes Ergebnis der EU-KI-VO-Einstufung prüfen und bestätigen',
     'v2.kivo.next.reviewImportLabel': 'Klassifikation prüfen',
     'v2.kivo.next.startText': 'EU-KI-VO-Einstufung beginnen',
     'v2.kivo.next.continueText': 'EU-KI-VO-Fragebaum fortsetzen',
@@ -287,6 +290,14 @@ export default {
       '{n} spätere Antworten bleiben erhalten. Nach „Weiter“ werden sie wieder übernommen, solange der Fragebaum die Frage weiter stellt und die Antwort weiter anbietet. Andernfalls fragt er neu.',
     'v2.kivo.ein.revisitCancel': 'Prüfung beenden, alles wie vorher',
     'v2.kivo.ein.addedTitle': 'Diese Frage oder einzelne Antwortmöglichkeiten sind neu.',
+    'v2.kivo.ein.keptTitle': 'Ihre Prüfung einer früheren Antwort ist noch offen.',
+    'v2.kivo.ein.confirmRole':
+      'Sie haben Ihre Rolle geändert. Diese frühere Antwort nennt noch die Rolle „{role}“. Ändern Sie die Auswahl oder bestätigen Sie sie mit „Weiter“.',
+    'v2.kivo.ein.ruleChangeTitle': 'Die Regeln der Einstufung wurden geändert.',
+    'v2.kivo.ein.ruleChangeText':
+      'Ihre Antworten und Häkchen bleiben, wie sie sind. Dieselben Antworten führen jetzt zu einem anderen Ergebnis. Bitte prüfen und bestätigen Sie es.',
+    'v2.kivo.ein.ruleChangeClass': 'Ergebnis: bisher „{before}“, jetzt „{after}“',
+    'v2.kivo.ein.ruleChangeConfirm': 'Geändertes Ergebnis bestätigen',
     'v2.kivo.ein.flagTitle':
       'Frage für eine Rückfrage merken. Nur Notiz, ohne Wirkung auf die Einstufung.',
     'v2.kivo.ein.flagged': 'Gemerkt',
@@ -559,7 +570,7 @@ export default {
       '{n} Anforderungen erneut bestätigen, weil sich Rechtsstand oder Anforderung geändert haben',
     'v2.kivo.timeline.superseded': 'abgelöst durch VO (EU) 2026/1744',
     'v2.kivo.timeline.art111Note':
-      'Für Hochrisiko-Systeme, die vor dem Stichtag in Verkehr gebracht wurden, gelten die Pflichten grundsätzlich erst nach einer wesentlichen Änderung ihrer Konzeption; für Systeme, die von Behörden verwendet werden sollen, spätestens ab dem 2. August 2030.',
+      'Für Hochrisiko-Systeme, die vor dem Stichtag in Verkehr gebracht oder in Betrieb genommen wurden, gelten die Pflichten grundsätzlich erst nach einer erheblichen Änderung ihrer Konzeption. Sind sie für die Verwendung durch Behörden bestimmt, müssen Anbieter und Betreiber die Anforderungen in jedem Fall bis zum 2. August 2030 erfüllen.',
     'v2.kivo.ein.wizardTitle': 'So funktioniert die Einstufung',
     'v2.kivo.ein.wizardIntro':
       'Der EU-KI-VO-Check führt Sie Frage für Frage durch die VO (EU) 2024/1689 und ermittelt Risikoklasse, Rollen und die Pflichten, die für Ihre Organisation gelten.',
@@ -805,6 +816,8 @@ export default {
       'Applies to providers, the assessment is assigned to another role.',
     'v2.kivo.annex.reason.deployerOnly':
       'Applies to deployers, the assessment is assigned to another role.',
+    'v2.kivo.annex.reason.sectionB':
+      'Does not apply to systems that are high-risk only under Annex I, Section B, the sectoral legislation is decisive.',
     'v2.kivo.annex.reason.other': 'Does not fit the current classification or role.',
     'v2.kivo.tile.running.one': 'Classification in progress (1 answer)',
     'v2.kivo.tile.running.other': 'Classification in progress ({n} answers)',
@@ -815,6 +828,7 @@ export default {
     'v2.kivo.tile.nextDeadline': 'Next deadline: {title}, {label}',
     'v2.kivo.tile.appliesSince': '{title}: applicable since {label}',
     'v2.kivo.next.reviewImportText': 'Review and reconfirm the imported EU AI Act classification',
+    'v2.kivo.next.ruleChangeText': 'Check and confirm the changed result of the EU AI Act classification',
     'v2.kivo.next.reviewImportLabel': 'Review classification',
     'v2.kivo.next.startText': 'Start the EU AI Act classification',
     'v2.kivo.next.continueText': 'Continue the EU AI Act question tree',
@@ -887,6 +901,14 @@ export default {
       '{n} later answers are kept. After “Next” they are applied again as long as the question tree still asks the question and still offers the answer. Otherwise the question is asked again.',
     'v2.kivo.ein.revisitCancel': 'End review, restore previous state',
     'v2.kivo.ein.addedTitle': 'This question or some of its answers are new.',
+    'v2.kivo.ein.keptTitle': 'Your review of an earlier answer is still open.',
+    'v2.kivo.ein.confirmRole':
+      'You changed your role. This earlier answer still names the role “{role}”. Change the selection or confirm it with “Next”.',
+    'v2.kivo.ein.ruleChangeTitle': 'The classification rules have changed.',
+    'v2.kivo.ein.ruleChangeText':
+      'Your answers and ticks stay as they are. The same answers now lead to a different result. Please check and confirm it.',
+    'v2.kivo.ein.ruleChangeClass': 'Result: previously “{before}”, now “{after}”',
+    'v2.kivo.ein.ruleChangeConfirm': 'Confirm changed result',
     'v2.kivo.ein.flagTitle':
       'Flag the question for a follow-up. Note only, no effect on the classification.',
     'v2.kivo.ein.flagged': 'Flagged',
@@ -1159,7 +1181,7 @@ export default {
       'Reconfirm {n} requirements because the legal status or the requirement changed',
     'v2.kivo.timeline.superseded': 'superseded by Regulation (EU) 2026/1744',
     'v2.kivo.timeline.art111Note':
-      'For high-risk systems placed on the market before the cut-off date, the obligations generally apply only after a significant change in their design; systems intended to be used by public authorities must comply by 2 August 2030 at the latest.',
+      'For high-risk systems placed on the market or put into service before the cut-off date, the obligations generally apply only after a significant change in their design. If they are intended to be used by public authorities, providers and deployers must in any case meet the requirements by 2 August 2030.',
     'v2.kivo.ein.wizardTitle': 'How the classification works',
     'v2.kivo.ein.wizardIntro':
       'The EU AI Act Check guides you question by question through Regulation (EU) 2024/1689 and determines the risk class, roles and the obligations that apply to your organization.',

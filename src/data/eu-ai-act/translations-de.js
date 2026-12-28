@@ -185,7 +185,7 @@ export const TRANSLATIONS_DE = {
         significantDesignChange: {
           label: 'Das Hochrisiko-KI-System weist eine erhebliche Designänderung auf',
           description:
-            'Eine erhebliche Designänderung kann die Bestandssystembehandlung nach Art. 111(2) beenden und eine vollständige Hochrisiko-Prüfung auslösen.',
+            'Eine erhebliche Designänderung nach dem einschlägigen Termin kann die Bestandssystembehandlung nach Art. 111(2) beenden und eine vollständige Hochrisiko-Prüfung auslösen.',
         },
         aiOfficeSupervision: {
           label: 'Mögliche Aufsichtsroute über das KI-Büro',

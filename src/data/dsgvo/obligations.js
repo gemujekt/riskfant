@@ -35,6 +35,7 @@
 
 import { GDPR_BLOCK_ROLES, GDPR_ROLE } from './duty-roles.js';
 import { GDPR_LEGAL_LAYER } from './legal-status.js';
+import { gdprApplies } from './questions.js';
 import { generateScoreBreakdown } from '../../services/scoring.js';
 import { visibleGdprAnswers } from './visible-answers.js';
 
@@ -703,6 +704,7 @@ function yesNoApplicability(value) {
 export function resolveGdprObligationApplicability(blockOrId, answers = {}) {
   const id = typeof blockOrId === 'string' ? blockOrId : blockOrId?.id;
   if (!id) return GDPR_OBLIGATION_APPLICABILITY.reviewRequired;
+  if (!gdprApplies(answers)) return GDPR_OBLIGATION_APPLICABILITY.notApplicable;
 
   if (id === 'specialCategories') {
     if (answers['daten-1'] === 'yes' || answers['daten-2'] === 'yes') {

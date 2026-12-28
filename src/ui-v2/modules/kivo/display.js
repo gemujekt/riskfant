@@ -296,7 +296,8 @@ export function sourceTitle(ref) {
 export function deadlineDetails(info) {
   if (!info) return [];
   const rows = [];
-  const bl = info.statutoryBaseline;
+  // With the amending regulation in force, the date it replaced is no longer the statutory one.
+  const bl = info.activeLegalLayer === 'in-force' ? null : info.statutoryBaseline;
   if (bl)
     rows.push([
       wt('euAiAct.deadlineStatutoryCurrent', 'Gesetzlich derzeit'),

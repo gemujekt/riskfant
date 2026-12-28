@@ -13,6 +13,7 @@ import {
   START_DATE_OPEN_LABELS,
   START_DATE_OPEN_STATUS,
 } from './annex-iii-exception-start.js';
+import { DESIGN_CHANGE_LABELS, DESIGN_CHANGE_STATUS } from './transition-rule.js';
 import {
   AI_ACT_BINDING_LEVEL,
   AI_ACT_LEGAL_LAYER,
@@ -62,6 +63,7 @@ export const AI_ACT_DEADLINE_STATUS = Object.freeze({
     labelDe: 'juristische Prüfung erforderlich',
   },
   [START_DATE_OPEN_STATUS]: START_DATE_OPEN_LABELS,
+  [DESIGN_CHANGE_STATUS]: DESIGN_CHANGE_LABELS,
   noStatutoryDeadline: {
     labelEn: 'No statutory deadline',
     labelDe: 'Keine gesetzliche Frist',
@@ -1147,13 +1149,8 @@ function stripGermanDeadlineLabels(deadlineInfo) {
   return englishOnly;
 }
 
-export function enrichAiActObligationDeadline(obligation = {}, context = {}, options = {}) {
-  if (!obligation || typeof obligation !== 'object') return obligation;
-  const resolvedDeadlineInfo = resolveAiActDeadline(obligation, context, options);
-  const deadlineInfo =
-    options.includeGermanLabels === false
-      ? stripGermanDeadlineLabels(resolvedDeadlineInfo)
-      : resolvedDeadlineInfo;
+/** The obligation with the deadline fields that views and exports read, all from one deadlineInfo. */
+export function withAiActDeadlineInfo(obligation, deadlineInfo) {
   return {
     ...obligation,
     deadline: deadlineInfo.labelEn,
@@ -1178,11 +1175,31 @@ export function enrichAiActObligationDeadline(obligation = {}, context = {}, opt
   };
 }
 
+/**
+ * Deadline of the norm calendar for an obligation group. Views and exports of an assessment use
+ * enrichAssessedObligationDeadline() (./high-risk-start.js), which adds the transition rule.
+ */
+export function enrichAiActObligationDeadline(obligation = {}, context = {}, options = {}) {
+  if (!obligation || typeof obligation !== 'object') return obligation;
+  const resolvedDeadlineInfo = resolveAiActDeadline(obligation, context, options);
+  return withAiActDeadlineInfo(
+    obligation,
+    options.includeGermanLabels === false
+      ? stripGermanDeadlineLabels(resolvedDeadlineInfo)
+      : resolvedDeadlineInfo,
+  );
+}
+
 export function applyAiActDeadlineCompatibilityFields(catalog = {}) {
   return Object.fromEntries(
     Object.entries(catalog).map(([key, obligation]) => [
       key,
-      enrichAiActObligationDeadline(obligation, {}, { includeGermanLabels: false }),
+      {
+        ...enrichAiActObligationDeadline(obligation, {}, { includeGermanLabels: false }),
+        // Without an assessment every contextual date asks for the classification. Kept here, that
+        // request would outlive the classification and stand beside the resolved date.
+        deadlineReview: obligation.deadlineReview || null,
+      },
     ]),
   );
 }

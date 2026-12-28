@@ -54,7 +54,19 @@ function normalizeReviewState(review) {
   };
 }
 
-function reviewRequiredLabel(review, tr) {
+/** Results with a wording of their own, by reason. */
+const REASON_LABEL_KEYS = Object.freeze({
+  'high-residual-risk': 'gdpr.dsfaResidualRiskBadge',
+  'dpia-facts-open': 'gdpr.dsfaFactsReviewBadge',
+});
+
+function reviewRequiredLabel(review, tr, reason = '') {
+  if (REASON_LABEL_KEYS[reason])
+    return t(
+      tr,
+      REASON_LABEL_KEYS[reason],
+      localizedFallback('DSFA-Pflichtprüfung offen', 'DPIA obligation review open'),
+    );
   if (review?.manualRequired) {
     return t(
       tr,
@@ -113,7 +125,11 @@ function dsfaObligationModel(breakdown, tr) {
       tone: 'danger',
       label: viaMuss
         ? t(tr, 'gdpr.muss.badge', 'DSFA zwingend erforderlich (Muss-Liste, Art. 35 Abs. 4).')
-        : t(tr, 'gdpr.dsfaRequiredBadge', 'DSFA erforderlich (Art. 35 DSGVO)'),
+        : t(
+            tr,
+            REASON_LABEL_KEYS[dpia.reason] || 'gdpr.dsfaRequiredBadge',
+            'DSFA erforderlich (Art. 35 DSGVO)',
+          ),
       citation: dpia.article || 'Art. 35 DSGVO',
       mussListe: viaMuss ? dpia.mussListe || null : null,
       mussListeMatches: resolveMussListeMatches(dpia),
@@ -162,7 +178,7 @@ function dsfaObligationModel(breakdown, tr) {
                 'DPIA review open: please state whether decisions are based on the evaluation (Art. 35(3)(a)).',
               ),
             )
-          : reviewRequiredLabel(review, tr),
+          : reviewRequiredLabel(review, tr, dpia.reason),
       citation: dpia.article || 'Art. 35(1), Art. 35(4) DSGVO',
       mussListe: null,
       review,

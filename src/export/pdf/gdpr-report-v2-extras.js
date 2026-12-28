@@ -9,7 +9,8 @@
  * Shape (all strings already in the report language):
  * {
  *   noAnswers?: boolean,            // no answer yet: the report states no verdict
- *   obligations?: { title, intro, roleLine, blocks: [{ title, article, state, reqs: [{ text, done, status, anchor }] }] },
+ *   obligations?: { title, intro?, roleLine, blocks: [{ title, article, state, reqs: [{ text, state, evidence, anchor }] }] },
+ *     // state of a requirement: a GDPR_CONTROL_STATUS or 'evidence-missing' (reported without evidence)
  *   plausibility?: { title, intro, items: string[] },   // notes only, never part of the verdict
  *   crosswalk?: { title, intro, summary, rows: [{ label, aiLine, gdprLine, note }] },
  * }

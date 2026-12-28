@@ -80,6 +80,7 @@ function einStatus(ctx) {
   // One derivation with the closing card and the overview tile: open facts keep the rail yellow.
   const rs = railStatus(st);
   if (rs.kind === 'review') return { state: rs.state, text: t('v2.kivo.nav.reviewImport') };
+  if (rs.kind === 'rules') return { state: rs.state, text: t('v2.kivo.ein.ruleChangeConfirm') };
   if (rs.kind === 'open')
     return {
       state: rs.state,
@@ -172,9 +173,12 @@ export function register() {
               uiText(o.article),
               o.title,
               deadlineLabel(o.deadlineInfo),
-              it.completionLayer === 'future-readiness'
-                ? t('v2.kivo.checkpoint.preparation')
-                : t('v2.kivo.checkpoint.operative'),
+              // The state of the transition rule says itself that the duty does not apply now.
+              it.designChangeOnly
+                ? null
+                : it.completionLayer === 'future-readiness'
+                  ? t('v2.kivo.checkpoint.preparation')
+                  : t('v2.kivo.checkpoint.operative'),
             ]
               .filter(Boolean)
               .join(', '),
@@ -330,9 +334,10 @@ function nextDeadline(c) {
 function tileNext(ctx) {
   ensureRuntime(ctx.store);
   const st = aiact();
-  if (st.importedClassificationReview?.reviewRequired)
+  const state = classificationState(st);
+  if (state === 'review' || state === 'rules')
     return {
-      text: t('v2.kivo.next.reviewImportText'),
+      text: t(state === 'rules' ? 'v2.kivo.next.ruleChangeText' : 'v2.kivo.next.reviewImportText'),
       label: t('v2.kivo.next.reviewImportLabel'),
       route: 'kivo/einstufung',
       priority: 1,
@@ -360,7 +365,7 @@ function tileNext(ctx) {
       route: `kivo/pflichten?o=${overdue.id}`,
       priority: 1,
     };
-  if (classificationState(st) === 'open') {
+  if (state === 'open') {
     const n = openFacts(st.answerPath).length;
     return {
       text: t(`v2.kivo.next.openFactsText.${plural(n)}`, { n }),

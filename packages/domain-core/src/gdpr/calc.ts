@@ -2,9 +2,9 @@
  * @file gdpr/calc.ts — GDPR compliance calculation logic.
  *
  * Stateless business logic for GDPR completeness, weighted compliance scoring,
- * risk-level determination, impact-flag extraction, action recommendations and
- * input validation. These functions compute the metrics the live report and
- * every export consume.
+ * risk-level determination and input validation. These functions compute the
+ * metrics the live report and every export consume. Flags, checkpoints and
+ * recommendations come from the scoring context and src/export/gdpr-findings.js.
  *
  * WEIGHTING MODEL — regulatory rationale:
  *   Section weighting defaults to equal weighting (1/N) — the most conservative
@@ -17,25 +17,18 @@
  *   (ISO 27001 maturity orientation). Certain answer combinations escalate the
  *   risk regardless of score.
  *
- * DATA INJECTION, per the isomorphism contract: five SPA/data couplings
+ * DATA INJECTION, per the isomorphism contract: two SPA/data couplings
  *   - SEC_META (src/data/dsgvo/sections.js)
- *   - getApplicableActions (src/data/dsgvo/actions.js)
  *   - isUnsafeThirdCountryTransfer (src/data/dsgvo/questions.js)
- *   - localizeDsgvoArticleRef (src/data/dsgvo/article-ref-i18n.js, a pure
- *     string helper)
- *   - localizeAction (texts of an action by its fixed key, src/services/gdpr-calc.js)
  * stay PHYSICAL in src/data/dsgvo/. The core never imports them (that would
  * couple core → SPA data). The adapter/bridge INSTALLS them once via
- * {@link installGdprData}; the core reads the installed bundle. The WP248-derived
- * impact flags come from {@link generateScoreBreakdown} in the scoring context
- * (core → core import, not via the SPA bridge).
+ * {@link installGdprData}; the core reads the installed bundle.
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { flagCountsForRole, generateScoreBreakdown, visibleAnswers } from '../scoring/index.js';
+import { visibleAnswers } from '../scoring/index.js';
 import { getGdprData } from './data.js';
-import type { Lang } from '../ports/index.js';
 
 type AnswerMap = Record<string, any>;
 
@@ -61,14 +54,6 @@ export interface OverallCompleteness {
   answeredQuestions: number;
   percentage: number;
   bySection: SectionCompleteness[];
-}
-
-/** A single prioritized compliance action recommendation. */
-export interface ActionRecommendation {
-  priority: 'high' | 'medium' | 'low';
-  title: string;
-  description: string;
-  reference: string;
 }
 
 // ─── Section Completeness ─────────────────────────────────────────────────────
@@ -215,104 +200,6 @@ export function determineRiskLevel(
   }
 
   return riskLevel;
-}
-
-// ─── Flag Extraction ──────────────────────────────────────────────────────────
-
-/**
- * Extract all triggered impact flags from answers. Impact values can be a
- * string, an array of strings, or an object with a `.flag` property; all three
- * shapes are handled. WP248-derived flags from {@link generateScoreBreakdown}
- * are merged in.
- */
-export function extractTriggeredFlags(
-  answers: AnswerMap,
-  allQuestions: GdprQuestion[] = [],
-): Set<string> {
-  const flags = new Set<string>();
-  answers = visibleAnswers(answers, [{ key: 'all', questions: allQuestions }]);
-
-  allQuestions.forEach((question) => {
-    const answer = answers[question.id];
-    if (answer == null || answer === '') return;
-
-    const impactMap = question.impact;
-    if (!impactMap || typeof impactMap !== 'object') return;
-
-    // Handle array answers (multi-select questions).
-    const answerKeys = Array.isArray(answer) ? answer : [answer];
-
-    answerKeys.forEach((key) => {
-      const impact = impactMap[key];
-      if (impact == null) return;
-
-      if (typeof impact === 'string') {
-        if (impact) flags.add(impact);
-      } else if (Array.isArray(impact)) {
-        impact.forEach((f) => {
-          if (typeof f === 'string' && f) flags.add(f);
-        });
-      } else if (typeof impact === 'object' && typeof impact.flag === 'string') {
-        if (impact.flag) flags.add(impact.flag);
-      }
-    });
-  });
-
-  const derived = generateScoreBreakdown(
-    answers || {},
-    answers?.['scope-industry'] || 'none',
-  );
-  const evaluated = new Set<string>(derived?.impactFlags ?? []);
-  for (const flag of evaluated) {
-    if (typeof flag === 'string' && flag) flags.add(flag);
-  }
-  // Gaps count as the evaluation decided them (role, indicated DPIA).
-  const isDpiaGap = (flag: string) => /^dsfa-(content-.*|reevaluation)-gap$/.test(flag);
-
-  return new Set(
-    [...flags].filter(
-      (flag) => flagCountsForRole(flag, answers) && (!isDpiaGap(flag) || evaluated.has(flag)),
-    ),
-  );
-}
-
-// ─── Action Recommendations ───────────────────────────────────────────────────
-
-function localizedRecommendation(action: any, lang: Lang): ActionRecommendation {
-  const { localizeAction, localizeDsgvoArticleRef } = getGdprData();
-  const { title, description } = localizeAction(action, lang);
-  return {
-    priority: (action.p || 'medium') as 'high' | 'medium' | 'low',
-    title,
-    description,
-    reference: localizeDsgvoArticleRef(action.r || '', lang),
-  };
-}
-
-/**
- * Generate prioritized compliance action recommendations from answers and flags.
- * The applicable-action resolution, the localized texts and the WP248-derived
- * flags come from the installed data and the scoring core.
- */
-export function generateActionRecommendations(
-  answers: AnswerMap,
-  flags: Set<string> | string[] = new Set<string>(),
-  lang: Lang = 'de',
-): ActionRecommendation[] {
-  const actionFlags = flags instanceof Set
-    ? flags
-    : new Set<string>(Array.isArray(flags) ? flags : []);
-  const derived = generateScoreBreakdown(
-    answers || {},
-    answers?.['scope-industry'] || 'none',
-  );
-  for (const flag of derived?.impactFlags ?? []) {
-    if (typeof flag === 'string' && flag) actionFlags.add(flag);
-  }
-
-  return getGdprData()
-    .getApplicableActions(answers || {}, actionFlags)
-    .map((action: any) => localizedRecommendation(action, lang === 'en' ? 'en' : 'de'));
 }
 
 // ─── Input Validation ─────────────────────────────────────────────────────────

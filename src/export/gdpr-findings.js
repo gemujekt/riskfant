@@ -101,6 +101,7 @@ const RISK_REASON_NOTES = Object.freeze({
   'gdpr-not-applicable': 'gdpr.riskNote.notApplicable',
   'dsk-checklist-incomplete': 'gdpr.riskNote.mustListOpen',
   'art35-3-evaluation-open': 'gdpr.riskNote.evaluationOpen',
+  'dpia-facts-open': 'gdpr.riskNote.factsOpen',
 });
 
 /**
@@ -239,8 +240,8 @@ function articleOfVerdictLead(label) {
   return open < 0 ? '' : inner.slice(open + 1);
 }
 
-/** Catalogue rules that ask to carry out the DPIA (act13 required, act43 presumed required). */
-const DSFA_CONDUCT_ACTIONS = new Set(['act13t', 'act43t']);
+/** Catalogue rules that ask to carry out the DPIA (act13 required, act43 presumed, act54 recommended). */
+const DSFA_CONDUCT_ACTIONS = new Set(['act13t', 'act43t', 'act54t']);
 
 /**
  * Recommendation that replaces "DSFA durchführen" once the DPIA is in place. Same shape as a

@@ -16,6 +16,7 @@ import {
   aiact,
   replayTail,
   canCancelRevisit,
+  formerRoleOf,
   preselectFromReplay,
   preselectRoleFromProfile,
   profileRole,
@@ -47,6 +48,11 @@ import {
 } from './ui.js';
 import { canContinue, hr5Parts } from './weiter.js';
 import { openFacts, isRiskClass } from './status-model.js';
+import {
+  isQuestionAddedToPath,
+  onlyRulesChanged,
+  ruleChangeOf,
+} from '../../../core/eu-ai-act-questionnaire-revision.js';
 import { t } from '../../lib/rkf.js';
 import { lang } from '../../lib/lang.js';
 
@@ -114,6 +120,7 @@ export function renderEinstufung(el, ctx) {
     ),
     systemChip(ctx),
     legalLine(ctx),
+    ruleChangeCard(st, () => doAndRender(() => actions.confirmRuleChange(store), { focus: true })),
     importReview(ctx, st),
     phaseBar(ctx, st, q, doAndRender),
   );
@@ -150,9 +157,48 @@ function introCard() {
   );
 }
 
+/** Changed rules: what they change in the result of the unchanged answers, and one confirmation. */
+function ruleChangeCard(st, confirm) {
+  const change = ruleChangeOf(st);
+  if (!change) return null;
+  const label = (cls) => riskMeta(cls).label;
+  return h(
+    'section',
+    { class: 'callout warn kv-review', role: 'status', 'aria-live': 'polite' },
+    icon('warn'),
+    h(
+      'div',
+      { class: 'stack-s grow' },
+      h('b', {}, t('v2.kivo.ein.ruleChangeTitle')),
+      h('span', {}, t('v2.kivo.ein.ruleChangeText')),
+      h(
+        'ul',
+        {},
+        change.classAfter
+          ? h(
+              'li',
+              {},
+              t('v2.kivo.ein.ruleChangeClass', {
+                before: label(change.classBefore),
+                after: label(change.classAfter),
+              }),
+            )
+          : null,
+        change.groupsAdded.map((id) => h('li', {}, t('v2.kivo.effect.groupAdded'), titleOf(id))),
+        change.groupsRemoved.map((id) => h('li', {}, t('v2.kivo.effect.groupRemoved'), titleOf(id))),
+      ),
+    ),
+    h(
+      'button',
+      { class: 'btn pri', type: 'button', onclick: confirm },
+      t('v2.kivo.ein.ruleChangeConfirm'),
+    ),
+  );
+}
+
 function importReview(ctx, st) {
   const r = st.importedClassificationReview;
-  if (!r?.reviewRequired) {
+  if (!r?.reviewRequired || onlyRulesChanged(r)) {
     const qn = (r?.quarantinedAnswers || []).length;
     return qn
       ? h(
@@ -221,7 +267,7 @@ function importReview(ctx, st) {
         class: 'btn pri',
         type: 'button',
         onclick: () => {
-          actions.jumpSection(ctx.store, section);
+          actions.revisit(ctx.store, { section });
           ctx.store.ui('kivo.ein').focusTitle = true;
         },
       },
@@ -322,13 +368,7 @@ function phaseBar(ctx, st, q, run) {
               type: 'button',
               title: t('v2.kivo.ein.reopenPhaseTitle'),
               onclick: () => {
-                run(
-                  () => {
-                    if (!actions.revisit(ctx.store, { section: s.section }))
-                      actions.jumpSection(ctx.store, s.section);
-                  },
-                  { focus: true },
-                );
+                run(() => actions.revisit(ctx.store, { section: s.section }), { focus: true });
               },
             },
             [...body, action(wt('euAiAct.reopenSection', 'erneut öffnen'))],
@@ -489,6 +529,9 @@ function questionCard(ctx, st, q, ui, run) {
 
   const tail = replayTail(ctx.store).filter((e) => e.questionId !== q.id);
   const revisiting = canCancelRevisit(ctx.store);
+  // Without an earlier state to return to, the question is new or a correction was left open.
+  const isNew = isQuestionAddedToPath(st.flowchart) && tail.length === replayTail(ctx.store).length;
+  const revisitTitle = revisiting ? 'revisitTitle' : isNew ? 'addedTitle' : 'keptTitle';
   const revisit = tail.length
     ? h(
         'div',
@@ -497,7 +540,7 @@ function questionCard(ctx, st, q, ui, run) {
         h(
           'div',
           { class: 'stack-s grow' },
-          h('b', {}, t(revisiting ? 'v2.kivo.ein.revisitTitle' : 'v2.kivo.ein.addedTitle')),
+          h('b', {}, t(`v2.kivo.ein.${revisitTitle}`)),
           h('span', {}, t(`v2.kivo.ein.revisitText.${plural(tail.length)}`, { n: tail.length })),
         ),
         revisiting
@@ -513,6 +556,7 @@ function questionCard(ctx, st, q, ui, run) {
           : null,
       )
     : null;
+  const formerRole = formerRoleOf(ctx.store, q.id);
   const merk = ui.merk[q.id];
   const card = h(
     'section',
@@ -556,6 +600,14 @@ function questionCard(ctx, st, q, ui, run) {
     revisit,
     (st.importedClassificationReview?.reconfirmationQuestionIds || []).includes(q.id) && selSet.size
       ? h('p', { class: 'callout warn kv-reconfirm' }, icon('warn', 14), t('v2.kivo.ein.reconfirm'))
+      : null,
+    formerRole
+      ? h(
+          'p',
+          { class: 'callout warn kv-reconfirm' },
+          icon('warn', 14),
+          t('v2.kivo.ein.confirmRole', { role: roleLabel(formerRole) }),
+        )
       : null,
     h('h2', { id: 'kv-q-title', tabindex: '-1' }, qTitle(q)),
     q.subtitle ? h('p', { class: 'muted' }, fixSubtitle(q.subtitle)) : null,
@@ -639,7 +691,7 @@ function hintBlock(ctx, q) {
 }
 
 function doneCard(ctx, st) {
-  // Value based ('unknown'), one source with rail, phase bar and overview tile.
+  // One source with rail, phase bar, overview tile, portfolio and reports.
   const open = openFacts(st.answerPath);
   return h(
     'section',
@@ -647,7 +699,7 @@ function doneCard(ctx, st) {
     // The class and the roles stand once, in the result panel beside this card.
     h(
       'h2',
-      {},
+      { id: 'kv-q-title', tabindex: '-1' },
       open.length
         ? t(`v2.kivo.ein.doneOpenTitle.${plural(open.length)}`, { n: open.length })
         : wt('euAiAct.assessmentComplete', 'Bewertung abgeschlossen.'),

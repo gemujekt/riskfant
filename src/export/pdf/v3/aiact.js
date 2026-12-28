@@ -28,6 +28,10 @@ import { START_DATE_OPEN_STATUS } from '../../../data/eu-ai-act/annex-iii-except
 import { FRIA_OBLIGATION_ID } from '../../../data/eu-ai-act/fria.js';
 import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
 import {
+  DESIGN_CHANGE_STATUS,
+  publicAuthorityNote,
+} from '../../../data/eu-ai-act/transition-rule.js';
+import {
   DORA_PANEL_I18N,
   DORA_TOPIC_DE,
   DORA_EVIDENCE_LABEL_DE,
@@ -109,7 +113,13 @@ import {
   drawLegalBody,
   drawApprovalBody,
 } from './shared.js';
-import { buildAiActV2Model, highRiskBody } from '../report-aiact-v2.js';
+import {
+  buildAiActV2Model,
+  highRiskBody,
+  obligationStartDate,
+  transitionDatesText,
+} from '../report-aiact-v2.js';
+import { snapshotItems } from '../report-measures-v2.js';
 import { countPdfTextReplacements } from '../pdf-text-safety.js';
 import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { drawMeasureRegisterBody, measureTraceRows } from './measures.js';
@@ -122,6 +132,7 @@ import {
   summarizeAiActPdfClassificationReview,
 } from '../report-aiact-public-details.js';
 import { localizeArticleRef, localizeLegalSource, localizeArtifactTitle } from './lexicon.js';
+import { openFactLabels } from '../../xlsx/eu-ai-act-workbook.js';
 
 /** Template version of this report (document information). */
 export const AIACT_REPORT_V3_TEMPLATE_VERSION = '3.1.0';
@@ -180,7 +191,7 @@ function joinList(list, and) {
  * Projection of the model for the report: texts in the report language,
  * legal references via the mapping table, notes in full.
  */
-function buildData(model, locale) {
+function buildData(model, locale, options) {
   const base = model.base;
   const prv = model.provenance || {};
   const sys = getSystemData();
@@ -207,6 +218,7 @@ function buildData(model, locale) {
       : LA(bodyKey, locale, role || exportEmptyValue(locale));
   const items = [];
   const obligations = (base.obligations || []).map((o, gi) => {
+    const { transition } = o.deadlineInfo || {};
     const its = (o.items || []).map((it, ii) => {
       const note = String(formatAiActPdfEvidenceNote(it, locale) || '').trim();
       const hasField = Boolean(
@@ -228,7 +240,7 @@ function buildData(model, locale) {
         status,
         complete: it.complete === true,
         layer: it.completionLayer,
-        from: iso(it.provisionApplicableFrom),
+        from: it.designChangeOnly ? T('transitionItem', locale) : iso(it.provisionApplicableFrom),
         note,
         evId: evidenceIdOf(note),
         hasField,
@@ -242,8 +254,9 @@ function buildData(model, locale) {
       num: String(gi + 1),
       title: sanitizePdfText(o.title),
       article: art(o.article),
-      from: iso(o.operativeDeadlineDate || o.deadlineDate),
-      startOpen: o.deadlineStatus === START_DATE_OPEN_STATUS,
+      from: iso(obligationStartDate(o)),
+      transition,
+      startOpen: [START_DATE_OPEN_STATUS, DESIGN_CHANGE_STATUS].includes(o.deadlineStatus),
       voluntaryOnly: its.length > 0 && its.every((it) => it.status === 'voluntary'),
       opDeadline: sanitizePdfText(o.operativeDeadline || o.deadline || ''),
       futureDeadline: sanitizePdfText(o.futureReadinessDeadline || ''),
@@ -273,9 +286,8 @@ function buildData(model, locale) {
       value: String(f.value || '').trim(),
     };
   });
-  const measureItems = Array.isArray(model.measures?.items) ? model.measures.items : [];
   const groupsByMeasure = new Map(
-    measureItems.map((m) => [
+    snapshotItems(options).map((m) => [
       String(m.id),
       [
         ...new Set(
@@ -315,6 +327,8 @@ function buildData(model, locale) {
       comment: '',
     };
   });
+  const open = openFactLabels(base).map(art);
+  const openNote = open.length ? T('openFactsNote', locale, open.join(', ')) : '';
   const project = getState('project') || {};
   const certs = [
     project.iso27001 && 'ISO 27001 (Information Security)',
@@ -322,7 +336,7 @@ function buildData(model, locale) {
     project.iso27701 && 'ISO/IEC 27701:2025 (Privacy Management)',
     project.iec62443 && 'ISA/IEC 62443 (Industrial Security)',
   ].filter(Boolean);
-  const friaStart = resolveFriaStart(prv.legalAsOf || undefined);
+  const friaStart = resolveFriaStart(prv.legalAsOf || undefined, base.aiact);
   const nd = model.nextDeadline;
   const ndGroup = nd ? obligations.find((o) => o.id === nd.id) : null;
   const prvStatus = [prv.legalStatus?.status, prv.legalStatus?.operativeLayer].filter(Boolean);
@@ -349,15 +363,24 @@ function buildData(model, locale) {
     classStatus: sanitizePdfText(
       formatAiActPdfPublicStatus(prv.classificationReview?.status || 'confirmed', locale),
     ),
-    reviewSummary: sanitizePdfText(
-      summarizeAiActPdfClassificationReview(
-        {
-          reasons: prv.classificationReview?.reasons,
-          migrationDefaultQuestionIds: prv.classificationReview?.migrationDefaultQuestionIds,
-        },
-        locale,
-      ),
-    ),
+    openCount: open.length,
+    openNote,
+    reviewSummary: [
+      openNote && !prv.classificationReview?.reviewRequired
+        ? ''
+        : sanitizePdfText(
+            summarizeAiActPdfClassificationReview(
+              {
+                reasons: prv.classificationReview?.reasons,
+                migrationDefaultQuestionIds: prv.classificationReview?.migrationDefaultQuestionIds,
+              },
+              locale,
+            ),
+          ),
+      openNote,
+    ]
+      .filter(Boolean)
+      .join(' '),
     highRiskBasis: (base.highRiskBasis || []).map(art),
     statusNotes: (base.statusNotes || []).map((n) => sanitizePdfText(n)),
     obligations,
@@ -383,6 +406,7 @@ function buildData(model, locale) {
       state: friaState,
       from: iso(friaStart.date),
       applies: friaStart.applies,
+      transition: friaStart.designChangeOnly,
       fields: friaFields,
       dsfaComplement: !!fria.section.dsfaComplement,
       dpia: fria.section.dataProtectionImpactAssessment || {},
@@ -419,7 +443,7 @@ function buildData(model, locale) {
 // TEXT LOGIC
 // ============================================================================
 
-/** Wording of the later requirements; names the open start date when a group has one. */
+/** Wording of the later requirements; names the open start when a group has no fixed start date. */
 const laterKey = (D, key) => (D.obligations.some((o) => o.startOpen) ? `${key}OrOpen` : key);
 
 function groupOpen(o) {
@@ -430,12 +454,14 @@ function friaTag(D, locale) {
   return (
     {
       documented: { label: T('chipFriaDocumented', locale), style: TAG_STYLES.ok },
-      missing: D.fria.applies
-        ? { label: T('chipFriaRequired', locale), style: TAG_STYLES.warn }
-        : {
-            label: T('chipFriaRequiredLater', locale, D.fria.from),
-            style: TAG_STYLES.neutral,
-          },
+      missing: D.fria.transition
+        ? { label: T('chipFriaPending', locale), style: TAG_STYLES.neutral }
+        : D.fria.applies
+          ? { label: T('chipFriaRequired', locale), style: TAG_STYLES.warn }
+          : {
+              label: T('chipFriaRequiredLater', locale, D.fria.from),
+              style: TAG_STYLES.neutral,
+            },
       pending: { label: T('chipFriaPending', locale), style: TAG_STYLES.warn },
       stale: { label: T('chipFriaStale', locale), style: TAG_STYLES.neutral },
     }[D.fria.state] || null
@@ -446,19 +472,25 @@ function friaTag(D, locale) {
 export function keySentence(D, locale) {
   if (!D.classified) return T('keyUnclassified', locale);
   const role = D.role || exportEmptyValue(locale);
-  if (!D.obligations.length) return T('keySentenceNone', locale, role, D.riskClassLabel);
+  if (!D.obligations.length && !D.openNote)
+    return T('keySentenceNone', locale, role, D.riskClassLabel);
   const and = T('and', locale);
   const now = [];
   const undated = [];
   const voluntary = [];
   const later = new Map();
+  const transition = D.obligations.filter((o) => o.transition);
   for (const o of D.obligations) {
+    if (o.transition) continue;
     if (o.voluntaryOnly) voluntary.push(o.title);
     else if (o.op[1] || (!o.fut[1] && o.from)) now.push(o.title);
     else if (!o.from) undated.push(o.title);
     else later.set(o.from, [...(later.get(o.from) || []), o.title]);
   }
-  const parts = [T('keySentence', locale, role, D.riskClassLabel)];
+  const parts = D.openNote
+    ? [T('keySentenceOpen', locale, role, D.riskClassLabel), D.openNote]
+    : [T('keySentence', locale, role, D.riskClassLabel)];
+  if (!D.obligations.length) parts.push(T('groupsEmpty', locale));
   if (now.length === 1) parts.push(T('keyNowOne', locale, now[0]));
   else if (now.length) parts.push(T('keyNow', locale, now.length, joinList(now, and)));
   for (const [from, titles] of later) {
@@ -466,6 +498,17 @@ export function keySentence(D, locale) {
       titles.length === 1
         ? T('keyLaterOne', locale, from, titles[0])
         : T('keyLater', locale, from, titles.length, joinList(titles, and)),
+    );
+  }
+  if (transition.length) {
+    const titles = transition.map((o) => o.title);
+    const dates = [...new Set(transition.flatMap((o) => o.transition.startDates))].sort();
+    const from = transitionDatesText(dates, locale);
+    parts.push(
+      titles.length === 1
+        ? T('keyTransitionOne', locale, from, titles[0])
+        : T('keyTransition', locale, from, titles.length, joinList(titles, and)),
+      publicAuthorityNote(locale),
     );
   }
   if (undated.length) parts.push(T('keyUndated', locale, joinList(undated, and)));
@@ -481,6 +524,8 @@ function decisions(D, locale) {
     out.push({ title: T('decClassT', locale), body: T('decClassB', locale), ...chRef('path') });
     return out;
   }
+  if (D.openNote)
+    out.push({ title: T('decOpenFactsT', locale), body: D.openNote, ...chRef('path') });
   const openNow = D.nowTotal - D.nowDone;
   if (D.nowTotal) {
     if (openNow > 0) {
@@ -545,7 +590,9 @@ function decisions(D, locale) {
       body:
         D.fria.state === 'pending'
           ? T('decFriaPendingB', locale)
-          : T(D.fria.applies ? 'decFriaMissingB' : 'decFriaMissingLaterB', locale, D.fria.from),
+          : D.fria.transition
+            ? tPdf('fria.transition')
+            : T(D.fria.applies ? 'decFriaMissingB' : 'decFriaMissingLaterB', locale, D.fria.from),
       ...chRef('fria'),
     });
   }
@@ -570,13 +617,18 @@ function drawCover(doc, D, logoImage) {
       ? { label: D.riskClassLabel, style: CLASS_TAG[D.riskClass] || TAG_STYLES.neutral }
       : { label: T('chipUnclassified', locale), style: TAG_STYLES.warn },
   );
+  if (D.classified && D.openCount)
+    tags.push({ label: T('chipProvisional', locale, D.openCount), style: TAG_STYLES.warn });
   if (D.classified && D.role)
     tags.push({ label: T('chipRole', locale, D.role), style: TAG_STYLES.neutral });
   const ft = friaTag(D, locale);
   if (ft) tags.push(ft);
   const blocks = [
     coverTagsBlock(doc, L('coverStatus', locale), tags, R.config),
-    coverTextBlock(doc, T('coverKey', locale), keySentence(D, locale)),
+    // The transition rule stands on the cover in full: replaced dates and public authorities.
+    coverTextBlock(doc, T('coverKey', locale), keySentence(D, locale), {
+      maxLines: D.obligations.some((o) => o.transition) ? 12 : 7,
+    }),
   ];
   if (D.classified) {
     const pct = D.nowTotal ? Math.round((D.nowDone / D.nowTotal) * 100) : 0;
@@ -789,6 +841,7 @@ function drawPath(doc, D, y) {
     if (D.role) drawTag(doc, x, y, T('chipRole', locale, D.role), TAG_STYLES.neutral, XR - x);
     y += 7.5;
   }
+  if (D.openNote) y = drawParagraph(doc, y, D.openNote, { after: 2 });
   y = drawParagraph(doc, y, D.classBody, { after: 3 });
   if (D.highRiskBasis.length) {
     y = drawMinorHead(doc, y, T('hrBasis', locale), 8);
@@ -974,7 +1027,11 @@ function drawFria(doc, D, y) {
     pending: 'friaPending',
     stale: 'friaStale',
   }[D.fria.state];
-  y = drawParagraph(doc, y, T(body, locale, D.fria.from), { after: 2 });
+  const text =
+    D.fria.transition && ['documented', 'missing'].includes(D.fria.state)
+      ? tPdf('fria.transition')
+      : T(body, locale, D.fria.from);
+  y = drawParagraph(doc, y, text, { after: 2 });
   if (D.fria.dsfaComplement)
     y = drawParagraph(doc, y, T('friaDsfa', locale), { size: 8, color: MUTED, after: 3 });
   if (D.fria.state === 'pending' && !D.fria.fields.some((f) => f.value)) return y;
@@ -1286,7 +1343,7 @@ export async function generateAiActReportV3(lang = 'de', options = {}) {
     } catch {
       logoImage = null;
     }
-    const D = buildData(model, locale);
+    const D = buildData(model, locale, options);
     R = {
       ...createReportNav(),
       doc,

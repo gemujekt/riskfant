@@ -1451,11 +1451,13 @@ export default {
   'export.annex.stub.disclaimer':
     'This record was generated automatically from the assessment data. It documents the non-applicability of the requested artifact and does not replace a legal or conformity assessment.',
   'export.annex.stub.recommendAnnex':
-    'If you are the provider, use the Annex IV readiness report instead. If you also operate the system, you may confirm the deployer role under Art. 25.',
+    'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act assessment.',
   'export.annex.stub.recommendDossier':
     'Use the deployer dossier (Art. 26 ff.) for this role, or confirm a provider handover under Art. 25 if it applies.',
   'export.annex.stub.recommendNoAnnex':
     'Annex IV technical documentation applies only to high-risk systems (Art. 11). Use the transparency obligations (Art. 50) where they apply instead.',
+  'export.annex.stub.recommendOscal':
+    'There is no separate document for this role or classification. The export in OSCAL format and the PDF report of the EU AI Act Check contain the captured obligations.',
   'export.annex.stub.recommendResolve':
     'Resolve the classification in the EU AI Act assessment before exporting a compliance artifact.',
   'export.annex.section.1': 'General description of the AI system',
@@ -1489,6 +1491,8 @@ export default {
     'The concrete EU declaration of conformity reference and notified-body details are not captured by the assessment and must be supplied from the conformity file.',
   'export.annex.note.9':
     'No Art. 72 post-market monitoring obligation is present in this model (known model gap). Supply the post-market monitoring plan separately.',
+  'export.annex.note.designChange':
+    'The obligations for this point are captured in the assessment. They apply only after a significant design change (Art. 111(2)) and are listed under the planned requirements.',
   'export.annex.note.scheduled':
     'The obligations for this point are captured in the assessment. They apply from a later date and are listed under the planned requirements.',
   'export.annex.note.3.contradiction':
@@ -1503,7 +1507,7 @@ export default {
     'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act assessment.',
   'export.annex.integrity.c3.title': 'Role and document type do not match',
   'export.annex.integrity.c3.detail':
-    'Annex IV technical documentation is borne by the provider (Art. 11) and, by extension, the product manufacturer (Art. 25(3)) and the authorised representative (Art. 22). The system is classified in a role that does not carry this duty. Confirm the role under Art. 25; a deployer bears it only under a qualifying handover condition (operating under its own name, a substantial modification, or a change of intended purpose).',
+    'Annex IV technical documentation is borne by the provider (Art. 11) and, by extension, the product manufacturer (Art. 25(3)) and the authorised representative (Art. 22). None of the recorded roles carries this duty. Distributors, importers and deployers are considered providers only under the conditions of Art. 25(1) (own name or trademark, substantial modification or changed intended purpose).',
   'export.annex.integrity.c4.title': 'Production system without a documented intended purpose',
   'export.annex.integrity.c4.detail':
     'The system is in production but no intended purpose is captured. Add it in the finished document.',
@@ -1522,16 +1526,23 @@ export default {
   'export.annex.integrity.c9.title': 'Production high-risk point without a substance reference',
   'export.annex.integrity.c9.detail':
     'A high-risk system in production should reference the external artifacts substantiating its data/architecture (Art. 10) and its performance metrics (Art. 15). These live outside the assessment. Link the datasheets / test report as evidence to the affected Annex IV points.',
+  'export.annex.integrity.c10.title': 'Annex IV does not apply to systems under Annex I, Section B',
+  'export.annex.integrity.c10.detail':
+    'The system is high-risk only under Annex I, Section B. Art. 11 and Annex IV are not among the provisions that apply to it under Art. 2(2). The requirements for the system come through the sectoral legislation.',
   'export.annex.integrity.d1.title':
     'Deployer dossier core (Art. 26/27) does not apply at this risk class',
   'export.annex.integrity.d1.detail':
     'The Art. 26 operation and Art. 27 fundamental-rights duties of this dossier apply to high-risk systems. The finalized risk class does not trigger them, so those sections are out of scope. The AI-literacy (Art. 4) and transparency (Art. 50) duties remain and stay relevant for a deployer.',
   'export.annex.integrity.d2.title': 'Role and document type do not match (deployer dossier)',
   'export.annex.integrity.d2.detail':
-    'The deployer dossier carries the deployer duties (Art. 26 ff.). The assessment is classified in a role that is not deployer-side. If you also operate this system you act as its deployer and may confirm the deployer role under Art. 25; if you are the provider, use the Annex IV readiness report instead.',
+    'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act assessment.',
   'export.annex.integrity.d3.title': 'Deployer dossier for a prohibited AI practice',
   'export.annex.integrity.d3.detail':
     'The system is classified as a prohibited practice (Art. 5). A prohibited system must not be put into service, so it cannot be lawfully deployed and a deployer dossier for it is contradictory. Resolve the classification or stop the dossier.',
+  'export.annex.integrity.d4.title':
+    'Deployer obligations (Art. 26 and 27) do not apply to systems under Annex I, Section B',
+  'export.annex.integrity.d4.detail':
+    'The system is high-risk only under Annex I, Section B. Art. 26 and Art. 27 are not among the provisions that apply to it under Art. 2(2). The requirements for the system come through the sectoral legislation.',
   'export.annex.status.done': 'Done',
   'export.annex.status.partial': 'Partial',
   'export.annex.status.open': 'Open',
@@ -1576,7 +1587,7 @@ export default {
   'export.annex.operator.doc.scope':
     'A readiness dossier of the deployer obligations under Art. 26 ff. It is a supporting artifact, not a legal or conformity assessment.',
   'export.annex.operator.roleAdvisory':
-    'This dossier covers the deployer obligations (Art. 26 ff.). If you place the system on the market under your own name, make a substantial modification, or change its intended purpose, you act as a provider under Art. 25 and must draw up the Annex IV technical documentation instead.',
+    'This dossier covers the deployer obligations (Art. 26 ff.). If you place the system on the market under your own name, make a substantial modification, or change its intended purpose, you act as a provider under Art. 25 and must also draw up the Annex IV technical documentation.',
   'export.annex.operator.roleMismatch':
     'This dossier targets the deployer role; the assessment is classified as a different role. If you are a provider, use the Annex IV readiness report instead.',
   'export.annex.operator.disclaimer':
@@ -2074,8 +2085,6 @@ export default {
   'gdpr.progress': 'Progress',
   'gdpr.liveReport': 'Live Report',
   'gdpr.exportReports': 'Export & Reports',
-  'gdpr.noLegalAdvice':
-    'This is not legal advice and not a binding regulatory classification. Consult your DPO or qualified legal counsel.',
 
   'gdpr.sectionProgress': 'Section Progress',
   'gdpr.actionRecs': 'Action Recommendations',
@@ -2095,10 +2104,14 @@ export default {
     'Not evaluated because items of the must-list (Art. 35(4)) are still open.',
   'gdpr.riskNote.evaluationOpen':
     'Not evaluated because it is open whether decisions are based on the evaluation (Art. 35(3)(a)).',
+  'gdpr.riskNote.factsOpen':
+    'Not evaluated because answers are missing on which the DPIA obligation depends.',
   'gdpr.riskNote.notApplicable':
     'Not evaluated because the GDPR does not apply according to the answers.',
   'gdpr.riskNote.processor':
     'Duties that only the controller has do not count for a processor. Where you determine purposes and means yourself, you are considered a controller (Art. 28(10)): assess that processing in a separate assessment.',
+  'gdpr.outOfScope':
+    'Not applicable: according to the answers on the scope, the GDPR does not apply to this processing.',
   'gdpr.riskTrafficLightHint':
     'Prioritization signal for data protection risk, not a legal ruling.',
   'gdpr.sectionProgressHint':
@@ -2571,6 +2584,7 @@ export default {
   'pdf.v3.ai.chipFriaRequiredLater': 'Fundamental rights impact assessment required from {0}',
   'pdf.v3.ai.chipFriaStale': 'Fundamental rights impact assessment lapsed',
   'pdf.v3.ai.chipRole': 'Role: {0}',
+  'pdf.v3.ai.chipProvisional': 'Provisional, open answers: {0}',
   'pdf.v3.ai.chipUnclassified': 'Not yet classified',
   'pdf.v3.ai.chMeasures': 'Measures for the obligations',
   'pdf.v3.ai.classStatus':
@@ -2607,6 +2621,7 @@ export default {
   'pdf.v3.ai.decFutureOpenTOrOpen': 'Open requirements with a later or open start date',
   'pdf.v3.ai.decNoNoteB': '{0} requirements marked as fulfilled have no evidence note: {1}.',
   'pdf.v3.ai.decNoNoteT': 'Fulfilled requirements without an evidence note',
+  'pdf.v3.ai.decOpenFactsT': 'Open answers in the classification',
   'pdf.v3.ai.decOpenNowB':
     '{0} of {1} requirements in force are not marked as fulfilled; affected: {2}.',
   'pdf.v3.ai.decOpenNowT': 'Open requirements applicable now',
@@ -2664,12 +2679,20 @@ export default {
   'pdf.v3.ai.keyNowOne': 'One obligation group applies now: {0}.',
   'pdf.v3.ai.keyLater': 'From {0}, {1} obligation groups apply: {2}.',
   'pdf.v3.ai.keyLaterOne': 'From {0}, the obligation group {1} applies.',
+  'pdf.v3.ai.keyTransition':
+    'Under Art. 111(2), {1} obligation groups apply only if the design is significantly changed from {0} onward: {2}.',
+  'pdf.v3.ai.keyTransitionOne':
+    'Under Art. 111(2), the obligation group {1} applies only if the design is significantly changed from {0} onward.',
   'pdf.v3.ai.keyVoluntary': 'Voluntary: {0}.',
   'pdf.v3.ai.keyUndated': 'Without a fixed start date: {0}.',
   'pdf.v3.ai.keySentenceNone':
     'As {0}, the system falls into the risk class “{1}”; no obligation groups are derived.',
   'pdf.v3.ai.keyUnclassified':
     'The classification under the AI Act has not been completed; risk class and obligation groups therefore cannot be derived yet.',
+  'pdf.v3.ai.keySentenceOpen':
+    'As {0}, the system provisionally falls into the risk class “{1}” based on the answers so far.',
+  'pdf.v3.ai.openFactsNote':
+    'Not yet determined: {0}. The result can change once these answers are available.',
   'pdf.v3.ai.kpiDeadline': 'Next deadline',
   'pdf.v3.ai.kpiDeadlineNone': 'no deadline derived',
   'pdf.v3.ai.kpiDeadlinePast': 'Most recent start date reached',
@@ -2729,6 +2752,7 @@ export default {
   'pdf.v3.ai.st.recheck': 'Revalidate',
   'pdf.v3.ai.st.voluntary': 'Voluntary',
   'pdf.v3.ai.statusNotes': 'Notes on the classification',
+  'pdf.v3.ai.transitionItem': 'see Art. 111(2)',
   'pdf.v3.cm.coverKey': 'Key finding',
   'pdf.v3.cm.dcBasis': 'Legal basis',
   'pdf.v3.cm.dcPhase': 'Phase and user group',
@@ -2875,7 +2899,11 @@ export default {
   'pdf.v3.dp.mussIntro':
     'Items of the must-list of the German Data Protection Conference ({0}). If an item applies, a DPIA is mandatory.',
   'pdf.v3.dp.mussNo': 'Does not apply',
-  'pdf.v3.dp.mussNone': 'In the current context no item of the must-list is to be checked.',
+  'pdf.v3.dp.mussAuthority':
+    'The list of the competent supervisory authority under Art. 35(4) has to be checked outside the application.',
+  'pdf.v3.dp.mussOpen': '{0} of {1} items are checked, the review is not yet complete.',
+  'pdf.v3.dp.mussUnresolved':
+    'It is still open which list under Art. 35(4) applies; the public or private status or the supervisory jurisdiction is not stated.',
   'pdf.v3.dp.noShort': 'no.',
   'pdf.v3.dp.notStated':
     'no confirmation of conformity with the GDPR|no review of the substance of the data protection impact assessment|no maintained record of processing activities|no legal advice',
@@ -2889,12 +2917,17 @@ export default {
   'pdf.v3.dp.prio.low': 'Low',
   'pdf.v3.dp.prio.medium': 'Medium',
   'pdf.v3.dp.reqDone': 'Fulfilled',
+  'pdf.v3.dp.reqInProgress': 'In progress',
+  'pdf.v3.dp.reqNoEvidence': 'Evidence missing',
+  'pdf.v3.dp.reqNotApplicable': 'Not applicable',
   'pdf.v3.dp.reqOpen': 'Open',
   'pdf.v3.dp.resultCriteriaOne': 'In addition, 1 of 9 criteria under WP 248 is met: {1}.',
   'pdf.v3.dp.resultCriteriaOnly': '{0} of 9 criteria under WP 248 are met: {1}.',
   'pdf.v3.dp.resultCriteriaOnlyOne': '1 of 9 criteria under WP 248 is met: {1}.',
   'pdf.v3.dp.resultCriteria': 'In addition, {0} of 9 criteria under WP 248 are met: {1}.',
   'pdf.v3.dp.resultNoCriteria': 'No criterion under WP 248 is met.',
+  'pdf.v3.dp.resultNoCriteriaOpen':
+    'No criterion under WP 248 has been met so far; not all criteria have been answered.',
   'pdf.v3.dp.resultTrigger': 'No. {0} of the must-list applies: {1}.',
   'pdf.v3.dp.resultTriggers':
     '{0} items of the must-list apply (no. {1}); Chapter 3 lists them individually.',
@@ -3260,6 +3293,9 @@ export default {
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. The obligations of Chapter III (including risk management, data governance, technical documentation and human oversight) {1}. Role: {0}.',
   'pdf.v2.aiact.verdictBodyHighBoth':
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. For the classification under Annex III, the obligations of Chapter III (including risk management, data governance, technical documentation and human oversight) {1}; for the classification under Annex I, they {2}. Role: {0}.',
+  'pdf.v2.aiact.verdictBodyHighTransition':
+    'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. According to the assessment, a first unit of this type and model was placed on the market or put into service before the obligations of Chapter III start to apply ({1}). Under Art. 111(2), these obligations (including risk management, data governance, technical documentation and human oversight) apply only if the design is significantly changed after that. {2} Role: {0}.',
+  'pdf.v2.aiact.transitionBothDates': '{0} for Annex III and {1} for Annex I',
   'pdf.v2.aiact.verdictBodyHighUndated':
     'The system qualifies as a high-risk AI system under Art. 6 of the AI Act. The obligation groups state when the obligations of Chapter III start to apply. Role: {0}.',
   'pdf.v2.aiact.verdictBodyHighSectionB':
@@ -3602,7 +3638,8 @@ export default {
   'gdpr.action.4t': 'Conclude a data processing agreement',
   'gdpr.action.4d': 'Data processing agreement under Art. 28(3) is legally mandatory.',
   'gdpr.action.5t': 'Involve the data protection officer',
-  'gdpr.action.5d': 'Always recommended for AI systems processing personal data.',
+  'gdpr.action.5d':
+    'Recommended for AI systems processing personal data. Also check whether national law requires the appointment, for example because of the number of employees.',
   'gdpr.action.6t': 'Safeguards under Art. 22',
   'gdpr.action.6d':
     'Document the exception and appropriate safeguards: statutory safeguards for Art. 22(2)(b), or at least human intervention, viewpoint expression, and contestation for contract/consent paths.',
@@ -3736,6 +3773,18 @@ export default {
   'gdpr.action.53t': 'Complete the balancing of interests for training',
   'gdpr.action.53d':
     'The legal basis requires a legitimate interest and necessity. In addition, the interests or fundamental rights and freedoms of the data subjects must not override that interest; their reasonable expectations have to be taken into account. Add the missing parts and complete the assessment as a whole in line with EDPB Opinion 28/2024.',
+  'gdpr.action.54t': 'Conduct a DPIA or justify not conducting one',
+  'gdpr.action.54d':
+    'No mandatory trigger has been identified, but the answers suggest a DPIA. If none is conducted, document the risk assessment and the reasons under Art. 35(1).',
+  'gdpr.action.55t': 'Appoint a data protection officer',
+  'gdpr.action.55d':
+    'If the processing is subject to a DPIA, Section 38(1) BDSG requires the appointment regardless of the number of employees. This applies to controllers and processors.',
+  'gdpr.action.56t': 'Review the duty to appoint under Section 38 BDSG',
+  'gdpr.action.56d':
+    'If the processing is subject to a DPIA, Section 38(1) BDSG requires a data protection officer regardless of the number of employees. With two or more WP248 criteria this is the case in most instances. Review the duty together with the decision on the DPIA; Art. 37(1) may also require the appointment.',
+  'gdpr.action.57t': 'Complete the answers on the DPIA obligation',
+  'gdpr.action.57d':
+    'Answer the open questions that decide on the DPIA obligation: on industry, data categories, scale, automated decisions, the WP248 criteria and the remaining risk. While one of these answers is missing, a DPIA obligation cannot be ruled out.',
   'gdpr.action.32t': 'Implement retention and deletion concept',
   'gdpr.action.32d':
     'Concrete retention and deletion periods per data category must be defined, technically implemented and evidenced.',
@@ -3798,7 +3847,8 @@ export default {
     'Are third parties (e.g. model providers, cloud providers) engaged as processors?',
   'gdpr.qh.rolle2': "If 'Yes', a data processing agreement under Art. 28(3) is required.",
   'gdpr.q.rolle3': 'Has a Data Protection Officer been appointed and involved?',
-  'gdpr.qh.rolle3': 'Involvement is always recommended for AI systems.',
+  'gdpr.qh.rolle3':
+    'A duty to appoint can follow from Art. 37 or from national law; the recommendations name it as soon as the answers point to it. Involvement is recommended for AI systems even without such a duty.',
 
   'gdpr.q.intro_daten': 'Nature and sensitivity of the data processed.',
   'gdpr.q.daten1':
@@ -4440,13 +4490,16 @@ export default {
   'gdpr.muss.answer.yes': 'Applies',
   'gdpr.muss.answer.no': 'Does not apply',
   'gdpr.muss.answer.unclear': 'Review pending',
-  'gdpr.muss.question.conditionHint': 'The joint DSK must-list applies to the non-public sector.',
+  'gdpr.muss.question.conditionHint':
+    'The joint DSK must-list applies to the non-public sector in Germany.',
   'gdpr.muss.question.help':
     'Review the full condition against the official DSK must-list Version 1.1. Only “Does not apply” closes the item; a missing or unclear answer keeps the obligation review open.',
   'gdpr.muss.publicHealthLarge':
     'Public body: large-scale processing of health data (Länder blacklist, e.g. BayLfD).',
   'gdpr.muss.badge': 'DPIA mandatory (must-list, Art. 35(4)).',
   'gdpr.dsfaRequiredBadge': 'DPIA required (Art. 35 GDPR)',
+  'gdpr.dsfaResidualRiskBadge':
+    'DPIA required: according to the answers, a high risk is likely to remain.',
   'gdpr.dsfaInPlace.required': 'DPIA required and in place',
   'gdpr.dsfaInPlace.presumedRequired': 'DPIA usually required and in place',
   'gdpr.dsfaInPlace.recommended': 'DPIA recommended and in place',
@@ -4462,6 +4515,8 @@ export default {
   'gdpr.dsfaReviewRequiredBadge': 'DPIA obligation review open',
   'gdpr.dsfaEvaluationReviewBadge':
     'DPIA review open: please state whether decisions are based on the evaluation (Art. 35(3)(a)).',
+  'gdpr.dsfaFactsReviewBadge':
+    'DPIA review open: please answer the open questions on which the DPIA obligation depends.',
   'gdpr.dsfaManualReviewRequiredBadge':
     'DPIA review open: please manually check the competent supervisory authority’s list under Art. 35(4).',
   'gdpr.dsfaNoAutomaticTriggerBadge':
@@ -4475,6 +4530,16 @@ export default {
   'gdpr.muss.reviewManualShort': 'manual',
   'gdpr.dpiaReason.art35EvaluationOpen':
     'DPIA obligation review open: it is not stated whether decisions with legal or similarly significant effects are based on the evaluation (Art. 35(3)(a)). A negative decision is not yet possible.',
+  'gdpr.dpiaReason.factsOpen':
+    'DPIA obligation review open: {n} answers are missing on which the DPIA obligation depends. A negative decision is not yet possible.',
+  'gdpr.dpiaReason.factsOpenOne':
+    'DPIA obligation review open: one answer is missing on which the DPIA obligation depends. A negative decision is not yet possible.',
+  'gdpr.dpiaReason.highResidualRisk':
+    'DPIA required: according to the answers, a high risk to the rights and freedoms of natural persons is likely to remain (Art. 35(1)). The supervisory authority must be consulted before the processing (Art. 36(1)).',
+  'gdpr.dpiaReason.specialCategoriesScaleOpen':
+    'DPIA recommended: processing of special categories or criminal-offence data (WP248 rev.01, criterion C4). The answer on the scale is missing; on a large scale the DPIA is mandatory under Art. 35(3)(b).',
+  'gdpr.dpiaReason.notApplicable':
+    'No DPIA review under Art. 35: according to the answers, no personal data are processed, the territorial scope is not met or the household exemption applies.',
   'gdpr.dpiaReason.dskChecklistIncomplete':
     'DPIA obligation review incomplete: {reviewed} of {total} DSK must-list items are complete. Review the open items; a negative decision is not yet possible.',
   'gdpr.dpiaReason.competentPublicAuthorityList':
@@ -4507,6 +4572,9 @@ export default {
   'fria.form.startLater':
     'The obligation applies from {date}. You can prepare the entries now.',
   'fria.form.startSince': 'The obligation has applied since {date}.',
+  // Transition rule of Art. 111(2): interface, EU AI Act report and GDPR report
+  'fria.transition':
+    'Under the transition rule of Art. 111(2), the obligation under Art. 27 applies to this system only if its design is significantly changed. If the system is intended to be used by public authorities, the obligation must in any case be met by 2 August 2030.',
   'fria.form.placeholder': 'Describe here…',
   'fria.pending.title': 'Fundamental Rights Impact Assessment (FRIA, Art. 27): review pending',
   'fria.pending.intro':
@@ -4773,7 +4841,9 @@ export default {
   'euAiAct.note.friaNoTrigger':
     'The fundamental rights impact assessment is not applicable because none of the Art. 27(1) triggers applies. The deployer is neither a body governed by public law nor a private entity providing public services, and the system is not used for Annex III 5(b) creditworthiness or 5(c) life and health insurance assessment.',
   'euAiAct.note.friaAppliesByLaw':
-    'From 2 December 2027, the Art. 27 fundamental rights impact assessment applies to Annex III creditworthiness or insurance risk assessment (5(b)/5(c)) by operation of law for every deployer of such a system, regardless of your answer to the question on the fundamental rights impact assessment.',
+    'The Art. 27 fundamental rights impact assessment applies to Annex III creditworthiness or insurance risk assessment (5(b)/5(c)) by operation of law for every deployer of such a system, regardless of your answer to the question on the fundamental rights impact assessment. The obligation group states when it starts to apply.',
+  'euAiAct.note.friaAnnexIIIAreaMissing':
+    'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.',
   'euAiAct.note.annexISectionBLimited':
     'The system is high-risk under Art. 6(1) in conjunction with Annex I, Section B. Of the EU AI Act, only Art. 6(1), Art. 60a and Arts. 102 to 112 apply to it (Art. 2(2)); Arts. 57 to 59 apply only in so far as the sectoral legislation has integrated the requirements. The requirements for the system come through the sectoral legislation; Chapter III obligations do not apply directly.',
   'euAiAct.note.nonHealthThirdPartyFutureReview':

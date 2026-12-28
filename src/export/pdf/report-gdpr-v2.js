@@ -1029,9 +1029,9 @@ function drawV2ObligationsSection(doc, config, data, toc, sectionNumber) {
         doc,
         config,
         {
-          done: Boolean(req.done),
+          done: req.state === 'fulfilled',
           title: sanitizePdfText(req.text),
-          desc: sanitizePdfText(req.status || ''),
+          desc: sanitizePdfText(req.evidence || ''),
           anchor: sanitizePdfText(req.anchor || ''),
         },
         y,

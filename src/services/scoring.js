@@ -34,7 +34,9 @@ import {
 import { SEC_META } from '../data/dsgvo/sections.js';
 import { SECTIONS } from '../data/dsgvo/questions.js';
 import { applicableMussListe, mussListeReviewState } from '../data/dsgvo/muss-liste.js';
+import { openDpiaFacts } from '../data/dsgvo/dpia-facts.js';
 import { flagAppliesToRole } from '../data/dsgvo/duty-roles.js';
+import { nationalDpoDuty } from '../data/dsgvo/national-dpo-duty.js';
 import { isDsfaMussListeEnabled } from '../core/dsfa-muss-liste-flag.js';
 import { flattenGdprSectionAnswers } from '../core/dsgvo-state.js';
 import {
@@ -56,12 +58,14 @@ installDsgvoScoringData({
   SEC_META,
   applicableMussListe,
   mussListeReviewState,
+  openDpiaFacts,
   flagAppliesToRole,
+  nationalDpoDuty,
 });
 
 // Bind the Art. 35(4) list runtime opt-out as the core's DEFAULT gate, so that callers
 // which derive from generateScoreBreakdown WITHOUT an explicit { mussListe } option
-// - notably the gdpr-calc impact flags and the DSGVO information-graph - honour the
+// - notably the DSGVO information-graph - honour the
 // __RKF_DSFA_MUSS_LISTE__ opt-out, not only the explicitly-bound scoring wrappers
 // below. The explicit binds stay for the scoring surface.
 installMussListeDefault(isDsfaMussListeEnabled);

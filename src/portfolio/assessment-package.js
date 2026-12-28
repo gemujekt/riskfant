@@ -48,11 +48,11 @@ import {
   base64ToBytes,
 } from '../export/integrity.js';
 import {
-  extractTriggeredFlags,
-  generateActionRecommendations,
   getOverallCompleteness,
   getSectionCompleteness,
+  localizedGdprAction,
 } from '../services/gdpr-calc.js';
+import { deriveGdprFindings } from '../export/gdpr-findings.js';
 import { withoutGdprRestorePoints } from '../core/gdpr-restore-points.js';
 import { generateScoreBreakdown, withCurrentGdprRiskLevel } from '../services/scoring.js';
 import { buildFilename, downloadBlob, snapshotExportIdentity } from '../export/utils.js';
@@ -1516,8 +1516,14 @@ function buildGdprModule(project, snapshot, autosave) {
   const score = hasAnswers ? Math.round(breakdown.overallScore || 0) : 0;
   const processingRisk = breakdown.processingRiskLevel || 'not-evaluated';
   const riskLevel = hasAnswers ? breakdown.effectiveRiskLevel || processingRisk : 'not-evaluated';
-  const flags = [...extractTriggeredFlags(flatAnswers, allQuestions)];
-  const recommendations = generateActionRecommendations(flatAnswers, new Set(flags), panelLanguage());
+  // The derivation of interface and reports; the criteria that are met travel with the flags.
+  const flags = [
+    ...breakdown.impactFlags,
+    ...breakdown.dpia.criteria.map((criterion) => `wp248:${criterion}`),
+  ];
+  const recommendations = deriveGdprFindings(flatAnswers, breakdown).actions.map((action) =>
+    localizedGdprAction(action, panelLanguage()),
+  );
 
   return {
     status: Object.keys(flatAnswers).length > 0 ? project?.dsgvoStatus || 'partial' : 'not_started',
@@ -1724,6 +1730,8 @@ export async function buildAssessmentPackage(projectId, options = {}) {
   const project = {
     ...listed,
     name: effectiveProjectName(listed.name, snapshotExportIdentity(rawSnapshot).systemName),
+    // From the exported answers, not from the figure stored with the portfolio entry.
+    dsgvoStatus: computeProjectMeta(rawSnapshot).dsgvoStatus,
   };
   const customizationDependency = await resolveOfflineCustomizationDependency(
     rawSnapshot,

@@ -295,7 +295,7 @@ function nextStep(x) {
       route: 'dsgvo/bewertung?q=scope-1',
       priority: 3,
     };
-  if (x.ev.status === 'not-applicable')
+  if (x.ev.status === 'not-applicable' && (!x.finalizedAt || fstate(x).changed))
     return {
       text: t('v2.dsgvo.next.notApplicable.text'),
       label: t('v2.dsgvo.next.notApplicable.label'),
@@ -321,6 +321,16 @@ function nextStep(x) {
         priority: 2,
       };
     }
+    const facts = x.ev.dpia.openFacts;
+    if (facts.length)
+      return {
+        text: t(facts.length === 1 ? 'v2.dsgvo.next.facts.textOne' : 'v2.dsgvo.next.facts.text', {
+          n: facts.length,
+        }),
+        label: t('v2.dsgvo.next.facts.label'),
+        route: `dsgvo/bewertung?q=${facts[0]}`,
+        priority: 2,
+      };
     // Public body or another jurisdiction: the list is checked outside the application, so the
     // steps below lead to what is open here (recommendations, questions, completion).
     if (!review?.manualRequired) {
@@ -354,7 +364,7 @@ function nextStep(x) {
       route: `dsgvo/bewertung?sec=${firstOpen.key}`,
       priority: 4,
     };
-  if (x.oblSummary && x.oblSummary.coverage < 100)
+  if (x.oblSummary?.applicable && x.oblSummary.coverage < 100)
     return {
       text: t('v2.dsgvo.next.obl.text', { coverage: x.oblSummary.coverage }),
       label: t('v2.dsgvo.next.obl.label'),

@@ -49,26 +49,19 @@ function buildLegalBasesOptions() {
  * least one of these raw signals) and is guarded by the dsfa-10 visibility
  * consistency test — no cross-module status import, identical in scoring/render.
  */
-// Scope gate mirror: if the GDPR does not apply (no personal data / no territorial
-// scope / household exemption) the DSFA follow-ups must NOT surface — otherwise the
-// "GDPR not applicable" banner co-renders with DPIA-content questions.
-const gdprApplies = (a) => a['scope-1'] !== 'no' && a['scope-2'] !== 'no' && a['scope-3'] !== 'yes';
 const dsfaIndicated = (a) =>
-  gdprApplies(a) &&
-  (WP248.some((_, index) => a[`dsfa-${index + 1}`] === 'yes') ||
-    MUSS_LISTE.some((entry) => a[mussListeQuestionId(entry.listNo)] === 'yes') ||
-    a['daten-1'] === 'yes' || // special categories (Art. 9) → WP248 C4
-    a['daten-2'] === 'yes' || // data on criminal offences (Art. 10) → WP248 C4 / Art. 35(3)(b)
-    a['daten-3'] === 'yes' || // vulnerable data subjects → WP248 C7
-    a['daten-4'] === 'yes' || // large-scale processing → WP248 C5
-    a['rechte-4'] === 'yes' || // automated decision with legal effect (Art. 22) → WP248 C2
-    a['rechte-4c'] === 'yes'); // third-party use of scores (SCHUFA case, CJEU C-634/21) → Art. 22 / WP248 C2
+  a['dsfa-10'] === 'yes' || // a stated high residual risk never drops out with the signal that asked for it
+  WP248.some((_, index) => a[`dsfa-${index + 1}`] === 'yes') ||
+  MUSS_LISTE.some((entry) => a[mussListeQuestionId(entry.listNo)] === 'yes') ||
+  a['daten-1'] === 'yes' || // special categories (Art. 9) → WP248 C4
+  a['daten-2'] === 'yes' || // data on criminal offences (Art. 10) → WP248 C4 / Art. 35(3)(b)
+  a['daten-3'] === 'yes' || // vulnerable data subjects → WP248 C7
+  a['daten-4'] === 'yes' || // large-scale processing → WP248 C5
+  a['rechte-4'] === 'yes' || // automated decision with legal effect (Art. 22) → WP248 C2
+  a['rechte-4c'] === 'yes'; // third-party use of scores (SCHUFA case, CJEU C-634/21) → Art. 22 / WP248 C2
 const dsfaIndicatedDeps = [
   ...WP248.map((_, index) => `dsfa-${index + 1}`),
   ...MUSS_LISTE.map((entry) => mussListeQuestionId(entry.listNo)),
-  'scope-1',
-  'scope-2',
-  'scope-3',
   'daten-1',
   'daten-2',
   'daten-3',
@@ -76,6 +69,31 @@ const dsfaIndicatedDeps = [
   'rechte-4',
   'rechte-4c',
 ];
+
+/** The answers that take the processing out of the scope of the GDPR (Art. 2, Art. 3). */
+const OUT_OF_SCOPE = Object.freeze({ 'scope-1': 'no', 'scope-2': 'no', 'scope-3': 'yes' });
+const SCOPE_QUESTIONS = Object.keys(OUT_OF_SCOPE);
+const withinScope = (answers, ids) => !ids.some((id) => answers?.[id] === OUT_OF_SCOPE[id]);
+
+/** False once an answer states that the GDPR does not apply. */
+export const gdprApplies = (answers) => withinScope(answers, SCOPE_QUESTIONS);
+
+/**
+ * Once a question on the scope is answered so that the GDPR does not apply, no further question is
+ * asked. Progress, evaluation, interface and reports all read the condition of a question, so this
+ * one place decides for them. The stored answers are kept and count again as soon as the GDPR applies.
+ */
+function askedWithinScope(question) {
+  const own = SCOPE_QUESTIONS.indexOf(question.id);
+  const before = own < 0 ? SCOPE_QUESTIONS : SCOPE_QUESTIONS.slice(0, own);
+  if (!before.length) return question;
+  const { condition, conditionDeps = [] } = question;
+  return {
+    ...question,
+    condition: (answers) => withinScope(answers, before) && (!condition || condition(answers)),
+    conditionDeps: [...before, ...conditionDeps],
+  };
+}
 
 /** Question of one WP248 criterion; the id follows the number of the criterion. */
 const wp248Question = (criterion, index) => ({
@@ -92,7 +110,7 @@ const wp248Question = (criterion, index) => ({
  * DSGVO Assessment Sections
  * Main questionnaire structure with 10 sections covering GDPR compliance
  */
-export const SECTIONS = [
+const QUESTIONNAIRE = [
   {
     key: 'scope',
     intro: 'Prüfung des sachlichen und räumlichen Anwendungsbereichs der DSGVO.',
@@ -300,7 +318,7 @@ export const SECTIONS = [
         article: 'Art. 37–39',
         source: 'DSGVO',
         type: 'yesno',
-        help: 'Einbindung bei KI-Systemen stets empfohlen.',
+        help: 'Eine Pflicht zur Benennung kann sich aus Art. 37 oder aus nationalem Recht ergeben; die Empfehlungen nennen sie, sobald die Antworten darauf hindeuten. Auch ohne Pflicht ist die Einbindung bei KI-Systemen empfohlen.',
         helpKey: 'gdpr.qh.rolle3',
       },
     ],
@@ -1156,10 +1174,11 @@ export const SECTIONS = [
             },
           ],
           condition: (answers) =>
-            gdprApplies(answers) && answers['scope-sector-type'] === 'non-public',
-          conditionDeps: ['scope-1', 'scope-2', 'scope-3', 'scope-sector-type'],
+            answers['scope-sector-type'] === 'non-public' &&
+            answers['scope-jurisdiction-country'] === 'de',
+          conditionDeps: ['scope-sector-type', 'scope-jurisdiction-country'],
           conditionHint:
-            'Die gemeinsame DSK-Muss-Liste gilt hier für den nicht-öffentlichen Bereich.',
+            'Die gemeinsame DSK-Muss-Liste gilt für den nicht-öffentlichen Bereich in Deutschland.',
           conditionHintKey: 'gdpr.muss.question.conditionHint',
           impact: {
             yes: `dsfa-muss-list:${entry.id}`,
@@ -1382,6 +1401,11 @@ export const SECTIONS = [
     ],
   },
 ];
+
+export const SECTIONS = QUESTIONNAIRE.map((section) => ({
+  ...section,
+  questions: section.questions.map(askedWithinScope),
+}));
 
 /**
  * Get question text with i18n support

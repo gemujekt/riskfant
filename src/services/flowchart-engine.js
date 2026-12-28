@@ -48,6 +48,7 @@ export {
   isHighRisk,
   getHighRiskBasis,
   getStatusNotes,
+  openFacts,
   getAnswer,
   exportAnswers,
   importAnswers,

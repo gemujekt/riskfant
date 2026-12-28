@@ -369,7 +369,7 @@ function urteilBody(wrap, m, ctx) {
   // in one closed area "Wie das Urteil zustande kommt" instead of several technical blocks.
   if (m.answeredAny && m.explanation) wrap.append(h('p', { class: 'ds-expl' }, m.explanation));
   // WP248
-  wrap.append(wp248Block(m, ctx));
+  if (!outOfScope(m)) wrap.append(wp248Block(m, ctx));
   // Traffic light
   const rl = m.ev.riskLevel;
   wrap.append(
@@ -481,8 +481,8 @@ function howBlock(m, ctx) {
 export function finalNote(m) {
   const text = finalizedNoteText(m.g, m.overall.percent);
   const fs = finalState(m, Number(store.ui('dsgvo', {}).editedAfterFinal || 0));
-  const { byProgress, byAnswers, edits, open } = fs;
-  const changed = fs.changed || open > 0;
+  const { byProgress, byAnswers, edits, open, levelThen } = fs;
+  const changed = fs.changed || open > 0 || Boolean(levelThen);
   // Unchanged since completion: the date is enough; the percentage already stands in the progress.
   const line = changed ? text : t('v2.dsgvo.final.doneOn', { date: fmtDate(m.g.finalizedAt) });
   return h(
@@ -504,6 +504,16 @@ export function finalNote(m) {
             : tr('gdpr.assessmentComplete', 'Bewertung abgeschlossen'),
       ),
       h('span', {}, line),
+      levelThen
+        ? h(
+            'span',
+            {},
+            t('v2.dsgvo.final.rulesChanged', {
+              then: riskLabel(levelThen),
+              now: riskLabel(m.ev.riskLevel),
+            }),
+          )
+        : null,
       open > 0
         ? h(
             'span',
@@ -819,12 +829,12 @@ export function pruefPanel(m, ctx, state) {
   wrap.append(list);
   wrap.append(h('p', { class: 'faint' }, t('v2.dsgvo.flags.registerNote')));
   // Recommendations
-  const { items, fallback } = m.recs;
+  const { items } = m.recs;
   wrap.append(
     h(
       'h3',
       {},
-      `${tr('gdpr.actionRecs', fb('Handlungsempfehlungen', 'Action recommendations'))} (${items.length + (fallback ? 1 : 0)})`,
+      `${tr('gdpr.actionRecs', fb('Handlungsempfehlungen', 'Action recommendations'))} (${items.length})`,
     ),
     h(
       'p',
@@ -839,8 +849,8 @@ export function pruefPanel(m, ctx, state) {
     ),
   );
   const recs = h('ul', { class: 'ds-recs' });
-  for (const a of fallback ? [fallback, ...items] : items) recs.append(recItem(a));
-  if (!items.length && !fallback)
+  for (const a of items) recs.append(recItem(a));
+  if (!items.length)
     recs.append(
       h(
         'li',
@@ -1048,6 +1058,11 @@ function measureActions(ctx, flagId, label, meas) {
 }
 
 // ── Evidence: ROPA + obligations status ───────────────────────────────────
+/** Outside the scope of the GDPR there is nothing to evidence: one notice instead of empty counters. */
+export const outOfScope = (m) => m.ev.status === 'not-applicable';
+export const outOfScopeNote = () =>
+  h('div', { class: 'callout neutral' }, icon('info', 14), h('span', {}, tr('gdpr.outOfScope')));
+
 export function nachweisPanel(m, ctx, state) {
   return h('div', { class: 'stack' }, ropaBlock(m, ctx), oblBlock(m, ctx, state));
 }
@@ -1056,6 +1071,10 @@ export function ropaBlock(m, ctx, { heading = true } = {}) {
   const p = m.ropa;
   const title = tr('gdpr.ropa.title', fb('Verzeichnis von Verarbeitungstätigkeiten (Art. 30)', ''));
   const box = h('section', { class: 'stack-s ds-ropa', 'aria-label': title });
+  if (outOfScope(m)) {
+    box.append(heading ? h('h3', {}, title) : '', outOfScopeNote());
+    return box;
+  }
   if (!p || p.regime === 'unresolved') {
     box.append(
       heading ? h('h3', {}, title) : '',
@@ -1219,6 +1238,10 @@ export function ropaBlock(m, ctx, { heading = true } = {}) {
 export function oblBlock(m, ctx, state, { heading = true } = {}) {
   const title = tr('gdpr.obl.title', fb('Pflichtenstand nach Rolle', 'Obligations by role'));
   const box = h('section', { class: 'stack-s ds-obl', 'aria-label': title });
+  if (outOfScope(m)) {
+    box.append(heading ? h('h3', {}, title) : '', outOfScopeNote());
+    return box;
+  }
   if (!m.role) {
     box.append(
       heading ? h('h3', {}, title) : '',
@@ -1645,8 +1668,12 @@ export function sectionProgressList(m, ctx, onPick) {
             { type: 'button', class: 'ds-secprog-b', onclick: () => onPick(i) },
             h('span', {}, `${secTag(s.key)}, ${secTitle(s.key)}`),
             h('span', { class: 'bar' }, h('i', { css: { width: s.percent + '%' } })),
-            h('span', { class: 'num' }, pctText(s.percent)),
-            h('span', { class: 'faint num' }, `${s.answered}/${s.total}`),
+            h('span', { class: 'num' }, s.total ? pctText(s.percent) : ''),
+            h(
+              'span',
+              { class: 'faint num' },
+              s.total ? `${s.answered}/${s.total}` : t('v2.dsgvo.answers.notApplicableNow'),
+            ),
           ),
         ),
       ),

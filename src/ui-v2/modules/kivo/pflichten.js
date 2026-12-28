@@ -12,6 +12,7 @@ import {
   isAiActDateInEffect,
 } from '../../../data/eu-ai-act/norm-calendar.js';
 import { START_DATE_OPEN_STATUS } from '../../../data/eu-ai-act/annex-iii-exception-start.js';
+import { DESIGN_CHANGE_STATUS } from '../../../data/eu-ai-act/transition-rule.js';
 import { toEuAiActLegalCalendarDate } from '../../../data/eu-ai-act/legal-date.js';
 import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
 import { SOURCE_REPLACED_REASON } from '../../../core/eu-ai-act-compliance-state.js';
@@ -367,6 +368,9 @@ function resultHead(ctx, st, comp) {
 
 /** The start date of the group is open: neither applicable now nor from a named day. */
 const isStartOpen = (o) => o.deadlineInfo?.status === START_DATE_OPEN_STATUS;
+/** The transition rule of Art. 111(2) replaces the start date of the group. */
+const isDesignChangeOnly = (o) => o.deadlineInfo?.status === DESIGN_CHANGE_STATUS;
+const hasNoStartDate = (o) => isStartOpen(o) || isDesignChangeOnly(o);
 
 // Groups whose legally effective deadline has passed while requirements are still open.
 const overdueGroups = (comp) =>
@@ -427,7 +431,7 @@ function kpis(comp) {
       ? k(
           `${comp.futureReadinessCheckedCount}/${comp.futureReadinessTotalCount}`,
           t(
-            comp.obligations.some(isStartOpen)
+            comp.obligations.some(hasNoStartDate)
               ? 'v2.kivo.kpi.readinessOrOpen'
               : 'v2.kivo.kpi.readiness',
           ),
@@ -620,7 +624,7 @@ function obligationCard(ctx, o, items, sup, ui, forceOpen) {
         })
       : null,
     o.futureReadinessTotalCount
-      ? t(isStartOpen(o) ? 'v2.kivo.obl.layerStartOpen' : 'v2.kivo.obl.layerReadiness', {
+      ? t(hasNoStartDate(o) ? 'v2.kivo.obl.layerStartOpen' : 'v2.kivo.obl.layerReadiness', {
           checked: o.futureReadinessCheckedCount,
           total: o.futureReadinessTotalCount,
         })
@@ -789,7 +793,11 @@ function itemRow(ctx, it, ui) {
   const cbId = `kv-cb-${it.controlId}`;
   const layer = it.startDateOpen
     ? wt('euAiAct.deadlineStatus.startDateOpen', 'Geltungsbeginn offen')
-    : LAYER_LABEL[it.completionLayer] || it.completionLayer;
+    : it.designChangeOnly
+      ? t('v2.kivo.head.art111Transition')
+      : LAYER_LABEL[it.completionLayer] || it.completionLayer;
+  const laterFrom =
+    it.completionLayer === 'future-readiness' && !it.startDateOpen && !it.designChangeOnly;
   const att = it.attestation && it.attestationCurrent ? it.attestation : null;
   const row = h(
     'li',
@@ -825,14 +833,13 @@ function itemRow(ctx, it, ui) {
           'span',
           {
             class: `pill ${it.completionLayer === 'operative-compliance' ? 'accent' : it.completionLayer === 'future-readiness' ? 'info' : 'neutral'}`,
-            title:
-              it.completionLayer === 'future-readiness' && !it.startDateOpen
-                ? wt('euAiAct.futureReadiness.badge', '') +
-                  (it.provisionApplicableFrom ? ` (${fmtIso(it.provisionApplicableFrom)})` : '')
-                : null,
+            title: laterFrom
+              ? wt('euAiAct.futureReadiness.badge', '') +
+                (it.provisionApplicableFrom ? ` (${fmtIso(it.provisionApplicableFrom)})` : '')
+              : null,
           },
           layer,
-          it.completionLayer === 'future-readiness' && it.provisionApplicableFrom
+          laterFrom && it.provisionApplicableFrom
             ? t('v2.kivo.item.from', { date: fmtIso(it.provisionApplicableFrom) })
             : '',
         ),
@@ -1182,8 +1189,9 @@ function timeline(ctx, comp, st = {}) {
   // Art. 6(1), now 2 August 2028) is history: shown as superseded, never as a current deadline.
   const inForce = comp.legalStatus?.operativeLayer === 'in-force';
   const supersededEntry = (v) => inForce && /^superseded/.test(String(v.reviewStatus || ''));
+  const dated = comp.obligations.filter((o) => !isDesignChangeOnly(o));
   const relevant = new Set(
-    comp.obligations.flatMap((o) =>
+    dated.flatMap((o) =>
       [o.deadlineKey, o.deadlineInfo?.key, o.deadlineInfo?.statutoryBaseline?.key].filter(Boolean),
     ),
   );
@@ -1219,7 +1227,7 @@ function timeline(ctx, comp, st = {}) {
       li.push(todayLi());
       todayPlaced = true;
     }
-    const mineHere = comp.obligations.filter((o) =>
+    const mineHere = dated.filter((o) =>
       g.keys.some(
         ([k, v]) =>
           o.deadlineKey === k || o.deadlineInfo?.key === k || (v.scope || []).includes(o.id),
@@ -1257,6 +1265,7 @@ function timeline(ctx, comp, st = {}) {
     ['classificationRequired', 'requiresLegalReview'].includes(o.deadlineInfo?.status),
   );
   const startOpen = comp.obligations.filter(isStartOpen);
+  const designChange = comp.obligations.filter(isDesignChangeOnly);
   return h(
     'section',
     { class: 'panel kv-tl-panel' },
@@ -1302,6 +1311,13 @@ function timeline(ctx, comp, st = {}) {
             'p',
             { class: 'kv-small muted' },
             t('v2.kivo.timeline.startOpen', { groups: startOpen.map((o) => o.title).join(', ') }),
+          )
+        : null,
+      designChange.length
+        ? h(
+            'p',
+            { class: 'kv-small muted' },
+            `${designChange.map((o) => o.title).join(', ')}: ${deadlineLabel(designChange[0].deadlineInfo)}.`,
           )
         : null,
     ),
@@ -1356,7 +1372,7 @@ function dsfaBridge(ctx) {
 
 function friaBlock(ctx) {
   const { applicable, pending } = friaState();
-  const start = resolveFriaStart();
+  const start = resolveFriaStart(undefined, aiact());
   const startLabel = lang() === 'en' ? start.labelEn : start.labelDe;
   const slice = friaSlice();
   const has = friaHasContent(slice);
@@ -1370,9 +1386,11 @@ function friaBlock(ctx) {
         'span',
         { class: `pill ${applicable && start.applies ? 'warn' : applicable || pending ? 'info' : 'neutral'}` },
         applicable
-          ? t(start.applies ? 'v2.kivo.fria.applicable' : 'v2.kivo.fria.applicableLater', {
-              date: startLabel,
-            })
+          ? start.designChangeOnly
+            ? t('v2.kivo.head.art111Transition')
+            : t(start.applies ? 'v2.kivo.fria.applicable' : 'v2.kivo.fria.applicableLater', {
+                date: startLabel,
+              })
           : pending
             ? t('v2.kivo.fria.pending')
             : t('v2.kivo.common.notApplicable'),
@@ -1437,11 +1455,13 @@ function friaBlock(ctx) {
     h(
       'p',
       { class: 'muted' },
-      t('fria.form.intro', {
-        start: t(start.applies ? 'fria.form.startSince' : 'fria.form.startLater', {
-          date: startLabel,
-        }),
-      }),
+      start.designChangeOnly
+        ? t('fria.transition')
+        : t('fria.form.intro', {
+            start: t(start.applies ? 'fria.form.startSince' : 'fria.form.startLater', {
+              date: startLabel,
+            }),
+          }),
     ),
     h('p', { class: 'callout info', role: 'note' }, t('fria.dsfa.note')),
     FRIA_FIELDS.map((f) =>
@@ -1747,7 +1767,12 @@ function catalogueAll(ctx, st, comp) {
       ),
       groups.map((o) => {
         // Deadline keys such as prohibitedPracticesContextual/highRiskContextual resolve via the norm calendar.
-        const dl = resolveAiActDeadline(o, {});
+        // The transition rule of Art. 111(2) holds for the assessed system, here as in the work list.
+        const assessed = comp?.obligations.find((entry) => entry.id === o.id);
+        const dl =
+          assessed && isDesignChangeOnly(assessed)
+            ? assessed.deadlineInfo
+            : resolveAiActDeadline(o, {});
         // Without a date the label already is the status text: name it once.
         // Case-insensitive: "Classification required" and "classification required" are one text.
         // Without a date the deadline follows from the classification: said in words, not as a status.

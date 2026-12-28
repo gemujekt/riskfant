@@ -146,6 +146,14 @@ const CW = 174;
 const XR = ML + CW;
 
 const RISK_TAG = { high: TAG_STYLES.bad, medium: TAG_STYLES.warn, low: TAG_STYLES.ok };
+/** Label and colour per state of a requirement (gdpr-report-v2-extras.js). */
+const REQ_TAG = {
+  fulfilled: ['reqDone', TAG_STYLES.ok],
+  'evidence-missing': ['reqNoEvidence', TAG_STYLES.warn],
+  'in-progress': ['reqInProgress', TAG_STYLES.warn],
+  open: ['reqOpen', TAG_STYLES.warn],
+  'not-applicable': ['reqNotApplicable', TAG_STYLES.neutral],
+};
 const PRIO_TAG = { high: TAG_STYLES.bad, medium: TAG_STYLES.warn, low: TAG_STYLES.neutral };
 const CONTENT_IDS = DSFA_CONTENT_QUESTION_IDS;
 
@@ -256,7 +264,7 @@ function buildData(model, locale) {
     ...content.map((c) => c.id),
   ]);
   const otherDsfa = (dsfaSec?.rows || []).filter((r) => !usedIds.has(r.id));
-  const sections = visibleSections.filter((s) => s.key !== 'dsfa');
+  const sections = visibleSections.filter((s) => s.key !== 'dsfa' && s.rows.length);
   const secList = model.breakdown?.sections || [];
   const counts = secList.reduce(
     (a, s) => ({
@@ -494,6 +502,17 @@ function wpText(st, locale) {
         ? T('na', locale)
         : T('open', locale);
 }
+/** Why the must-list has no result yet or cannot have one here; '' once it is fully reviewed. */
+function mussGap(D, locale) {
+  const review = D.mussReview;
+  if (!D.legal.mussOn) return T('frMussOff', locale);
+  if (!review || review.complete) return '';
+  if (!review.manualRequired) return T('mussOpen', locale, review.reviewed, review.total);
+  return T(
+    review.reason === 'sector-jurisdiction-unresolved' ? 'mussUnresolved' : 'mussAuthority',
+    locale,
+  );
+}
 function friaBridge(D) {
   return (
     ['required', 'presumed-required'].includes(D.status) && (D.fria.applicable || D.fria.pending)
@@ -552,7 +571,9 @@ function drawCover(doc, D, logoImage) {
           label: T('kpiAnswered', locale),
           qual: T('kpiAnsweredQual', locale, D.counts.answered, D.counts.total),
         },
-        { value: String(D.wpMet.length), label: T('kpiWp', locale), qual: T('kpiWpQual', locale) },
+        ...(D.status === 'not-applicable'
+          ? []
+          : [{ value: String(D.wpMet.length), label: T('kpiWp', locale), qual: T('kpiWpQual', locale) }]),
         {
           value: String(D.actions.length),
           label: T('kpiActions', locale),
@@ -645,7 +666,12 @@ function drawSummary(doc, D, y) {
           D.wpMet.length,
           D.wpMet.map((w) => `${w.label} (${w.id})`).join(', '),
         )
-      : T('resultNoCriteria', locale);
+      : D.status === 'not-applicable'
+        ? ''
+        : T(
+            D.wp.some((w) => w.status === 'open') ? 'resultNoCriteriaOpen' : 'resultNoCriteria',
+            locale,
+          );
     const trig = !D.mussHit.length
       ? ''
       : D.mussHit.length === 1
@@ -750,20 +776,16 @@ function drawScope(doc, D, y) {
       [T('frWp', locale), T('frWpVal', locale, D.thr[0], D.thr[1])],
       [
         T('frMuss', locale),
-        D.legal.mussOn
-          ? rv
-            ? T(
-                'frMussVal',
-                locale,
-                D.mussVersion || exportEmptyValue(locale),
-                sector(rv.sector),
-                rv.reviewed,
-                rv.total,
-              )
-            : D.mussVersion
-              ? T('frMussValShort', locale, D.mussVersion)
-              : ''
-          : T('frMussOff', locale),
+        rv?.total
+          ? T(
+              'frMussVal',
+              locale,
+              D.mussVersion || exportEmptyValue(locale),
+              sector(rv.sector),
+              rv.reviewed,
+              rv.total,
+            )
+          : mussGap(D, locale) || (rv ? '' : T('frMussValShort', locale, D.mussVersion)),
       ],
       [
         T('frPack', locale),
@@ -811,6 +833,11 @@ function qaRows(doc, rows, w, locale, { anchorPrefix = 'q:' } = {}) {
 function drawDpia(doc, D, y) {
   const { locale } = R;
   y = chapter(doc, y, 'ch-dpia', 'dpia', T('ch3', locale));
+  if (D.status === 'not-applicable') {
+    y = navSubHead(doc, R, y, T('ch3c', locale), { key: 'ch-dpia-result', minAfter: 14 });
+    y = drawParagraph(doc, y, D.verdict.label, { weight: 'bold', after: 1 });
+    return drawParagraph(doc, y, D.verdict.expl, { after: 0 });
+  }
   y = drawParagraph(doc, y, T('dpiaIntro', locale), { size: 8, color: MUTED, after: 3 });
   y = navSubHead(doc, R, y, T('ch3a', locale), { key: 'ch-dpia-wp', minAfter: 40 });
   const w = [10, 116, 30, 18];
@@ -882,10 +909,7 @@ function drawDpia(doc, D, y) {
       })),
     });
     y += 5;
-  } else
-    y = drawParagraph(doc, y, D.legal.mussOn ? T('mussNone', locale) : T('frMussOff', locale), {
-      after: 5,
-    });
+  } else y = drawParagraph(doc, y, mussGap(D, locale), { after: 5 });
   y = navSubHead(doc, R, y, T('ch3c', locale), { key: 'ch-dpia-result', minAfter: 24 });
   if (D.verdict) {
     y = drawParagraph(doc, y, D.verdict.label, { weight: 'bold', after: 1 });
@@ -908,7 +932,9 @@ function drawDpia(doc, D, y) {
                   D.mussHit.map((m) => m.no).join(', '),
                 ),
           )
-        : T('derive.mussNone', locale),
+        : mussGap(D, locale)
+          ? T('derive.muss', locale, mussGap(D, locale).replace(/\.$/, ''))
+          : T('derive.mussNone', locale),
       T('derive.wp', locale, D.wpMet.length, D.wpScore ?? 0),
       T(
         'derive.result',
@@ -969,20 +995,22 @@ function drawDpia(doc, D, y) {
     y += 5;
   }
   if (friaBridge(D)) {
-    const friaStart = resolveFriaStart(toEuAiActLegalCalendarDate(pdfNow()));
+    const friaStart = resolveFriaStart(toEuAiActLegalCalendarDate(pdfNow()), getState('aiact') || {});
     y = navSubHead(doc, R, y, T('ch3e', locale), { key: 'ch-dpia-fria', minAfter: 12 });
     y = drawParagraph(
       doc,
       y,
-      T(
-        !D.fria.applicable
-          ? 'friaBridgePending'
-          : friaStart.applies
-            ? 'friaBridgeApplicable'
-            : 'friaBridgeApplicableLater',
-        locale,
-        pdfDay(friaStart.date, locale),
-      ),
+      D.fria.applicable && friaStart.designChangeOnly
+        ? tPdf('fria.transition')
+        : T(
+            !D.fria.applicable
+              ? 'friaBridgePending'
+              : friaStart.applies
+                ? 'friaBridgeApplicable'
+                : 'friaBridgeApplicableLater',
+            locale,
+            pdfDay(friaStart.date, locale),
+          ),
       { after: 0 },
     );
   }
@@ -992,6 +1020,8 @@ function drawDpia(doc, D, y) {
 function drawRopa(doc, D, y) {
   const { locale } = R;
   y = chapter(doc, y, 'ch-ropa', 'ropa', T('ch4', locale));
+  if (D.status === 'not-applicable')
+    return drawParagraph(doc, y, tPdf('gdpr.outOfScope'), { after: 0 });
   if (!D.ropa) return drawParagraph(doc, y, T('ropaUnresolved', locale), { after: 0 });
   y = drawParagraph(doc, y, `${T('ropaIntro', locale)} ${T('ropaNotRegister', locale)}`, {
     after: 2,
@@ -1132,19 +1162,21 @@ function drawExtraObligations(doc, data, y) {
       y = drawBlockTable(doc, y, {
         cols: w.map((x) => ({ w: x })),
         head: TA('rolesCols', locale),
-        rows: block.reqs.map((req) => ({
-          cells: [
-            [cellText(doc, req.text, w[0])],
-            [cellText(doc, req.anchor || '', w[1], { color: MUTED })],
-            [
-              cellTag(
-                req.done ? T('reqDone', locale) : T('reqOpen', locale),
-                req.done ? TAG_STYLES.ok : TAG_STYLES.warn,
-              ),
-              ...(req.status ? [cellText(doc, req.status, w[2], { color: MUTED, gap: 0.6 })] : []),
+        rows: block.reqs.map((req) => {
+          const [label, style] = REQ_TAG[req.state] || REQ_TAG.open;
+          return {
+            cells: [
+              [cellText(doc, req.text, w[0])],
+              [cellText(doc, req.anchor || '', w[1], { color: MUTED })],
+              [
+                cellTag(T(label, locale), style),
+                ...(req.evidence
+                  ? [cellText(doc, req.evidence, w[2], { color: MUTED, gap: 0.6 })]
+                  : []),
+              ],
             ],
-          ],
-        })),
+          };
+        }),
       });
     }
     y += 4;
@@ -1386,7 +1418,7 @@ export async function generateGdprReportV3(lang = 'de', options = {}) {
       R.numbers.answers = next();
     }
     if (extras?.plausibility?.items?.length) R.numbers.plausibility = next();
-    if (extras?.obligations?.blocks?.length) R.numbers.roles = next();
+    if (extras?.obligations) R.numbers.roles = next();
     if (extras?.crosswalk?.rows?.length) R.numbers.crosswalk = next();
     if (D.measureItems.length || D.measures?.availability?.complete === false)
       R.numbers.measures = next();

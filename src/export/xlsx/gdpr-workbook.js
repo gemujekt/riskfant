@@ -256,11 +256,14 @@ export function buildGdprDsfaModel() {
     answers,
     // All nine WP 248 criteria with their answer status, from the same canonical
     // derivation as the PDF (report-gdpr-v2), so DOCX/XLSX do not report only the
-    // criteria that are met.
-    wp248: buildWp248Rows(answers, {
-      criteria: breakdown?.dpia?.criteria,
-      sources: breakdown?.dpia?.criteriaSources,
-    }),
+    // criteria that are met. None outside the scope of the GDPR: they are not asked there.
+    wp248:
+      breakdown?.dpia?.status === 'not-applicable'
+        ? []
+        : buildWp248Rows(answers, {
+            criteria: breakdown?.dpia?.criteria,
+            sources: breakdown?.dpia?.criteriaSources,
+          }),
     // Risk level with its notes and the checkpoints, as in the PDF and the interface.
     riskLevel: breakdown?.effectiveRiskLevel || 'not-evaluated',
     riskNoteKeys: gdprRiskNoteKeys(breakdown, answers),
@@ -292,13 +295,14 @@ export function buildGdprDsfaVerdictRows(opts = {}) {
     ],
     [localized('Status', 'Status', lang), verdict.label],
     [localized('Begründung', 'Reasoning', lang), verdict.explanation],
-    [
+  ];
+  if (dpia?.status !== 'not-applicable')
+    rows.push([
       // dpia.wpScore is the WEIGHTED score (UI: v2.dsgvo.wp.score), not a
       // count of met criteria; the label must say so.
       localized('Gewichteter Wert nach WP 248', 'Weighted WP 248 score', lang),
       String(wpScore),
-    ],
-  ];
+    ]);
   return { rows, dpia };
 }
 
@@ -329,6 +333,7 @@ function wp248StatusLabel(status, lang) {
 export function buildWp248StatusRows(opts = {}) {
   const lang = resolveLang(opts.lang);
   const { wp248 } = buildGdprDsfaModel();
+  if (!wp248.length) return { rows: [], wp248 };
   const rows = [
     [
       localized('Nr.', 'No.', lang),

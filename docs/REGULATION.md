@@ -127,10 +127,12 @@ Working with the tree:
 
 - **Help per question.** "Legal context & definitions" explains the terms, and each answer names its article.
 - **"Not sure, flag it".** Flags a question for a follow-up. It is a note only and has no effect on the classification.
-- **Changing answers.** Select an answer under "Path so far" or a phase at the top. Your later answers are kept and applied again as far as the tree still asks the question and still offers the answer.
+- **Changing answers.** Select an answer under "Path so far" or a phase at the top. Your later answers are kept, in the assessment and in its project file, and applied again as far as the tree still asks the question and still offers the answer. After a change of the primary role, answers that name the former role are preselected and apply once you confirm them.
 - **Role from System info.** The entity type is preselected from the role in the system profile. You can change it.
 - **Imported classification.** After importing an older state, earlier answers are preselected but apply only once you confirm them.
 - **Added questions.** If a saved assessment does not answer a question the tree now asks, it is shown as incomplete at that question. Your other answers are kept and applied again after "Next".
+- **Changed rules.** If a new version draws another result from the same answers, the check names the obligation groups that are added or removed and any change of the class. You confirm the changed result once. Answers and ticks stay as they are.
+- **Open answers.** Answers such as "Not yet determined" or "Unclear" make the result provisional. The check, the portfolio and the reports say how many answers are open.
 
 ## Results of the classification
 
@@ -153,7 +155,7 @@ When the tree ends, the classification is determined in a fixed order of precede
 What the results mean in the tool:
 
 - **Out of scope and excluded** produce no obligation groups. The result page says so.
-- **Prohibited AI practice** replaces all other groups by the group for prohibited practices. Only AI literacy is kept beside it.
+- **Prohibited AI practice** replaces all other groups by the group for prohibited practices. Only AI literacy and the obligations for a general-purpose AI model are kept beside it, because Chapter V binds the provider of the model irrespective of the AI system.
 - **High-risk AI system** assigns obligation groups by role, see below. A high-risk result that rests only on Annex I, Section B gets a note that Art. 2(2) limits the applicable provisions, that the requirements come through the sectoral legislation and that Chapter III obligations do not apply directly.
 - **Limited risk / transparency duties** carries the transparency groups of the selected functions.
 - **General-purpose AI model** is a result of its own. The risk classes describe AI systems; the obligations of a model provider follow from Art. 53 and, with systemic risk, Art. 52(1) and 55.
@@ -184,7 +186,7 @@ Personal, non-professional use is recorded for the deployer role only (Art. 2(10
 | Obligation group | Reference in the tool | Assigned when |
 |---|---|---|
 | Prohibited AI practice, stop use or redesign | Art. 5, Art. 99(3) | Class "Prohibited AI practice" |
-| AI literacy | Art. 4 | A provider or deployer role exists |
+| AI literacy | Art. 4 | A provider or deployer role exists. Where high risk rests only on Annex I, Section B, the group is not added for a role that arises from the territorial scope or the transparency functions (Art. 2(2)) |
 | Provider obligations, high-risk AI system | Art. 16 | High risk with a provider or product manufacturer role |
 | Provider obligations via modification | Art. 25 | High risk with a modification by your organization that is not already the provider, not where it rests only on Annex I, Section B |
 | Cooperation of the initial provider after modification by a third party | Art. 25(2) | Provider whose system a third party modifies: high risk, or a changed intended purpose |
@@ -240,6 +242,7 @@ The deadlines come from a calendar in the source. Each entry carries its date an
 | Prohibition concerning intimate imagery and child sexual abuse material | 2 December 2026 | Regulation (EU) 2026/1744 |
 | High-risk obligations for systems under Art. 6(2) and Annex III | 2 December 2027 | Article 113, third paragraph, point (c) of Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744 |
 | High-risk obligations for systems under Art. 6(1) and Annex I | 2 August 2028 | Same provision |
+| The same obligations for a legacy type and model without a significant design change | No date: only after a significant design change. For systems intended to be used by public authorities, 2 August 2030 is stated beside it. | Article 111(2) of Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744 |
 
 Where the role or the high-risk route is not complete, the tool shows "Classification required" instead of a date.
 
@@ -271,7 +274,7 @@ For most questions you choose Yes, No or "Not applicable"; some offer a selectio
 | Breach notification | Process for notifying the supervisory authority and data subjects, minimum content, internal documentation | Art. 33, Art. 34 |
 | Accountability & documentation | Record of processing activities, retention and deletion periods, documented responsibilities, regular review | Art. 30, Art. 5(2), Art. 24(1) |
 
-Three questions of the first section decide whether the regulation applies at all. If no personal data are processed, if the territorial scope is not given, or if the household exemption applies, the module reports that the GDPR is not applicable and no DPIA follow-up questions are shown.
+Three questions of the first section decide whether the regulation applies at all. If no personal data are processed, if the territorial scope is not given, or if the household exemption applies, the module reports that the GDPR is not applicable. No further question is asked then, no obligation is listed, and the assessment can be completed. Answers given before are kept and count again once the GDPR applies.
 
 **Plausibility notes.** If answers in different sections contradict each other, for example "no special categories" next to biometric data in the must-list, a note at the section links to the questions. The notes also appear in the report. They change neither an answer nor the result.
 
@@ -286,18 +289,24 @@ flowchart TD
   H -->|yes| REQ[DPIA required]
   H -->|no| M{Entry of the must-list under Art. 35 4 met?}
   M -->|yes| REQ
-  M -->|no| W{Two or more WP 248 criteria?}
+  M -->|no| HR{High residual risk stated?}
+  HR -->|yes| REQ
+  HR -->|no| W{Two or more WP 248 criteria?}
   W -->|yes| PRE[DPIA presumed required]
   W -->|no| SC{Weighted score at or above the product thresholds, or special categories?}
   SC -->|yes| REC[DPIA recommended]
-  SC -->|no| RV{Must-list fully reviewed for the competent authority?}
+  SC -->|no| F{All facts of the review stated?}
+  F -->|no| REVIEW
+  F -->|yes| RV{Must-list fully reviewed for the competent authority?}
   RV -->|no| REVIEW[Review required]
   RV -->|yes| NEG[No DPIA indicated by the screening]
 ```
 
-**Cases of Art. 35(3).** The tool checks three combinations: evaluation or scoring on which decisions with legal or similarly significant effects are based, whether the decision is automated or taken by a person (Art. 35(3)(a), WP251 rev.01 chapter VI; without an answer to that question the result is "review required"); special categories under Art. 9 or data under Art. 10 on a large scale (Art. 35(3)(b)); and systematic monitoring of publicly accessible areas on a large scale (Art. 35(3)(c)).
+**Cases of Art. 35(3).** The tool checks three combinations: evaluation or scoring on which decisions with legal or similarly significant effects are based, whether the decision is automated or taken by a person (Art. 35(3)(a), WP251 rev.01 chapter VI; without an answer to that question the result is "review required"); special categories under Art. 9 or data under Art. 10 on a large scale (Art. 35(3)(b)); and systematic monitoring of publicly accessible areas on a large scale (Art. 35(3)(c); the question on public areas asks for the large scale itself). A high residual risk stated after the DPIA leads to "DPIA required" as well, because Art. 35(1) and Art. 36(1) apply without a listed case.
 
-**Must-list under Art. 35(4).** The built-in list is the must-list of the German Data Protection Conference, version 1.1 of 17 October 2018, with one question per entry. For public bodies and for supervisory jurisdictions outside Germany the tool does not decide: it asks for a manual review of the list of the competent authority and reports "review required" instead of a negative result. A missing answer is not treated as a negative answer.
+**Open facts.** A negative result needs an answer to every question it rests on: the data categories, vulnerable data subjects, the scale, automated decisions, the nine criteria and their follow-up questions, and the industry if a criterion is met. While one of them is missing, the result is "review required", with the number of missing answers. Stronger results are stated regardless.
+
+**Must-list under Art. 35(4).** The built-in list is the must-list of the German Data Protection Conference, version 1.1 of 17 October 2018, with one question per entry. The questions are asked for private bodies in Germany. For public bodies and for supervisory jurisdictions outside Germany the tool does not decide: it asks for a manual review of the list of the competent authority and reports "review required" instead of a negative result. A missing answer is not treated as a negative answer.
 
 **WP 248 criteria.** The nine criteria are asked directly. Some are also derived from answers in other sections, for example special categories, vulnerable data subjects, large scale and automated decisions. Two or more criteria lead to "DPIA presumed required". The tool treats this as a strong presumption in the sense of WP 248, not as a statutory trigger, and asks you to document the final decision under Art. 35(1).
 
@@ -321,6 +330,8 @@ The selected industry can add to individual weights. A DPIA is recommended from 
 > The weights and thresholds are a product heuristic for prioritisation. They are not statutory values, and the reports say so. The GDPR Check does not replace a formal DPIA by the controller.
 
 When a DPIA is indicated, further questions appear: whether a high residual risk remains after the DPIA (Art. 36), whether the DPIA has the minimum contents of Art. 35(7)(a) to (d), and whether a review process exists (Art. 35(11)).
+
+**Data protection officer.** If none is appointed, the check points out a possible duty under Art. 37(1). For private bodies in Germany it also applies Section 38(1), second sentence, of the German Federal Data Protection Act (BDSG): processing subject to a DPIA requires the appointment regardless of the number of employees. While a DPIA is only presumed, the tool asks you to review the duty. The norm calendar in the source switches this national rule in one place.
 
 ## Results of the GDPR Check
 

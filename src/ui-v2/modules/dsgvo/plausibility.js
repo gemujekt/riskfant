@@ -11,6 +11,7 @@
 //   - The DSK must-list items 1, 2, 15, 16 and 17 name biometric, genetic, Art. 9 or Art. 9/10
 //     data in their title; item 8 names employee conduct.
 //   - The WP248 criterion 7 uses the wording of daten-3.
+//   - dsfa-3b asks whether public areas are monitored on a large scale.
 // Large scale (daten-4 against WP248 criterion 5) is not listed: the engine already reports that
 // pair as its own checkpoint ("large-scale-inconsistent").
 // The opposite direction (base question "yes", WP248 criterion "no") is no contradiction to report:
@@ -23,6 +24,7 @@ export const PLAUSIBILITY_RULES = Object.freeze([
   { id: 'art9-10-performance', no: ['daten-1', 'daten-2'], yes: 'dsfa-muss-17' },
   { id: 'vulnerable-employees', no: ['daten-3'], yes: 'dsfa-muss-8' },
   { id: 'vulnerable-wp248', no: ['daten-3'], yes: 'dsfa-7' },
+  { id: 'public-area-scale', no: ['daten-4'], yes: 'dsfa-3b' },
 ]);
 
 /**

@@ -250,6 +250,7 @@ Der EU-KI-VO-Check ordnet Ihr System in zwei Ansichten nach der Verordnung (EU) 
 - **Antworten ändern:** Klicken Sie unter „Pfad bisher“ auf eine Antwort oder oben auf eine Phase. Ihre übrigen Antworten bleiben erhalten und werden wieder übernommen, soweit die Fragen weiter gelten.
 - **Importierte Einstufung:** Nach dem Import eines älteren Stands verlangt die Anwendung, die Klassifikation zu prüfen und neu zu bestätigen, bevor Sie sich darauf verlassen.
 - **Neue Fragen:** Enthält eine neuere Fassung der Anwendung auf Ihrem Weg eine zusätzliche Frage, ist die gespeicherte Einstufung an dieser Stelle offen. Ihre übrigen Antworten bleiben erhalten.
+- **Geänderte Regeln:** Führen dieselben Antworten in einer neueren Fassung der Anwendung zu einem anderen Ergebnis, nennt der Check die Pflichtgruppen, die hinzukommen oder entfallen, und eine geänderte Einstufung. Sie bestätigen das geänderte Ergebnis einmal; Antworten und Häkchen bleiben erhalten.
 
 ![Einstufung im EU-KI-VO-Check: oben die Phasen des Fragebaums, in der Mitte die Frage nach der Art der Einrichtung mit den Rollen als Antworten, rechts die vorläufige Einstufung und der bisherige Pfad](images/riskfant-handbuch-einstufung.jpg)
 
@@ -285,7 +286,7 @@ Der DSGVO-Check bewertet die Verarbeitung personenbezogener Daten nach der Veror
 - **Plausibilitätshinweise:** Widersprechen sich Antworten in verschiedenen Abschnitten, etwa „keine besonderen Kategorien“ neben biometrischen Daten in der Muss-Liste, steht am Abschnitt ein Hinweis mit Sprung zu den Fragen. Die Hinweise erscheinen auch im Bericht. Sie ändern keine Antwort und nicht das Ergebnis.
 - **Mehr:** Das Menü legt einen Sicherungspunkt an, zeigt vorhandene Sicherungen, bestätigt den Abschluss erneut oder startet eine neue DSGVO-Bewertung.
 
-Der Bearbeitungsstand richtet sich nach den beantworteten sichtbaren Fragen. Ein Abschluss mit offenen Fragen wird entsprechend gekennzeichnet. Offene Fragen gehen nicht in das Ergebnis ein, mit einer Ausnahme: Hängt die DSFA-Pflicht von einer offenen Frage ab, bleibt die DSFA-Prüfung offen, und die Ampel zeigt „Nicht bewertet“ statt eines niedrigen Risikos und nennt den Grund. Für öffentliche Stellen und andere Länder prüfen Sie die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 außerhalb der Anwendung.
+Der Bearbeitungsstand richtet sich nach den beantworteten sichtbaren Fragen. Ein Abschluss mit offenen Fragen wird entsprechend gekennzeichnet. Offene Fragen gehen nicht in das Ergebnis ein, mit einer Ausnahme: Hängt die DSFA-Pflicht von einer offenen Frage ab, bleibt die DSFA-Prüfung offen, und die Ampel zeigt „Nicht bewertet“ statt eines niedrigen Risikos und nennt den Grund. Für öffentliche Stellen und andere Länder prüfen Sie die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 außerhalb der Anwendung. Ist die DSGVO nach Ihren Antworten zum Anwendungsbereich nicht anwendbar, entfallen alle weiteren Fragen, und Sie können die Bewertung abschließen; bereits gegebene Antworten bleiben gespeichert.
 
 ![Bewertung im DSGVO-Check: links der Fortschritt je Abschnitt, in der Mitte die Fragen mit Antworten und Kommentar, rechts das laufende Urteil mit der DSFA-Pflicht](images/riskfant-dsgvo.jpg)
 

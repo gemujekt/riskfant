@@ -17,6 +17,7 @@ import {
   answerLabel,
   isVisible,
   qRef,
+  APPLIC_LABEL,
   dsfaStateKey,
   artRef,
   conditionHint,
@@ -32,6 +33,7 @@ import {
   pruefPanel,
   ropaBlock,
   oblBlock,
+  outOfScope,
   crosswalkPanel,
   sectionProgressList,
   urteilPanel,
@@ -193,7 +195,7 @@ function build(ctx, st) {
           m.answeredAny ? keepHyphens(dpiaShort(m)) : t('v2.dsgvo.verdict.none'),
         ),
         m.answeredAny && m.dsfa ? h('span', { class: 'ds-kpi-core' }, m.dsfa.text) : null,
-        !m.answeredAny
+        !m.answeredAny || outOfScope(m)
           ? null
           : h(
               'span',
@@ -208,7 +210,7 @@ function build(ctx, st) {
       h(
         'div',
         {
-          class: `kpi ${m.ev.criteria.length >= 2 ? 'tone-warn' : m.ev.criteria.length ? 'tone-info' : m.answeredAny ? 'tone-ok' : ''}`,
+          class: `kpi ${m.ev.criteria.length >= 2 ? 'tone-warn' : m.ev.criteria.length ? 'tone-info' : m.ev.status === 'not-required' ? 'tone-ok' : ''}`,
           title:
             [m.ev.criteria.length ? criteriaNames(m.ev.criteria) : '', tr('gdpr.wp248Hint', '')]
               .filter(Boolean)
@@ -342,7 +344,12 @@ function criteriaNames(ids) {
 // Section title plus one status pill in counts, never a second percentage next to the completed
 // assessment: evidence is maintained separately from the questionnaire ("12 von 14 Angaben belegt",
 // "Nachweise offen: 31", "Rolle noch offen").
-function coverageTitle(title, resolved, text, tone, pillTitle) {
+function coverageTitle(m, title, resolved, text, tone, pillTitle) {
+  if (outOfScope(m))
+    return [
+      h('span', { class: 'grow' }, title),
+      h('span', { class: 'pill neutral' }, APPLIC_LABEL['not-applicable']()),
+    ];
   const pill = !resolved
     ? h('span', { class: 'pill neutral' }, t('v2.dsgvo.report.roleOpen'))
     : h('span', { class: `pill ${tone} num`, title: pillTitle }, text);
@@ -354,6 +361,7 @@ const ropaTitle = (m) => {
   const resolved = Boolean(m.ropa && m.ropa.regime !== 'unresolved' && s);
   const done = s?.counts?.documented || 0;
   return coverageTitle(
+    m,
     tr('gdpr.ropa.title', 'Verzeichnis von Verarbeitungstätigkeiten (Art. 30)'),
     resolved,
     resolved ? t('v2.dsgvo.report.ropaCount', { n: done, total: s.relevant }) : '',
@@ -367,6 +375,7 @@ const oblTitle = (m) => {
   const resolved = Boolean(m.role && s);
   const open = resolved ? Math.max(0, s.applicable - s.evidencedFulfilled) : 0;
   return coverageTitle(
+    m,
     tr('gdpr.obl.title', 'Pflichtenstand nach Rolle'),
     resolved,
     open ? t('v2.dsgvo.report.evidenceOpen', { n: open }) : t('v2.dsgvo.report.evidenceDone'),

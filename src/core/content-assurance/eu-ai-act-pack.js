@@ -593,7 +593,7 @@ function obligationItems() {
         affectedIds: [obligation.id],
         runtimeRef: `eu-ai-act.obligations.${obligation.id}`,
         sourceRefs: sourceRefsForLegalRefs(legalRefs, obligation),
-        reviewStatus: obligation.deadlineReview ? 'requires-legal-review' : 'needs-legal-review',
+        reviewStatus: obligation.deadlineInfo?.review ? 'requires-legal-review' : 'needs-legal-review',
       },
       ...obligationRequirementItems(obligation),
     ];

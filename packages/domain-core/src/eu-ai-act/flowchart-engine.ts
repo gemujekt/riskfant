@@ -53,7 +53,8 @@ export interface ClassificationState {
 /** A single question in the `rc` tree. `getNext` is a pure transition. */
 interface RcQuestion {
   getNext?: (answer: any, state: ClassificationState) => string | null;
-  options?: Array<{ value: string; [key: string]: any }>;
+  /** `leavesOpen`: choosing the option leaves a fact open, so the result is provisional. */
+  options?: Array<{ value: string; leavesOpen?: boolean; [key: string]: any }>;
   migrationDefault?: any;
   [key: string]: any;
 }
@@ -426,13 +427,24 @@ export function finalizeClassification(state: ClassificationState): Classificati
   if (riskClass === 'high' && art25Candidates.length > 0 && !sectionBOnlyHighRisk) {
     newState.becomeProvider = true;
     newState.obligations.add('handover');
-    newState.obligations.add('aiLiteracy');
     // While the modifying party is open, the note on the attribution recorded with E2A stands instead.
     if (!selectedValues(newState.answers?.E2A).includes('unknown')) {
       newState.statusNotes.push('Art. 25 provider handover confirmed for a high-risk AI system; provider obligations are assigned to the modifying party.');
     }
   } else if (art25Candidates.length > 0) {
     newState.statusNotes.push('Potential Art. 25 modification facts were recorded, but provider handover was not applied because no high-risk Art. 25 condition was established in this assessment.');
+  }
+
+  // Art. 4 binds every provider and deployer of an AI system, whichever question established the role.
+  // It is not among the articles Art. 2(2) lists for systems under Annex I, Section B only.
+  const entityRoles = cumulativeEntityRoles(newState);
+  const deployerPersonalUseExcluded =
+    Array.isArray(newState.exclusions) && newState.exclusions.includes('personalUse');
+  if (
+    !sectionBOnlyHighRisk
+    && (entityRoles.has('provider') || (entityRoles.has('deployer') && !deployerPersonalUseExcluded))
+  ) {
+    newState.obligations.add('aiLiteracy');
   }
 
   if (
@@ -460,8 +472,9 @@ export function finalizeClassification(state: ClassificationState): Classificati
     }
   }
 
+  // Art. 2(12) also excludes a system in a product whose manufacturer has no high-risk system.
   if (
-    riskClass === 'minimal'
+    (riskClass === 'minimal' || (riskClass === 'manufacturerOnly' && newState.isGPAI !== true))
     && Array.isArray(newState.exclusions)
     && newState.exclusions.includes('openSource')
   ) {
@@ -488,7 +501,10 @@ export function finalizeClassification(state: ClassificationState): Classificati
     newState.highRisk = false;
     newState.highRiskBasis = [];
     newState.becomeProvider = false;
-    const preserve = new Set(['aiLiteracy']);
+    // Art. 5 concerns the AI system; Chapter V binds the provider of a model irrespective of it.
+    const preserve = new Set([
+      'aiLiteracy', 'gpaiProvider', 'gpaiProviderOpenSourceNonSystemic', 'gpaiSystemicRisk',
+    ]);
     newState.obligations = new Set(
       [...newState.obligations].filter((obligationId) => preserve.has(obligationId)),
     );
@@ -497,14 +513,6 @@ export function finalizeClassification(state: ClassificationState): Classificati
 
   // ─── Role-scoped obligation injection for high-risk systems ──
   if (riskClass === 'high' && !sectionBOnlyHighRisk) {
-    const entityRoles = cumulativeEntityRoles(newState);
-    const deployerPersonalUseExcluded =
-      Array.isArray(newState.exclusions) && newState.exclusions.includes('personalUse');
-
-    if (newState.becomeProvider === true) {
-      newState.obligations.add('aiLiteracy');
-    }
-
     if (entityRoles.has('provider') || entityRoles.has('productManufacturer')) {
       newState.obligations.add('providerHighRisk');
     }
@@ -686,6 +694,16 @@ export function getHighRiskBasis(state: ClassificationState): string[] {
 /** Status notes accumulated during the flow. */
 export function getStatusNotes(state: ClassificationState): string[] {
   return [...state.statusNotes];
+}
+
+/** Entries of an answer path whose answer leaves a fact open, as the chosen option states. */
+export function openFacts<T extends { questionId?: string; answer?: any }>(answerPath: T[]): T[] {
+  return (Array.isArray(answerPath) ? answerPath : []).filter((entry) => {
+    const answers = [entry?.answer].flat();
+    return (RC[entry?.questionId ?? '']?.options ?? []).some(
+      (option) => option.leavesOpen === true && answers.includes(option.value),
+    );
+  });
 }
 
 /** The answer to a specific question. */

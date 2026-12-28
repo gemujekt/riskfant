@@ -2077,7 +2077,8 @@ const RAW_OBLIGATIONS_CATALOG = {
     title: 'Fundamental Rights Impact Assessment (FRIA)',
     article: 'Art. 27',
     appliesTo: ['deployer'],
-    deadlineKey: 'highRiskContextual',
+    // Art. 27 covers systems under Art. 6(2) only: Art. 113(c)(i), also beside an Annex I basis.
+    deadlineKey: 'highRiskCertainAreasPoliticalAgreement',
     summary:
       'Public bodies, private entities providing public services, and deployers of eligible Annex III point 5(b)/(c) high-risk AI systems must assess fundamental-rights impacts before deployment.',
     requirements: [

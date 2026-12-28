@@ -54,6 +54,7 @@ import {
   dpiaVerdictOf,
   gdprPercentOf,
   euClassOf,
+  euOpenFactsOf,
   DPIA_REQUIRED_STATUSES,
 } from './portfolio-status.js';
 import { displayAssessmentName } from '../lib/assessment-name.js';
@@ -365,6 +366,7 @@ function rowOf(it) {
             : t('v2.shell.common.notAvailable'),
     eu: eu.cls,
     euStarted: eu.started,
+    euOpen: eu.cls ? euOpenFactsOf(d) : 0,
     // Counted from the answers, like the GDPR Check itself (portfolio-status.js).
     gdprPct: gdprPercentOf(d),
     // One DPIA verdict with the GDPR Check (shared banner model, "erforderlich und vorhanden").
@@ -864,7 +866,20 @@ function table(list, ctx) {
               : null,
             // Same class badge as in the EU-KI-VO-Check (colour, icon and wording of one source).
             mods.e
-              ? h('td', {}, r.eu ? classBadge(r.eu) : h('span', { class: `pill ${tone}` }, cl))
+              ? h(
+                  'td',
+                  {},
+                  r.eu ? classBadge(r.eu) : h('span', { class: `pill ${tone}` }, cl),
+                  r.euOpen
+                    ? h(
+                        'div',
+                        { class: 'kv-small' },
+                        t(`v2.kivo.ein.undetermined.${r.euOpen === 1 ? 'one' : 'other'}`, {
+                          n: r.euOpen,
+                        }),
+                      )
+                    : null,
+                )
               : null,
             mods.d
               ? h(

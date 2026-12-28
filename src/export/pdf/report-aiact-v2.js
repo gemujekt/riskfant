@@ -53,7 +53,11 @@ import {
   resolveFriaApplicabilityFromSlice,
   buildFriaReportSection,
 } from '../../data/eu-ai-act/fria.js';
-import { resolveHighRiskStart } from '../../data/eu-ai-act/high-risk-start.js';
+import {
+  resolveHighRiskStart,
+  transitionStartDates,
+} from '../../data/eu-ai-act/high-risk-start.js';
+import { publicAuthorityNote } from '../../data/eu-ai-act/transition-rule.js';
 import { toEuAiActLegalCalendarDate } from '../../data/eu-ai-act/legal-date.js';
 import { getAiActNormCalendarRetrievedAt } from '../../data/eu-ai-act/norm-calendar.js';
 import {
@@ -232,6 +236,11 @@ function buildAiActProvenance(exportProvenance = {}) {
   return { ...exportProvenance, fingerprint, calendarCheckedAt };
 }
 
+/** Day an obligation group applies from (ISO), '' without a date. */
+export function obligationStartDate(obligation) {
+  return obligation?.operativeDeadlineDate || obligation?.deadlineDate || '';
+}
+
 /**
  * Next deadline across all obligations (for the KPI band): prefers the
  * earliest UPCOMING deadline. If all deadlines are in the past, the most
@@ -362,6 +371,12 @@ function classificationTitle(model, locale) {
   return sanitizePdfText(base.riskClassLabel || base.riskClassRaw);
 }
 
+/** Start dates of Chapter III the transition rule replaces: one date, or the date of each annex. */
+export function transitionDatesText(dates, locale) {
+  const days = dates.map((date) => formatIsoDateShort(date, locale));
+  return days.length > 1 ? LA('transitionBothDates', locale, ...days) : days[0];
+}
+
 /** Text of the high-risk class; the tense follows the day the obligations of Chapter III apply from. */
 export function highRiskBody(locale, role, legalAsOf) {
   const { annexIII, annexI, sectionBOnly } = resolveHighRiskStart(
@@ -370,6 +385,16 @@ export function highRiskBody(locale, role, legalAsOf) {
   );
   const when = (start) => LA(start.applies ? 'since' : 'from', locale, formatIsoDateShort(start.date, locale));
   if (sectionBOnly) return LA('verdictBodyHighSectionB', locale, role);
+  const transition = transitionStartDates(getState('aiact') || {});
+  if (transition.length) {
+    return LA(
+      'verdictBodyHighTransition',
+      locale,
+      role,
+      transitionDatesText(transition, locale),
+      publicAuthorityNote(locale),
+    );
+  }
   if (annexIII && annexI)
     return LA('verdictBodyHighBoth', locale, role, when(annexIII), when(annexI));
   if (annexIII || annexI) return LA('verdictBodyHigh', locale, role, when(annexIII || annexI));

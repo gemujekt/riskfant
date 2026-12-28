@@ -19,7 +19,7 @@ import {
 import { getQuestion, gpaiModelClass } from '../services/flowchart-engine.js';
 import { OBLIGATIONS_CATALOG } from '../data/eu-ai-act/obligations.js';
 import { getDecisionPathStepLabel } from '../data/eu-ai-act/decision-path-labels.js';
-import { enrichAiActObligationDeadline } from '../data/eu-ai-act/norm-calendar.js';
+import { enrichAssessedObligationDeadline } from '../data/eu-ai-act/high-risk-start.js';
 
 /**
  * Read the AI Act runtime snapshot, falling back to the central slice.
@@ -138,7 +138,7 @@ export function readEuAiActExportState() {
   };
   const obligations = normalizeObligations(
     firstPresent(merged.obligations, flowchart.obligations, []),
-  ).map((obligation) => enrichAiActObligationDeadline(obligation, deadlineContext));
+  ).map((obligation) => enrichAssessedObligationDeadline(obligation, deadlineContext));
   const centralHasComplianceChecks = Object.prototype.hasOwnProperty.call(
     centralState,
     'complianceChecks',

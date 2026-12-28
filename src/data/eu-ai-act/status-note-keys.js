@@ -97,6 +97,8 @@ export const STATUS_NOTE_KEYS = Object.freeze({
     'euAiAct.note.friaNoTrigger',
   'Art. 27 FRIA applies to Annex III 5(b)/5(c) creditworthiness or insurance risk assessment by operation of law for every deployer of such a system, regardless of the R5 self-declaration.':
     'euAiAct.note.friaAppliesByLaw',
+  'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.':
+    'euAiAct.note.friaAnnexIIIAreaMissing',
   'Annex I, Section B high-risk path detected: Art. 2(2) limits the AI Act provisions that apply. Sector-specific legal review remains required before treating Chapter III obligations as applicable.':
     'euAiAct.note.annexISectionBLimited',
   'Art. 6(1c): a third-party assessment triggered solely by non-health/safety risks does not establish the Art. 6(1)(b) condition.':

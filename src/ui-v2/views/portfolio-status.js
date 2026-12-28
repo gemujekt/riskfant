@@ -11,7 +11,8 @@ import {
   computeRiskClass,
   isStoredCheckOpen,
 } from '../../portfolio/progress-extract.js';
-import { gpaiModelClass } from '../../services/flowchart-engine.js';
+import { gpaiModelClass, openFacts } from '../../services/flowchart-engine.js';
+import { storedAnswers } from '../../core/eu-ai-act-questionnaire-revision.js';
 import { gdprFlatAnswersOf } from '../../core/gdpr-completion.js';
 import { docFinalState, flatAnswers, overallProgress } from '../modules/dsgvo/engine.js';
 import { generateScoreBreakdown } from '../../services/scoring.js';
@@ -127,6 +128,9 @@ export function gdprPercentOf(doc) {
   const n = typeof stored === 'object' && stored ? stored.percentage : stored;
   return Number.isFinite(Number(n)) ? Number(n) : 0;
 }
+
+/** Number of answers of the EU AI Act Check that leave a fact open; its class is provisional then. */
+export const euOpenFactsOf = (doc) => openFacts(storedAnswers(doc?.euAiAct ?? {})).length;
 
 /**
  * EU AI Act class of one assessment: { cls, started }. The stored result comes first. A document

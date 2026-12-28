@@ -452,14 +452,17 @@ export function finalizedNoteText(g, liveProgress, flat = flatAnswers(g)) {
 }
 /** An unanswered question keeps the DPIA review open (the result is not only incomplete beside it). */
 export function openQuestionKeepsReview(flat) {
-  if (evaluate(flat).status !== 'review-required') return false;
+  const { status, dpia } = evaluate(flat);
+  if (status !== 'review-required') return false;
   const asked = askedAnswers(flat);
-  return [
-    'dsfa-1b',
-    'scope-sector-type',
-    'scope-jurisdiction-country',
-    ...MUSS_LISTE.map((entry) => mussListeQuestionId(entry.listNo)),
-  ].some((id) => !isAnswered(asked[id]) && isVisible(Q_BY_ID.get(id)?.q, flat));
+  return (
+    dpia.openFacts.length > 0 ||
+    [
+      'scope-sector-type',
+      'scope-jurisdiction-country',
+      ...MUSS_LISTE.map((entry) => mussListeQuestionId(entry.listNo)),
+    ].some((id) => !isAnswered(asked[id]) && isVisible(Q_BY_ID.get(id)?.q, flat))
+  );
 }
 export const progressChangedSinceFinal = (g, livePct) =>
   Number.isFinite(Number(g?.totalScore)) &&
@@ -549,27 +552,12 @@ export const riskTone = (r) =>
         ? 'medium'
         : 'ok';
 
-/** Recommendations sorted high→low, with a fallback item when risk is high but no rule fired. */
+/** Recommendations sorted high→low: the ones of the reports, nothing beside them. */
 export function recommendations(ev) {
   const items = ev.actions
     .map(actionView)
     .sort((a, b) => PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority] || a.no - b.no);
-  let fallback = null;
-  if ((ev.riskLevel === 'high' || ev.riskLevel === 'red') && !items.length) {
-    fallback = {
-      priority: 'medium',
-      title: tr('gdpr.action.1t', 'Review GDPR applicability'),
-      desc: tr(
-        'gdpr.noLegalAdvice',
-        fb(
-          'Dies ist keine Rechtsberatung und keine verbindliche regulatorische Klassifizierung. Konsultieren Sie Ihren Datenschutzbeauftragten oder qualifizierte Rechtsberatung.',
-          '',
-        ),
-      ),
-      ref: artRef('Art. 5, Art. 24, Art. 35 DSGVO'),
-    };
-  }
-  return { items, fallback };
+  return { items };
 }
 
 /**
@@ -622,6 +610,8 @@ export function finalState(m, edits = 0) {
     changed,
     byProgress,
     byAnswers: change.byAnswers,
+    // The same answers give another risk level than at the completion: the rules have changed.
+    levelThen: !changed && m.ev && m.g.riskLevel && m.g.riskLevel !== m.ev.riskLevel ? m.g.riskLevel : '',
     edits: changed ? n : 0,
     open,
   };
@@ -982,41 +972,51 @@ export const DSFA_LADDER = [
   },
   {
     stage: '3',
+    label: t('v2.dsgvo.ladder.residualRisk'),
+    reasons: ['high-residual-risk'],
+  },
+  {
+    stage: '4',
     label: t('v2.dsgvo.ladder.wpTwoCriteria'),
     reasons: ['wp248-two-criteria'],
   },
   {
-    stage: '4',
+    stage: '5',
     label: t('v2.dsgvo.ladder.wpThreshold'),
     reasons: ['wp248-threshold'],
   },
   {
-    stage: '5',
+    stage: '6',
     label: t('v2.dsgvo.ladder.wpRecommend'),
     reasons: ['wp248-recommend'],
   },
   {
-    stage: '6',
+    stage: '7',
     label: t('v2.dsgvo.ladder.singleC4'),
     reasons: ['special-categories-single-criterion'],
   },
   {
-    stage: '7',
+    stage: '8',
     label: t('v2.dsgvo.ladder.art9LargeScale'),
     reasons: ['special-categories-large-scale'],
   },
   {
-    stage: '8',
+    stage: '9',
     label: t('v2.dsgvo.ladder.art9Vulnerable'),
     reasons: ['special-categories-vulnerable'],
   },
   {
-    stage: '9',
+    stage: '10',
     label: t('v2.dsgvo.ladder.evaluationOpen'),
     reasons: ['art35-3-evaluation-open'],
   },
   {
-    stage: '10',
+    stage: '11',
+    label: t('v2.dsgvo.ladder.factsOpen'),
+    reasons: ['dpia-facts-open'],
+  },
+  {
+    stage: '12',
     label: t('v2.dsgvo.ladder.mussOpen'),
     reasons: [
       'dsk-checklist-incomplete',
@@ -1028,7 +1028,7 @@ export const DSFA_LADDER = [
     ],
   },
   {
-    stage: '11',
+    stage: '13',
     label: t('v2.dsgvo.ladder.noTrigger'),
     reasons: ['no-trigger-identified', 'below-threshold', ''],
   },
@@ -1036,7 +1036,7 @@ export const DSFA_LADDER = [
 export const ladderIndex = (reason, status) => {
   const i = DSFA_LADDER.findIndex((l) => l.reasons.includes(reason));
   if (i >= 0) return i;
-  return status === 'review-required' ? 10 : status === 'not-applicable' ? 0 : -1;
+  return status === 'review-required' ? 12 : status === 'not-applicable' ? 0 : -1;
 };
 
 /** The visible DSFA states as the banner model words them. */
@@ -1050,6 +1050,12 @@ export const DSFA_STATES = [
     key: 'required-muss',
     tone: 'danger',
     label: () => tr('gdpr.muss.badge', 'DSFA zwingend erforderlich (Muss-Liste, Art. 35 Abs. 4).'),
+  },
+  {
+    key: 'required-35-1',
+    tone: 'danger',
+    label: () =>
+      dsfaBannerModel({ dpia: { status: 'required', reason: 'high-residual-risk' } }, tr).label,
   },
   {
     key: 'presumed-required',
@@ -1069,6 +1075,12 @@ export const DSFA_STATES = [
         { dpia: { status: 'review-required', reason: 'art35-3-evaluation-open' } },
         tr,
       ).label,
+  },
+  {
+    key: 'review-facts',
+    tone: 'warning',
+    label: () =>
+      dsfaBannerModel({ dpia: { status: 'review-required', reason: 'dpia-facts-open' } }, tr).label,
   },
   {
     key: 'review-dsk',
@@ -1125,8 +1137,10 @@ export const DSFA_STATES = [
 ];
 export function dsfaStateKey(m) {
   const b = m.banner;
+  if (b.status === 'required' && b.reason === 'high-residual-risk') return 'required-35-1';
   if (b.status === 'required') return b.mussListe ? 'required-muss' : 'required-35-3';
   if (b.status === 'review-required' && b.reason === 'art35-3-evaluation-open') return 'review-art35';
+  if (b.status === 'review-required' && b.reason === 'dpia-facts-open') return 'review-facts';
   if (b.status === 'review-required')
     return b.review?.manualRequired ? 'review-manual' : 'review-dsk';
   return b.status;
@@ -1317,7 +1331,13 @@ export function pdfExtras(doc, lang) {
       intro: T('v2.dsgvo.plaus.intro'),
       items: notes.map((n) => `${n.text} ${n.reason}`),
     };
-  if (m.role && m.oblSummary) {
+  const oblTitle = A(
+    'gdpr.obl.title',
+    L === 'en' ? 'Obligations by role' : 'Pflichtenstand nach Rolle',
+  );
+  if (m.ev.status === 'not-applicable') {
+    out.obligations = { title: oblTitle, roleLine: tFor('gdpr.outOfScope', L), blocks: [] };
+  } else if (m.role && m.oblSummary) {
     const s = m.oblSummary;
     const roleName = {
       controller: A('gdpr.obl.roleController', L === 'en' ? 'Controller' : 'Verantwortlicher'),
@@ -1327,35 +1347,22 @@ export function pdfExtras(doc, lang) {
         L === 'en' ? 'Joint controllers' : 'Gemeinsam Verantwortliche',
       ),
     }[m.role];
-    const statusName = {
-      [GDPR_CONTROL_STATUS.open]: A('gdpr.obl.status.open', L === 'en' ? 'open' : 'offen'),
-      [GDPR_CONTROL_STATUS.inProgress]: A(
-        'gdpr.obl.status.inProgress',
-        L === 'en' ? 'in progress' : 'in Arbeit',
-      ),
-      [GDPR_CONTROL_STATUS.fulfilled]: A(
-        'gdpr.obl.status.fulfilled',
-        L === 'en' ? 'fulfilled' : 'erfüllt',
-      ),
-      [GDPR_CONTROL_STATUS.notApplicable]: A(
-        'gdpr.obl.status.notApplicable',
-        L === 'en' ? 'not applicable' : 'nicht einschlägig',
-      ),
-    };
     const blocks = OB.obligationsForRole(m.role)
       .map((blk) => ({ blk, ap: OB.resolveGdprObligationApplicability(blk, m.flat) }))
       .filter((x) => x.ap !== 'not-applicable')
       .map(({ blk, ap }) => {
         const reqs = blk.requirements.map((r) => {
           const c = getGdprControl(m.compliance, r.controlId);
-          const ev = String(c.evidence || '').trim();
-          const done =
+          const evidence = String(c.evidence || '').trim();
+          // Fulfilled counts with evidence only, as in the role line.
+          const unproven =
             c.status === GDPR_CONTROL_STATUS.fulfilled &&
-            (r.controlType !== 'evidence' || Boolean(ev));
+            r.controlType === 'evidence' &&
+            !evidence;
           return {
             text: A(r.textKey, r.text),
-            done,
-            status: `${statusName[c.status] || c.status}${ev ? `: ${ev}` : ''}`,
+            state: unproven ? 'evidence-missing' : c.status,
+            evidence,
             anchor: ref(r.article),
           };
         });
@@ -1376,7 +1383,7 @@ export function pdfExtras(doc, lang) {
         };
       });
     out.obligations = {
-      title: A('gdpr.obl.title', L === 'en' ? 'Obligations by role' : 'Pflichtenstand nach Rolle'),
+      title: oblTitle,
       intro: A('gdpr.obl.hint'),
       roleLine: T('v2.dsgvo.obl.roleCount', {
         role: roleName,

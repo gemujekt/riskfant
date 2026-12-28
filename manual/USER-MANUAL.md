@@ -250,6 +250,7 @@ The EU AI Act Check classifies your system under Regulation (EU) 2024/1689 in tw
 - **Changing answers:** click an answer under “Path so far” or a phase at the top. Your other answers are kept and taken over again as far as the questions still apply.
 - **Imported classification:** after importing an older state, the application requires you to review and reconfirm the classification before you rely on it.
 - **New questions:** if a newer version of the application contains an additional question on your path, the stored classification is open at this point. Your other answers are kept.
+- **Changed rules:** if the same answers lead to a different result in a newer version of the application, the check names the obligation groups that are added or removed and any change of the classification. You confirm the changed result once; answers and ticks are kept.
 
 ![Classification in the EU AI Act Check: the phases of the question tree at the top, the question about the entity type with the roles as answers in the middle, the provisional classification and the path so far on the right](images/riskfant-handbuch-einstufung-en.jpg)
 
@@ -285,7 +286,7 @@ The GDPR Check assesses the processing of personal data under Regulation (EU) 20
 - **Plausibility notes:** if answers in different sections contradict each other, for example “no special categories” next to biometric data in the must-list, a note at the section links to the questions. The notes also appear in the report. They change neither an answer nor the result.
 - **More:** the menu creates a backup point, shows existing backups, confirms the completion again or starts a new GDPR assessment.
 
-Progress is based on the answered visible questions. A completion with open questions is marked accordingly. Open questions are not included in the result, with one exception: if the DPIA obligation depends on an open question, the DPIA review stays open and the traffic light shows “Not evaluated” instead of a low risk and states the reason. For public bodies and other countries you check the list of the competent supervisory authority under Art. 35(4) outside the application.
+Progress is based on the answered visible questions. A completion with open questions is marked accordingly. Open questions are not included in the result, with one exception: if the DPIA obligation depends on an open question, the DPIA review stays open and the traffic light shows “Not evaluated” instead of a low risk and states the reason. For public bodies and other countries you check the list of the competent supervisory authority under Art. 35(4) outside the application. If the GDPR does not apply according to your answers on the scope, no further question is asked and you can complete the assessment; answers already given are kept.
 
 ![Assessment in the GDPR Check: progress per section on the left, the questions with answers and comment in the middle, the live verdict with the DPIA obligation on the right](images/riskfant-dsgvo-en.jpg)
 

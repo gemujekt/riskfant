@@ -40,8 +40,9 @@ import {
   evaluateDeployerConsistency,
   isFinalizedNonHighRiskClass,
   exportConfirmationFinding,
-  ANNEX_IV_PROVIDER_EQUIVALENT_ROLES,
-  DEPLOYER_TARGET_ROLES,
+  classificationFacts,
+  owesHighRiskProviderDuties,
+  formatApplicability,
   ANNEX_INVARIANTS,
   DEPLOYER_INVARIANTS,
 } from './annex-consistency.js';
@@ -52,6 +53,7 @@ import {
   isHashPinned,
   EVIDENCE_ANCHORS,
 } from '../data/evidence/state-shape.js';
+import { publicAuthorityNote, transitionStatement } from '../data/eu-ai-act/transition-rule.js';
 import { stableUuid } from '../utils/stable-uuid.js';
 import { ensureEuAiActExportProvenance } from './eu-ai-act-provenance.js';
 
@@ -372,25 +374,40 @@ function dutyCaptured(model, wantedNumbers) {
   );
 }
 
-/** True when obligations for the articles exist but none of them applies yet. */
-function dutyScheduled(model, wantedNumbers) {
+/** Rows for the articles that apply only from a later date. */
+function scheduledRowsByArticleNumbers(model, wantedNumbers) {
   const wanted = new Set(wantedNumbers);
-  return (
-    rowsByArticleNumbers(model, wantedNumbers).length === 0 &&
-    planningRequirementRowsOf(model).some(
-      (row) =>
-        requirementRowCompletionScope(row) === 'future-readiness' &&
-        [...articleNumbers(row?.article)].some((n) => wanted.has(n)),
-    )
+  return planningRequirementRowsOf(model).filter(
+    (row) =>
+      requirementRowCompletionScope(row) === 'future-readiness' &&
+      [...articleNumbers(row?.article)].some((n) => wanted.has(n)),
   );
 }
 
-function scheduledNote() {
-  return gapNote(
-    'scheduled',
-    'The obligations for this point are captured in the assessment. They apply from a later date and are listed under the planned requirements.',
+/** True when obligations for the articles exist but none of them applies yet. */
+function dutyScheduled(model, wantedNumbers) {
+  return (
+    rowsByArticleNumbers(model, wantedNumbers).length === 0 &&
+    scheduledRowsByArticleNumbers(model, wantedNumbers).length > 0
   );
 }
+
+/** Why the obligations for the articles do not apply yet: a later date or Art. 111(2). */
+function scheduledNote(model, wantedNumbers) {
+  if (!scheduledRowsByArticleNumbers(model, wantedNumbers).every((row) => row.designChangeOnly)) {
+    return gapNote(
+      'scheduled',
+      'The obligations for this point are captured in the assessment. They apply from a later date and are listed under the planned requirements.',
+    );
+  }
+  return `${gapNote(
+    'designChange',
+    'The obligations for this point are captured in the assessment. They apply only after a significant design change (Art. 111(2)) and are listed under the planned requirements.',
+  )} ${publicAuthorityNote(currentLang())}`;
+}
+
+/** Marks requirements under the transition rule of Art. 111(2) in the machine-readable formats. */
+const START_CONDITION = 'significant-design-change';
 
 /** Rows whose article equals an exact tag (e.g. "Annex IV, 2"), whitespace-lax. */
 function rowsByArticleTag(model, tag) {
@@ -529,6 +546,7 @@ function rowsToContent(rows) {
     legalLayer: asTrimmed(r && r.legalLayer),
     bindingLevel: asTrimmed(r && r.bindingLevel),
     completionLayer: requirementRowCompletionScope(r),
+    ...(r?.designChangeOnly ? { startCondition: START_CONDITION } : {}),
     completionRequired: r?.completionRequired !== false,
     superseded: r?.superseded === true || requirementRowCompletionScope(r) === 'superseded-history',
     attestationStatus: requirementRowAttestationStatus(r),
@@ -624,24 +642,13 @@ function gapNote(point, fallback) {
 
 /**
  * Whether section 3/5 must treat a MISSING Art. 9/12/13/14 obligation as a
- * CONTRADICTION (high-risk + provider-borne) rather than a benign gap. This MUST
- * mirror annex-consistency's `isHighRisk && bearsProviderDuties` exactly, so the
- * escalated section notes and the integrity layer (C2) never disagree:
- *   - high-risk = explicit flag OR a normalized 'high' class (asTrimmed mirrors how
- *     riskClass enters the integrity facts, so a padded 'high ' cannot cause drift);
- *   - prohibited is NOT high-risk here (its own class C6; no Art. 9/14 duty);
- *   - Art. 9/14 are PROVIDER duties, so an explicit non-provider role
- *     (deployer/distributor/importer) gets the benign note, and C3 carries the
- *     role finding (a deployer owes Art. 26, not Art. 9/14).
+ * CONTRADICTION (high-risk + provider-borne) rather than a benign gap. Same
+ * predicate as the integrity layer (C2), so the two never disagree.
  * @param {object} model
  * @returns {boolean}
  */
 function isHighRiskModel(model) {
-  if (!model) return false;
-  const highRisk = model.highRisk === true || asTrimmed(model.riskClass) === 'high';
-  if (!highRisk) return false;
-  const role = asTrimmed(model.entityType);
-  return role === '' || ANNEX_IV_PROVIDER_EQUIVALENT_ROLES.has(role);
+  return owesHighRiskProviderDuties(classificationFacts(model));
 }
 
 /**
@@ -899,7 +906,7 @@ function buildSection3(model) {
   );
   const agg = aggregateRows(rows);
   const content = { obligationStatus: agg, requirements: rowsToContent(rows) };
-  const core = [rows.length ? 'present' : ''];
+  const core = [rows.length || dutyScheduled(model, [12, 13, 14]) ? 'present' : ''];
   // When NO Art. 12/13/14 row is present, the note depends on the classification:
   // for a high-risk system the absence is a CONTRADICTION (these duties are
   // mandatory), not the benign "no obligations apply for this classification"
@@ -907,7 +914,7 @@ function buildSection3(model) {
   // self-contradiction the integrity layer (AIAC-C2) guards against.
   let notes = [];
   if (!rows.length && dutyScheduled(model, [12, 13, 14])) {
-    notes = [scheduledNote()];
+    notes = [scheduledNote(model, [12, 13, 14])];
   } else if (!rows.length) {
     notes = isHighRiskModel(model)
       ? [
@@ -977,10 +984,10 @@ function buildSection5(model) {
   const measureSummary = readMeasureSummary(model);
   if (measureSummary) content.measures = measureSummary;
 
-  const core = [rows.length ? 'present' : '', model.highRisk === true ? 'high' : ''];
+  const core = [dutyCaptured(model, [9]) ? 'present' : '', model.highRisk === true ? 'high' : ''];
   const notes = [];
   if (!rows.length && dutyScheduled(model, [9])) {
-    notes.push(scheduledNote());
+    notes.push(scheduledNote(model, [9]));
   } else if (!rows.length) {
     // High-risk + no Art. 9 row is a contradiction (Art. 9 is a core high-risk
     // duty), not a benign "no obligation for this classification" gap.
@@ -1155,11 +1162,11 @@ function buildSection9(model) {
   const rows = rowsByArticleNumbers(model, [72]);
   const agg = aggregateRows(rows);
   const content = { obligationStatus: agg, requirements: rowsToContent(rows) };
-  const core = [rows.length ? 'present' : ''];
+  const core = [dutyCaptured(model, [72]) ? 'present' : ''];
   const notes = rows.length
     ? []
     : dutyScheduled(model, [72])
-      ? [scheduledNote()]
+      ? [scheduledNote(model, [72])]
       : [
           gapNote(
             9,
@@ -1246,11 +1253,8 @@ export function buildAnnexIvDocument(model, meta = {}) {
   // The article presence is computed with the engine's own canonical matcher so
   // the invariant layer never drifts from the section logic.
   const integrity = evaluateAnnexConsistency({
+    ...classificationFacts(m),
     documentType: ANNEX_IV_DOCUMENT_TYPE,
-    riskClass: asTrimmed(m.riskClass),
-    highRisk: m.highRisk === true,
-    prohibited: m.prohibited === true,
-    entityType: asTrimmed(m.entityType),
     deploymentPhase: asTrimmed(project.deploymentPhase),
     intendedPurpose: asTrimmed(aiSystemOf(m).intendedPurpose),
     // Evidence presence per Annex IV point: which points carry a reference.
@@ -1311,6 +1315,7 @@ export function buildAnnexIvDocument(model, meta = {}) {
       riskClassLabel: asTrimmed(m.riskClassLabel),
       entityType: asTrimmed(m.entityType),
       entityTypeLabel: asTrimmed(m.entityTypeLabel),
+      entityRoles: classificationFacts(m).entityRoles,
       highRisk: m.highRisk === true,
       prohibited: m.prohibited === true,
       highRiskBasis: Array.isArray(m.highRiskBasis) ? m.highRiskBasis.filter(Boolean) : [],
@@ -1359,12 +1364,32 @@ function operatorNote(key, fallback) {
   return tr(`export.annex.operator.note.${key}`, fallback);
 }
 
-/** An obligation-article dossier section: rows for the wanted articles + gap note. */
-function dossierObligationSection(model, key, titleFallback, article, numbers, gapFallback) {
+/**
+ * An obligation-article dossier section: rows for the wanted articles + gap note.
+ * Obligations that apply only from a later date are listed under the planned requirements;
+ * the section states their number and progress instead of reporting them as missing.
+ * `documented`: the section shows captured content of its own, so it has no gap note either.
+ */
+function dossierObligationSection(
+  model,
+  key,
+  titleFallback,
+  article,
+  numbers,
+  gapFallback,
+  documented = false,
+) {
   const rows = rowsByArticleNumbers(model, numbers);
-  const content = { obligationStatus: aggregateRows(rows), requirements: rowsToContent(rows) };
-  const core = [rows.length ? 'present' : ''];
-  const notes = rows.length ? [] : [operatorNote(key, gapFallback)];
+  const scheduled = scheduledRowsByArticleNumbers(model, numbers);
+  const content = {
+    obligationStatus: aggregateRows(rows),
+    ...(scheduled.length ? { scheduledObligationStatus: aggregateRows(scheduled) } : {}),
+    requirements: rowsToContent(rows),
+  };
+  const core = [rows.length || scheduled.length ? 'present' : ''];
+  const notes = [];
+  if (!rows.length && scheduled.length) notes.push(scheduledNote(model, numbers));
+  else if (!rows.length && !documented) notes.push(operatorNote(key, gapFallback));
   return dossierSection(
     key,
     titleFallback,
@@ -1450,6 +1475,7 @@ export function buildDeployerDossier(model, meta = {}) {
       'Art. 27',
       [27],
       'No fundamental rights impact assessment (Art. 27) is present. Capture it where Art. 27 applies (public bodies and the listed Annex III uses).',
+      m.friaReport?.hasContent === true,
     ),
     dossierObligationSection(
       m,
@@ -1500,6 +1526,10 @@ export function buildDeployerDossier(model, meta = {}) {
       }));
       friaSection.content.dataProtectionImpactAssessment =
         m.friaReport.dataProtectionImpactAssessment || null;
+      friaSection.dataAvailability = classifyAvailability([
+        dutyCaptured(m, [27]) ? 'present' : '',
+        ...m.friaReport.fields.map((field) => field.value),
+      ]);
       if (m.friaReport.stale) {
         friaSection.notes.push(
           operatorNote(
@@ -1551,11 +1581,8 @@ export function buildDeployerDossier(model, meta = {}) {
   // scope at a non-high-risk class (D1), instead of asserting an unchecked
   // "consistent" readiness. The readiness headline is derived from this verdict.
   const integrity = evaluateDeployerConsistency({
+    ...classificationFacts(m),
     documentType: DEPLOYER_DOSSIER_DOCUMENT_TYPE,
-    riskClass: asTrimmed(m.riskClass),
-    highRisk: m.highRisk === true,
-    prohibited: m.prohibited === true,
-    entityType: role,
   });
   // Readiness scoped to the dossier - its own Art. 4/26/27/50 rows and the
   // dossier:* evidence attached to the sections above.
@@ -1586,14 +1613,15 @@ export function buildDeployerDossier(model, meta = {}) {
     role: {
       entityType: role,
       entityTypeLabel: asTrimmed(m.entityTypeLabel),
+      entityRoles: classificationFacts(m).entityRoles,
       // A deployer producing Annex IV would be acting as a provider (Art. 25).
       advisory: tr(
         'export.annex.operator.roleAdvisory',
-        'This dossier covers the deployer obligations (Art. 26 ff.). If you place the system on the market under your own name, make a substantial modification, or change its intended purpose, you act as a provider under Art. 25 and must draw up the Annex IV technical documentation instead.',
+        'This dossier covers the deployer obligations (Art. 26 ff.). If you place the system on the market under your own name, make a substantial modification, or change its intended purpose, you act as a provider under Art. 25 and must also draw up the Annex IV technical documentation.',
       ),
-      // Symmetric to Annex IV's C3: a non-deployer role producing this deployer
-      // dossier is a role mismatch (e.g. a provider should use the Annex IV report).
-      ...(role !== '' && !DEPLOYER_TARGET_ROLES.has(role)
+      // Symmetric to Annex IV's C3: without a deployer role this dossier is a role
+      // mismatch (e.g. a provider should use the Annex IV report).
+      ...(integrity.findings.some((f) => f.id === DEPLOYER_INVARIANTS.DOSSIER_ROLE_MISMATCH)
         ? {
             note: tr(
               'export.annex.operator.roleMismatch',
@@ -1622,44 +1650,21 @@ export const NON_APPLICABILITY_DOCUMENT_TYPE = 'eu-ai-act-non-applicability';
 
 /**
  * Which format to recommend instead when the requested one does not apply, plus the
- * i18n key for the human recommendation. Returns null when there is no alternative
- * artifact and the classification itself must be resolved first (prohibited).
+ * i18n key for the human recommendation. A document is recommended only when it applies
+ * itself. Returns null when there is no alternative artifact and the classification
+ * itself must be resolved first (prohibited).
  * @param {string} format the requested export format
  * @param {{ id?: string }} finding the confirmation finding that made it inapplicable
- * @param {string} role normalized entityType
+ * @param {object} facts see classificationFacts()
  * @returns {{ format:(string|null), key:string, fallback:string }|null}
  */
-function recommendedAlternative(format, finding, role) {
-  const id = finding && finding.id;
+function recommendedAlternative(format, finding, facts) {
   // Prohibited practice: no alternative artifact exists - the classification must be
   // resolved (a prohibited system cannot be lawfully documented or deployed).
-  if (
-    id === ANNEX_INVARIANTS.PROHIBITED_DOCUMENTED ||
-    id === DEPLOYER_INVARIANTS.DOSSIER_PROHIBITED
-  )
-    return null;
-  if (format === 'operator-dossier') {
-    // D2: a non-deployer role (e.g. provider) produced the deployer dossier.
-    return {
-      format: 'annex-iv',
-      key: 'export.annex.stub.recommendAnnex',
-      fallback:
-        'If you are the provider, use the Annex IV readiness report instead. If you also operate the system, you may confirm the deployer role under Art. 25.',
-    };
-  }
-  if (format === 'annex-iv') {
-    // C3: a deployer-side role produced the provider Annex IV -> the deployer dossier
-    // is the role-appropriate artifact.
-    if (DEPLOYER_TARGET_ROLES.has(role)) {
-      return {
-        format: 'operator-dossier',
-        key: 'export.annex.stub.recommendDossier',
-        fallback:
-          'Use the deployer dossier (Art. 26 ff.) for this role, or confirm a provider handover under Art. 25 if it applies.',
-      };
-    }
-    // C7: a finalized non-high-risk class -> Annex IV does not apply at all; point to
-    // the transparency obligations that may apply instead (no alternative artifact).
+  if (facts.prohibited || facts.riskClass === 'prohibited') return null;
+  // C7: a finalized non-high-risk class -> Annex IV does not apply at all; point to
+  // the transparency obligations that may apply instead (no alternative artifact).
+  if (finding.id === ANNEX_INVARIANTS.ANNEX_IV_NOT_HIGH_RISK) {
     return {
       format: null,
       key: 'export.annex.stub.recommendNoAnnex',
@@ -1667,7 +1672,31 @@ function recommendedAlternative(format, finding, role) {
         'Annex IV technical documentation applies only to high-risk systems (Art. 11). Use the transparency obligations (Art. 50) where they apply instead.',
     };
   }
-  return null;
+  const applicability = formatApplicability(facts);
+  if (format === 'operator-dossier' && applicability['annex-iv'].applies) {
+    return {
+      format: 'annex-iv',
+      key: 'export.annex.stub.recommendAnnex',
+      fallback:
+        'Use the Annex IV report for the provider role. If you also use the system under your own authority (Art. 3(4)), record the additional deployer role in the EU AI Act assessment.',
+    };
+  }
+  if (format === 'annex-iv' && applicability['operator-dossier'].applies) {
+    return {
+      format: 'operator-dossier',
+      key: 'export.annex.stub.recommendDossier',
+      fallback:
+        'Use the deployer dossier (Art. 26 ff.) for this role, or confirm a provider handover under Art. 25 if it applies.',
+    };
+  }
+  // Importers, distributors and systems under Annex I, Section B only: neither document
+  // applies; the neutral mapping carries the captured obligations of every role.
+  return {
+    format: 'oscal',
+    key: 'export.annex.stub.recommendOscal',
+    fallback:
+      'There is no separate document for this role or classification. The export in OSCAL format and the PDF report of the EU AI Act Check contain the captured obligations.',
+  };
 }
 
 /**
@@ -1694,8 +1723,8 @@ export function buildNonApplicabilityStub(format, model, meta = {}, builtDoc = n
   const m = model && typeof model === 'object' ? model : {};
   const project = projectOf(m);
   const system = (meta && typeof meta.system === 'object' && meta.system) || {};
-  const role = asTrimmed(m.entityType);
-  const reco = recommendedAlternative(format, finding, role);
+  const facts = classificationFacts(m);
+  const reco = recommendedAlternative(format, finding, facts);
 
   return {
     schemaVersion: NON_APPLICABILITY_SCHEMA_VERSION,
@@ -1719,8 +1748,9 @@ export function buildNonApplicabilityStub(format, model, meta = {}, builtDoc = n
     classification: {
       riskClass: asTrimmed(m.riskClass),
       riskClassLabel: asTrimmed(m.riskClassLabel),
-      entityType: role,
+      entityType: facts.entityType,
       entityTypeLabel: asTrimmed(m.entityTypeLabel),
+      entityRoles: facts.entityRoles,
       highRisk: m.highRisk === true,
       prohibited: m.prohibited === true,
     },
@@ -2162,6 +2192,16 @@ function collectEvidenceResources(model, systemId) {
   return out;
 }
 
+/** The transition rule as an OSCAL property; the remarks state it in the export language. */
+function oscalStartCondition() {
+  return {
+    name: 'start-condition',
+    ns: ANNEX_OSCAL_NS,
+    value: START_CONDITION,
+    remarks: transitionStatement(currentLang()),
+  };
+}
+
 /**
  * Build one component-definition implemented-requirement for a control group: the
  * STABLE "how the component addresses the control" - the control-id (resolving to the
@@ -2194,6 +2234,7 @@ function buildImplementedRequirement(group, systemId, evidenceResources = []) {
         value: completionScopes.join(','),
       },
       { name: 'binding-levels', ns: ANNEX_OSCAL_NS, value: bindingLevels.join(',') },
+      ...(rows.some((row) => row?.designChangeOnly) ? [oscalStartCondition()] : []),
       ...oscalAttestationProps(rows),
     ]),
   };
@@ -2233,6 +2274,9 @@ function buildImplementedRequirement(group, systemId, evidenceResources = []) {
         ns: ANNEX_OSCAL_NS,
         value: requirementRowCompletionScope(r),
       },
+      ...(r?.designChangeOnly
+        ? [{ name: 'start-condition', ns: ANNEX_OSCAL_NS, value: START_CONDITION }]
+        : []),
       {
         name: 'attestation-status',
         ns: ANNEX_OSCAL_NS,

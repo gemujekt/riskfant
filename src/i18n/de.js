@@ -1472,11 +1472,13 @@ export default {
   'export.annex.stub.disclaimer':
     'Dieser Beleg wurde automatisch aus den Bewertungsdaten erzeugt. Er dokumentiert die Nicht-Anwendbarkeit des angeforderten Artefakts und ersetzt keine juristische oder Konformitätsbewertung.',
   'export.annex.stub.recommendAnnex':
-    'Wenn Sie der Anbieter sind, nutzen Sie stattdessen den Anhang-IV-Readiness-Report. Wenn Sie das System auch betreiben, können Sie die Betreiberrolle nach Art. 25 bestätigen.',
+    'Nutzen Sie für die Anbieterrolle den Anhang-IV-Bericht. Verwenden Sie das System auch in eigener Verantwortung (Art. 3 Nr. 4), erfassen Sie die zusätzliche Betreiberrolle in der EU-AI-Act-Bewertung.',
   'export.annex.stub.recommendDossier':
     'Nutzen Sie für diese Rolle das Betreiber-Dossier (Art. 26 ff.), oder bestätigen Sie einen Anbieter-Übergang nach Art. 25, falls einschlägig.',
   'export.annex.stub.recommendNoAnnex':
     'Anhang-IV-Dokumentation gilt nur für Hochrisiko-Systeme (Art. 11). Nutzen Sie stattdessen die Transparenzpflichten (Art. 50), wo sie greifen.',
+  'export.annex.stub.recommendOscal':
+    'Für diese Rolle oder Einstufung gibt es kein eigenes Dokument. Die erfassten Pflichten enthalten der Export im OSCAL-Format und der PDF-Bericht des EU-KI-VO-Checks.',
   'export.annex.stub.recommendResolve':
     'Klären Sie die Einstufung in der EU-AI-Act-Bewertung, bevor Sie ein Compliance-Artefakt exportieren.',
   'export.annex.section.1': 'Allgemeine Beschreibung des KI-Systems',
@@ -1510,6 +1512,8 @@ export default {
     'Die konkrete Referenz der EU-Konformitätserklärung und Angaben zur benannten Stelle werden von der Bewertung nicht erfasst und sind aus der Konformitätsakte zu ergänzen.',
   'export.annex.note.9':
     'In diesem Modell liegt keine Pflicht zur Beobachtung nach dem Inverkehrbringen (Art. 72) vor (bekannte Modell-Lücke). Den Plan zur Beobachtung nach dem Inverkehrbringen separat ergänzen.',
+  'export.annex.note.designChange':
+    'Die Pflichten zu diesem Punkt sind im Assessment erfasst. Sie gelten erst bei erheblicher Änderung der Konzeption (Art. 111 Abs. 2) und stehen unter den geplanten Anforderungen.',
   'export.annex.note.scheduled':
     'Die Pflichten zu diesem Punkt sind im Assessment erfasst. Sie gelten erst ab einem späteren Datum und stehen unter den geplanten Anforderungen.',
   'export.annex.note.3.contradiction':
@@ -1524,7 +1528,7 @@ export default {
     'Für ein Hochrisiko-System fehlen die Kernpflichten Risikomanagement (Art. 9) und/oder menschliche Aufsicht (Art. 14) im Bewertungsmodell. Diese Pflichten in der EU-AI-Act-Bewertung erfassen.',
   'export.annex.integrity.c3.title': 'Rolle und Dokumenttyp passen nicht zusammen',
   'export.annex.integrity.c3.detail':
-    'Die technische Dokumentation nach Anhang IV obliegt dem Anbieter (Art. 11) und, abgeleitet, dem Produkthersteller (Art. 25 Abs. 3) sowie dem Bevollmächtigten (Art. 22). Das System ist in einer Rolle eingestuft, die diese Pflicht nicht trägt. Die Rolle nach Art. 25 bestätigen; ein Betreiber trägt sie nur bei einer qualifizierenden Übernahmebedingung (Betrieb unter eigenem Namen, wesentliche Veränderung oder Änderung der Zweckbestimmung).',
+    'Die technische Dokumentation nach Anhang IV obliegt dem Anbieter (Art. 11) und, abgeleitet, dem Produkthersteller (Art. 25 Abs. 3) sowie dem Bevollmächtigten (Art. 22). Keine der erfassten Rollen trägt diese Pflicht. Händler, Einführer und Betreiber gelten nur unter den Bedingungen des Art. 25 Abs. 1 als Anbieter (eigener Name oder eigene Handelsmarke, wesentliche Veränderung oder geänderte Zweckbestimmung).',
   'export.annex.integrity.c4.title': 'Produktivbetrieb ohne dokumentierte Zweckbestimmung',
   'export.annex.integrity.c4.detail':
     'Das System befindet sich im Produktivbetrieb, eine Zweckbestimmung ist jedoch nicht erfasst. Ergänzen Sie die Zweckbestimmung im fertigen Dokument.',
@@ -1543,6 +1547,9 @@ export default {
   'export.annex.integrity.c9.title': 'Produktiv-Hochrisiko-Punkt ohne Substanznachweis',
   'export.annex.integrity.c9.detail':
     'Ein Hochrisiko-System im Produktivbetrieb sollte die externen Artefakte referenzieren, die seine Daten/Architektur (Art. 10) und seine Leistungsmetriken (Art. 15) belegen. Diese liegen außerhalb der Bewertung. Die Datenblätter / den Testbericht als Beleg an die betroffenen Anhang-IV-Punkte verknüpfen.',
+  'export.annex.integrity.c10.title': 'Anhang IV bei Anhang I Abschnitt B nicht einschlägig',
+  'export.annex.integrity.c10.detail':
+    'Das System ist nur nach Anhang I Abschnitt B hochriskant. Art. 11 und Anhang IV gehören nicht zu den Vorschriften, die nach Art. 2 Abs. 2 dafür gelten. Die Anforderungen an das System kommen über das Fachrecht.',
   'export.annex.integrity.d1.title':
     'Betreiber-Dossier-Kern (Art. 26/27) bei dieser Risikoklasse nicht einschlägig',
   'export.annex.integrity.d1.detail':
@@ -1550,10 +1557,14 @@ export default {
   'export.annex.integrity.d2.title':
     'Rolle und Dokumenttyp passen nicht zusammen (Betreiber-Dossier)',
   'export.annex.integrity.d2.detail':
-    'Das Betreiber-Dossier trägt die Betreiberpflichten (Art. 26 ff.). Die Bewertung ist einer Rolle zugeordnet, die nicht betreiberseitig ist. Wer das System zugleich selbst betreibt, handelt als dessen Betreiber und kann die Betreiberrolle nach Art. 25 bestätigen; als Anbieter stattdessen den Anhang-IV Readiness-Report nutzen.',
+    'Das Betreiber-Dossier enthält die Betreiberpflichten (Art. 26 ff.). Keine der erfassten Rollen ist die Betreiberrolle. Betreiber ist, wer das System in eigener Verantwortung verwendet (Art. 3 Nr. 4). Trifft das auch auf Sie zu, erfassen Sie die zusätzliche Betreiberrolle in der EU-AI-Act-Bewertung.',
   'export.annex.integrity.d3.title': 'Betreiber-Dossier für eine verbotene KI-Praxis',
   'export.annex.integrity.d3.detail':
     'Das System ist als verbotene Praxis (Art. 5) eingestuft. Ein verbotenes System darf nicht in Betrieb genommen werden, kann also nicht rechtmäßig betrieben werden; ein Betreiber-Dossier dafür ist widersprüchlich. Die Einstufung klären oder das Dossier einstellen.',
+  'export.annex.integrity.d4.title':
+    'Betreiberpflichten (Art. 26 und 27) bei Anhang I Abschnitt B nicht einschlägig',
+  'export.annex.integrity.d4.detail':
+    'Das System ist nur nach Anhang I Abschnitt B hochriskant. Art. 26 und Art. 27 gehören nicht zu den Vorschriften, die nach Art. 2 Abs. 2 dafür gelten. Die Anforderungen an das System kommen über das Fachrecht.',
   'export.annex.status.done': 'Erledigt',
   'export.annex.status.partial': 'Teilweise',
   'export.annex.status.open': 'Offen',
@@ -1599,7 +1610,7 @@ export default {
   'export.annex.operator.doc.scope':
     'Readiness-Dossier der Betreiberpflichten nach Art. 26 ff. Es ist ein unterstützendes Artefakt, keine juristische oder Konformitätsbewertung.',
   'export.annex.operator.roleAdvisory':
-    'Dieses Dossier deckt die Betreiberpflichten (Art. 26 ff.) ab. Wer das System unter eigenem Namen in Verkehr bringt, es wesentlich verändert oder die Zweckbestimmung ändert, handelt als Anbieter nach Art. 25 und muss stattdessen die technische Dokumentation nach Anhang IV erstellen.',
+    'Dieses Dossier deckt die Betreiberpflichten (Art. 26 ff.) ab. Wer das System unter eigenem Namen in Verkehr bringt, es wesentlich verändert oder die Zweckbestimmung ändert, handelt als Anbieter nach Art. 25 und muss auch die technische Dokumentation nach Anhang IV erstellen.',
   'export.annex.operator.roleMismatch':
     'Dieses Dossier ist für die Betreiberrolle bestimmt; die Bewertung ist einer anderen Rolle zugeordnet. Als Anbieter stattdessen den Anhang-IV Readiness-Report nutzen.',
   'export.annex.operator.disclaimer':
@@ -2114,8 +2125,6 @@ export default {
   'gdpr.progress': 'Fortschritt',
   'gdpr.liveReport': 'Live-Bericht',
   'gdpr.exportReports': 'Export & Berichte',
-  'gdpr.noLegalAdvice':
-    'Dies ist keine Rechtsberatung und keine verbindliche regulatorische Klassifizierung. Konsultieren Sie Ihren Datenschutzbeauftragten oder qualifizierte Rechtsberatung.',
 
   'gdpr.sectionProgress': 'Abschnittlicher Fortschritt',
   'gdpr.actionRecs': 'Handlungsempfehlungen',
@@ -2135,10 +2144,14 @@ export default {
     'Nicht bewertet, weil Positionen der Muss-Liste (Art. 35 Abs. 4) noch offen sind.',
   'gdpr.riskNote.evaluationOpen':
     'Nicht bewertet, weil offen ist, ob sich Entscheidungen auf die Bewertung stützen (Art. 35 Abs. 3 lit. a).',
+  'gdpr.riskNote.factsOpen':
+    'Nicht bewertet, weil Angaben fehlen, von denen die DSFA-Pflicht abhängt.',
   'gdpr.riskNote.notApplicable':
     'Nicht bewertet, weil die DSGVO nach den Antworten nicht anwendbar ist.',
   'gdpr.riskNote.processor':
     'Pflichten, die nur den Verantwortlichen treffen, zählen beim Auftragsverarbeiter nicht. Soweit Sie über Zwecke und Mittel selbst entscheiden, gelten Sie als Verantwortlicher (Art. 28 Abs. 10): Bewerten Sie diese Verarbeitung in einem eigenen Assessment.',
+  'gdpr.outOfScope':
+    'Nicht anwendbar: Nach den Antworten zum Anwendungsbereich gilt die DSGVO für diese Verarbeitung nicht.',
   'gdpr.riskTrafficLightHint':
     'Priorisierungssignal für Datenschutzrisiken, kein rechtliches Urteil.',
   'gdpr.sectionProgressHint':
@@ -2614,6 +2627,7 @@ export default {
   'pdf.v3.ai.chipFriaRequiredLater': 'Grundrechte-Folgenabschätzung ab dem {0} erforderlich',
   'pdf.v3.ai.chipFriaStale': 'Grundrechte-Folgenabschätzung entfallen',
   'pdf.v3.ai.chipRole': 'Rolle: {0}',
+  'pdf.v3.ai.chipProvisional': 'Vorläufig, offene Angaben: {0}',
   'pdf.v3.ai.chipUnclassified': 'Noch nicht eingestuft',
   'pdf.v3.ai.chMeasures': 'Maßnahmen zu den Pflichten',
   'pdf.v3.ai.classStatus': 'Die Einstufung ist im Assessment mit dem Status „{0}“ geführt.',
@@ -2650,6 +2664,7 @@ export default {
     'Offene Anforderungen mit künftigem oder offenem Geltungsbeginn',
   'pdf.v3.ai.decNoNoteB': '{0} als erfüllt markierte Anforderungen haben keine Nachweisnotiz: {1}.',
   'pdf.v3.ai.decNoNoteT': 'Erfüllte Anforderungen ohne Nachweisnotiz',
+  'pdf.v3.ai.decOpenFactsT': 'Offene Angaben zur Einstufung',
   'pdf.v3.ai.decOpenNowB':
     '{0} von {1} geltenden Anforderungen sind nicht als erfüllt markiert; betroffen: {2}.',
   'pdf.v3.ai.decOpenNowT': 'Offene jetzt anwendbare Anforderungen',
@@ -2708,12 +2723,20 @@ export default {
   'pdf.v3.ai.keyNowOne': 'Derzeit gilt eine Pflichtgruppe: {0}.',
   'pdf.v3.ai.keyLater': 'Ab dem {0} gelten {1} Pflichtgruppen: {2}.',
   'pdf.v3.ai.keyLaterOne': 'Ab dem {0} gilt die Pflichtgruppe {1}.',
+  'pdf.v3.ai.keyTransition':
+    '{1} Pflichtgruppen gelten nach Art. 111 Abs. 2 erst, wenn die Konzeption ab dem {0} erheblich verändert wird: {2}.',
+  'pdf.v3.ai.keyTransitionOne':
+    'Die Pflichtgruppe {1} gilt nach Art. 111 Abs. 2 erst, wenn die Konzeption ab dem {0} erheblich verändert wird.',
   'pdf.v3.ai.keyVoluntary': 'Freiwillig: {0}.',
   'pdf.v3.ai.keyUndated': 'Ohne festen Geltungsbeginn: {0}.',
   'pdf.v3.ai.keySentenceNone':
     'Als {0} fällt das System in die Risikoklasse „{1}“; Pflichtgruppen sind nicht abgeleitet.',
   'pdf.v3.ai.keyUnclassified':
     'Die Einstufung nach der KI-Verordnung ist noch nicht abgeschlossen; Risikoklasse und Pflichtgruppen lassen sich daher noch nicht ableiten.',
+  'pdf.v3.ai.keySentenceOpen':
+    'Als {0} fällt das System nach den bisherigen Angaben vorläufig in die Risikoklasse „{1}“.',
+  'pdf.v3.ai.openFactsNote':
+    'Noch nicht bestimmt: {0}. Das Ergebnis kann sich ändern, sobald diese Angaben vorliegen.',
   'pdf.v3.ai.kpiDeadline': 'Nächste Frist',
   'pdf.v3.ai.kpiDeadlineNone': 'keine Frist abgeleitet',
   'pdf.v3.ai.kpiDeadlinePast': 'Zuletzt erreichter Geltungsbeginn',
@@ -2773,6 +2796,7 @@ export default {
   'pdf.v3.ai.st.recheck': 'Erneut prüfen',
   'pdf.v3.ai.st.voluntary': 'Freiwillig',
   'pdf.v3.ai.statusNotes': 'Hinweise zur Einstufung',
+  'pdf.v3.ai.transitionItem': 'siehe Art. 111 Abs. 2',
   'pdf.v3.cm.coverKey': 'Kernaussage',
   'pdf.v3.cm.dcBasis': 'Rechtsgrundlage',
   'pdf.v3.cm.dcPhase': 'Phase und Nutzerkreis',
@@ -2917,7 +2941,12 @@ export default {
   'pdf.v3.dp.mussIntro':
     'Tatbestände der Muss-Liste der Datenschutzkonferenz ({0}). Trifft ein Tatbestand zu, ist eine DSFA zwingend.',
   'pdf.v3.dp.mussNo': 'Trifft nicht zu',
-  'pdf.v3.dp.mussNone': 'Im aktuellen Kontext ist kein Tatbestand der Muss-Liste zu prüfen.',
+  'pdf.v3.dp.mussAuthority':
+    'Die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 ist außerhalb der Anwendung zu prüfen.',
+  'pdf.v3.dp.mussOpen':
+    '{0} von {1} Tatbeständen sind geprüft, die Prüfung ist noch nicht abgeschlossen.',
+  'pdf.v3.dp.mussUnresolved':
+    'Welche Liste nach Art. 35 Abs. 4 gilt, ist noch offen; dafür fehlt die Trägerschaft oder das Land der Aufsicht.',
   'pdf.v3.dp.noShort': 'Nr.',
   'pdf.v3.dp.notStated':
     'keine Bestätigung der Konformität mit der DSGVO|keine inhaltliche Prüfung der Datenschutz-Folgenabschätzung|kein geführtes Verzeichnis von Verarbeitungstätigkeiten|keine Rechtsberatung',
@@ -2931,12 +2960,17 @@ export default {
   'pdf.v3.dp.prio.low': 'Niedrig',
   'pdf.v3.dp.prio.medium': 'Mittel',
   'pdf.v3.dp.reqDone': 'Erfüllt',
+  'pdf.v3.dp.reqInProgress': 'In Arbeit',
+  'pdf.v3.dp.reqNoEvidence': 'Nachweis fehlt',
+  'pdf.v3.dp.reqNotApplicable': 'Nicht einschlägig',
   'pdf.v3.dp.reqOpen': 'Offen',
   'pdf.v3.dp.resultCriteriaOne': 'Erfüllt ist zudem 1 von 9 Kriterien nach WP 248: {1}.',
   'pdf.v3.dp.resultCriteriaOnly': 'Erfüllt sind {0} von 9 Kriterien nach WP 248: {1}.',
   'pdf.v3.dp.resultCriteriaOnlyOne': 'Erfüllt ist 1 von 9 Kriterien nach WP 248: {1}.',
   'pdf.v3.dp.resultCriteria': 'Erfüllt sind zudem {0} von 9 Kriterien nach WP 248: {1}.',
   'pdf.v3.dp.resultNoCriteria': 'Kein Kriterium nach WP 248 ist erfüllt.',
+  'pdf.v3.dp.resultNoCriteriaOpen':
+    'Bisher ist kein Kriterium nach WP 248 bejaht; nicht alle Kriterien sind beantwortet.',
   'pdf.v3.dp.resultTrigger': 'Nr. {0} der Muss-Liste trifft zu: {1}.',
   'pdf.v3.dp.resultTriggers':
     '{0} Tatbestände der Muss-Liste treffen zu (Nr. {1}); Kapitel 3 führt sie einzeln auf.',
@@ -3302,6 +3336,9 @@ export default {
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Die Pflichten des Kapitels III (u. a. Risikomanagement, Daten-Governance, technische Dokumentation, menschliche Aufsicht) gelten {1}. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyHighBoth':
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Die Pflichten des Kapitels III (u. a. Risikomanagement, Daten-Governance, technische Dokumentation, menschliche Aufsicht) gelten für die Einstufung nach Anhang III {1} und für die Einstufung nach Anhang I {2}. Rolle: {0}.',
+  'pdf.v2.aiact.verdictBodyHighTransition':
+    'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Nach den Angaben im Assessment wurde eine erste Einheit dieses Typs und Modells schon vor dem Geltungsbeginn der Pflichten des Kapitels III ({1}) in Verkehr gebracht oder in Betrieb genommen. Nach Art. 111 Abs. 2 gelten diese Pflichten (u. a. Risikomanagement, Daten-Governance, technische Dokumentation, menschliche Aufsicht) erst, wenn die Konzeption danach erheblich verändert wird. {2} Rolle: {0}.',
+  'pdf.v2.aiact.transitionBothDates': '{0} für Anhang III und {1} für Anhang I',
   'pdf.v2.aiact.verdictBodyHighUndated':
     'Das System fällt als Hochrisiko-KI-System unter Art. 6 der KI-Verordnung. Wann die Pflichten des Kapitels III beginnen, steht bei den Pflichtgruppen. Rolle: {0}.',
   'pdf.v2.aiact.verdictBodyHighSectionB':
@@ -3641,7 +3678,8 @@ export default {
   'gdpr.action.4t': 'Auftragsverarbeitungsvertrag abschließen',
   'gdpr.action.4d': 'AVV nach Art. 28(3) rechtlich zwingend.',
   'gdpr.action.5t': 'Datenschutzbeauftragten einbinden',
-  'gdpr.action.5d': 'Bei KI mit Personenbezug stets empfohlen.',
+  'gdpr.action.5d':
+    'Bei KI mit Personenbezug empfohlen. Prüfen Sie außerdem, ob nationales Recht die Benennung verlangt, zum Beispiel wegen der Zahl der Beschäftigten.',
   'gdpr.action.6t': 'Schutzmaßnahmen nach Art. 22',
   'gdpr.action.6d':
     'Ausnahmegrund und passende Garantien dokumentieren: bei Art. 22(2)(b) die gesetzlichen Schutzmaßnahmen, bei Vertrag/Einwilligung mindestens menschliches Eingreifen, Standpunkt und Anfechtung.',
@@ -3775,6 +3813,18 @@ export default {
   'gdpr.action.53t': 'Interessenabwägung für das Training nachholen',
   'gdpr.action.53d':
     'Die Rechtsgrundlage setzt ein berechtigtes Interesse und die Erforderlichkeit voraus. Außerdem dürfen die Interessen oder Grundrechte und Grundfreiheiten der betroffenen Personen nicht überwiegen; ihre vernünftigen Erwartungen sind dabei zu berücksichtigen. Fehlende Teile ergänzen und die Abwägung insgesamt nach der EDSA-Stellungnahme 28/2024 vervollständigen.',
+  'gdpr.action.54t': 'DSFA durchführen oder Verzicht begründen',
+  'gdpr.action.54d':
+    'Ein Pflichttatbestand ist nicht festgestellt, die Antworten sprechen aber für eine DSFA. Wird darauf verzichtet, sind die Risikobewertung und die Gründe nach Art. 35 Abs. 1 nachvollziehbar zu dokumentieren.',
+  'gdpr.action.55t': 'Datenschutzbeauftragten benennen',
+  'gdpr.action.55d':
+    'Unterliegt die Verarbeitung einer DSFA, verlangt § 38 Abs. 1 BDSG die Benennung unabhängig von der Zahl der Beschäftigten. Das gilt für Verantwortliche und Auftragsverarbeiter.',
+  'gdpr.action.56t': 'Benennungspflicht nach § 38 BDSG prüfen',
+  'gdpr.action.56d':
+    'Unterliegt die Verarbeitung einer DSFA, verlangt § 38 Abs. 1 BDSG einen Datenschutzbeauftragten unabhängig von der Zahl der Beschäftigten. Ab zwei WP248-Kriterien ist das in den meisten Fällen so. Prüfen Sie die Pflicht zusammen mit der Entscheidung über die DSFA; auch Art. 37 Abs. 1 kann die Benennung verlangen.',
+  'gdpr.action.57t': 'Angaben zur DSFA-Pflicht ergänzen',
+  'gdpr.action.57d':
+    'Beantworten Sie die offenen Fragen, von denen die DSFA-Pflicht abhängt: zu Branche, Datenarten, Umfang, automatisierten Entscheidungen, den WP248-Kriterien und dem verbleibenden Risiko. Solange eine dieser Angaben fehlt, lässt sich eine DSFA-Pflicht nicht ausschließen.',
   'gdpr.action.32t': 'Speicher- und Löschkonzept umsetzen',
   'gdpr.action.32d':
     'Konkrete Speicher- und Löschfristen pro Datenkategorie müssen definiert, technisch umgesetzt und nachweisbar sein.',
@@ -3839,7 +3889,8 @@ export default {
     'Werden Dritte (z. B. Modellanbieter, Cloud-Provider) als Auftragsverarbeiter eingebunden?',
   'gdpr.qh.rolle2': 'Bei „Ja“ ist ein AVV nach Art. 28 Abs. 3 erforderlich.',
   'gdpr.q.rolle3': 'Ist ein/e Datenschutzbeauftragte/r bestellt und eingebunden?',
-  'gdpr.qh.rolle3': 'Einbindung bei KI-Systemen stets empfohlen.',
+  'gdpr.qh.rolle3':
+    'Eine Pflicht zur Benennung kann sich aus Art. 37 oder aus nationalem Recht ergeben; die Empfehlungen nennen sie, sobald die Antworten darauf hindeuten. Auch ohne Pflicht ist die Einbindung bei KI-Systemen empfohlen.',
 
   'gdpr.q.intro_daten': 'Art und Sensibilität der verarbeiteten Daten.',
   'gdpr.q.daten1':
@@ -4504,13 +4555,15 @@ export default {
   'gdpr.muss.answer.no': 'Trifft nicht zu',
   'gdpr.muss.answer.unclear': 'Noch zu prüfen',
   'gdpr.muss.question.conditionHint':
-    'Die gemeinsame DSK-Muss-Liste gilt für den nicht-öffentlichen Bereich.',
+    'Die gemeinsame DSK-Muss-Liste gilt für den nicht-öffentlichen Bereich in Deutschland.',
   'gdpr.muss.question.help':
     'Prüfen Sie den vollständigen Tatbestand anhand der amtlichen DSK-Muss-Liste Version 1.1. Nur „Trifft nicht zu“ schließt die Position ab; eine fehlende oder unklare Antwort hält die Pflichtprüfung offen.',
   'gdpr.muss.publicHealthLarge':
     'Öffentlicher Träger: Verarbeitung von Gesundheitsdaten in großem Umfang (Länder-Blacklist, z. B. BayLfD).',
   'gdpr.muss.badge': 'DSFA zwingend erforderlich (Muss-Liste, Art. 35 Abs. 4).',
   'gdpr.dsfaRequiredBadge': 'DSFA erforderlich (Art. 35 DSGVO)',
+  'gdpr.dsfaResidualRiskBadge':
+    'DSFA erforderlich: Nach den Angaben bleibt voraussichtlich ein hohes Risiko bestehen.',
   'gdpr.dsfaInPlace.required': 'DSFA erforderlich und vorhanden',
   'gdpr.dsfaInPlace.presumedRequired': 'DSFA in der Regel erforderlich und vorhanden',
   'gdpr.dsfaInPlace.recommended': 'DSFA empfohlen und vorhanden',
@@ -4526,6 +4579,8 @@ export default {
   'gdpr.dsfaReviewRequiredBadge': 'DSFA-Pflichtprüfung offen',
   'gdpr.dsfaEvaluationReviewBadge':
     'DSFA-Prüfung offen: Bitte geben Sie an, ob sich Entscheidungen auf die Bewertung stützen (Art. 35 Abs. 3 lit. a).',
+  'gdpr.dsfaFactsReviewBadge':
+    'DSFA-Prüfung offen: Bitte beantworten Sie die offenen Fragen, von denen die DSFA-Pflicht abhängt.',
   'gdpr.dsfaManualReviewRequiredBadge':
     'DSFA-Prüfung offen: Bitte prüfen Sie die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 manuell.',
   'gdpr.dsfaNoAutomaticTriggerBadge':
@@ -4539,6 +4594,16 @@ export default {
   'gdpr.muss.reviewManualShort': 'manuell',
   'gdpr.dpiaReason.art35EvaluationOpen':
     'DSFA-Pflichtprüfung offen: Es fehlt die Angabe, ob sich Entscheidungen mit rechtlicher oder ähnlich erheblicher Wirkung auf die Bewertung stützen (Art. 35 Abs. 3 lit. a). Eine negative Entscheidung ist noch nicht möglich.',
+  'gdpr.dpiaReason.factsOpen':
+    'DSFA-Pflichtprüfung offen: Es fehlen {n} Angaben, von denen die DSFA-Pflicht abhängt. Eine negative Entscheidung ist noch nicht möglich.',
+  'gdpr.dpiaReason.factsOpenOne':
+    'DSFA-Pflichtprüfung offen: Es fehlt eine Angabe, von der die DSFA-Pflicht abhängt. Eine negative Entscheidung ist noch nicht möglich.',
+  'gdpr.dpiaReason.highResidualRisk':
+    'DSFA erforderlich: Nach den Angaben bleibt voraussichtlich ein hohes Risiko für die Rechte und Freiheiten natürlicher Personen (Art. 35 Abs. 1). Vor der Verarbeitung ist die Aufsichtsbehörde zu konsultieren (Art. 36 Abs. 1).',
+  'gdpr.dpiaReason.specialCategoriesScaleOpen':
+    'DSFA empfohlen: Verarbeitung besonderer Datenkategorien bzw. strafrechtlicher Daten (WP248 rev.01, Kriterium C4). Die Angabe zum Umfang fehlt; bei großem Umfang ist die DSFA nach Art. 35 Abs. 3 lit. b zwingend.',
+  'gdpr.dpiaReason.notApplicable':
+    'Keine DSFA-Prüfung nach Art. 35: Nach den Antworten fehlt der Personenbezug oder der räumliche Anwendungsbereich, oder die Haushaltsausnahme greift.',
   'gdpr.dpiaReason.dskChecklistIncomplete':
     'DSFA-Pflichtprüfung unvollständig: {reviewed} von {total} Positionen der DSK-Muss-Liste sind abgeschlossen. Offene Positionen prüfen; eine negative Entscheidung ist noch nicht möglich.',
   'gdpr.dpiaReason.competentPublicAuthorityList':
@@ -4571,6 +4636,9 @@ export default {
   'fria.form.startLater':
     'Die Pflicht gilt ab dem {date}. Sie können die Angaben jetzt vorbereiten.',
   'fria.form.startSince': 'Die Pflicht gilt seit dem {date}.',
+  // Transition rule of Art. 111(2): interface, EU AI Act report and GDPR report
+  'fria.transition':
+    'Die Pflicht nach Art. 27 gilt für dieses System nach der Übergangsregel des Art. 111 Abs. 2 erst, wenn seine Konzeption erheblich verändert wird. Ist es für die Verwendung durch Behörden bestimmt, muss sie in jedem Fall bis zum 2. August 2030 erfüllt sein.',
   'fria.form.placeholder': 'Hier beschreiben…',
   'fria.pending.title': 'Grundrechte-Folgenabschätzung (FRIA, Art. 27): Prüfung offen',
   'fria.pending.intro':
@@ -4843,7 +4911,9 @@ export default {
   'euAiAct.note.friaNoTrigger':
     'Die Grundrechte-Folgenabschätzung ist nicht anwendbar, weil keiner der Auslöser nach Art. 27 Abs. 1 vorliegt. Der Betreiber ist weder eine Einrichtung des öffentlichen Rechts noch eine private Einrichtung, die öffentliche Dienste erbringt, und das System dient nicht der Kreditwürdigkeitsprüfung nach Anhang III Nr. 5 Buchst. b oder der Risikobewertung bei Lebens- und Krankenversicherungen nach Nr. 5 Buchst. c.',
   'euAiAct.note.friaAppliesByLaw':
-    'Die Pflicht zur Grundrechte-Folgenabschätzung nach Art. 27 gilt ab dem 2. Dezember 2027 für Anhang-III-Kreditwürdigkeits- oder Versicherungsrisikoprüfungen (5(b)/5(c)) kraft Gesetzes für jeden Betreiber eines solchen Systems, unabhängig von Ihrer Antwort auf die Frage zur Grundrechte-Folgenabschätzung.',
+    'Die Pflicht zur Grundrechte-Folgenabschätzung nach Art. 27 gilt für Anhang-III-Kreditwürdigkeits- oder Versicherungsrisikoprüfungen (5(b)/5(c)) kraft Gesetzes für jeden Betreiber eines solchen Systems, unabhängig von Ihrer Antwort auf die Frage zur Grundrechte-Folgenabschätzung. Wann sie beginnt, steht bei der Pflichtgruppe.',
+  'euAiAct.note.friaAnnexIIIAreaMissing':
+    'In der Frage zur Grundrechte-Folgenabschätzung ist ein Einsatz nach Anhang III Nr. 5 Buchst. b oder c angegeben, der in der Antwort zu Anhang III fehlt. Die Folgenabschätzung nach Art. 27 ist deshalb zugeordnet. Ergänzen Sie die Antwort zu Anhang III.',
   'euAiAct.note.annexISectionBLimited':
     'Das System ist nach Art. 6 Abs. 1 in Verbindung mit Anhang I Abschnitt B hochriskant. Aus der EU-KI-Verordnung gelten dafür nur Art. 6 Abs. 1, Art. 60a und Art. 102 bis 112 (Art. 2 Abs. 2); Art. 57 bis 59 nur, soweit das Fachrecht die Anforderungen übernommen hat. Die Anforderungen an das System kommen über das Fachrecht; Pflichten aus Kapitel III gelten nicht unmittelbar.',
   'euAiAct.note.nonHealthThirdPartyFutureReview':

@@ -5,6 +5,8 @@
  */
 
 import { START_DATE_OPEN_STATUS } from '../data/eu-ai-act/annex-iii-exception-start.js';
+import { enrichAssessedObligationDeadline } from '../data/eu-ai-act/high-risk-start.js';
+import { DESIGN_CHANGE_STATUS } from '../data/eu-ai-act/transition-rule.js';
 import { getState, setState } from './state.js';
 import {
   EU_AI_ACT_REQUIREMENT_EN_BY_CONTROL_ID,
@@ -20,7 +22,6 @@ import { migrateEuAiActComplianceChecks } from './eu-ai-act-compliance-migration
 import {
   AI_ACT_LEGAL_LAYER,
   createAiActLegalSourceSnapshot,
-  enrichAiActObligationDeadline,
   isAiActIsoDate,
   resolveAiActOperativeApplicationDate,
 } from '../data/eu-ai-act/norm-calendar.js';
@@ -570,7 +571,12 @@ function requirementApplicationMetadata(obligation, requirement) {
   const deadlineInfo = obligation.deadlineInfo || {};
   return {
     ...(deadlineInfo.status === START_DATE_OPEN_STATUS ? { startDateOpen: true } : {}),
-    provisionApplicableFrom: explicitDate || resolveAiActOperativeApplicationDate(deadlineInfo),
+    ...(deadlineInfo.status === DESIGN_CHANGE_STATUS ? { designChangeOnly: true } : {}),
+    // Under the transition rule still the date of the provision: confirmations are stored with it.
+    provisionApplicableFrom:
+      explicitDate ||
+      deadlineInfo.transition?.startDates[0] ||
+      resolveAiActOperativeApplicationDate(deadlineInfo),
     applicationBaselineReviewRequired:
       deadlineInfo.status === 'requiresLegalReview' ||
       deadlineInfo.status === 'classificationRequired' ||
@@ -791,7 +797,9 @@ function resolveRequirementLegalLayer(item, legalStatus) {
   if (!adoptedFuture) {
     const provisionApplicableFrom = normalizeIsoDate(item.provisionApplicableFrom);
     const provisionApplicable =
-      provisionApplicableFrom !== null && legalStatus.asOfDate >= provisionApplicableFrom;
+      item.designChangeOnly !== true &&
+      provisionApplicableFrom !== null &&
+      legalStatus.asOfDate >= provisionApplicableFrom;
     return {
       ...item,
       declaredLegalLayer: item.legalLayer,
@@ -853,6 +861,13 @@ function startedToApplySince(attestation, item) {
   );
 }
 
+/** The transition rule of Art. 111(2) asks for nothing a confirmation of the duty did not cover. */
+function coveredByTransitionRule(attestation, item) {
+  return (
+    item.designChangeOnly === true && attestation.attestedCompletionLayer === 'operative-compliance'
+  );
+}
+
 function resolveComplianceAttestation(
   item,
   attestation,
@@ -891,7 +906,8 @@ function resolveComplianceAttestation(
     if (
       attestation.attestedCompletionLayer !== item.completionLayer &&
       item.completionLayer !== 'optional-implementation-support' &&
-      !startedToApplySince(attestation, item)
+      !startedToApplySince(attestation, item) &&
+      !coveredByTransitionRule(attestation, item)
     ) {
       reasons.push('completion-layer-changed');
     }
@@ -983,7 +999,7 @@ export function buildEuAiActComplianceViewState(aiactState = {}, options = {}) {
   const obligations = obligationSource
     .map(normalizeObligation)
     .filter(Boolean)
-    .map((obligation) => enrichAiActObligationDeadline(obligation, aiactState, legalStatusOptions))
+    .map((obligation) => enrichAssessedObligationDeadline(obligation, aiactState, legalStatusOptions))
     .map((obligation) => {
       const resolvedItems = requirementRows(obligation)
         .map((item) => ({
