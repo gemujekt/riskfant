@@ -217,7 +217,7 @@ const VEHICLE = {
 };
 test('Annex I, Section B only: Art. 4 and Art. 50 are shown and left open, wherever the role is stated', async ({ page }, info) => {
   const state = say(info, 'Geltung offen (Art. 2 Abs. 2)', 'applicability open (Art. 2(2))');
-  const plain = (text) => new RegExp(text.replace(/[()]/g, '\\$&').replaceAll(' ', '\\s'), 'i');
+  const plain = (text) => new RegExp(text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&').replaceAll(' ', '\\s'), 'i');
   await classify(page, { ...VEHICLE, E1: 'distributor', S1: ['distributorPlaceOnMarket', 'establishedInEU'] });
   await expect(page.locator('.kv-obl')).toHaveCount(3);
   for (const id of ['aiLiteracy', 'transparencyNaturalPersons'])

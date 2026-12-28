@@ -744,7 +744,8 @@ test('release note as view and file, whatever was entered', async ({ page, conte
 
   const html = await download(page, () => dialog.getByRole('button', { name: say(info, 'Als HTML herunterladen', 'Download as HTML') }).click());
   expect(html.name).toMatch(say(info, /^riskfant_[A-Za-z0-9-]+_Freigabevermerk_2026-12-27_[\d-]+_[A-Za-z0-9-]+\.html$/, /^riskfant_[A-Za-z0-9-]+_Release-Note_2026-12-27_[\d-]+_[A-Za-z0-9-]+\.html$/));
-  expect(html.text).not.toMatch(/<script|<img|onerror=[^&]*>.*<\/script>/);
+  const markup = html.text.toLowerCase();
+  for (const tag of ['<script', '<img']) expect(markup).not.toContain(tag);
   const text = await download(page, () => dialog.getByRole('button', { name: say(info, 'Als Text herunterladen', 'Download as text') }).click());
   expect(text.name).toMatch(/\.txt$/);
   expect(text.text).toContain(EVIL);

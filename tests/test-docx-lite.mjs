@@ -571,7 +571,7 @@ await test('document text: line breaks of an entry become <w:br/> in paragraphs 
   const xml = String(docxParts(word).find((p) => p.path === 'word/document.xml').data);
   assertBalancedXml(xml, 'document.xml');
   const runs = xml.match(/<w:t [^>]*>[^<]*<\/w:t>(?:<w:br\/><w:t [^>]*>[^<]*<\/w:t>)*/g);
-  const lines = runs.map((run) => run.replace(/<w:br\/>/g, '|').replace(/<[^>]+>/g, ''));
+  const lines = runs.map((run) => run.replaceAll('<w:br/>', '|').split(/<[^<>]+>/).join(''));
   assert.ok(lines.includes('Eins|Zwei|Drei|Vier'), lines.join(' / '));
   assert.ok(lines.includes('Punkt A||Punkt B'), lines.join(' / '));
   assert.ok(!/<w:t [^>]*>[^<]*[\r\n]/.test(xml), 'no raw line break inside w:t');

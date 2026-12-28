@@ -82,7 +82,7 @@ for (const [name, install, key] of CASES) {
       ['Word', word],
     ]) {
       const at = `${name}, ${lang} ${report}`;
-      assert.equal(content.includes('creativecommons.org'), Boolean(key), at);
+      assert.equal(content.includes('creativecommons'), Boolean(key), at);
       if (key) assert.ok(content.includes(start(key, lang)), at);
       else assert.doesNotMatch(content, /CC BY|riskfant-Bedrohungskatalog|riskfant threat catalog/, at);
     }

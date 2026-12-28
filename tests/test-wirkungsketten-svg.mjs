@@ -27,15 +27,20 @@ const view = (before, after, over = {}) => ({
   note: '',
   ...over,
 });
-const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+// Attributes of a tag as { name: value }: the parts between the quotes alternate between name and value.
+const attrs = (tag) => {
+  const parts = tag.split('"');
+  const names = parts.filter((_, i) => i % 2 === 0).slice(0, -1);
+  return Object.fromEntries(names.map((name, i) => [name.slice(name.lastIndexOf(' ') + 1, -1), parts[2 * i + 1]]));
+};
 function read(svg) {
-  const all = (name) => [...svg.matchAll(new RegExp(`<${name} [^>]*>`, 'g'))].map((m) => attrs(m[0]));
+  const all = (name) => [...svg.matchAll(new RegExp(`<${name} [^<>]*>`, 'g'))].map((m) => attrs(m[0]));
   return {
-    doc: attrs(svg.match(/<svg [^>]*>/)[0]),
+    doc: attrs(svg.match(/<svg [^<>]*>/)[0]),
     cards: all('rect').filter((r) => r.rx === '14').map((r) => ({ x: Number(r.x), y: Number(r.y), w: Number(r.width), h: Number(r.height) })),
     paths: all('path').map((p) => p.d),
     tips: all('polygon').map((p) => p.points.split(' ').map((q) => q.split(',').map(Number))),
-    texts: [...svg.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)].map((m) => ({ ...attrs(`<t ${m[1]}>`), value: m[2] })),
+    texts: [...svg.matchAll(/<text ([^<>]*)>([^<]*)<\/text>/g)].map((m) => ({ ...attrs(`<t ${m[1]}>`), value: m[2] })),
   };
 }
 
@@ -54,8 +59,8 @@ function read(svg) {
   ]);
   // Weak relations are drawn as dashed lines, threats that are not relevant with a dashed border.
   const svg = chainSvg(view([], [card(1, 3), card(2, 1, { out: true })]), { locale: 'en' });
-  assert.equal(svg.match(/<path [^>]*stroke-dasharray/g).length, 2);
-  assert.equal(svg.match(/<rect [^>]*stroke-dasharray/g).length, 1);
+  assert.equal(svg.match(/<path [^<>]*stroke-dasharray/g).length, 2);
+  assert.equal(svg.match(/<rect [^<>]*stroke-dasharray/g).length, 1);
   assert.ok(!/dasharray/.test(chainSvg(view([], [card(1, 3), card(2)]), { locale: 'en' })));
   ok('style of the lines per row');
 }

@@ -38,8 +38,9 @@ const each = (name, fn) =>
 
 const plain = (xml) =>
   xml
-    .replace(/<w:br\/>/g, '\n')
-    .replace(/<[^>]+>/g, '')
+    .replaceAll('<w:br/>', '\n')
+    .split(/<[^<>]+>/)
+    .join('')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const tagged = (xml, tag) => [...xml.matchAll(new RegExp(`<w:${tag}[ >].*?</w:${tag}>`, 'gs'))].map(([x]) => x);
 /** Blocks of a document in their order: { type, text, level, rows, landscape }. */
