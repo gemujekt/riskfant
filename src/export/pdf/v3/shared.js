@@ -2231,8 +2231,10 @@ export function arrowRight(doc, x, y, len, color) {
   doc.triangle(x + len - 1.6, y - 0.9, x + len, y, x + len - 1.6, y + 0.9, 'F');
 }
 
-// Spaces a line may end with: day and month of a date stay together ("27. Dezember 2026").
-const LINE_SPACE = /(?<!\b\d{1,2}\.?) +| +(?!\p{Lu}\p{Ll}+ \d{4}\b)/u;
+// Space a line may end with: day and month of a date stay together ("27. Dezember 2026"). One space at a
+// time, so that a long run of them is read in linear time; the empty words in between are left out.
+const LINE_SPACE = /(?<!\b\d{1,2}\.?) | (?!\p{Lu}\p{Ll}+ \d{4}\b)/u;
+const lineWords = (paragraph) => paragraph.split(LINE_SPACE).filter(Boolean);
 
 /**
  * Wrapping with break points after hyphen and slash; overlong words
@@ -2249,7 +2251,7 @@ export function v2WrapBreak(doc, text, width, size, weight = 'normal', { mark = 
       const p = para.trim();
       if (!p) return;
       let cur = '';
-      p.split(LINE_SPACE).forEach((word, wi) => {
+      lineWords(p).forEach((word, wi) => {
         word.split(/(?<=[-/\ufdd8])(?=.)/).forEach((part, pi) => {
           const glue = pi === 0 && wi > 0 && cur ? ' ' : '';
           if (doc.getTextWidth(cur + glue + part) <= lim) {

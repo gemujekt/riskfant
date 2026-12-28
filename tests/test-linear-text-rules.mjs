@@ -37,7 +37,7 @@ const { getAiActArticleInfo } = await import('../src/data/eu-ai-act/article-info
 const { dropDsfaVerdictLead } = await import('../src/export/gdpr-findings.js');
 const { normalizeExportText } = await import('../src/export/tabular-text.js');
 const { exportText, exportTextViolations } = await import('../src/export/export-text-rules.js');
-const { v2FitLine } = await import('../src/export/pdf/v3/shared.js');
+const { v2FitLine, v2WrapBreak } = await import('../src/export/pdf/v3/shared.js');
 const { normaliseDescription } = await import('../src/export/pdf/report-shared.js');
 const { parseSvgDimensions } = await import('../src/export/pdf/svg-raster.js');
 const { aiActReviewReasonsLabel } = await import('../src/export/xlsx/eu-ai-act-labels.js');
@@ -196,6 +196,9 @@ check(
     'level with spaces inside': () => levelText({ label: { de: spaced } }),
   },
 );
+// A document that measures one unit per character.
+const paper = { setFont() {}, setFontSize() {}, setTextColor() {}, getTextWidth: (t) => t.length };
+const wrap = (text, width) => v2WrapBreak(paper, text, width / 0.97, 8);
 check(
   'Report helpers',
   () => [
@@ -203,9 +206,16 @@ check(
     [parseSvgDimensions('<svg viewBox=" 0 0 40 20 ">'), { width: 40, height: 20 }],
     [aiActReviewReasonsLabel('a:x | b:x', 'de'), aiActReviewReasonsLabel(['a:x', 'b:x'], 'de')],
     [v2FitLine({ getTextWidth: (t) => t.length }, 'abc, def', 5.2), 'abc…'],
+    // Day and month stay on one line, several spaces count as one.
+    [wrap('Gilt ab 2. Dezember 2027', 20.5), ['Gilt ab 2. Dezember', '2027']],
+    [wrap('Gilt ab 2. Dezember 2027', 14.5), ['Gilt ab', '2. Dezember', '2027']],
+    [wrap('one   two    three', 7.5), ['one two', 'three']],
+    [wrap('Seite 12 von 20', 9.5), ['Seite 12', 'von 20']],
   ],
   {
     'description with spaces': () => normaliseDescription(spaced),
+    'table text with spaces': () => wrap(spaced, 40),
+    'table text with days and spaces': () => wrap(`2.${longRun(' ')}Dezember 2027`, 40),
     'image size': () => parseSvgDimensions(`<svg viewBox="${longRun(' ', 4000)}`),
     'review reasons': () => aiActReviewReasonsLabel(spaced, 'de'),
     'shortened line': () =>
