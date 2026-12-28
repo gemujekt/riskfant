@@ -18,6 +18,9 @@ import {
   parseProposalFile,
   sha256Hex,
 } from '../src/ui-v2/modules/vorschlaege/file.js';
+import { normalizeBlock, proposalsBlock } from '../src/ui-v2/modules/vorschlaege/doc.js';
+import { loadCatalog } from '../open-core/src/catalog.js';
+import { buildProposalFile } from '../open-core/src/proposals.js';
 
 const example = (name) =>
   JSON.parse(
@@ -114,6 +117,40 @@ await test('other versions are refused', async () => {
     assert.equal(r.ok, false, version);
     assert.equal(r.code, code, version);
   }
+});
+
+await test('text lengths count characters, as in the schema and in the builder of open-core', async () => {
+  const symbol = String.fromCodePoint(0x1f512);
+  const idx = loadCatalog();
+  const build = (length) =>
+    buildProposalFile(idx, {
+      generator: 'g'.repeat(199) + symbol,
+      system: { id: 'x', name: 'n'.repeat(199) + symbol },
+      profile: { arch: ['rag'] },
+      proposals: [
+        {
+          threatId: 'T-009',
+          relevant: true,
+          justification: 'j'.repeat(length - 1) + symbol,
+          evidence: [{ path: 'a.md', note: 'n'.repeat(999) + symbol }],
+          confidence: 'low',
+        },
+      ],
+    });
+  const { file } = build(4000);
+  const r = await parseProposalFile(JSON.stringify(file), contextFor(file));
+  assert.equal(r.ok, true, `${r.code}: ${r.errors.join(', ')}`);
+  const threats = new Map([['T-009', { key: '9', mitigationIds: new Set() }]]);
+  const stored = normalizeBlock(proposalsBlock(r.file, r.fileHash, () => '9'), threats);
+  assert.equal(stored.items[9].proposal.justification, file.proposals[0].justification);
+  assert.equal(stored.source.generator, file.generator);
+
+  assert.equal(build(4001).ok, false);
+  file.proposals[0].justification = `j${file.proposals[0].justification}`;
+  const long = await withVersion(file, PROPOSALS_FORMAT_VERSION);
+  assert.deepEqual((await parseProposalFile(JSON.stringify(long), contextFor(long))).errors, [
+    '/proposals/0/justification',
+  ]);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

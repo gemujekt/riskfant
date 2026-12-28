@@ -1,7 +1,8 @@
 // Application entry of the interface. src/bootstrap.js loads this module after the single writer,
 // the storage authority, the cutover or IndexedDB boot and every recovery path have run.
-// Ready contract (startApplication): start exactly once, resolve { ok: true } when the interface is
-// visible, or { ok: false, failure } so bootstrap shows the recovery screen.
+// Ready contract (startApplication): start exactly once, resolve { ok: true, assessmentId } when the
+// interface is visible (`assessmentId`: the open assessment, null without one), or { ok: false, failure } so
+// bootstrap shows the recovery screen.
 //
 // No step modules, analysis adapter or GDPR listeners are started: the shell reads and writes the
 // working document itself (lib/release-backend.js) and is the only working-state source of the
@@ -25,7 +26,7 @@ function failure(stage, reason, details = null) {
   };
 }
 
-async function boot() {
+async function boot({ unloadedId = null } = {}) {
   // The shared persistence, storage and recovery notices (persistence-error-ui and others) render
   // buttons with data-action and register their handlers in the central action registry. The
   // delegation that dispatches them starts here, first, because a notice from the start (unsaved
@@ -54,9 +55,21 @@ async function boot() {
     await safeguard.installReleaseSafeguard();
     const { installUserTextTracking } = await import('./lib/user-text.js');
     installUserTextTracking();
+    // The assessment the user expects is not open: the portfolio says why and shows the others.
+    const closed = ensured.heldBack
+      ? 'heldBack'
+      : ensured.skipped.length || (unloadedId && unloadedId !== ensured.id)
+        ? 'notLoaded'
+        : null;
+    if (closed) {
+      store.ui('pf.lastClosed', closed);
+      history.replaceState(history.state, '', '#/portfolio');
+    }
+    const { installToastRelay } = await import('./lib/toast-relay.js');
+    installToastRelay();
     const { mountUiV2 } = await import('./mount.js');
     mountUiV2(document.getElementById('app'));
-    return { ok: true, recovery: false };
+    return { ok: true, recovery: false, assessmentId: ensured.id };
   } catch (error) {
     console.error(`[RKF] UI v2 startup failed during ${stage}:`, error);
     return failure(stage, error?.message || 'application-start-failed', error?.details || null);
@@ -68,7 +81,8 @@ const domReady = () =>
     ? Promise.resolve()
     : new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
 let started = null;
-export function startApplication() {
-  if (!started) started = domReady().then(() => boot());
+/** `unloadedId`: assessment that was open last and that the portfolio boot could not load. */
+export function startApplication(options) {
+  if (!started) started = domReady().then(() => boot(options));
   return started;
 }

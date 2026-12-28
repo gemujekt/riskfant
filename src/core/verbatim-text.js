@@ -173,6 +173,14 @@ export function unsealVerbatim(text) {
   return SEALED_CHAR.test(text) ? text.replace(SEALED_CHARS, (ch) => UNSEALED[ch]) : text;
 }
 
+let failureReported = false;
+/** A rule that fails never keeps a text from being shown. Reported once, without the text. */
+function reportFailedRule(error) {
+  if (failureReported) return;
+  failureReported = true;
+  console.warn('[RKF] A text rule failed; the text is shown as it is:', error);
+}
+
 /**
  * @param {(text: string) => boolean} changes true when the rules would change this text
  */
@@ -188,8 +196,13 @@ export function createVerbatimGuard(changes) {
     for (const text of allTexts()) {
       let affected = known.get(text);
       if (affected === undefined) {
-        // Alone or inside a sentence: a leading "- " only reads as a dash with text in front.
-        affected = changes(text) || changes(`x ${text} x`);
+        try {
+          // Alone or inside a sentence: a leading "- " only reads as a dash with text in front.
+          affected = changes(text) || changes(`x ${text} x`);
+        } catch (error) {
+          reportFailedRule(error);
+          affected = true;
+        }
         known.set(text, affected);
       }
       if (affected && !isProductText(text)) next.add(text);
@@ -234,7 +247,7 @@ export function createVerbatimGuard(changes) {
     return hits.sort((a, b) => a[0] - b[0]);
   }
 
-  return {
+  const guard = {
     /** Apply the rules to everything except the user strings. */
     run(text, apply) {
       const ruled = apply(text);
@@ -267,6 +280,17 @@ export function createVerbatimGuard(changes) {
         at = end;
       }
       return out + text.slice(at);
+    },
+  };
+  return {
+    ...guard,
+    run(text, apply) {
+      try {
+        return guard.run(text, apply);
+      } catch (error) {
+        reportFailedRule(error);
+        return text;
+      }
     },
   };
 }

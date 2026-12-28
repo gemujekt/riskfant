@@ -82,7 +82,7 @@ Options that apply to every command:
 
 ### `riskfant assess [file ...]`
 
-Reads the system description, checks it against the catalogue and applies your policy. The file defaults to `riskfant.yaml` in the current directory. With several files, for example `riskfant assess systems/*/riskfant.yaml`, every file is checked and the worst single result decides the exit code. A file that cannot be read counts as invalid input and does not stop the others.
+Reads the system description, checks it against the catalogue and applies your policy. The file defaults to `riskfant.yaml` in the current directory. With several files, for example `riskfant assess systems/*/riskfant.yaml`, every file is checked and the worst single result decides the exit code. A file that cannot be read counts as invalid input and does not stop the others; the reports say so.
 
 | Option | Meaning |
 |---|---|
@@ -90,10 +90,10 @@ Reads the system description, checks it against the catalogue and applies your p
 | `--max-score <n>` | Fail when a residual score exceeds `n`. Overrides `policy.maxScore`. |
 | `--unassessed <mode>` | `fail`, `warn` or `ignore` for recommended threats without an assessment. Overrides `policy.unassessed`. |
 | `--format <fmt>` | Format of standard output: `text` (default), `json`, `markdown` or `sarif` |
-| `--output <fmt>=<path>` | Also write a report file. Repeatable. Missing folders are created. Nothing is written through a symbolic link. |
+| `--output <fmt>=<path>` | Also write a report file. Repeatable. Missing folders are created. Nothing is written through a symbolic link. A report that already exists at this path is removed at the start, so a run that ends early does not leave an old one behind. Only an unknown option ends the command before that. |
 | `--date <YYYY-MM-DD>` | Evaluation date for risk acceptances, a date that exists. Default: today. |
 
-The policy is resolved in this order: built-in defaults, then `policy` in the file, then command line options. The language of the report is `--lang`, otherwise `system.language` of the file, otherwise English.
+The policy is resolved in this order: built-in defaults, then `policy` in the file, then command line options. An empty value, for example from a variable that is not set, is refused with exit code `2`; leave the option out to keep the policy of the file. The language of the report is `--lang`, otherwise `system.language` of the file, otherwise English.
 
 ```console
 $ riskfant assess riskfant.yaml --output sarif=riskfant.sarif --output json=riskfant-report.json
@@ -183,14 +183,17 @@ Findings carry a rule id, a level and a flag that says whether the finding fails
 | `residual-missing` | warning | No |
 | `placeholder-values`: all values are 0 and there is no justification | warning | No |
 | `residual-above-inherent` | warning | No |
+| `residual-reduced-only-planned`: the residual risk is below the inherent risk, but none of the mitigations named is implemented | warning | No |
+| `residual-reduced-without-mitigation`: the residual risk is below the inherent risk without an implemented or planned mitigation and without a justification | warning | No |
+| `not-relevant-with-values`: a threat with `relevant: false` carries risk values, which are not evaluated | warning | No |
 | `acceptance-over-a-year`: an acceptance applies for more than a year | warning | No |
 | `retired-threat`, `retired-mitigation` | warning | No |
 
-Input errors end with `2` and use these rule ids: `input-unreadable` (only with several files), `schema-violation`, `unknown-profile-option`, `no-profile`, `unknown-threat`, `unknown-mitigation`, `foreign-mitigation`, `missing-inherent`, `missing-protection-need` and `catalog-too-old`.
+Input errors end with `2` and use these rule ids: `input-unreadable` (the file is missing or cannot be read as YAML), `schema-violation`, `unknown-profile-option`, `no-profile`, `unknown-threat`, `unknown-mitigation`, `foreign-mitigation`, `missing-inherent`, `missing-protection-need` and `catalog-too-old`.
 
 ## The system description `riskfant.yaml`
 
-The file describes one AI system and its threat assessment. It is YAML or JSON (`riskfant.json`), at most 2 MiB. YAML aliases, custom tags and duplicate keys are rejected. Unknown fields are schema violations. The schema is [`open-core/schema/system.schema.json`](../open-core/schema/system.schema.json).
+The file describes one AI system and its threat assessment. It is YAML or JSON (`riskfant.json`), at most 2 MiB. YAML aliases, tags (`!name`, `!!name`), YAML versions other than 1.2 and duplicate keys are rejected. Unknown fields are schema violations. The schema is [`open-core/schema/system.schema.json`](../open-core/schema/system.schema.json).
 
 ### Commented example
 
@@ -233,6 +236,8 @@ threats:
     residual: { likelihood: 1, exploitability: 2 }
     protectionNeed: 3           # overrides the system-wide value for this threat
     justification: Contract data only after sign-in and only for the customer's own account.
+    mitigations:
+      T-016.mit.4: implemented
 ```
 
 This file fails with exit code `1`: the residual risk of T-009 is 9, which is in the band `high`, and the policy fails from `high`.
@@ -258,7 +263,7 @@ Fields of one threat:
 
 | Field | Type and values | Meaning |
 |---|---|---|
-| `relevant` | boolean | `false` marks the threat as not relevant. A justification is then expected. |
+| `relevant` | boolean | `false` marks the threat as not relevant. A justification is then expected; white space alone does not count. |
 | `justification` | string, 1 to 4000 characters | Reason for the assessment or for `relevant: false` |
 | `protectionNeed` | integer 0 to 3 | Overrides the system-wide value for this threat |
 | `inherent` | `likelihood` and `exploitability`, each 0 to 4 | Risk without mitigations |
@@ -282,6 +287,7 @@ Fields of `policy`:
 - **Score.** Likelihood (0 to 4) plus exploitability (0 to 4) plus protection need (0 to 3). Bands: up to 5 low, 6 to 8 medium, 9 to 10 high, 11 critical. See [RISK-MODEL.md](RISK-MODEL.md).
 - **Which threats count.** Every active threat that the profile recommends, plus every threat that has an entry in the file. Optional threats without an entry are not evaluated.
 - **Threshold.** The policy applies to the residual risk, never to the inherent risk.
+- **Effect of mitigations.** A residual risk below the inherent risk needs a mitigation that is implemented. If the mitigations named are only `planned`, the check points this out. If none is `implemented` or `planned`, it does so unless the threat has a justification, because the file names mitigations of the catalogue only and an own one can be stated only there. Both are warnings, as in the application, and do not change the result.
 - **Risk acceptance.** While `acceptedUntil` has not passed, a risk above the threshold is reported as a note and does not fail the check. Afterwards the threshold applies again and a warning names the expired date.
 - **Determinism.** The same file, catalogue and date give the same report.
 
@@ -294,11 +300,11 @@ Fields of `policy`:
 | `json` | The complete report in the format `riskfant-report` 1.0.0, described by `schema/report.schema.json`: status, exit code, catalogue id, version and SHA-256, profile, effective policy, summary, findings and one row per evaluated threat |
 | `sarif` | SARIF 2.1.0 for code scanning. One rule per check (`riskfant/<rule>`), one result per finding. The location is the line of the threat in the system description. |
 
-With several files, `text` and `markdown` contain one section per file, `sarif` one run per file, and `json` is a set in the format `riskfant-report-set` 1.0.0: `status`, `exitCode` and `reports`, a list with `file` and `report`, where each `report` has the format above.
+With several files, `text` and `markdown` contain one section per file, `sarif` one run per file (GitHub accepts at most 20 runs per report; above that the command prints a note, check the files in several calls), and `json` is a set in the format `riskfant-report-set` 1.0.0: `status`, `exitCode` and `reports`, a list with `file` and `report`, where each `report` has the format above.
 
 Names, justifications and other texts of the file appear in reports and logs as plain text. Line breaks, control characters, Markdown, HTML, links and commands of CI logs in them have no effect.
 
-The path in the SARIF report is the path of the system description relative to the working directory. Run the check from the repository root so that code scanning can map the findings to the file.
+The path in the SARIF report is the path of the system description relative to the working directory. Run the check from the repository root so that code scanning can map the findings to the file. The path is also the category of the run (`riskfant/<path>/`), so every file keeps its own findings in code scanning, also while it cannot be read.
 
 ## GitHub Action
 
@@ -417,7 +423,7 @@ An AI assistant can read the repository of a system, or work from documents and 
 
 The schema is [`open-core/schema/proposals.schema.json`](../open-core/schema/proposals.schema.json), and examples are in `open-core/examples/kundenservice-assistent/` (evidence in the repository) and `open-core/examples/recherche-assistent/` (a purchased service with a document, a statement of a person and an assumption as evidence).
 
-A draft is refused when it names unknown or retired threats, mitigations of another threat or unknown profile options, when a threat is proposed twice, when a threat proposed as not relevant carries values, or when a residual risk is above the inherent risk. Texts with characters that are not visible are refused as well: control characters other than line break and tab, soft hyphens, zero-width characters and joiners, characters that turn the reading direction, tag characters, variation selectors, filler characters, private use characters and unassigned code points. The message names threat and field. Warnings point out implemented mitigations without effect on the residual risk and recommended threats without a proposal.
+A draft is refused when it names unknown or retired threats, mitigations of another threat or unknown profile options, when a threat is proposed twice, when a threat proposed as not relevant carries values, or when a residual risk is above the inherent risk. Texts with characters that are not visible are refused as well: control characters other than line break and tab, soft hyphens, zero-width characters and joiners, characters that turn the reading direction, tag characters, variation selectors, filler characters, private use characters and unassigned code points. The message names threat and field. Warnings point out implemented mitigations without effect on the residual risk, a residual risk that is lower because of planned mitigations only, and recommended threats without a proposal.
 
 ### Review in the application
 

@@ -11,16 +11,20 @@
  * The backup is read from the confirmed repository state behind the
  * barrier (autosave flush, portfolio queue and working-document commits
  * settled). It is complete only when every registered project and every
- * stored project document could be read; a failed barrier, an unreadable
- * document or a source that changed while the backup was built (registry
+ * stored project document could be read; an unreadable document stays an
+ * entry without a snapshot and is named in the result. A failed barrier or
+ * a source that changed while the backup was built (registry
  * rows and the revision of every document) produce no file. Project
  * metadata (registry row) travels as inert JSON; the recovery dialog
  * restores entries as copies. The AI inventory and other portfolio-wide
  * documents are not part of this format (the raw repository export carries
  * them).
+ *
+ * A data set beyond the limits of one file is written to several files. Each
+ * of them is a complete backup of its assessments in the same format.
  */
 import { brand } from '../brand/brand-loader.js';
-import { buildFullAssessmentBackup, FULL_BACKUP_LIMITS } from '../core/recovery/backup-format.js';
+import { buildFullAssessmentBackup, splitFullBackupEntries } from '../core/recovery/backup-format.js';
 import { prepareRecoverySnapshot } from '../core/recovery/format-router.js';
 import { PORTFOLIO_RESERVED_DOCUMENT_IDS } from './portfolio-repository-documents.js';
 import {
@@ -32,8 +36,9 @@ import {
 import { settleRepositoryForExport } from './storage-registry.js';
 import { effectiveProjectName } from './project-name.js';
 import { buildPortfolioFilename, snapshotExportIdentity } from '../export/utils.js';
-import { exportFileLabel } from '../export/export-file-names.js';
+import { exportFileLabel, exportFilePart } from '../export/export-file-names.js';
 
+const DOWNLOAD_GAP_MS = 400;
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /**
@@ -63,10 +68,13 @@ export function isFullBackupLimitReason(reason) {
 }
 
 /**
- * Prepare the full backup of all projects. `{ ok, payload, text, coverage,
- * assessmentCount, restorableCount, originalOnlyCount, withoutSnapshotCount,
- * sourceState }` or `{ ok: false, reason }`. A registered project without a
- * repository document is kept as an entry without a snapshot.
+ * Prepare the full backup of all projects. `{ ok, files, payload, text,
+ * coverage, assessmentCount, restorableCount, originalOnlyCount,
+ * withoutSnapshotCount, notRestorable, sourceState }` or `{ ok: false,
+ * reason }`. `files` holds every file as `{ payload, text }`; `payload` and
+ * `text` are the first one. `notRestorable` names the assessments the
+ * recovery dialog cannot restore from the backup. A project without a
+ * readable repository document is kept as an entry without a snapshot.
  */
 export async function preparePortfolioRepositoryFullBackup({
   verifySnapshot = prepareRecoverySnapshot,
@@ -86,12 +94,8 @@ export async function preparePortfolioRepositoryFullBackup({
   const before = sourceState();
   const projects = repositoryProjects();
   const exported = await exportPortfolioRepositoryDocumentsVerified();
-  if (exported.incomplete.length)
-    return {
-      ok: false,
-      reason: 'backup-documents-unreadable',
-      incomplete: exported.incomplete.map(({ id, reason }) => ({ id, reason })),
-    };
+  if (exported.incomplete.some(({ id }) => id === '*'))
+    return { ok: false, reason: exported.incomplete[0].reason };
   const reserved = new Set(PORTFOLIO_RESERVED_DOCUMENT_IDS);
   const documents = new Map(
     exported.entries.filter((entry) => !reserved.has(entry.key)).map((entry) => [entry.key, entry]),
@@ -112,8 +116,8 @@ export async function preparePortfolioRepositoryFullBackup({
           project.name,
           snapshotRaw ? snapshotExportIdentity(document.value).systemName : '',
         ) || 'Assessment',
-      // A registered project without any content (never opened) is named as
-      // an original without a snapshot.
+      // A registered project without readable content (never opened, damaged)
+      // is named as an original without a snapshot.
       snapshotRaw,
       metadataRaw: JSON.stringify(project),
       sourceKind: 'registered-snapshot',
@@ -121,88 +125,109 @@ export async function preparePortfolioRepositoryFullBackup({
   }
   // A stored document without a registry row is project data as well.
   for (const [id, document] of documents) {
-    if (registered.has(id) || document.absent || !isRecord(document.value)) continue;
+    if (registered.has(id) || document.absent) continue;
+    const readable = isRecord(document.value);
+    if (!readable && !document.unreadable) continue;
     entries.push({
       id,
       name: id,
-      snapshotRaw: JSON.stringify(document.value),
+      snapshotRaw: readable ? JSON.stringify(document.value) : null,
       metadataRaw: null,
       sourceKind: 'unregistered-snapshot',
     });
   }
   // Nothing to back up: confirmed for exactly this source.
   if (!entries.length) return { ok: false, reason: 'backup-empty', sourceState: before };
-  if (entries.length > FULL_BACKUP_LIMITS.assessments)
-    return {
-      ok: false,
-      reason: 'backup-assessment-limit',
-      assessmentCount: entries.length,
-      limit: FULL_BACKUP_LIMITS.assessments,
-    };
-  let built;
+  const files = [];
   try {
-    built = await buildFullAssessmentBackup(entries, {
-      appVersion: String(brand?.meta?.version || 'unknown'),
-      verifySnapshot,
-    });
+    const exportedAt = new Date().toISOString();
+    for (const part of splitFullBackupEntries(entries)) {
+      const built = await buildFullAssessmentBackup(part, {
+        appVersion: String(brand?.meta?.version || 'unknown'),
+        exportedAt,
+        verifySnapshot,
+      });
+      if (!built?.ok) return built || { ok: false, reason: 'backup-prepare-failed' };
+      files.push({ payload: built.payload, text: built.text });
+    }
   } catch (error) {
     return { ok: false, reason: 'backup-prepare-failed', error };
   }
-  if (!built?.ok) return built || { ok: false, reason: 'backup-prepare-failed' };
   // Hashing and validation yield: a commit in between would make the file a
   // mix of two states. Recheck rows and document revisions.
   if (sourceState() !== before) return { ok: false, reason: 'backup-source-changed' };
-  const assessments = built.payload.assessments;
-  const restorableCount = assessments.filter(
-    (entry) => entry.manifest.status === 'restorable',
-  ).length;
+  const assessments = files.flatMap(({ payload }) => payload.assessments);
+  const notRestorable = assessments
+    .filter((entry) => entry.manifest.status !== 'restorable')
+    .map(({ id, name, manifest }) => ({ id, name, reason: manifest.reason }));
+  const restorableCount = assessments.length - notRestorable.length;
   const withoutSnapshotCount = assessments.filter((entry) => entry.snapshotRaw === null).length;
   return {
-    ...built,
+    ok: true,
+    ...files[0],
+    files,
+    coverage: notRestorable.length ? 'mixed-recovery' : 'full',
     assessmentCount: entries.length,
     restorableCount,
     // Kept only as the original bytes (damaged snapshot) and entries without
     // any content: the console names them, never "all restorable".
     originalOnlyCount: assessments.length - restorableCount - withoutSnapshotCount,
     withoutSnapshotCount,
+    notRestorable,
     // The source the file was built from (checked before and after hashing).
     sourceState: before,
   };
 }
 
+function download(text, filename) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  try {
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.hidden = true;
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+}
+
 /**
  * Prepare and download the full backup. The result counts as a complete
- * backup only with `ok: true` (download initiated with every project).
+ * backup only with `ok: true` (download of every file initiated) and without
+ * an entry in `notRestorable`.
  */
 export async function downloadPortfolioRepositoryFullBackup(options = {}) {
   const prepared = await preparePortfolioRepositoryFullBackup(options);
   if (!prepared.ok) return prepared;
   try {
-    const blob = new Blob([prepared.text], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    const filename = buildPortfolioFilename(exportFileLabel(null, 'fullBackup'), 'json', {
-      now: prepared.payload.exportedAt,
-    });
-    try {
-      anchor.href = url;
-      anchor.download = filename;
-      anchor.hidden = true;
-      document.body.appendChild(anchor);
-      anchor.click();
-    } finally {
-      anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    const { files, payload } = prepared;
+    const label = exportFileLabel(null, 'fullBackup');
+    const filenames = files.map((_, index) =>
+      buildPortfolioFilename(
+        files.length > 1 ? `${label}-${exportFilePart(index + 1, files.length)}` : label,
+        'json',
+        { now: payload.exportedAt },
+      ),
+    );
+    for (const [index, file] of files.entries()) {
+      // Browsers drop downloads that start at the same moment.
+      if (index) await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_GAP_MS));
+      download(file.text, filenames[index]);
     }
     return {
       ok: true,
-      filename,
+      filename: filenames.join(', '),
+      fileCount: files.length,
       downloadStatus: 'initiated',
       coverage: prepared.coverage,
       assessmentCount: prepared.assessmentCount,
       restorableCount: prepared.restorableCount,
       originalOnlyCount: prepared.originalOnlyCount,
       withoutSnapshotCount: prepared.withoutSnapshotCount,
+      notRestorable: prepared.notRestorable,
       sourceState: prepared.sourceState,
     };
   } catch (error) {

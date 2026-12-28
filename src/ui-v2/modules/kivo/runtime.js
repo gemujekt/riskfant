@@ -94,9 +94,9 @@ export function ensureRuntime(store) {
 export const aiact = () => getState('aiact') || {};
 export const friaSlice = () => getState('fria') || {};
 
-function commit(store) {
+function commit(store, options) {
   const slice = aiact();
-  store.set('euAiAct', clone(slice));
+  store.set('euAiAct', clone(slice), options);
 }
 
 export const currentQuestion = () => getModernAiActCurrentQuestion();
@@ -303,6 +303,15 @@ export const actions = {
     }
     commit(store);
   },
+  /** Brings back an earlier state of the check as it was, without an import review. */
+  restoreState(store, { euAiAct, fria }) {
+    setReplay(store, null);
+    restoreModernAiActRuntime(clone(euAiAct));
+    resetState('fria');
+    setState('fria', normalizeFriaSlice(fria));
+    store.set('fria', clone(getState('fria')), { silent: true });
+    commit(store);
+  },
   toggleCheck(store, item, checked) {
     toggleEuAiActComplianceRequirement({
       obligationId: item.obligationId,
@@ -313,9 +322,10 @@ export const actions = {
     });
     commit(store);
   },
+  // The two texts are stored while typing (lib/stored-text.js), so they do not draw the view again.
   evidence(store, evidenceKey, value) {
     setEuAiActComplianceEvidenceNote({ evidenceKey, value });
-    commit(store);
+    commit(store, { silent: true });
   },
   friaField(store, id, value) {
     // Writes field + updatedAt + dsfaComplement to the shared 'fria' slice and the document.
@@ -328,7 +338,7 @@ export const actions = {
     };
     resetState('fria');
     setState('fria', next);
-    store.set('fria', clone(next));
+    store.set('fria', clone(next), { silent: true });
   },
 };
 

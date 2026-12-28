@@ -11,6 +11,8 @@ import {
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
 import { UI_V2_MESSAGES } from '../src/i18n/ui-v2.js';
+import { store } from '../src/ui-v2/lib/store.js';
+import { evalThreat, threatByKey } from '../src/ui-v2/modules/risiko/model.js';
 
 const entry = (extra = {}) => ({
   threatId: 7,
@@ -44,6 +46,22 @@ assert.equal(JSON.stringify(input), before, 'no rating is changed');
 assert.equal(countReductionOnlyPlanned(findings), 1);
 assert.equal(countReductionWithoutMeasure(findings), 0);
 assert.equal(assessReductionEvidence(input, [measure('planned')]).plannedOnly, true);
+
+// The threat list (filter "Measures") shows the basis of the same rule.
+const basis = (plannedItems, status) => {
+  store.set('assessments', { 7: { relevant: true, plannedItems } });
+  store.set('measures.items', status ? [measure(status)] : []);
+  return evalThreat(threatByKey(7)).basis;
+};
+assert.equal(basis([], null), 'none');
+for (const status of ['rejected', 'deferred', 'risk_accepted'])
+  assert.equal(basis([], status), 'none', status);
+for (const status of ['open', 'planned', 'in_progress'])
+  assert.equal(basis([], status), 'planned', status);
+for (const status of ['implemented', 'verified'])
+  assert.equal(basis([], status), 'implemented', status);
+assert.equal(basis([{ source: 'custom', text: 'x', status: 'done' }], null), 'implemented');
+assert.equal(basis([{ source: 'custom', text: 'x', status: 'blocked' }], null), 'none');
 
 // One definition in every text that explains the term.
 const DEFINITION = {

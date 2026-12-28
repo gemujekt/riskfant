@@ -22,12 +22,14 @@ jobs:
       - name: Install riskfant
         run: git clone --quiet --depth 1 --branch v1.0.1 https://github.com/gemujekt/riskfant.git "$HOME/.riskfant" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$HOME/.riskfant/open-core"
       - name: riskfant assess
+        id: assess
         run: node "$HOME/.riskfant/open-core/bin/riskfant.mjs" assess riskfant.yaml --output json=riskfant-report.json --output sarif=riskfant.sarif --output markdown=riskfant-report.md
+      # The last two steps also run when the check fails, but only with reports of this run.
       - name: Job summary
-        if: always()
-        run: cat riskfant-report.md >> "$GITHUB_STEP_SUMMARY"
+        if: always() && steps.assess.outcome != 'skipped'
+        run: if [ -f riskfant-report.md ] && [ ! -L riskfant-report.md ]; then cat riskfant-report.md >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Upload SARIF
-        if: always()
+        if: always() && steps.assess.outcome != 'skipped'
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: riskfant.sarif

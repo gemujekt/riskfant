@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { isCalendarDate } from '../src/schema.js';
-import { OPEN_CORE, IN_APP_REPO } from './helpers.mjs';
+import { OPEN_CORE, IN_APP_REPO, runCli } from './helpers.mjs';
 import {
   loadCatalog,
   validateCatalog,
@@ -143,6 +144,38 @@ test('integrity rules reject broken references', () => {
   ]) {
     assert.ok(msgs.includes(part), part);
   }
+});
+
+test('risk levels: fixed ids in ascending order, the last one covers the highest score', () => {
+  const withBands = (mutate) => {
+    const c = structuredClone(raw);
+    mutate(c.scoring.bands);
+    return c;
+  };
+  for (const [name, mutate, message] of [
+    ['reversed', (b) => b.reverse(), /low, medium, high, critical/],
+    ['renamed', (b) => b.forEach((x, i) => (x.id = 'abcd'[i])), /low, medium, high, critical/],
+    ['one missing', (b) => b.splice(1, 1), /low, medium, high, critical/],
+    ['same limit twice', (b) => (b[1].max = b[0].max), /ascend/],
+    ['no limit in the middle', (b) => (b[1].max = null), /ascend/],
+    ['highest score not covered', (b) => (b[2].max = 9) && (b[3].max = 10), /highest score 11/],
+  ]) {
+    const { valid, errors } = validateCatalog(withBands(mutate));
+    assert.equal(valid, false, name);
+    assert.ok(
+      errors.some((e) => e.path.startsWith('/scoring/bands') && message.test(e.message)),
+      `${name}: ${JSON.stringify(errors)}`,
+    );
+  }
+  assert.equal(validateCatalog(withBands((b) => (b[3].max = null))).valid, true);
+
+  const dir = mkdtempSync(join(tmpdir(), 'riskfant-catalog-'));
+  const path = join(dir, 'catalog.json');
+  writeFileSync(path, JSON.stringify(withBands((b) => b.reverse())));
+  assert.equal(runCli(['catalog', 'validate', path]).code, 2);
+  const example = resolve(OPEN_CORE, 'examples/hr-knowledge-assistant/riskfant.yaml');
+  assert.equal(runCli(['assess', example, '--catalog', path]).code, 3);
+  rmSync(dir, { recursive: true });
 });
 
 test('schema violations are detected by both validators', () => {

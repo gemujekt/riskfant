@@ -11,6 +11,7 @@ import { afterPress, captureFocus, restoreFocus } from '../lib/focus.js';
 import { registerView, registerSearch } from '../lib/registry.js';
 import { t, getState } from '../lib/rkf.js';
 import { store } from '../lib/store.js';
+import { recordStep, revertAdded, revertEntries } from '../lib/undo.js';
 import { normalizeSystemTypes } from '../../core/analysis-state-adapter.js';
 import { SYSTEM_PROFILE_STATE_KEY } from '../../core/system-profile-state.js';
 import * as M from '../modules/risiko/model.js';
@@ -509,23 +510,6 @@ function editProfile(mutate) {
   for (const a of SP.PROFILE_AXES) profile[a] = [...profile[a]];
   mutate(profile);
   return saveProfile(profile);
-}
-/** Snapshot of everything a profile change writes (for undo). */
-// The version history is part of the snapshot: an undone reset leaves no history entry behind.
-function projectSnapshot() {
-  return JSON.parse(
-    JSON.stringify({
-      project: store.doc.project || {},
-      system: store.doc.system || {},
-      versioning: store.doc.versioning ?? null,
-    }),
-  );
-}
-function restoreSnapshot(snap) {
-  store.set('project', snap.project, { silent: true });
-  store.set('system', snap.system, { silent: true });
-  if (snap.versioning) store.set('versioning', snap.versioning, { silent: true });
-  store.emit({ type: 'doc', path: 'project' });
 }
 function historyNote(note) {
   store.update('versioning', (v) => {
@@ -1065,9 +1049,14 @@ function toAssessment(ctx) {
 }
 
 function resetProfile(ctx, draw) {
-  const before = projectSnapshot();
+  // The project fields follow from the profile, so they go back with it or stay with it.
+  const done = recordStep(
+    { project: revertEntries, system: revertEntries, 'versioning.history': revertAdded },
+    { whole: true },
+  );
   saveProfile(SP.emptySystemProfile());
   historyNote(t('v2.sp.history.reset'));
+  const undo = done();
   const ui = spUi();
   ui.step = null;
   ui.lastNote = '';
@@ -1076,8 +1065,9 @@ function resetProfile(ctx, draw) {
   ctx.toast(t('v2.sp.toast.reset'), {
     saved: true,
     undo: () => {
-      restoreSnapshot(before);
+      const undone = undo();
       draw();
+      return undone;
     },
   });
 }

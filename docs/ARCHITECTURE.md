@@ -124,7 +124,7 @@ The application saves every change automatically. It uses the storage mechanisms
 | Mechanism | What is stored | Removed by "Data inventory & deletion" |
 |---|---|---|
 | IndexedDB, assessment database | The authoritative state: assessment documents, revisions, recovery points and the list of assessments in the portfolio | Yes |
-| IndexedDB, working-file links | The browser's handle and the file name of a linked working file; for an encrypted working file also the private key while continuous saving is active | Yes |
+| IndexedDB, working-file links | The browser's handle and the file name of a linked working file, with checksums of the state last matched with it; for an encrypted working file also the private key while continuous saving is active | Yes |
 | `localStorage` | A journal of changes that are not yet confirmed in the database, restore metadata, the backup reminder and the time of the last project backup | Yes |
 | `localStorage` | Language and appearance | Only when you choose to delete settings as well |
 | `localStorage`, `sessionStorage` | Short-lived technical markers: the lock that keeps two tabs from writing at the same time, and hand-over markers when a tab reloads. No assessment content | No, they expire |
@@ -182,7 +182,7 @@ The checks for a project file, as implemented in `src/core/`:
 - **Size and shape.** At most 10 MiB. Nesting depth, number of values, array lengths and object sizes are bounded. Keys that could alter object prototypes (`__proto__`, `prototype`, `constructor`) are refused.
 - **Closed structure.** Only known fields are accepted at every level. An unknown field is an error, not something that is silently ignored.
 - **Integrity.** The file carries a SHA-256 hash over its canonical JSON (keys sorted, no whitespace). A file that was changed or damaged after export fails this check.
-- **Catalogue and risk model.** The file names the catalogue version and the risk model it was created with. A file that refers to threats or mitigations this build does not know is rejected with a message that asks for an update. A file of an assessment with an imported catalogue carries that catalogue in full; it is validated like a direct catalogue import. A file of an assessment with a portfolio profile carries that profile, and with it the risk model of the ratings.
+- **Catalogue and risk model.** The file names the catalogue version and the risk model it was created with. A file that refers to threats or mitigations this build does not know is rejected with a message that asks for an update. A file of an assessment with an imported catalogue carries that catalogue in full; it is validated like a direct catalogue import. A file of an assessment with a portfolio profile carries that profile, and with it the risk model of the ratings. A measure of the profile may be linked to a threat that the catalogue of the assessment does not contain; the file is read, and the measure is not offered for that threat.
 - **No silent replacement.** An invalid file never opens a confirmation dialog. A cancelled confirmation never touches the open assessment. Before replacing an assessment with content, the application offers to back it up first.
 
 Every failure maps to one typed reason, for example file too large, not JSON, wrong file type, newer version, integrity check failed or incompatible risk model, and the message says what to do next.

@@ -36,6 +36,6 @@ threats:
     inherent: { likelihood: 2, exploitability: 3 }
     residual: { likelihood: 1, exploitability: 2 }
     protectionNeed: 3
-    justification: Contract data only after sign-in and only for the own customer account.
+    justification: Contract data only after sign-in and only for the customer's own account.
     mitigations:
       T-016.mit.4: implemented

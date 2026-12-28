@@ -520,20 +520,12 @@ function stringValue(value) {
   return String(value).trim();
 }
 
-function domText(id) {
-  try {
-    if (typeof document === 'undefined') return '';
-    return stringValue(document.getElementById(id)?.textContent);
-  } catch {
-    return '';
-  }
-}
-
 /**
  * Resolve the current assessment document version from the state surfaces.
  *
- * This intentionally avoids the window global `window._verLabel`. Export modules
- * read the flushed snapshot, project metadata, or the visible version labels.
+ * An empty source means the open assessment, whose version the interface provides
+ * (registerExportIdentityProvider). Any other assessment names its version itself: the
+ * version of the open one never stands in for it.
  *
  * @param {object} [source={}] Autosave snapshot, project metadata, or export model
  * @param {string} [fallback=''] Value used when no version is known
@@ -553,9 +545,7 @@ export function resolveDocumentVersionLabel(source = {}, fallback = '') {
     versioning?.current,
     versioning?.num,
     versioning?.label,
-    domText('cur-ver-inline'),
-    domText('cur-ver-badge'),
-    domText('rkf-ver-label'),
+    Object.keys(source || {}).length ? '' : providedExportIdentity()?.documentVersion,
     fallback,
   ];
 

@@ -253,6 +253,13 @@ export default {
     'v2.kivo.export.importTooLarge': 'Die Datei ist größer als das unterstützte Maximum von 32 MB.',
     'v2.kivo.export.importInvalidJson': 'Die Datei enthält kein gültiges JSON.',
     'v2.kivo.export.importNoStatus': 'Die Datei enthält keinen EU-KI-VO-Status.',
+    'v2.kivo.export.importRestorePoint':
+      'Der aktuelle Stand bleibt erhalten, solange dieser Browsertab geöffnet ist. Unter „Exporte & Berichte“ holen Sie ihn bei „Statusdatei einlesen“ mit „Stand vor dem Import wiederherstellen“ zurück.',
+    'v2.kivo.export.restoreBefore': 'Stand vor dem Import wiederherstellen',
+    'v2.kivo.export.restoreBeforeText':
+      'Der EU-KI-VO-Check dieses Assessments wird durch den Stand vor dem Import vom {date} ersetzt. Eingaben, die Sie seit dem Import im EU-KI-VO-Check gemacht haben, gehen verloren.',
+    'v2.kivo.export.restoreBeforeConfirm': 'Wiederherstellen',
+    'v2.kivo.export.restoreBeforeDone': 'Der Stand vor dem Import ist wiederhergestellt.',
 
     // Classification view (einstufung.js)
     'v2.kivo.ein.eyebrow': 'EU-KI-VO-Check nach VO (EU) 2024/1689',
@@ -846,6 +853,13 @@ export default {
     'v2.kivo.export.importTooLarge': 'The file exceeds the supported maximum of 32 MB.',
     'v2.kivo.export.importInvalidJson': 'The file does not contain valid JSON.',
     'v2.kivo.export.importNoStatus': 'The file does not contain an EU AI Act status.',
+    'v2.kivo.export.importRestorePoint':
+      'The current state is kept while this browser tab is open. To bring it back, open “Exports & reports” and choose “Restore state before import” at “Import status file”.',
+    'v2.kivo.export.restoreBefore': 'Restore state before import',
+    'v2.kivo.export.restoreBeforeText':
+      'The EU AI Act Check of this assessment is replaced by the state before the import of {date}. Entries you have made in the EU AI Act Check since the import are lost.',
+    'v2.kivo.export.restoreBeforeConfirm': 'Restore',
+    'v2.kivo.export.restoreBeforeDone': 'The state before the import has been restored.',
 
     // Classification view (einstufung.js)
     'v2.kivo.ein.eyebrow': 'EU AI Act Check under Regulation (EU) 2024/1689',

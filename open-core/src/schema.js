@@ -69,6 +69,8 @@ function typeOf(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
   if (Number.isInteger(value)) return 'integer';
+  // Plain objects only: the entries of a Map or a Set are no properties, so nobody would check them.
+  if (typeof value === 'object') return Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
   return typeof value;
 }
 

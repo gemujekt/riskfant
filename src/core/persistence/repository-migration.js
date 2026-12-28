@@ -83,6 +83,37 @@ export async function repositoryMigrationId(scopeKey, sourceDigest) {
   return canonicalHash({ kind: 'repository-migration', scope: scopeKey, sourceDigest });
 }
 
+// Identities a published manifest had before its last rewrites (oldest first, not part of the digest).
+const FORMER_MARKERS_MAX = 4;
+const formerMarkers = (manifest) =>
+  Array.isArray(manifest.formerMarkers) ? manifest.formerMarkers.filter(validMarkerSync) : [];
+
+/** Former identities of the manifest that replaces `manifest`. */
+export function formerMarkersAfter(manifest, replaced) {
+  return [...formerMarkers(manifest), replaced].slice(-FORMER_MARKERS_MAX);
+}
+
+/**
+ * Whether `marker` names an identity this published manifest had before a rewrite. The browser writes
+ * localStorage to disk later than IndexedDB, so after a crash the marker can name one again although
+ * the rewrite was confirmed. The first identity is derived from its source, every later one is random:
+ * it is recognised as well when the rewriting version kept no list. A marker that names anything else,
+ * such as an identity this database never had, does not match.
+ */
+export async function namesFormerIdentity(manifest, marker) {
+  if (manifest.state !== 'indexeddb' || !marker || marker.migrationId === manifest.migrationId)
+    return false;
+  if (
+    formerMarkers(manifest).some((former) =>
+      ['migrationId', 'sourceDigest', 'manifestDigest', 'count'].every(
+        (field) => former[field] === marker[field],
+      ),
+    )
+  )
+    return true;
+  return marker.migrationId === (await repositoryMigrationId(manifest.scope, marker.sourceDigest));
+}
+
 export function validMigrationRecord(record, scope) {
   return (
     isJsonRecord(record) &&
@@ -184,11 +215,17 @@ export function createRepositoryMigration({
     return { ok: true, record, state: record.state };
   }
 
-  async function getMigrationStatus() {
+  /** `marker`: the identity the external marker names now (to recognise one that fell back). */
+  async function getMigrationStatus({ marker = null } = {}) {
     return safely(async () => {
       const result = await readRecord();
       if (!result.ok || result.state === 'none') return result;
       const { record } = result;
+      const markerSync = validMarkerSync(record.markerSync)
+        ? record.markerSync
+        : (await namesFormerIdentity(record, marker))
+          ? marker
+          : null;
       return {
         ok: true,
         state: record.state,
@@ -197,14 +234,14 @@ export function createRepositoryMigration({
         digest: record.digest,
         count: record.entries.length,
         // Identity the external marker still names after a rewrite.
-        markerSync: validMarkerSync(record.markerSync)
+        markerSync: markerSync
           ? {
-              migrationId: record.markerSync.migrationId,
-              sourceDigest: record.markerSync.sourceDigest,
-              ...(record.markerSync.manifestDigest !== undefined
-                ? { manifestDigest: record.markerSync.manifestDigest }
+              migrationId: markerSync.migrationId,
+              sourceDigest: markerSync.sourceDigest,
+              ...(markerSync.manifestDigest !== undefined
+                ? { manifestDigest: markerSync.manifestDigest }
                 : {}),
-              ...(record.markerSync.count !== undefined ? { count: record.markerSync.count } : {}),
+              ...(markerSync.count !== undefined ? { count: markerSync.count } : {}),
             }
           : null,
       };

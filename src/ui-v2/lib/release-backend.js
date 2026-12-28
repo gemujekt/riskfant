@@ -9,7 +9,7 @@
 // Cells: the assessment autosave blob (AUTOSAVE_KEY) and the GDPR state (riskfant.gdpr.v1) of
 // one assessment. Every commit goes through submitWorkingCells: a refused commit is reported to the
 // persistence error UI and the lifecycle.
-import { AUTOSAVE_KEY } from '../../contracts.js';
+import { AUTOSAVE_KEY, KEY_ASSESSMENT_CUSTOMIZATION_PROFILE } from '../../contracts.js';
 import { GDPR_STORAGE_KEY, normalizeGdprState } from '../../core/dsgvo-state.js';
 import { isWorkingWindowHandoffActive } from '../../core/working-window-handoff.js';
 import { encodeAssessmentAutosaveBlob } from '../../core/assessment-persistence-port.js';
@@ -75,6 +75,10 @@ export function createReleaseBackend({
   const confirmed = new Map();
   const memory = new Map();
   let current = null;
+  // The stored document `current` was loaded from. Every commit names it, so the storage refuses the
+  // cells of one assessment while another one is selected.
+  let documentId = null;
+  const binding = () => (portfolio ? { documentId } : {});
   const session = {
     get(k) {
       try {
@@ -101,8 +105,22 @@ export function createReleaseBackend({
       }
     },
   };
+  /**
+   * The profile of an assessment is stored twice, and both copies must match. An import that replaces it
+   * writes the separate copy first: when the rest and the way back fail, that copy is still to be saved.
+   */
+  const unsavedProfile = () => {
+    const own = current.customizationProfile;
+    if (!own?.provenance?.fingerprint || (portfolio && portfolio.activeId() !== documentId)) return [];
+    const stored = readWorkingCell(KEY_ASSESSMENT_CUSTOMIZATION_PROFILE);
+    return stored && !stored.includes(own.provenance.fingerprint)
+      ? [{ key: KEY_ASSESSMENT_CUSTOMIZATION_PROFILE, value: JSON.stringify(own) }]
+      : [];
+  };
   const unsavedCells = () =>
-    current ? cellsOf(current).filter((c) => confirmed.get(c.key) !== c.value) : [];
+    current
+      ? [...cellsOf(current).filter((c) => confirmed.get(c.key) !== c.value), ...unsavedProfile()]
+      : [];
   // Loading completes a document (assessment id of a first start or a new project, reader
   // envelope, normalized GDPR state), so its cells can differ from the stored ones although the
   // user changed nothing. Left unsaved, the lifecycle would treat that difference as unsaved work
@@ -125,7 +143,9 @@ export function createReleaseBackend({
       const changed = unsavedCells();
       if (!changed.length) return;
       Promise.resolve()
-        .then(() => submitWorkingCells(changed, { source: 'ui-v2-store', report: false }))
+        .then(() =>
+          submitWorkingCells(changed, { source: 'ui-v2-store', report: false, ...binding() }),
+        )
         .then((result) => {
           if (result?.ok === true) for (const c of changed) confirmed.set(c.key, c.value);
         })
@@ -137,12 +157,29 @@ export function createReleaseBackend({
 
   const backend = {
     loadWorkspace() {
+      const activeId = portfolio ? portfolio.activeId() : WORKING_ID;
+      // Every project of the registry. The open one is the bound working document (`doc`), the others
+      // are read from their stored snapshots (read only, for the overview).
+      const items = (doc, stamp) =>
+        portfolio.projects().map((p) => ({
+          id: p.id,
+          name: p.name || t('v2.views.common.newAssessment'),
+          createdAt: p.createdAt || stamp,
+          updatedAt: p.updatedAt || p.lastModified || p.createdAt || stamp,
+          dataset: 'eigen',
+          ...(p.id === activeId ? { doc } : portfolio.readDoc(p.id)),
+        }));
+      // No project is open: there is no working document to read or to complete.
+      if (!activeId) {
+        const list = items(null, new Date().toISOString());
+        current = null;
+        documentId = null;
+        return { version: 1, activeId: null, items: list };
+      }
       // Never mistake an unreadable document for an empty one: the boot fails into the recovery screen.
       const autosave = captureWorkingAssessmentAutosave();
       if (!autosave.ok)
         throw Object.assign(new Error('ui-v2-working-document-unreadable'), { details: autosave });
-      for (const key of [AUTOSAVE_KEY, GDPR_STORAGE_KEY])
-        confirmed.set(key, readWorkingCell(key) ?? null);
       const gdpr = readWorkingJson(GDPR_STORAGE_KEY, { fallback: null, objectOnly: true });
       const doc = foldAiActCopies({ ...emptyDoc(), ...(autosave.missing ? {} : autosave.blob) });
       // The write-back after the load also renews a risk level stored by an earlier version.
@@ -158,11 +195,18 @@ export function createReleaseBackend({
           doc.system = { ...doc.system, name: active.name };
         }
       }
-      current = doc;
-      writeBackAfterLoad();
+      // Only a complete load replaces the state of the previous document.
+      const loaded = (activeId) => {
+        for (const key of [AUTOSAVE_KEY, GDPR_STORAGE_KEY])
+          confirmed.set(key, readWorkingCell(key) ?? null);
+        current = doc;
+        documentId = activeId;
+        writeBackAfterLoad();
+      };
       const now = new Date().toISOString();
       const stamp = doc.lastSaved || doc.savedAt || doc.updatedAt || now;
-      if (!portfolio)
+      if (!portfolio) {
+        loaded(null);
         return {
           version: 1,
           activeId: WORKING_ID,
@@ -177,26 +221,25 @@ export function createReleaseBackend({
             },
           ],
         };
-      // Portfolio: every project of the registry; the active one is the bound working document, the
-      // others are read from their stored snapshots (read only, for the overview).
-      const activeId = portfolio.activeId();
-      const items = portfolio.projects().map((p) => ({
-        id: p.id,
-        name: p.name || t('v2.views.common.newAssessment'),
-        createdAt: p.createdAt || stamp,
-        updatedAt: p.updatedAt || p.lastModified || p.createdAt || stamp,
-        dataset: 'eigen',
-        doc: p.id === activeId ? doc : portfolio.docOf(p.id),
-      }));
-      return { version: 1, activeId, items };
+      }
+      const list = items(doc, stamp);
+      loaded(activeId);
+      return { version: 1, activeId, items: list };
     },
     /** `report: false` for a repeated attempt: the first failure is already shown. */
     saveWorkspace(ws, { report = true } = {}) {
-      const item = ws.items.find((i) => i.id === ws.activeId) || ws.items[0];
-      current = item?.doc || null;
+      if (ws.activeId === null) return { ok: false, reason: 'portfolio-no-active-project' };
+      const item = ws.items.find((i) => i.id === ws.activeId);
+      // The open one is being deleted: its content is not replaced by the one of another assessment.
+      if (!item) return { ok: true, unchanged: true };
+      current = item.doc;
       const changed = unsavedCells();
       if (!changed.length) return { ok: true, unchanged: true };
-      return submitWorkingCells(changed, { source: 'ui-v2-store', report }).then((result) => {
+      return submitWorkingCells(changed, {
+        source: 'ui-v2-store',
+        report,
+        ...binding(),
+      }).then((result) => {
         if (result?.ok === true) {
           for (const c of changed) confirmed.set(c.key, c.value);
           portfolio?.syncSoon();
@@ -228,7 +271,8 @@ export function createReleaseBackend({
   registerWorkingStateSource({
     hasPending: () => getStore().hasPending || unsavedCells().length > 0,
     captureUnsavedCells: () => unsavedCells().map((c) => [c.key, c.value]),
-    ownedKeys: () => [AUTOSAVE_KEY, GDPR_STORAGE_KEY],
+    ownedKeys: () => [AUTOSAVE_KEY, GDPR_STORAGE_KEY, KEY_ASSESSMENT_CUSTOMIZATION_PROFILE],
+    ...(portfolio ? { documentId: () => documentId } : {}),
     flush: () => getStore().flush(),
   });
   globalThis.addEventListener?.('beforeunload', (event) => {

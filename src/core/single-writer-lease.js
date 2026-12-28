@@ -75,8 +75,22 @@ export function parseSingleWriterLease(raw) {
   };
 }
 
+// All tabs share one clock and set a lease or a candidacy for one period at a time. One that reaches
+// further ahead was written before the clock was set back and says nothing about a living tab.
+const CLOCK_SET_BACK_MS = SINGLE_WRITER_LEASE_TTL_MS * 2;
+
 export function isSingleWriterLeaseLive(lease, now = Date.now()) {
-  return Boolean(lease && Number.isFinite(now) && lease.expiresAt > now);
+  return Boolean(
+    lease &&
+      Number.isFinite(now) &&
+      lease.expiresAt > now &&
+      lease.expiresAt <= now + CLOCK_SET_BACK_MS,
+  );
+}
+
+/** A contender of the election counts for two periods after its start. */
+export function isSingleWriterCandidateLive(createdAt, now = Date.now()) {
+  return Number.isFinite(createdAt) && Math.abs(now - createdAt) <= CLOCK_SET_BACK_MS;
 }
 
 export function ownsSingleWriterLease(lease, ownerId, token, now = Date.now()) {

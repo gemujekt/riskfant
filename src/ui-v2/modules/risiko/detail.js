@@ -5,9 +5,11 @@ import * as __rkfAi from '../vorschlaege/index.js';
 // copyInherentToResidual, clearPanel, withPlannedItems …).
 import { h, icon, fmtDate } from '../../lib/dom.js';
 import { store } from '../../lib/store.js';
+import { storedTextArea } from '../../lib/stored-text.js';
 import { toast, dialog, popover, closePopover, confirmDialog } from '../../shell/services.js';
 import { getMitigationInfo } from '../../../data/threats/mitigation-info.js';
 import { getMitigationClassification } from '../../../data/threats/mitigation-classifications.js';
+import { isRegisterMeasureOf, plannedMeasureState } from '../../../export/planned-measure-state.js';
 import * as M from './model.js';
 import { t } from '../../lib/rkf.js';
 import { lang, pick } from '../../lib/lang.js';
@@ -25,6 +27,7 @@ import { renderMatrix } from './matrix.js';
 import { originLabel } from './origin-label.js';
 import { residualAboveInherent } from './result-rules.js';
 import { customThreatDialog, deleteCustomThreat } from './catalog.js';
+import { measureInput } from './measure-input.js';
 import { emptyText } from '../../lib/empty.js';
 
 const SECTIONS = [
@@ -313,7 +316,8 @@ function watchSections(nav) {
 }
 
 function copyLink(th) {
-  const url = `${location.origin}${location.pathname}#/risiko/bedrohungen?t=${th.number}`;
+  // Not from location.origin: for a local file Firefox reports it as "null".
+  const url = `${location.href.split(/[?#]/)[0]}#/risiko/bedrohungen?t=${th.number}`;
   const done = () =>
     toast(M.tt('toast.linkCopied', { name: th.name }).replace('{name}', th.name), {
       kind: 'success',
@@ -483,27 +487,23 @@ function decisionSection(th, e) {
   );
 }
 
-/** Text area writing silently on each input (no re-render while typing), emitting once on blur. */
+/** Text of a threat entry (justification), stored while typing. */
 function textArea(id, value, placeholder, writerFactory, th) {
   const writer = writerFactory();
-  return h(
-    'textarea',
-    {
-      class: 'input rk-grow',
-      id,
-      'data-fk': id,
-      placeholder,
-      oninput: (ev) => {
-        const v = ev.target.value;
-        const a = store.get('assessments', {}) || {};
-        const cur = M.TH.normalizeEntry(M.TH.readThreatEntry(a, th.key) || M.TH.blankEntry());
-        a[th.key] = writer(cur, v);
-        store.set('assessments', a, { silent: true });
-      },
-      onchange: () => store.emit({ type: 'doc', path: 'assessments' }),
+  return storedTextArea({
+    class: 'input rk-grow',
+    id,
+    'data-fk': id,
+    placeholder,
+    value,
+    path: 'assessments',
+    write: (v) => {
+      const a = store.get('assessments', {}) || {};
+      const cur = M.TH.normalizeEntry(M.TH.readThreatEntry(a, th.key) || M.TH.blankEntry());
+      a[th.key] = writer(cur, v);
+      store.set('assessments', a, { silent: true });
     },
-    value || '',
-  );
+  });
 }
 
 // ── Bewertung ──────────────────────────────────────────────────────────────
@@ -533,7 +533,9 @@ function assessmentSection(th, e, m, relevant) {
   };
   const sAxis = shared[0];
   const sVal = sAxis ? e.inherent.values[sAxis.key] : null;
-  const sLevel = sAxis?.levels.find((l) => Number(l.value) === Number(sVal));
+  // Without a value there is no level: Number(null) would read as level 0.
+  const sLevel =
+    sVal == null ? null : sAxis.levels.find((l) => Number(l.value) === Number(sVal));
   const sbBlock = sAxis
     ? h(
         'div',
@@ -934,13 +936,10 @@ const profileItem = (th, mit) => ({
   locale: lang(),
   controlId: mit.id,
 });
+/** Threat as the shared rules for planned measures read it (export/planned-measure-state.js). */
+const sharedThreat = (th) => (th.custom ? th : th.raw);
 /** Register entry of a planned item (same catalogue mitigation or same title, not closed). */
-function registerMatch(th, item, x) {
-  const cid = M.plannedControlId(th, item);
-  return (
-    (cid && x.origin?.catalogMitigationId === cid) || M.hasTitle(x, M.plannedDisplay(th, item))
-  );
-}
+const registerMatch = (th, item, x) => isRegisterMeasureOf(item, sharedThreat(th), x);
 
 function addPlanned(th, items, msgOne) {
   const undo = M.setEntry(th.key, (en) =>
@@ -1322,7 +1321,7 @@ function measuresSection(th, e, ctx, relevant) {
     .filter(Boolean)
     .join(', ');
   const waiting = planned.filter((it) => !linked.some((x) => registerMatch(th, it, x))).length;
-  let customText = '';
+  const { own } = measureInput();
   // One way to add an own measure: it is linked to the threat here and becomes a register entry via
   // "Als Maßnahme anlegen" (measure management).
   const customInput = h('input', {
@@ -1331,22 +1330,25 @@ function measuresSection(th, e, ctx, relevant) {
     placeholder: M.tt('threat.plannedCustomPlaceholder', {}, ''),
     'aria-label': t('v2.risiko.detail.individualMeasure'),
     'data-fk': 'pc-' + th.key,
+    value: own[th.key] || '',
     oninput: (ev) => {
-      customText = ev.target.value;
+      own[th.key] = ev.target.value;
     },
     onkeydown: (ev) => {
       if (ev.key === 'Enter') addCustom();
     },
   });
   const addCustom = () => {
-    if (!customText.trim()) {
+    const text = (own[th.key] || '').trim();
+    if (!text) {
       toast(M.tt('measures.toast.titleRequired', {}, ''), { kind: 'warning' });
       customInput.focus();
       return;
     }
+    delete own[th.key];
     addPlanned(
       th,
-      [{ source: 'custom', text: customText.trim() }],
+      [{ source: 'custom', text }],
       M.tt('toast.mitigationAdded', {}, 'Geplante Maßnahme hinzugefügt.'),
     );
   };
@@ -1453,7 +1455,9 @@ function measuresSection(th, e, ctx, relevant) {
               { class: 'rk-planned' },
               planned.map((it, idx) => {
                 const txt = M.plannedDisplay(th, it);
-                const reg = linked.find((x) => registerMatch(th, it, x));
+                // An item in the register shows the status and the deadline of its measure.
+                const state = plannedMeasureState(it, sharedThreat(th), linked);
+                const reg = state.measure;
                 return h(
                   'li',
                   { class: `rk-pl ${it.source === 'recommended' ? 'rec' : 'cus'}` },
@@ -1470,24 +1474,14 @@ function measuresSection(th, e, ctx, relevant) {
                           : profileControlIdOf(it)
                             ? t('v2.risiko.profile.origin')
                             : t('v2.risiko.detail.individual'),
-                        // Without measure management a measure is only planned: no implementation status.
-                        it.status
+                        // Without a status the measure is only planned, the button takes it over.
+                        state.status
                           ? t('v2.risiko.detail.plannedStatus', {
-                              status:
-                                {
-                                  open: t('v2.risiko.plannedStatus.open'),
-                                  in_progress: t('v2.risiko.plannedStatus.inProgress'),
-                                  done: t('v2.risiko.plannedStatus.done'),
-                                  blocked: t('v2.risiko.plannedStatus.blocked'),
-                                }[it.status] || it.status,
+                              status: M.statusName(state.status),
                             })
                           : null,
                         it.owner,
-                        // A planned item linked to a register measure shows the deadline of that
-                        // measure (one source), not a date of its own.
-                        (reg ? reg.dueDate : it.dueDate)
-                          ? fmtDate(reg ? reg.dueDate : it.dueDate)
-                          : null,
+                        state.dueDate ? fmtDate(state.dueDate) : null,
                       ]
                         .filter(Boolean)
                         .join(', '),

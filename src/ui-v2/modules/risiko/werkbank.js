@@ -945,16 +945,13 @@ function bulkBar(s, evs, draw) {
   return bar;
 }
 function bulkWrite(keys, fn, msg) {
-  const before = M.snapshot('assessments');
-  store.update('assessments', (a) => {
-    a = a || {};
+  const undo = M.updateAssessments((a) => {
     for (const k of keys) {
       const cur = M.TH.normalizeEntry(M.TH.readThreatEntry(a, k) || M.TH.blankEntry());
       a[k] = fn(cur);
     }
-    return a;
   });
-  toast(msg, { undo: M.undoAssessments(before), kind: 'success' });
+  toast(msg, { undo, kind: 'success' });
 }
 function bulkNotRelevant(keys) {
   let note = '';

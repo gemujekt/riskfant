@@ -11,6 +11,8 @@ export default {
       'Die gespeicherten Antworten des EU-KI-VO-Checks widersprechen sich. Es wurde keine Datei erstellt, die Daten bleiben unverändert. Öffnen Sie die Einstufung und beantworten Sie die letzte Frage erneut.',
     'v2.views.bridge.exportFailed':
       'Der Export ist fehlgeschlagen; es wurde keine Datei erstellt. {detail}',
+    'v2.views.bridge.exportWaiting':
+      'Der Export startet, sobald der laufende Export fertig ist.',
     'v2.views.bridge.installFailed':
       'Der Stand konnte nicht an den Exporter übergeben werden: {detail}. Es wurde keine Datei erstellt.',
     'v2.views.common.all': 'Alle',
@@ -116,7 +118,9 @@ export default {
     'v2.views.overview.toSystemInfo': 'Zur Systeminfo',
     'v2.views.pf.actionsFor': 'Aktionen für {name}',
     'v2.views.pf.backupStorage': 'Sicherung & Speicher',
+    'v2.views.pf.badge.damaged': 'nicht lesbar',
     'v2.views.pf.badge.imported': 'Neu importiert',
+    'v2.views.pf.badge.notLoaded': 'nicht geladen',
     'v2.views.pf.badge.open': 'geöffnet',
     'v2.views.pf.badge.restored': 'wiederhergestellt',
     'v2.views.pf.catalog.current': 'aktuell',
@@ -155,6 +159,10 @@ export default {
     'v2.views.pf.import': 'Importieren',
     'v2.views.pf.isolation':
       'Jedes Assessment wird getrennt gespeichert. Wenn Sie ein anderes öffnen, sehen Sie genau dessen Stand.',
+    'v2.views.pf.lastClosed.heldBack':
+      'Der Start mit dem zuletzt geöffneten Assessment wurde zweimal abgebrochen, deshalb bleibt es geschlossen. Seine gespeicherten Daten sind unverändert.',
+    'v2.views.pf.lastClosed.notLoaded':
+      'Das zuletzt geöffnete Assessment konnte beim Start nicht geladen werden. Seine gespeicherten Daten sind unverändert.',
     'v2.views.pf.measuresOpen': '{n} offen',
     'v2.views.pf.measuresImplemented': '{n} umgesetzt, Wirksamkeit offen',
     'v2.views.pf.menu.delete': 'Löschen …',
@@ -168,6 +176,8 @@ export default {
     'v2.views.pf.menu.unlink': 'Arbeitsdatei-Verknüpfung lösen',
     'v2.views.pf.navCount': '{n} Assessments',
     'v2.views.pf.navCountOne': '{n} Assessment',
+    'v2.views.pf.noneOpen':
+      'Es ist kein Assessment geöffnet. Öffnen Sie eines aus der Liste oder legen Sie ein neues an.',
     'v2.views.pf.new.browser': 'Nur in diesem Browser',
     'v2.views.pf.new.browserDesc': 'Schnell starten; Daten liegen nur in diesem Browserprofil.',
     'v2.views.pf.new.confirm': 'Anlegen',
@@ -184,6 +194,7 @@ export default {
     'v2.views.pf.new.vault': 'Verschlüsselte Arbeitsdatei',
     'v2.views.pf.new.vaultDesc':
       'Die Datei ist verschlüsselt und lässt sich nur mit ihrer Schlüsseldatei öffnen; diese separat verwahren.',
+    'v2.views.pf.openNow': 'Geöffnet ist jetzt „{name}“.',
     'v2.views.pf.rename.confirm': 'Umbenennen',
     'v2.views.pf.rename.label': 'Neuer Name',
     'v2.views.pf.rename.title': 'Assessment umbenennen',
@@ -207,6 +218,12 @@ export default {
       '{n} Assessment, {done} abgeschlossen, {active} in Bearbeitung, {outdated} mit älterem Katalogstand',
     'v2.views.pf.title': 'Portfolio',
     'v2.views.pf.toast.unlinked': 'Verknüpfung gelöst. Die Datei selbst bleibt erhalten.',
+    'v2.views.pf.unreadable.damaged':
+      'Die gespeicherten Daten sind beschädigt und lassen sich nicht öffnen. Unter „Sicherung & Speicher“, „Sichern & Wiederherstellen“ enthält die Notfallsicherung sie unverändert.',
+    'v2.views.pf.unreadable.delete':
+      '„{name}“ wird mit den nicht gelesenen Daten aus diesem Browser entfernt. Das lässt sich nicht rückgängig machen. Laden Sie vorher die Notfallsicherung herunter, wenn Sie die Daten noch brauchen.',
+    'v2.views.pf.unreadable.notLoaded':
+      'Die Angaben sind noch nicht geladen. Sie erscheinen, sobald Sie das Assessment öffnen.',
     'v2.views.pkg.adjusted': 'angepasst',
     'v2.views.pkg.busy': 'Import läuft …',
     'v2.views.pkg.catalogConflict': 'Abweichender Katalog',
@@ -410,6 +427,8 @@ export default {
     'v2.views.bridge.aiActUnreadable':
       'The stored answers of the EU AI Act Check contradict each other. No file was created, the data stays unchanged. Open the classification and answer the last question again.',
     'v2.views.bridge.exportFailed': 'The export failed; no file was created. {detail}',
+    'v2.views.bridge.exportWaiting':
+      'The export starts as soon as the running export has finished.',
     'v2.views.bridge.installFailed':
       'The current state could not be passed to the exporter: {detail}. No file was created.',
     'v2.views.common.all': 'All',
@@ -511,7 +530,9 @@ export default {
     'v2.views.overview.toSystemInfo': 'Go to system info',
     'v2.views.pf.actionsFor': 'Actions for {name}',
     'v2.views.pf.backupStorage': 'Backup & storage',
+    'v2.views.pf.badge.damaged': 'not readable',
     'v2.views.pf.badge.imported': 'Newly imported',
+    'v2.views.pf.badge.notLoaded': 'not loaded',
     'v2.views.pf.badge.open': 'currently open',
     'v2.views.pf.badge.restored': 'restored',
     'v2.views.pf.catalog.current': 'current',
@@ -548,6 +569,10 @@ export default {
     'v2.views.pf.import': 'Import',
     'v2.views.pf.isolation':
       'Each assessment is stored separately. When you open another one, you see exactly its state.',
+    'v2.views.pf.lastClosed.heldBack':
+      'Starting with the assessment opened last was aborted twice, so it stays closed. Its stored data is unchanged.',
+    'v2.views.pf.lastClosed.notLoaded':
+      'The assessment opened last could not be loaded at startup. Its stored data is unchanged.',
     'v2.views.pf.measuresOpen': '{n} open',
     'v2.views.pf.measuresImplemented': '{n} implemented, effectiveness open',
     'v2.views.pf.menu.delete': 'Delete …',
@@ -561,6 +586,7 @@ export default {
     'v2.views.pf.menu.unlink': 'Unlink working file',
     'v2.views.pf.navCount': '{n} assessments',
     'v2.views.pf.navCountOne': '{n} assessment',
+    'v2.views.pf.noneOpen': 'No assessment is open. Open one from the list or create a new one.',
     'v2.views.pf.new.browser': 'Only in this browser',
     'v2.views.pf.new.browserDesc': 'Quick start; data stays only in this browser profile.',
     'v2.views.pf.new.confirm': 'Create',
@@ -577,6 +603,7 @@ export default {
     'v2.views.pf.new.vault': 'Encrypted working file',
     'v2.views.pf.new.vaultDesc':
       'The file is encrypted and opens only with its key file; keep that file separately.',
+    'v2.views.pf.openNow': '“{name}” is open now.',
     'v2.views.pf.rename.confirm': 'Rename',
     'v2.views.pf.rename.label': 'New name',
     'v2.views.pf.rename.title': 'Rename assessment',
@@ -600,6 +627,12 @@ export default {
       '{n} assessment, {done} completed, {active} in progress, {outdated} with an older catalog version',
     'v2.views.pf.title': 'Portfolio',
     'v2.views.pf.toast.unlinked': 'Link removed. The file itself is kept.',
+    'v2.views.pf.unreadable.damaged':
+      'The stored data is damaged and cannot be opened. Under “Backup & storage”, “Back up & restore”, the emergency backup contains it unchanged.',
+    'v2.views.pf.unreadable.delete':
+      '“{name}” is removed from this browser together with the data that could not be read. This cannot be undone. Download the emergency backup first if you still need the data.',
+    'v2.views.pf.unreadable.notLoaded':
+      'The details have not been loaded yet. They appear as soon as you open the assessment.',
     'v2.views.pkg.adjusted': 'adjusted',
     'v2.views.pkg.busy': 'Importing …',
     'v2.views.pkg.catalogConflict': 'Different catalog',

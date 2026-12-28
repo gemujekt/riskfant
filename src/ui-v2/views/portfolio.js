@@ -11,6 +11,7 @@ import { classBadge } from '../modules/kivo/ui.js';
 import { ensureRuntime, aiact } from '../modules/kivo/runtime.js';
 import { THREAT_CATALOG, t } from '../lib/rkf.js';
 import { lang } from '../lib/lang.js';
+import { storagePortfolioText } from '../../i18n/storage-portfolio.js';
 import { __PORTFOLIO_I18N__ } from '../../portfolio/i18n-portfolio.js';
 import {
   assessmentMeta,
@@ -315,6 +316,9 @@ function liveEuSlice(it) {
 }
 /** One table row from an assessment of the workspace, computed from that row's document. */
 function rowOf(it) {
+  // Without a readable document there are no figures, never the ones of an empty assessment.
+  if (it.unreadable)
+    return { id: it.id, name: it.name, unreadable: it.unreadable, updatedAt: it.updatedAt };
   const d = it.doc || {};
   const eu = euClassOf(d, liveEuSlice(it));
   // The guided system profile as the document stores it; no tag without one, so a row never shows
@@ -534,6 +538,7 @@ function render(el, ctx) {
     h(
       'div',
       { class: 'page' },
+      openNotice(all),
       h(
         'div',
         { class: 'page-h' },
@@ -695,6 +700,27 @@ function render(el, ctx) {
   all.filter((r) => r.fresh).forEach((r) => setAssessmentMeta(r.id, { fresh: false }));
 }
 
+/** Why the assessment that was open last is not open now, and that none is open. */
+function openNotice(all) {
+  // Set by the start (ui-v2/app.js); gone as soon as an assessment is opened.
+  const closed = store.ui('pf.lastClosed', null);
+  const open = all.find((r) => r.active);
+  if (!closed && (open || !all.length)) return null;
+  return h(
+    'div',
+    { class: `callout ${closed ? 'warn' : 'neutral'}`, role: 'status', 'data-open-notice': '' },
+    icon(closed ? 'warn' : 'info', 14),
+    h(
+      'span',
+      {},
+      closed ? `${t(`v2.views.pf.lastClosed.${closed}`)} ` : null,
+      open
+        ? t('v2.views.pf.openNow', { name: cleanName(open.name) })
+        : t('v2.views.pf.noneOpen'),
+    ),
+  );
+}
+
 const menuBtn = (label, run, danger) =>
   h(
     'button',
@@ -741,6 +767,7 @@ function table(list, ctx) {
         'tbody',
         {},
         list.map((r) => {
+          if (r.unreadable) return unreadableRow(ctx, r);
           const [cl, tone] = classLabel()[r.eu] || [
             r.eu ? r.eu : t(r.euStarted ? 'v2.views.pf.euStarted' : 'v2.views.common.openState'),
             'neutral',
@@ -983,6 +1010,86 @@ function table(list, ctx) {
   );
 }
 
+/** Row of an assessment whose stored document could not be read: what is known, and the way out. */
+function unreadableRow(ctx, r) {
+  const damaged = r.unreadable === 'damaged';
+  const name = cleanName(r.name);
+  const remove = () =>
+    ctx.confirm({
+      title: P('portfolio.dlg.delete.title'),
+      text: t('v2.views.pf.unreadable.delete', { name }),
+      confirmLabel: P('portfolio.dlg.delete.confirm'),
+      danger: true,
+      onConfirm: () => deleteRow(ctx, r),
+    });
+  return h(
+    'tr',
+    { 'data-assessment': r.id, 'data-unreadable': r.unreadable },
+    h(
+      'td',
+      {},
+      h(
+        'div',
+        { class: 'stack-s' },
+        h('b', {}, name),
+        h(
+          'div',
+          { class: 'pf-tags' },
+          h(
+            'span',
+            { class: `pill ${damaged ? 'bad' : 'warn'}` },
+            t(damaged ? 'v2.views.pf.badge.damaged' : 'v2.views.pf.badge.notLoaded'),
+          ),
+        ),
+      ),
+    ),
+    h(
+      'td',
+      { colspan: '5' },
+      h(
+        'div',
+        { class: 'row' },
+        h(
+          'span',
+          { class: 'grow' },
+          t(damaged ? 'v2.views.pf.unreadable.damaged' : 'v2.views.pf.unreadable.notLoaded'),
+        ),
+        damaged
+          ? null
+          : h(
+              'button',
+              { class: 'btn s', type: 'button', onclick: () => openRow(ctx, r) },
+              t('v2.views.common.open'),
+            ),
+      ),
+    ),
+    h(
+      'td',
+      {},
+      h(
+        'button',
+        {
+          class: 'btn s ghost icon',
+          type: 'button',
+          'aria-label': t('v2.views.pf.actionsFor', { name }),
+          'data-probe': '',
+          onclick: (e) =>
+            ctx.popover(
+              e.currentTarget,
+              h(
+                'div',
+                { class: 'menu', role: 'menu' },
+                menuBtn(t('v2.views.pf.menu.delete'), remove, true),
+              ),
+              { width: 280 },
+            ),
+        },
+        icon('dots'),
+      ),
+    ),
+  );
+}
+
 const dpiaTr = (key, fallback = '') => {
   const v = t(key);
   return v && v !== key ? v : fallback;
@@ -1000,7 +1107,8 @@ const dpiaText = (s) =>
 function deleteRow(ctx, r) {
   const item = store.assessments().find((a) => a.id === r.id);
   if (!item) return;
-  const backup = JSON.parse(JSON.stringify(item.doc));
+  // What cannot be read cannot be brought back: the question before said so, and there is no undo.
+  const backup = item.unreadable ? null : JSON.parse(JSON.stringify(item.doc));
   const name = item.name;
   detachWorkfile(r.id);
   store.deleteAssessment(r.id);
@@ -1008,12 +1116,14 @@ function deleteRow(ctx, r) {
   ctx.go('portfolio');
   ctx.toast(P('portfolio.toast.deleted'), {
     saved: true,
-    undo: () => {
-      const id = store.createAssessment({ doc: backup, name, open: false });
-      setAssessmentMeta(id, { restored: true });
-      rerender?.();
-      return store.created(id);
-    },
+    undo:
+      backup &&
+      (() => {
+        const id = store.createAssessment({ doc: backup, name, open: false });
+        setAssessmentMeta(id, { restored: true });
+        rerender?.();
+        return store.created(id);
+      }),
   });
 }
 
@@ -1351,7 +1461,11 @@ function packageImport(ctx) {
     const r = await (await releaseFiles()).importPackage(st.pkg.payload, name, m.id);
     st.busy = false;
     if (!r?.ok) {
-      if (r?.reason !== 'cancelled') st.error = pkgText().readFailed;
+      if (r?.reason !== 'cancelled')
+        st.error =
+          r?.reason === 'size-limit'
+            ? storagePortfolioText('fileTooLarge', r.details, lang())
+            : pkgText().readFailed;
       draw();
       return;
     }

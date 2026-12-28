@@ -58,6 +58,7 @@ import { getActiveRiskModel, getRiskBands, resolveBandLabel } from '../../data/r
 import { usesClassicStorage, bandRanges } from '../../data/risk-model/evaluation.js';
 import { composeContentVersion } from '../../data/content-version.js';
 import { resolvePlannedMeasureText } from '../catalog-measure-text.js';
+import { plannedMeasureState, plannedMeasureStatusText } from '../planned-measure-state.js';
 import {
   catalogWithVersion,
   contentVersionText,
@@ -136,7 +137,11 @@ import {
   measureTraceRows,
 } from './report-measures-v2.js';
 import { readMeasures } from '../../measures/measure-store.js';
-import { assessReductionEvidence, MEASURE_BASIS } from '../../measures/netto-plausibility.js';
+import {
+  assessReductionEvidence,
+  linkedMeasuresForThreat,
+  MEASURE_BASIS,
+} from '../../measures/netto-plausibility.js';
 import { buildPlausibilityThreatEntry } from '../../measures/netto-plausibility-notice.js';
 import {
   tPdf,
@@ -281,28 +286,6 @@ function resolveV2RegisterMeasures(options = {}) {
   return readMeasures();
 }
 
-/**
- * Status of a linked measure in the report language (only with `plannedWithStatus`, the DOM-free
- * option of the ui-v2 interface): the register measure linked to the threat with the same catalog
- * control or title. Without a register entry no status is claimed.
- */
-function plannedStatusText(item, text, number, registerMeasures, locale) {
-  const match = (Array.isArray(registerMeasures) ? registerMeasures : []).find(
-    (m) =>
-      (m?.links || []).some(
-        (l) => l?.type === 'threat' && String(l.threatId) === String(number),
-      ) &&
-      ((item?.controlId && m?.origin?.catalogMitigationId === item.controlId) ||
-        String(m?.title || '')
-          .trim()
-          .toLowerCase() === String(text).trim().toLowerCase()),
-  );
-  if (!match?.status) return '';
-  const key = `measures.status.${match.status}`;
-  const label = tFor(key, locale);
-  return label && label !== key ? label : '';
-}
-
 function buildV2Record(threat, entry, locale, registerMeasures = [], options = {}) {
   const number = Number(threat.number || threat.id);
   const displayId = Number.isInteger(number) && number > 0 ? number : String(threat.id || '');
@@ -318,12 +301,14 @@ function buildV2Record(threat, entry, locale, registerMeasures = [], options = {
     registerMeasures,
   );
 
+  const linkedMeasures = linkedMeasuresForThreat(registerMeasures, number);
   const plannedTexts = readPlannedItems(entry)
     .map((item) => {
       const text = resolvePlannedText(item, threat, locale);
+      // `plannedWithStatus`: DOM-free option of the ui-v2 interface.
       if (!text || options.plannedWithStatus !== true) return text;
-      const status = plannedStatusText(item, text, number, registerMeasures, locale);
-      return status ? `${text} (${status})` : text;
+      const state = plannedMeasureState(item, threat, linkedMeasures);
+      return `${text} (${plannedMeasureStatusText(state, locale)})`;
     })
     .filter(Boolean);
   if (entry?.massnahmen) {

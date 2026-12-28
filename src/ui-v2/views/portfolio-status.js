@@ -183,3 +183,6 @@ export function hasEnteredWork(doc) {
     sys.appId,
   ].some(filled);
 }
+/** Whether no assessment of the workspace holds work; one that cannot be read may hold some. */
+export const nothingEntered = (assessments) =>
+  assessments.every((a) => !a.unreadable && !hasEnteredWork(a.doc));

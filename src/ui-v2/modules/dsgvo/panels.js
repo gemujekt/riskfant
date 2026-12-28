@@ -3,6 +3,7 @@
 // progress by section.
 import { h, icon, fmtDate } from '../../lib/dom.js';
 import { store } from '../../lib/store.js';
+import { storedTextArea } from '../../lib/stored-text.js';
 import { t } from '../../lib/rkf.js';
 import { lang } from '../../lib/lang.js';
 import {
@@ -1424,19 +1425,16 @@ function reqRow(m, ctx, r, opts) {
           { class: 'field' },
           h('label', { for: `${name}-ev` }, catText(`req.${r.controlId}.label`, r.evidence.label)),
           // Textarea, not input: long placeholders wrap instead of being cut off.
-          h(
-            'textarea',
-            {
-              class: 'input ds-ev',
-              id: `${name}-ev`,
-              rows: '2',
-              'data-fk': `ev:${r.controlId}`,
-              placeholder: catText(`req.${r.controlId}.placeholder`, r.evidence.placeholder),
-              onchange: (e) =>
-                setControl(r.controlId, { evidence: e.target.value, status: c.status }),
-            },
-            c.evidence,
-          ),
+          storedTextArea({
+            class: 'input ds-ev',
+            id: `${name}-ev`,
+            rows: '2',
+            'data-fk': `ev:${r.controlId}`,
+            placeholder: catText(`req.${r.controlId}.placeholder`, r.evidence.placeholder),
+            value: c.evidence,
+            path: 'gdpr.compliance',
+            write: (evidence) => setControl(r.controlId, { evidence }),
+          }),
         )
       : h('span', { class: 'faint' }, t('v2.dsgvo.obl.noEvidenceField')),
     missing

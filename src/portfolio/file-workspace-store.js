@@ -8,8 +8,9 @@
  * assessments to the selected file without creating module cycles.
  */
 
-import { updateProject } from './projects-store.js';
+import { readSnapshotForMutation, updateProject } from './projects-store.js';
 
+import { canonicalHash } from '../export/integrity.js';
 import { createIndexedDbConnection, PersistenceError } from '../core/persistence/indexed-db.js';
 import { RISKFANT_STORAGE_PARTITION_ID, storagePartitionName } from '../core/storage-partition.js';
 
@@ -60,6 +61,50 @@ export async function putWorkspaceHandle(projectId, record) {
     tx.objectStore(STORE_NAME).put(record, projectId);
   });
   return { ok: true };
+}
+
+// ── What the linked file holds ──────────────────────────────────────────────
+// `record.states` keeps the last states of the file this browser wrote or read, newest last:
+//   hash     checksum the file carries (readable in a vault without the key);
+//   content  hash of the stored assessment the file corresponds to;
+//   saves    how often each browser had written the file (`workingFile.saves` of the file), `by` is
+//            the id of this one: a file that counts at least as many builds on this state;
+//   lastModified, size  of the file, so that it need not be read again;
+//   taking   the assessment was about to take this state over: it counts only if it arrived.
+// A link of version 1.0.1 has no states.
+
+/** Checksum and time a package or vault file carries; empty for anything else. */
+export function workingFileStamp(parsed) {
+  const record = parsed?.records?.[0];
+  return {
+    hash: String((record ? record.payloadIntegrity : parsed?.integrity)?.canonicalHash || ''),
+    exportedAt: String((record || parsed)?.exportedAt || ''),
+  };
+}
+
+/** Hash of the stored assessment, independent of the order of its fields; '' when it is unreadable. */
+export async function storedContentHash(projectId, cells = {}) {
+  const read = readSnapshotForMutation(projectId);
+  if (!read.ok) return '';
+  const parsed = Object.entries({ ...read.snapshot, ...cells }).map(([key, value]) => {
+    try {
+      return [key, JSON.parse(value)];
+    } catch {
+      return [key, value];
+    }
+  });
+  return canonicalHash(Object.fromEntries(parsed));
+}
+
+/** Set the file states of an existing link. A link removed in the meantime is not created again. */
+export async function putWorkspaceFileStates(projectId, states) {
+  await connection.transaction(STORE_NAME, 'readwrite', (tx) => {
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.get(projectId);
+    req.onsuccess = () => {
+      if (req.result) store.put({ ...req.result, states }, projectId);
+    };
+  });
 }
 
 export async function deleteWorkspaceHandle(projectId) {
@@ -231,6 +276,7 @@ export async function rememberWorkspaceHandle(projectId, handle, options = {}) {
     privateKey: options.privateKey || null,
     privateKeyFileName: options.privateKeyFileName || '',
     linkedAt: nowIso(),
+    ...(options.state ? { states: [options.state] } : {}),
   };
   const stored = await putWorkspaceHandle(projectId, record);
   if (!stored.ok) throw new PersistenceError(stored.reason || 'workspace-handle-write-failed');

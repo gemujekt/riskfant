@@ -538,5 +538,18 @@ await test('document text: product texts carry no dash, the XML cleaner itself k
   assert.equal(cleanXmlText('Inhärentes Risiko — Maßnahmen'), 'Inhärentes Risiko — Maßnahmen');
 });
 
+await test('document text: line breaks of an entry become <w:br/> in paragraphs and tables', () => {
+  const word = createDoc({ lang: 'de' });
+  word.paragraph('Eins\nZwei\r\nDrei\rVier');
+  word.table({ headers: ['Spalte'], rows: [['Punkt A\n\nPunkt B']] });
+  const xml = String(docxParts(word).find((p) => p.path === 'word/document.xml').data);
+  assertBalancedXml(xml, 'document.xml');
+  const runs = xml.match(/<w:t [^>]*>[^<]*<\/w:t>(?:<w:br\/><w:t [^>]*>[^<]*<\/w:t>)*/g);
+  const lines = runs.map((run) => run.replace(/<w:br\/>/g, '|').replace(/<[^>]+>/g, ''));
+  assert.ok(lines.includes('Eins|Zwei|Drei|Vier'), lines.join(' / '));
+  assert.ok(lines.includes('Punkt A||Punkt B'), lines.join(' / '));
+  assert.ok(!/<w:t [^>]*>[^<]*[\r\n]/.test(xml), 'no raw line break inside w:t');
+});
+
 console.log(`\ndocx-lite: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

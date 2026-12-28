@@ -18,6 +18,7 @@ import {
   deleteProject,
   getActiveProjectId,
   getProject,
+  readSnapshotForMutation,
   updateProject,
 } from './projects-store.js';
 // Default presentation without a portfolio page or an opening controller; the
@@ -36,8 +37,11 @@ import {
   buildAssessmentPackage,
   buildEncryptedAssessmentVault,
   buildEncryptedAssessmentVaultWithKey,
+  checkWorkingFile,
   commitAssessmentPackageImport,
+  packageFileText,
   parseAssessmentImportLabFiles,
+  snapshotOfPackage,
   verifyEncryptedAssessmentVault,
 } from './assessment-package.js';
 import {
@@ -48,12 +52,19 @@ import {
   isWorkspaceStorageAvailable,
   deleteWorkspaceHandle,
   findWorkspaceHandlesForEntry,
+  putWorkspaceFileStates,
   readWorkspaceHandle,
   rememberWorkspaceHandle,
+  storedContentHash,
+  workingFileStamp,
 } from './file-workspace-store.js';
 import { flushWorkspaceAssessmentState } from './workspace-write-preflight.js';
+import { fileTooLargeText } from '../i18n/storage-portfolio.js';
 import { foldToAsciiLetters } from '../utils/latin-transliteration.js';
+import { randomUuidV4 } from '../utils/random-uuid.js';
 
+/** The file holds a state this browser does not know: nothing is written until the user decides. */
+export const WORKSPACE_FILE_CHANGED = 'workspace-file-changed';
 const AUTOSAVE_DELAY_MS = 1800;
 const STATUS_VISIBLE_CLASS = 'is-file-workspace-status-visible';
 
@@ -89,6 +100,8 @@ const DEFAULT_WORKSPACE_OPEN_DEPS = Object.freeze({
   renderPortfolio: () => renderPortfolio(),
   refreshStatus: () => refreshActiveStatus(),
   showUnsupported: () => showUnsupportedDialog(),
+  editMark: () => null,
+  adoptSnapshot: async () => ({ ok: false, reason: 'interface-required' }),
 });
 let workspaceOpenDeps = DEFAULT_WORKSPACE_OPEN_DEPS;
 
@@ -102,7 +115,11 @@ function setWorkspaceOpenDepsForTests(overrides = null) {
  * Presentation host of the interface (src/ui-v2). Without a call every flow
  * keeps the defaults above.
  * `host` may set openProject, toast(text, tone, ms), renderPortfolio,
- * refreshStatus and showUnsupported.
+ * refreshStatus and showUnsupported. For a newer state of the working file it
+ * sets editMark() (names the saved state of the open assessment, null while
+ * input is unsaved) and adoptSnapshot(projectId, { snapshot, name, mark, note }):
+ * awaits note(cells) with the cells the assessment will consist of, then
+ * replaces the open assessment, only while the mark still holds.
  */
 export function installFileWorkspaceHost(host = null) {
   workspaceOpenDeps = host
@@ -169,7 +186,8 @@ function fileText(de, en) {
 // A failed browser flush before a file write is tagged at the call site
 // (flushFailed) so the user learns that nothing reached the file.
 function isFlushFailure(result) {
-  return result?.flushFailed === true || String(result?.reason || '').startsWith('autosave-flush');
+  const reason = String(result?.reason || '');
+  return result?.flushFailed === true || /^(autosave|active-snapshot)-flush/.test(reason);
 }
 
 function workspaceWriteFailureText(result, { encrypted = false } = {}) {
@@ -180,6 +198,7 @@ function workspaceWriteFailureText(result, { encrypted = false } = {}) {
       'The current state could not be saved in the browser first, so nothing was written to the file. Follow the storage notice if one is shown, then try again.',
     );
   }
+  if (reason === 'size-limit') return fileTooLargeText(result.details);
   if (reason === 'project-meta-write-failed') {
     return fileText(
       'Die Datei wurde geschrieben, aber ihre Verknüpfung konnte nicht sicher im Assessment gespeichert werden. Bewahren Sie die Datei auf und verknüpfen Sie sie erneut.',
@@ -1216,13 +1235,19 @@ async function withMutedAutosaveGuard(fn) {
   }
 }
 
-async function writeJsonToWritableHandle(handle, payload) {
+/** The browser replaces the file when it is closed: `mayReplace` is asked right before. */
+async function writeTextToWritableHandle(handle, text, mayReplace = async () => true) {
   const writable = await handle.createWritable();
   let closed = false;
   try {
-    await writable.write(JSON.stringify(payload, null, 2));
+    await writable.write(text);
+    if (!(await mayReplace())) {
+      await writable.abort();
+      return false;
+    }
     await writable.close();
     closed = true;
+    return true;
   } catch (err) {
     if (!closed && typeof writable.abort === 'function') {
       try {
@@ -1273,7 +1298,7 @@ async function verifyWrittenPayload(handle, payload, encrypted = false) {
     if (expectedHash && actualHash !== expectedHash) {
       return { ok: false, reason: 'write-verify-integrity-mismatch' };
     }
-    return { ok: true };
+    return { ok: true, file: readback.file };
   } catch (err) {
     console.warn('[file-workspace] write verification failed:', err);
     return { ok: false, reason: 'write-verify-failed', error: err };
@@ -1300,7 +1325,7 @@ async function verifyEncryptedWorkspaceReadback(
     },
   );
   return verified.ok
-    ? { ok: true, payload: verified.payload }
+    ? { ok: true, payload: verified.payload, file: envelope.file }
     : {
         ok: false,
         reason: 'write-verify-decrypt-failed',
@@ -1328,24 +1353,187 @@ async function verifyEncryptedWorkspaceFiles(vaultHandle, privateKeyHandle, buil
   );
 }
 
-export async function writePackageToHandle(projectId, handle, link = {}) {
+const fileDate = (file) => ({ lastModified: file.lastModified, size: file.size });
+const sameFileDate = (state, file) =>
+  state?.lastModified === file.lastModified && state?.size === file.size;
+
+/** State the file holds now. It is read only when its date or size differ from `known`. */
+async function readFileState(handle, known) {
+  const file = await handle.getFile();
+  if (sameFileDate(known, file)) return { ...known, file };
+  const text = await file.text();
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    // Not a working file (any more): it has no checksum and matches no known state.
+  }
+  return { ...workingFileStamp(parsed), ...fileDate(file), file };
+}
+
+/** The next state this browser writes; its own count goes up. */
+function nextFileState(last, content) {
+  const by = last?.by || randomUuidV4();
+  return { content, by, saves: { ...last?.saves, [by]: (last?.saves?.[by] || 0) + 1 } };
+}
+
+/** The assessment is as it was in `state`; an unreadable one ('') matches nothing. */
+const sameContent = (state, content) => Boolean(content) && state?.content === content;
+/** Without a count (a file of version 1.0.1, an ordinary package) nothing tells which state is newer. */
+const buildsOn = (saves, state) => {
+  const counted = Object.entries(state.saves);
+  return counted.length > 0 && counted.every(([browser, count]) => (saves?.[browser] || 0) >= count);
+};
+
+/**
+ * Links of version 1.0.1 have no states: the file is the own one when it was written right before the
+ * time the assessment noted for its last save (it noted it once the file was written and checked).
+ */
+function isLastWriteOfLink(projectId, exportedAt) {
+  const elapsed =
+    Date.parse(getProject(projectId)?.workspaceLastSavedAt || '') - Date.parse(exportedAt);
+  return elapsed >= 0 && elapsed < 120_000;
+}
+
+const privateKeyFile = (privateKey) =>
+  privateKey ? new Blob([JSON.stringify(privateKey)]) : null;
+
+/** Package in the file, a vault with the key of its link; null when it cannot be read. */
+async function readFilePackage(file, privateKey) {
+  const parsed = await parseAssessmentImportLabFiles(file, privateKeyFile(privateKey));
+  return parsed?.ok ? parsed.payload : null;
+}
+
+/**
+ * A state from elsewhere replaces the stored assessment without a question when this browser has
+ * nothing the file lacks: the assessment is as it was last shared, and the file builds on that state.
+ */
+async function adoptFileState(projectId, link, { file, known, content, mark }) {
+  const payload = await readFilePackage(file.file, link.privateKey);
+  const saves = payload?.workingFile?.saves;
+  const base = known.find((state) => sameContent(state, content) && buildsOn(saves, state));
+  if (!base || !mark) return false;
+  const state = { hash: file.hash, by: base.by, saves, ...fileDate(file) };
+  const adopted = await workspaceOpenDeps.adoptSnapshot(projectId, {
+    ...snapshotOfPackage(payload),
+    name: payload.project.name,
+    mark,
+    // Noted first, like a write: if the page ends in between, the next start knows which one it has.
+    note: async (cells) => {
+      state.content = await storedContentHash(projectId, cells);
+      await putWorkspaceFileStates(projectId, [base, { ...state, taking: true }]);
+    },
+  });
+  await putWorkspaceFileStates(projectId, adopted?.ok ? [state] : [base]);
+  return adopted?.ok === true;
+}
+
+// Writes per assessment and file, one after the other. While one runs, further requests for the same file
+// share the next one, which takes the state of its start. A file chosen anew does not wait for a write to
+// the former one, which may hang with its drive.
+const turns = new Map();
+const isSameFile = async (a, b) => a === b || (await a.isSameEntry?.(b)) === true;
+async function formerWrite(last, handle) {
+  if (last && (await isSameFile(last.handle, handle))) await last.result;
+}
+function inTurn(projectId, handle, job, share = null) {
+  const last = turns.get(projectId);
+  if (share && last?.waiting && last.share === share) return last.result;
+  const turn = { handle, share, waiting: true };
+  turn.result = formerWrite(last, handle)
+    .catch(() => {})
+    .then(() => {
+      turn.waiting = false;
+      return job();
+    })
+    .finally(() => {
+      if (turns.get(projectId) === turn) turns.delete(projectId);
+    });
+  turns.set(projectId, turn);
+  return turn.result;
+}
+
+/**
+ * Bring the assessment and its linked file into step: write the file, or take over what another browser
+ * saved there. A file with a state this browser does not know is never replaced
+ * (`WORKSPACE_FILE_CHANGED` with `hash` and `exportedAt`), unless `replace` allows it: `true` for a file
+ * the user just chose, or the `hash` of the state the user decided to replace.
+ */
+export function writePackageToHandle(projectId, handle, link = {}, { replace } = {}) {
+  return inTurn(
+    projectId,
+    handle,
+    () => writePackageNow(projectId, handle, link, replace),
+    replace === undefined ? handle : null,
+  );
+}
+
+async function writePackageNow(projectId, handle, link, replace) {
   const flushed = await withMutedAutosaveGuard(() =>
     flushWorkspaceAssessmentState(projectId, 'workspace-write'),
   );
   if (!flushed.ok) return { ...flushed, flushFailed: true };
 
   const encrypted = link.kind === ENCRYPTED_HANDLE_KIND;
+  const mark = workspaceOpenDeps.editMark();
+  const content = await storedContentHash(projectId);
+  const record = replace === true ? null : await readWorkspaceHandle(projectId);
+  const known = (record?.states || []).filter(
+    (state) => !state.taking || sameContent(state, content),
+  );
+  let file = null;
+  let own = null;
+  if (replace !== true) {
+    file = await readFileState(handle, known.at(-1));
+    own = known.find((state) => file.hash && state.hash === file.hash);
+    if (sameContent(own, content)) {
+      if (own.taking || !sameFileDate(own, file))
+        await putWorkspaceFileStates(projectId, [{ ...own, ...fileDate(file), taking: false }]);
+      return { ok: true, unchanged: true, filename: handle.name, encrypted };
+    }
+    const mayReplace =
+      own ||
+      file.hash === replace ||
+      (!record?.states && isLastWriteOfLink(projectId, file.exportedAt));
+    if (!mayReplace) {
+      if (await adoptFileState(projectId, link, { file, known, content, mark }))
+        return { ok: true, adopted: true, filename: handle.name, encrypted, savedAt: nowIso() };
+      return fileChanged(file);
+    }
+  }
+
+  const state = nextFileState(known.at(-1), content);
+  const options = { workingFile: { saves: state.saves } };
   const built = encrypted
-    ? await buildEncryptedAssessmentVaultWithKey(projectId, link.privateKey)
-    : await buildAssessmentPackage(projectId);
+    ? await buildEncryptedAssessmentVaultWithKey(projectId, link.privateKey, options)
+    : await buildAssessmentPackage(projectId, options);
   if (!built.ok) return built;
 
   const payload = encrypted ? built.vault : built.payload;
-  await writeJsonToWritableHandle(handle, payload);
+  const nextFile = packageFileText(payload);
+  if (!nextFile.ok) return nextFile;
+  state.hash = workingFileStamp(payload).hash;
+  // Noted before the file is written: if the page ends in between, the file is still recognised.
+  if (record) await putWorkspaceFileStates(projectId, own ? [own, state] : [state]);
+  const written = await writeTextToWritableHandle(handle, nextFile.text, async () => {
+    if (!file) return true;
+    const now = await readFileState(handle, file);
+    const same = now.hash === file.hash;
+    file = now;
+    return same;
+  });
+  if (!written) return fileChanged(file);
   const verified = encrypted
     ? await verifyEncryptedWorkspaceReadback(handle, payload, link.privateKey, built.packagePayload)
     : await verifyWrittenPayload(handle, payload, false);
   if (!verified.ok) return verified;
+  Object.assign(state, fileDate(verified.file));
+  if (record) {
+    // The assessment may have got another file while this write was running.
+    if ((await readWorkspaceHandle(projectId))?.linkedAt !== record.linkedAt)
+      return { ok: false, reason: 'workspace-link-replaced' };
+    await putWorkspaceFileStates(projectId, [state]);
+  }
   const savedAt = nowIso();
   let updated = updateProject(projectId, {
     workspaceFileName: handle.name || (encrypted ? built.filenames?.vault : built.filename),
@@ -1368,8 +1556,16 @@ export async function writePackageToHandle(projectId, handle, link = {}) {
     savedAt,
     filename: handle.name || (encrypted ? built.filenames?.vault : built.filename),
     encrypted,
+    state,
   };
 }
+
+const fileChanged = ({ hash, exportedAt }) => ({
+  ok: false,
+  reason: WORKSPACE_FILE_CHANGED,
+  hash,
+  exportedAt,
+});
 
 function workspaceWriteFailedStatusText(fileName) {
   return fileText(
@@ -1529,7 +1725,7 @@ async function openWorkspaceProjectSafely(projectId) {
   }
 }
 
-async function openAlreadyLinkedWorkspaceFile(linked) {
+async function openAlreadyLinkedWorkspaceFile(linked, handle) {
   const { project } = linked;
   const opened = await openWorkspaceProjectSafely(project.id);
   if (!opened?.ok) {
@@ -1549,6 +1745,17 @@ async function openAlreadyLinkedWorkspaceFile(linked) {
       alreadyLinked: true,
     };
   }
+  // The file was chosen for the state it holds: a newer one is taken over now. The interface asks when
+  // both sides changed and reports a state that was taken over.
+  let result;
+  try {
+    result = await writePackageToHandle(project.id, handle, linked.record);
+  } catch (error) {
+    result = { ok: false, reason: 'write-failed', error };
+  }
+  if (!result.ok && result.reason !== WORKSPACE_FILE_CHANGED)
+    workspaceOpenDeps.toast(workspaceWriteFailureText(result), 'error', 0);
+  if (!result.ok || result.adopted) return { ok: true, project, alreadyLinked: true };
   workspaceOpenDeps.toast(
     fileText(
       `Diese Arbeitsdatei ist bereits mit dem Assessment „${project.name}“ verknüpft. Das bestehende Assessment wurde geöffnet, es wurde kein weiteres angelegt.`,
@@ -1608,7 +1815,11 @@ const PRIVATE_KEY_FAILURE_REASONS = new Set([
   'decrypt-failed',
 ]);
 
-async function openWorkspaceFileNow() {
+/**
+ * `relink`: `{ projectId, handle }` of an assessment whose file holds a state from elsewhere. That state
+ * opens as an assessment of its own, which takes over the link; the other one stays as it is.
+ */
+async function openWorkspaceFileNow({ relink = null } = {}) {
   if (!supported()) {
     showUnsupportedDialog();
     return { ok: false, reason: 'unsupported' };
@@ -1617,11 +1828,13 @@ async function openWorkspaceFileNow() {
 
   let handle;
   try {
-    [handle] = await window.showOpenFilePicker({
-      multiple: false,
-      types: pickerTypes(),
-      excludeAcceptAllOption: false,
-    });
+    [handle] = relink
+      ? [relink.handle]
+      : await window.showOpenFilePicker({
+          multiple: false,
+          types: pickerTypes(),
+          excludeAcceptAllOption: false,
+        });
   } catch (err) {
     if (isAbort(err)) return { ok: false, reason: 'cancelled' };
     console.warn('[file-workspace] open picker failed:', err);
@@ -1647,8 +1860,13 @@ async function openWorkspaceFileNow() {
     return { ok: false, reason: 'permission-denied' };
   }
 
-  const linked = await findLinkedWorkspaceProject(handle);
-  if (linked) return openAlreadyLinkedWorkspaceFile(linked);
+  const linked = relink ? null : await findLinkedWorkspaceProject(handle);
+  if (linked) {
+    const stored = readSnapshotForMutation(linked.project.id);
+    if (stored.ok || stored.retryable) return openAlreadyLinkedWorkspaceFile(linked, handle);
+    // The assessment in the browser is damaged, its file holds a state that can be read.
+    relink = { projectId: linked.project.id, handle };
+  }
 
   const invalidFile = (reason, error) => {
     if (error) console.warn('[file-workspace] working file could not be read:', error);
@@ -1668,10 +1886,14 @@ async function openWorkspaceFileNow() {
   };
 
   let file;
+  let state;
+  let previous = null;
   let parsed;
   try {
-    file = await handle.getFile();
-    parsed = await parseAssessmentImportLabFiles(file, null);
+    if (relink) previous = await readWorkspaceHandle(relink.projectId);
+    state = await readFileState(handle, null);
+    file = state.file;
+    parsed = await parseAssessmentImportLabFiles(file, privateKeyFile(previous?.privateKey));
   } catch (err) {
     return invalidFile('file-read-failed', err);
   }
@@ -1731,8 +1953,17 @@ async function openWorkspaceFileNow() {
     await rememberHandle(committed.project.id, handle, {
       kind: encrypted ? ENCRYPTED_HANDLE_KIND : HANDLE_KIND,
       privateKey: encrypted ? parsed.privateKey : null,
-      privateKeyFileName: encrypted ? privateKeyHandle?.name || '' : '',
+      privateKeyFileName: encrypted
+        ? privateKeyHandle?.name || previous?.privateKeyFileName || ''
+        : '',
+      state: {
+        hash: state.hash,
+        content: await storedContentHash(committed.project.id),
+        saves: parsed.payload.workingFile?.saves || {},
+        ...fileDate(file),
+      },
     });
+    if (relink) await deleteWorkspaceHandle(relink.projectId);
   } catch (err) {
     console.warn('[file-workspace] working-file link failed, rolling back:', err);
     const rollback = await rollbackWorkspaceFileImport(committed.project.id);
@@ -1775,6 +2006,17 @@ async function openWorkspaceFileNow() {
       project: committed.project,
     };
   }
+  if (relink) {
+    notify(
+      fileText(
+        'Der Stand der Datei ist als eigenes Assessment geöffnet und mit der Datei verknüpft. Ihr bisheriger Stand bleibt ohne Arbeitsdatei im Portfolio.',
+        'The state of the file is open as an assessment of its own and linked to the file. Your previous state stays in the portfolio without a working file.',
+      ),
+      'success',
+      0,
+    );
+    return { ok: true, project: committed.project };
+  }
   notify(
     encrypted
       ? fileText(
@@ -1801,8 +2043,13 @@ export async function openWorkspaceFileFromPicker(options = {}) {
   return showWorkspaceGuideDialog({
     mode: 'open',
     project: null,
-    onProceed: openWorkspaceFileNow,
+    onProceed: () => openWorkspaceFileNow(),
   });
+}
+
+/** Open the state another browser left in the linked file as an assessment that takes over the link. */
+export function openChangedWorkspaceFile(projectId, handle) {
+  return openWorkspaceFileNow({ relink: { projectId, handle } });
 }
 
 async function saveProjectAsWorkspaceFileNow(projectId) {
@@ -1812,6 +2059,11 @@ async function saveProjectAsWorkspaceFileNow(projectId) {
   }
   const project = getProject(projectId);
   if (!project) return { ok: false, reason: 'unknown-project' };
+  const possible = await checkWorkingFile(projectId);
+  if (!possible.ok) {
+    workspaceOpenDeps.toast(workspaceWriteFailureText(possible), 'error', 0);
+    return possible;
+  }
 
   let handle;
   try {
@@ -1847,13 +2099,18 @@ async function saveProjectAsWorkspaceFileNow(projectId) {
 
   // Link the handle only after the first write succeeded: a failed write must
   // not leave the project pointing at a file that holds no assessment.
-  const res = await writePackageToHandle(projectId, handle, { kind: HANDLE_KIND });
+  const res = await writePackageToHandle(
+    projectId,
+    handle,
+    { kind: HANDLE_KIND },
+    { replace: true },
+  );
   if (!res.ok) {
     workspaceOpenDeps.toast(workspaceWriteFailureText(res), 'error', 0);
     return res;
   }
   try {
-    await rememberHandle(projectId, handle);
+    await rememberHandle(projectId, handle, { state: res.state });
   } catch (err) {
     console.warn('[file-workspace] working-file link failed after write:', err);
     const failed = {
@@ -1896,11 +2153,13 @@ export async function saveProjectAsWorkspaceFile(projectId, options = {}) {
   });
 }
 
-async function writeJsonToHandle(handle, payload) {
-  await writeJsonToWritableHandle(handle, payload);
+function createEncryptedWorkspaceFromHandles(projectId, vaultHandle, ...rest) {
+  return inTurn(projectId, vaultHandle, () =>
+    createEncryptedWorkspaceNow(projectId, vaultHandle, ...rest),
+  );
 }
 
-async function createEncryptedWorkspaceFromHandles(
+async function createEncryptedWorkspaceNow(
   projectId,
   vaultHandle,
   privateKeyHandle,
@@ -1952,11 +2211,15 @@ async function createEncryptedWorkspaceFromHandles(
   progress('snapshot', 'done');
 
   progress('crypto', 'progress');
-  const built = await buildEncryptedAssessmentVault(projectId);
-  if (!built.ok) {
+  const state = nextFileState(null, await storedContentHash(projectId));
+  const built = await buildEncryptedAssessmentVault(projectId, {
+    workingFile: { saves: state.saves },
+  });
+  const vaultFile = built.ok ? packageFileText(built.vault) : built;
+  if (!vaultFile.ok) {
     progress('crypto', 'error');
-    workspaceOpenDeps.toast(workspaceWriteFailureText(built, { encrypted: true }), 'error', 0);
-    return built;
+    workspaceOpenDeps.toast(workspaceWriteFailureText(vaultFile, { encrypted: true }), 'error', 0);
+    return vaultFile;
   }
   progress('crypto', 'done');
 
@@ -1964,11 +2227,11 @@ async function createEncryptedWorkspaceFromHandles(
   try {
     activeProgressId = 'privateKey';
     progress('privateKey', 'progress');
-    await writeJsonToHandle(privateKeyHandle, built.privateKey);
+    await writeTextToWritableHandle(privateKeyHandle, JSON.stringify(built.privateKey, null, 2));
     progress('privateKey', 'done');
     activeProgressId = 'vault';
     progress('vault', 'progress');
-    await writeJsonToHandle(vaultHandle, built.vault);
+    await writeTextToWritableHandle(vaultHandle, vaultFile.text);
     const verified = await verifyEncryptedWorkspaceFiles(vaultHandle, privateKeyHandle, built);
     if (!verified.ok) {
       progress('vault', 'error');
@@ -1995,6 +2258,7 @@ async function createEncryptedWorkspaceFromHandles(
       kind: ENCRYPTED_HANDLE_KIND,
       privateKey: built.privateKey,
       privateKeyFileName: privateKeyHandle.name || built.filenames?.privateKey || '',
+      state: { ...state, hash: workingFileStamp(built.vault).hash, ...fileDate(verified.file) },
     });
   } catch (err) {
     progress(activeProgressId, 'error');
@@ -2074,6 +2338,11 @@ async function saveProjectAsEncryptedWorkspaceFileNow(projectId) {
   }
   const project = getProject(projectId);
   if (!project) return { ok: false, reason: 'unknown-project' };
+  const possible = await checkWorkingFile(projectId, { encrypted: true });
+  if (!possible.ok) {
+    workspaceOpenDeps.toast(workspaceWriteFailureText(possible, { encrypted: true }), 'error', 0);
+    return possible;
+  }
 
   let vaultHandle;
   let privateKeyHandle;

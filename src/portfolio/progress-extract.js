@@ -47,6 +47,7 @@
  */
 
 import { gpaiModelClass } from '@riskfant/domain-core/eu-ai-act';
+import { endOfLocalDay } from '../core/calendar.js';
 import { openQuestionOfStoredCheck } from '../core/eu-ai-act-questionnaire-revision.js';
 
 /* Storage keys this extractor reads from a snapshot. */
@@ -125,10 +126,7 @@ export function computeMeasuresSummary(autosaveBlob, nowMs = Date.now()) {
     byStatus[status] += 1;
     const isTerminal = MEASURE_TERMINAL_STATUS_KEYS.includes(status);
     if (!isTerminal) open += 1;
-    if (!isTerminal && typeof item?.dueDate === 'string' && item.dueDate) {
-      const dueEndOfDayMs = Date.parse(`${item.dueDate}T23:59:59.999Z`);
-      if (Number.isFinite(dueEndOfDayMs) && nowMs > dueEndOfDayMs) overdue += 1;
-    }
+    if (!isTerminal && nowMs >= endOfLocalDay(item?.dueDate)) overdue += 1;
   }
   return { total: items.length, open, overdue, byStatus };
 }

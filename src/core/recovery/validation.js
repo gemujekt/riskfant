@@ -12,6 +12,7 @@ import { validateCombinedAssessmentPayload } from '../combined-assessment-contra
 import { validateCatalog } from '../../data/threats/catalog-validate.js';
 import { isOwnCatalogTextKey } from '../../data/threats/catalog-texts.js';
 import { listEntries } from '../../utils/text-patterns.js';
+import { canonicalStringify } from '../../export/integrity.js';
 
 const SNAPSHOT_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -100,6 +101,9 @@ function validateStoredCatalog(raw, field, { allowDefaultPointer = false } = {})
   }
   const checked = validateCatalog(raw, { strict: false });
   if (!checked.ok) return failure('recovery-catalog-invalid', { field });
+  // Reading the catalogue again changes nothing: there is nothing to repair, whatever the validator
+  // remarks about its relations or successors.
+  if (canonicalStringify(raw) === canonicalStringify(checked.value)) return { ok: true };
   // These warnings describe a supported wrapper conversion or retained extra
   // mappings, not reassigned IDs, guessed classifications or dropped entries.
   const unsafeWarnings = checked.warnings.filter(
@@ -301,7 +305,9 @@ function validateAutosave(value) {
   ) {
     return failure('recovery-assessment-schema-unsupported');
   }
-  const checked = validateCombinedAssessmentPayload(value);
+  // The size of the cell is already bounded (limits.cellBytes); the limit of the import file does not
+  // apply to it.
+  const checked = validateCombinedAssessmentPayload(value, { serializedLength: 0 });
   if (!checked.valid) return failure('recovery-autosave-invalid', { errors: checked.errors });
   for (const key of OBJECT_SLICES) {
     if (value[key] != null && !isJsonRecord(value[key])) {

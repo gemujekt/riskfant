@@ -232,6 +232,21 @@ export function detectAppFileKind(value) {
 }
 
 /**
+ * Kind of a state file (full export, EU AI Act state, GDPR state) as the file itself declares it.
+ * Every state file of the application carries its export type; a file that merely shares a field
+ * such as `gdpr` or `answers` with them is UNKNOWN.
+ * @param {unknown} value parsed JSON
+ * @returns {string} one of APP_FILE_KINDS
+ */
+export function declaredAppFileKind(value) {
+  const kind = detectAppFileKind(value);
+  const declared = stringField(value?.exportType) || stringField(value?.format?.exportType);
+  return kind === APP_FILE_KINDS.COMBINED && declared !== COMBINED_EXPORT_TYPE
+    ? APP_FILE_KINDS.UNKNOWN
+    : kind;
+}
+
+/**
  * Is the file from a newer application version than this build can read?
  * Independent of exportType: a file without exportType that declares schema
  * 99.0 is a newer file, not a schema error.

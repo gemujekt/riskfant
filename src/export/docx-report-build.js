@@ -64,6 +64,7 @@ import {
   START_DATE_OPEN_LABELS,
   START_DATE_OPEN_STATUS,
 } from '../data/eu-ai-act/annex-iii-exception-start.js';
+import { catalogLicenseTextKey } from './catalog-license.js';
 import { exportFileLabel } from './export-file-names.js';
 import { createDoc, writeDocxBytes, DOCX_MIME_TYPE } from './docx-lite.js';
 import {
@@ -119,7 +120,6 @@ import { buildRiskMatrixViewModel, buildRiskLegend } from './diagram-svg.js';
 import {
   getCatalog,
   numberFromStableThreatId,
-  readPlannedItems,
   readRelevant,
   stableThreatIdFromNumber,
 } from '../data/threats/index.js';
@@ -438,24 +438,25 @@ function measureScopeSummaryRows(metadataRows, report, ctx, lang) {
 /**
  * Planned measures of one threat row in the export language: catalog texts
  * follow the report language like in the PDF (shared rule in
- * catalog-measure-text.js); own texts stay as entered.
+ * catalog-measure-text.js); own texts stay as entered. The status in brackets
+ * is the one of the PDF (planned-measure-state.js, set by the threat record).
  */
 function plannedMeasuresText(record, lang) {
-  let entry = null;
+  let items = [];
   try {
-    entry = record?.assessmentStateJson ? JSON.parse(record.assessmentStateJson) : null;
+    items = JSON.parse(record?.plannedMitigationDetailsJson || '[]');
   } catch {
-    entry = null;
+    items = [];
   }
-  if (!entry || typeof entry !== 'object') return String(record?.plannedMitigations ?? '');
   const catalogThreats = Array.isArray(getCatalog()?.threats) ? getCatalog().threats : [];
   const keys = referenceIdentityKeys(record);
   const threat = catalogThreats.find((candidate) =>
     [...referenceIdentityKeys(candidate)].some((key) => keys.has(key)),
   );
-  const texts = readPlannedItems(entry)
-    .map((item) => resolvePlannedMeasureText(item, threat, lang))
-    .filter(Boolean);
+  const texts = items
+    .map((item) => [resolvePlannedMeasureText(item, threat, lang), item.statusLabel])
+    .filter(([text]) => text)
+    .map(([text, status]) => `${text} (${status})`);
   return texts.length ? texts.join('; ') : String(record?.plannedMitigations ?? '');
 }
 
@@ -1950,11 +1951,12 @@ function coverDescriptor(combined, modules, lang) {
  */
 function appendLegalNotice(doc, lang) {
   doc.heading(tFor('export.docx.legal.title', lang), 2);
+  const catalogLicense = catalogLicenseTextKey();
   doc.legalNotice([
     tFor('export.docx.legal.tool', lang),
     tFor('gdpr.pdf.dpiaContextExplanation', lang),
     tFor('gdpr.pdf.assessmentProgressExplanation', lang),
-    tFor('pdf.shared.legalSection5Text', lang),
+    ...(catalogLicense ? [tFor(catalogLicense, lang)] : []),
   ]);
   doc.paragraph([
     {
@@ -1989,11 +1991,12 @@ function provenanceLine(lang) {
 function buildCtx(selection, lang, measureOptions = {}) {
   const shareablePolicy = resolvePublicMeasureDisclosure(measureOptions);
   const ctx = { lang, shareablePolicy };
+  const measureItems = resolveMeasureExportItems(measureOptions);
   if (selection.includes('analysis')) {
-    ctx.threatRecords = buildPublicThreatExportMatrix({ language: lang });
+    ctx.threatRecords = buildPublicThreatExportMatrix({ language: lang, measureItems });
     // Reductions without measure evidence. Register measures only with a module
     // (frozen population before the store); the check always runs.
-    const findings = resolveNettoPlausibilityFindings(resolveMeasureExportItems(measureOptions));
+    const findings = resolveNettoPlausibilityFindings(measureItems);
     ctx.reductionWithoutMeasureCount = countReductionWithoutMeasure(findings);
     ctx.reductionOnlyPlannedCount = countReductionOnlyPlanned(findings);
   }
@@ -2016,7 +2019,6 @@ function buildCtx(selection, lang, measureOptions = {}) {
     ctx.dsfa = buildGdprDsfaModel();
     ctx.gdprActions = buildGdprActionRows({ lang }).rows;
   }
-  const measureItems = resolveMeasureExportItems(measureOptions);
   const shared = { ...measureOptions, measureItems };
   ctx.measureSnapshot = measureOptions.measureSnapshot || null;
   ctx.measureReports = {};

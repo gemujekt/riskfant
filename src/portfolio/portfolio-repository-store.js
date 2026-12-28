@@ -859,7 +859,7 @@ async function settleMarkerSyncInQueue() {
     return { ok: true, pending: false };
   let status;
   try {
-    status = await installed.repository.getMigrationStatus();
+    status = await installed.repository.getMigrationStatus({ marker: readMarkerIdentity() });
   } catch (error) {
     status = { ok: false, reason: 'migration-status-threw', error };
   }

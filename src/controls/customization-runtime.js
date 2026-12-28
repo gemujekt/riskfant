@@ -262,6 +262,7 @@ const runtime = Object.freeze({
       ? structuredClone(profile)
       : JSON.parse(JSON.stringify(profile));
   },
+  /** Install the profile and the risk model of a whole assessment, stored or read from its file. */
   async prepareCombinedImport(profile, options = {}) {
     const source = options.snapshot || currentAssessmentCustomizationSnapshot();
     let autosave = {};
@@ -296,7 +297,10 @@ const runtime = Object.freeze({
       applyRegisteredRiskModelDescriptor(assessmentRiskModel);
       return { ok: true, profile: null };
     }
-    const validationContext = customizationValidationContextForSnapshot(source);
+    const validationContext = {
+      ...customizationValidationContextForSnapshot(source),
+      allowUnknownThreats: true,
+    };
     const stored = verifyStoredCustomizationProfileSync(profile, validationContext);
     if (!stored.ok) {
       throw Object.assign(new Error('Invalid customization profile dependency.'), stored);
@@ -499,6 +503,7 @@ async function verifiedAssessmentSnapshotProfile(snapshot) {
     const checked = await validateCustomizationProfileImport(inspection.pin.profile, {
       preserveImportedAt: true,
       ...context,
+      allowUnknownThreats: true,
     });
     if (!checked.ok) {
       throw customizationDependencyError(
@@ -544,21 +549,15 @@ async function rehydrateCustomizationAssessmentSnapshot(snapshot) {
   return runtime.prepareCombinedImport(profile, { snapshot: source });
 }
 
+/**
+ * Install the bridge without a profile and with the standard risk model. Opening an assessment
+ * installs its own (rehydrateCurrentAssessmentSnapshot), which verifies the canonical SHA-256 before
+ * any imported text reaches Step 2. The portfolio profile is a template only and never applies here.
+ */
 export async function installCustomizationRuntime() {
-  // Verify the canonical SHA-256 before any imported text reaches Step 2.
-  // A forged/tampered project snapshot therefore fails closed to built-ins.
-  const snapshot = currentAssessmentCustomizationSnapshot();
-  const activeProjectId = getActiveProjectId();
   installProjectRiskModelSnapshotResolver(resolveVerifiedSnapshotRiskModel);
-  if (activeProjectId) {
-    await rehydrateCustomizationAssessmentSnapshot(snapshot);
-  } else {
-    // The portfolio profile is a template only. With no active assessment the
-    // assessment runtime must remain empty so no global profile can leak into a
-    // later deep-link/open transition.
-    materialize(null, null);
-    resetRiskModelToBuildDefault();
-  }
+  materialize(null, null);
+  resetRiskModelToBuildDefault();
   globalThis.__rkfCustomizationRuntime = runtime;
   registerAction(
     'addCustomControlMitigation',

@@ -12,12 +12,28 @@
 // The caller names all of this before anything is written.
 import { readThreatEntry, readPlannedItems } from '../../../data/threats/state-shape.js';
 import { isSameThreat } from '../../../data/threats/threat-identity.js';
+import { customizationValidationIdentityContextForCatalog } from '../../../controls/customization-validation-identities.js';
 import { moveProposals } from '../vorschlaege/doc.js';
 
 const FIRST_OWN_NUMBER = 101;
 const numberOf = (threat) => Number(threat?.number ?? threat?.id);
 const list = (value) => (Array.isArray(value) ? value : []);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+
+/**
+ * Measures of the assigned profile that are linked to a threat the new catalogue lacks. They stay in the
+ * profile; for these threats they are no longer offered.
+ * @returns {{ title: object, threats: string[] }[]} title in both languages, IDs of the missing threats
+ */
+export function profileMeasuresWithoutThreat(profile, next) {
+  const { knownThreatIds } = customizationValidationIdentityContextForCatalog(next);
+  return list(profile?.controls)
+    .map(({ title, sourceThreatIds }) => ({
+      title,
+      threats: list(sourceThreatIds).filter((id) => !knownThreatIds.has(id)),
+    }))
+    .filter(({ threats }) => threats.length);
+}
 
 /**
  * @param {object} state { assessments, customThreats, measures: item[], massnTrack, customIdCounter,

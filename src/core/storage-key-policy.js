@@ -36,6 +36,10 @@ export function portfolioProjectBackupScopeKey(projectId) {
   return `portfolio:${projectId}`;
 }
 
+// Note of the start guard (core/start-guard.js): id of the assessment the
+// application is starting with and the number of aborted starts, no content.
+export const START_ATTEMPT_KEY = 'riskfant_assessment_start_attempt_v1';
+
 // These cells hold assessment bytes, so explicit data deletion includes them,
 // while snapshot swaps and imports never copy or execute them as assessment
 // content.
@@ -49,6 +53,7 @@ export const ASSESSMENT_RECOVERY_CONTROL_KEYS = new Set([
   // unreadable cells): never snapshot, exported or imported as
   // assessment content; removed with the document.
   'riskfant_assessment_quarantine_v1',
+  START_ATTEMPT_KEY,
 ]);
 
 // The storage authority marker is a storage-authority boundary, not

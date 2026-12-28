@@ -6,6 +6,7 @@
 // Texts of a proposal file are untrusted and only reach the page as text nodes (proposal-parts.js).
 import { h, icon, fmtDate } from '../../lib/dom.js';
 import { store } from '../../lib/store.js';
+import { recordStep, revertEntries, same } from '../../lib/undo.js';
 import { toast, go, confirmDialog } from '../../shell/services.js';
 import { t } from '../../lib/rkf.js';
 import * as M from '../risiko/model.js';
@@ -87,14 +88,19 @@ const isDecided = (key) => M.entryOf(key).relevant != null;
 const isRecord = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 
 // ── Profile ────────────────────────────────────────────────────────────────
+// Undo of the confirmation: the proposals decided since keep their state.
+const revertConfirmation = (now, before, after) => ({
+  next: { ...now, profileState: before.profileState },
+  complete: now?.profileState === after.profileState,
+});
 function adoptProfile({ thenEdit = false } = {}) {
   const block = blockOf(store.doc);
   if (!block) return;
-  const before = {
-    block: M.snapshot(AI_KEY),
-    project: M.snapshot('project'),
-    system: M.snapshot('system'),
-  };
+  // The project fields follow from the profile, so they go back with it or stay with it.
+  const done = recordStep(
+    { project: revertEntries, system: revertEntries, [AI_KEY]: revertConfirmation },
+    { whole: true },
+  );
   const profile = SP.normalizeSystemProfile({ ...block.profile, origin: SP.ORIGINS.USER });
   store.set(`project.${SYSTEM_PROFILE_STATE_KEY}`, profile, { silent: true });
   const d = SP.deriveStep1Fields(profile);
@@ -110,11 +116,7 @@ function adoptProfile({ thenEdit = false } = {}) {
   toast(t('v2.ai.banner.profileAdopted'), {
     saved: true,
     kind: 'success',
-    undo: () => {
-      store.set('project', before.project, { silent: true });
-      store.set('system', before.system, { silent: true });
-      store.set(AI_KEY, before.block);
-    },
+    undo: done(),
   });
   if (thenEdit) go('system');
 }
@@ -429,7 +431,7 @@ export function aiOverviewLine() {
 /**
  * Write the pending proposals of several threats in one step. Used for one proposal and for the
  * collective adoption: one store write for the assessments, one for the block, one undo for both.
- * @returns {{ incomplete: number, undo: () => void }}
+ * @returns {{ incomplete: number, undo: () => boolean }}
  */
 function writeAdoptions(keys, { batch = null } = {}) {
   const before = M.snapshot('assessments');
@@ -455,6 +457,8 @@ function writeAdoptions(keys, { batch = null } = {}) {
     }
     return a;
   });
+  const after = M.snapshot('assessments');
+  const { activeId } = store;
   let block = start;
   const now = new Date();
   for (const { key } of todo)
@@ -471,12 +475,15 @@ function writeAdoptions(keys, { batch = null } = {}) {
       (x) => missingProposalValues(x.pending.proposal, needFor(start, x.pending.from)).length > 0,
     ).length,
     // Taking it back restores exactly what this step wrote: the entries and the proposals of these
-    // threats. What a person changed at other threats in the meantime stays.
+    // threats. What a person changed in the meantime stays, also at one of these threats.
     undo: () => {
-      const keys = todo.map((x) => x.key);
-      store.set('assessments', restoreEntries(store.get('assessments'), before, keys));
+      if (store.activeId !== activeId) return false;
+      const current = M.snapshot('assessments') || {};
+      const back = todo.map((x) => x.key).filter((key) => same(current[key], after[key]));
+      store.set('assessments', restoreEntries(current, before, back));
       const now = blockOf(store.doc);
-      if (now && isRecord(beforeBlock?.items)) saveBlock(restoreItems(now, beforeBlock, keys));
+      if (now && isRecord(beforeBlock?.items)) saveBlock(restoreItems(now, beforeBlock, back));
+      return back.length === todo.length;
     },
   };
 }

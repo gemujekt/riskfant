@@ -25,6 +25,7 @@ import de from '../i18n/de.js';
 import en from '../i18n/en.js';
 import { exportInternalTerms } from './export-text-rules.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import { isCalendarDay } from '../utils/calendar-day.js';
 import {
   MIDDLE_DOT_SEPARATOR,
   PUNCTUATION_DASH,
@@ -150,7 +151,10 @@ function applyTableRules(value, lang) {
     text = text.replace(NUMERIC_HYPHEN_RANGE, lang === 'en' ? '$1 to ' : '$1 bis ');
   }
   if (/\d{4}-\d{2}-\d{2}/.test(text)) {
-    text = text.replace(ISO_DATE, (m, year, month, day) => localDate(year, month, day, lang));
+    // A day the calendar does not have stays as written.
+    text = text.replace(ISO_DATE, (m, year, month, day) =>
+      isCalendarDay(+year, +month, +day) ? localDate(year, month, day, lang) : m,
+    );
   }
   if (/[\u2013\u2014]|\s-\s/.test(text)) text = replaceDashes(text);
   // Any dash that is left over (unspaced between letters) reads as a hyphen.

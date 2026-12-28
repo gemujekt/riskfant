@@ -394,7 +394,7 @@ Benannte Versionen halten einen Stand mit Änderungsnotiz fest. Zusammen mit Exp
 
 ### Vollsicherung und Wiederherstellung
 
-- **Vollsicherung:** Eine Datei mit allen Assessments, die in diesem Browser gespeichert sind, samt eigenen Katalogen und zugewiesenen Portfolio-Profilen. Einstellungen, Dateiverknüpfungen und Schlüsseldateien sind nicht enthalten.
+- **Vollsicherung:** Eine Datei mit allen Assessments, die in diesem Browser gespeichert sind, samt eigenen Katalogen und zugewiesenen Portfolio-Profilen. Einstellungen, Dateiverknüpfungen und Schlüsseldateien sind nicht enthalten. Ist der Datenbestand größer als rund 50 MB, entstehen mehrere Dateien. Bewahren Sie alle auf; jede lässt sich einzeln wiederherstellen.
 - **Wiederherstellen:** Im Dialog „Sichern & Wiederherstellen“ wählen Sie eine Vollsicherung, Notfallsicherung, Projektdatei, ein Assessment-Paket oder eine verschlüsselte Datei. Die Prüfung verändert keine Daten. Nach der Vorschau bestätigen Sie, und der Stand entsteht als neues Assessment; bestehende Assessments bleiben erhalten.
 - **Sicherungshinweis:** Nach Änderungen erinnert die Anwendung an eine Sicherungsdatei. Der Dialog „Speicherstatus & Sicherung“ zeigt, ob der Browser den Speicher vor Bereinigung schützt.
 
@@ -402,9 +402,13 @@ Benannte Versionen halten einen Stand mit Änderungsnotiz fest. Zusammen mit Exp
 
 Unter „Speicherstatus & Vollsicherung …“ verknüpfen Sie eine Arbeitsdatei. Bei verknüpfter Datei schreibt die Anwendung den vollständigen Stand kurz nach jeder Änderung in diese Datei, einschließlich Kommentaren und Verlauf der Maßnahmen. „Ablageort wählen“ legt eine offene Arbeitsdatei an, „Neue verschlüsselte Datei anlegen“ eine geschützte. Im Portfolio öffnen Sie eine vorhandene Arbeitsdatei über „Importieren“. Das setzt voraus, dass der Browser das Bearbeiten lokaler Dateien erlaubt.
 
+Haben Sie auf einem anderen Gerät mit derselben Datei weitergearbeitet, übernimmt riskfant den neueren Stand, sobald Sie das Assessment hier wieder öffnen. Fragt der Browser nach dem Zugriff, bestätigen Sie zuerst „Zugriff erneuern“. Haben Sie auf beiden Geräten etwas geändert, schreibt riskfant nicht in die Datei, bis Sie entscheiden: „Stand der Datei öffnen“ legt diesen Stand als eigenes Assessment an, Ihr bisheriger bleibt ohne Arbeitsdatei im Portfolio. „Datei überschreiben“ ersetzt den Stand in der Datei durch den dieses Browsers.
+
 ### Assessment-Paket
 
 Das Assessment-Paket ist für die Weitergabe gedacht. Standard ist das vollständige Assessment; für gezielte Übergaben wählen Sie einzelne Module ab. Was ein Modul fachlich braucht, kommt automatisch mit. Kommentare, Verlauf und Ticketreferenzen der Maßnahmen sind enthalten; wählen Sie „Kommentare, Verlauf und Ticketreferenzen mitgeben“ ab, um sie wegzulassen. Dann fehlen sie auch nach dem Wiedereinlesen, und der Import weist darauf hin. Das offene JSON-Paket ist direkt lesbar. Die verschlüsselte Datei schützt den Inhalt; dazu entsteht eine separate Schlüsseldatei, ohne die sie sich nicht öffnen lässt. Bewahren Sie Schlüsseldateien getrennt auf.
+
+Paket und Arbeitsdatei haben höchstens 32 MB, damit sie sich wieder einlesen lassen. Größere Assessments sichern Sie mit der Vollsicherung.
 
 ### Daten löschen
 

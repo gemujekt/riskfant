@@ -85,6 +85,7 @@ import {
   HANDLE_KIND,
   deleteWorkspaceHandle,
   rememberWorkspaceHandle,
+  storedContentHash,
 } from './file-workspace-store.js';
 import {
   APP_FILE_KINDS,
@@ -1705,7 +1706,8 @@ function measuresWithoutNotes(items) {
  * history and the ticket references of the measures register; the package says so in its scope.
  *
  * @param {string} projectId
- * @param {{modules?: string[], registerNotes?: boolean}} [options]
+ * @param {{modules?: string[], registerNotes?: boolean, workingFile?: object}} [options]
+ *   `workingFile`: how often each browser wrote this working file (file-workspace-store.js)
  * @returns {Promise<{ok:true,payload:object,filename:string,stats:object}|{ok:false,reason:string}>}
  */
 export async function buildAssessmentPackage(projectId, options = {}) {
@@ -1810,6 +1812,7 @@ export async function buildAssessmentPackage(projectId, options = {}) {
         encrypted: false,
       },
       manifest,
+      ...(options.workingFile ? { workingFile: options.workingFile } : {}),
       importHints: {
         restoreMode: 'create-new-portfolio-project',
         overwriteExistingProject: false,
@@ -1854,10 +1857,9 @@ export async function buildAssessmentPackage(projectId, options = {}) {
 export async function exportAssessmentPackage(projectId, options = {}) {
   const built = await buildAssessmentPackage(projectId, options);
   if (!built.ok) return built;
-  const blob = new Blob([JSON.stringify(built.payload, null, 2)], {
-    type: 'application/json',
-  });
-  downloadBlob(blob, built.filename);
+  const file = packageFileText(built.payload);
+  if (!file.ok) return file;
+  downloadBlob(new Blob([file.text], { type: 'application/json' }), built.filename);
   return { ok: true, filename: built.filename, stats: built.stats };
 }
 
@@ -1942,11 +1944,11 @@ function workspacePickerTypes(description) {
   ];
 }
 
-async function writeJsonToPickedHandle(handle, payload) {
+async function writeTextToPickedHandle(handle, text) {
   const writable = await handle.createWritable();
   let closed = false;
   try {
-    await writable.write(JSON.stringify(payload, null, 2));
+    await writable.write(text);
     await writable.close();
     closed = true;
   } catch (err) {
@@ -2182,11 +2184,10 @@ export async function buildEncryptedAssessmentVaultWithKey(
 export async function exportEncryptedAssessmentVault(projectId, options = {}) {
   const built = await buildEncryptedAssessmentVault(projectId, options);
   if (!built.ok) return built;
+  const file = packageFileText(built.vault);
+  if (!file.ok) return file;
 
-  downloadBlob(
-    new Blob([JSON.stringify(built.vault, null, 2)], { type: 'application/json' }),
-    built.filenames.vault,
-  );
+  downloadBlob(new Blob([file.text], { type: 'application/json' }), built.filenames.vault);
   downloadBlob(
     new Blob([JSON.stringify(built.privateKey, null, 2)], { type: 'application/json' }),
     built.filenames.privateKey,
@@ -2198,12 +2199,23 @@ export async function exportEncryptedAssessmentVault(projectId, options = {}) {
   };
 }
 
+/** File state of an assessment just imported from the payload that was written to its file. */
+async function importedFileState(projectId, payload) {
+  return {
+    hash: payload.integrity.canonicalHash,
+    content: await storedContentHash(projectId),
+    saves: payload.workingFile?.saves || {},
+  };
+}
+
 export async function saveAssessmentPackagePayloadAsWorkspaceFile(payload, nameOverride) {
   const resolvedName = resolveNameConflict(
     String(nameOverride || payload?.project?.name || 'Import').trim() || 'Import',
   ).name;
   const prepared = await prepareImportedPackagePayloadForStorage(payload, resolvedName, false);
   if (!prepared.ok) return prepared;
+  const file = packageFileText(prepared.payload);
+  if (!file.ok) return file;
 
   const suggestedName = workingAssessmentFileName(prepared.payload.project?.name);
   const picked = await pickJsonWriteHandle(
@@ -2212,28 +2224,21 @@ export async function saveAssessmentPackagePayloadAsWorkspaceFile(payload, nameO
   );
   if (!picked.ok) return picked;
 
+  // First the file: choosing an existing one has emptied it, and it may be the only copy of the package.
+  try {
+    await writeTextToPickedHandle(picked.handle, file.text);
+  } catch (err) {
+    console.warn('[assessment-package] workspace file write failed:', err);
+    return { ok: false, reason: 'write-failed', error: err };
+  }
   const committed = await commitAssessmentPackageImport(prepared.payload, resolvedName);
   if (!committed.ok) return committed;
 
   try {
-    await writeJsonToPickedHandle(picked.handle, prepared.payload);
-  } catch (err) {
-    console.warn('[assessment-package] workspace file write failed:', err);
-    try {
-      await deleteProject(committed.project.id);
-    } catch {
-      /* tolerated */
-    }
-    try {
-      await deleteWorkspaceHandle(committed.project.id);
-    } catch {
-      /* tolerated */
-    }
-    return { ok: false, reason: 'write-failed', error: err };
-  }
-
-  try {
-    await rememberWorkspaceHandle(committed.project.id, picked.handle, { kind: HANDLE_KIND });
+    await rememberWorkspaceHandle(committed.project.id, picked.handle, {
+      kind: HANDLE_KIND,
+      state: await importedFileState(committed.project.id, prepared.payload),
+    });
   } catch (err) {
     console.warn('[assessment-package] workspace handle link failed:', err);
     try {
@@ -2288,6 +2293,8 @@ export async function saveAssessmentPackagePayloadAsEncryptedVault(
     },
   );
   if (!built.ok) return built;
+  const file = packageFileText(built.vault);
+  if (!file.ok) return file;
 
   const pickedVault = await pickJsonWriteHandle(
     built.filenames.vault,
@@ -2316,32 +2323,23 @@ export async function saveAssessmentPackagePayloadAsEncryptedVault(
     });
   }
 
-  const committed = await commitAssessmentPackageImport(prepared.payload, resolvedName);
-  if (!committed.ok) return committed;
-
+  // First the files, as for an open working file.
   try {
-    await writeJsonToPickedHandle(pickedKey.handle, built.privateKey);
-    await writeJsonToPickedHandle(pickedVault.handle, built.vault);
+    await writeTextToPickedHandle(pickedKey.handle, JSON.stringify(built.privateKey, null, 2));
+    await writeTextToPickedHandle(pickedVault.handle, file.text);
   } catch (err) {
     console.warn('[assessment-package] vault write failed:', err);
-    try {
-      await deleteProject(committed.project.id);
-    } catch {
-      /* tolerated */
-    }
-    try {
-      await deleteWorkspaceHandle(committed.project.id);
-    } catch {
-      /* tolerated */
-    }
     return { ok: false, reason: 'write-failed', error: err };
   }
+  const committed = await commitAssessmentPackageImport(prepared.payload, resolvedName);
+  if (!committed.ok) return committed;
 
   try {
     await rememberWorkspaceHandle(committed.project.id, pickedVault.handle, {
       kind: ENCRYPTED_HANDLE_KIND,
       privateKey: built.privateKey,
       privateKeyFileName: pickedKey.handle.name || built.filenames.privateKey,
+      state: await importedFileState(committed.project.id, prepared.payload),
     });
   } catch (err) {
     console.warn('[assessment-package] vault handle link failed:', err);
@@ -2572,6 +2570,33 @@ function packageFileTooLarge(file) {
 }
 
 /**
+ * Text of a package, vault or working file. The texts of an assessment stand in a package several
+ * times; a file the import would refuse for its size is never written.
+ * @returns {{ ok: true, text: string } | { ok: false, reason: 'size-limit', details: object }}
+ */
+export function packageFileText(payload) {
+  const text = JSON.stringify(payload, null, 2);
+  return packageFileTooLarge(new Blob([text])) || { ok: true, text };
+}
+
+// The envelope of an encrypted file and the save counters, which the file gets when it is written.
+const WORKING_FILE_RESERVE_BYTES = 64 * 1024;
+
+/**
+ * Can this assessment be written to a working file? Asked before a location is chosen: the browser
+ * empties an existing file as soon as it is chosen.
+ */
+export async function checkWorkingFile(projectId, { encrypted = false } = {}) {
+  const built = await buildAssessmentPackage(projectId);
+  if (!built.ok) return built;
+  // The encrypted package is stored in Base64.
+  const size = encrypted
+    ? (jsonToBytes(built.payload).length * 4) / 3
+    : new Blob([JSON.stringify(built.payload, null, 2)]).size;
+  return packageFileTooLarge({ size: size + WORKING_FILE_RESERVE_BYTES }) || { ok: true };
+}
+
+/**
  * Another application file (combined JSON, project file, EU/GDPR state,
  * catalog, recovery backup) chosen in the package dialog: name its kind and
  * route instead of a generic "not a package".
@@ -2798,9 +2823,15 @@ function keepAssessmentSnapshotKeys(snapshot) {
   return { clean, filtered };
 }
 
-function prepareSnapshotForImportedAssessment(snapshot) {
-  const { clean, filtered } = keepAssessmentSnapshotKeys(snapshot);
-  return { ok: true, filtered, snapshot: clean };
+/** Cells of an assessment taken from a checked package, `{ snapshot, filtered }`. */
+export function snapshotOfPackage(payload) {
+  const { clean, filtered } = keepAssessmentSnapshotKeys(
+    buildScopedCompatibilitySnapshot(
+      payload.compat?.snapshot || {},
+      normalizeModuleSelection(payload.scope?.modules),
+    ),
+  );
+  return { filtered, snapshot: clean };
 }
 
 /** Snapshot whose document carries the name the imported assessment gets in the portfolio. */
@@ -2831,15 +2862,11 @@ export async function commitAssessmentPackageImport(payload, nameOverride, optio
   }
   const selectedModules = normalizeModuleSelection(payload?.scope?.modules);
   const selected = new Set(selectedModules);
-  const snapshot = buildScopedCompatibilitySnapshot(
-    payload.compat?.snapshot || {},
-    selectedModules,
-  );
+  const prepared = snapshotOfPackage(payload);
   const desiredName = String(nameOverride || payload.project?.name || 'Import').trim() || 'Import';
   const name = options?.keepName === true ? desiredName : resolveNameConflict(desiredName).name;
-  const computedMeta = computeProjectMeta(snapshot);
+  const computedMeta = computeProjectMeta(prepared.snapshot);
 
-  const prepared = prepareSnapshotForImportedAssessment(snapshot);
   const created = await createProjectWithSnapshot(
     {
       name,

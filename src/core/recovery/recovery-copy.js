@@ -408,6 +408,14 @@ export const RECOVERY_COPY = Object.freeze({
     'Das Paket wurde ohne Kommentare, Verlauf und Ticketreferenzen des Maßnahmen-Registers exportiert.',
     'The package was exported without the comments, history and ticket references of the measures register.',
   ],
+  'state-file-shortened': [
+    'Diese Datei ist gekürzt, zum Beispiel weil sie aus einem Nachweispaket stammt. Einzelne Angaben fehlen, etwa Verlauf und Kommentare der Maßnahmen oder Sicherungspunkte des DSGVO-Checks. Den vollständigen Stand enthalten der Gesamtexport (JSON) und die Projektdatei.',
+    'This file is shortened, for example because it comes from an evidence package. Some details are missing, such as history and comments of the measures or backup points of the GDPR Check. The full export (JSON) and the project file contain the complete state.',
+  ],
+  'state-file-without-links': [
+    'Diese Datei ist gekürzt, zum Beispiel weil sie aus einem älteren Nachweispaket stammt. Es fehlen Verknüpfungen, Wirksamkeitsprüfungen, Kommentare und Verlauf der Maßnahmen. Den vollständigen Stand enthalten der Gesamtexport (JSON) und die Projektdatei.',
+    'This file is shortened, for example because it comes from an older evidence package. Links, effectiveness reviews, comments and history of the measures are missing. The full export (JSON) and the project file contain the complete state.',
+  ],
   'no-integrity-envelope': [
     'Diese Datei hat keine prüfbare äußere Prüfsumme. Ihre Struktur wird geprüft; Herkunft und Vollständigkeit bleiben unbestätigt.',
     'This file has no verifiable outer checksum. Its structure is checked; origin and completeness remain unconfirmed.',

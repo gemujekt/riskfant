@@ -37,6 +37,31 @@ export function snapshotModuleManifest(snapshot) {
     .sort();
 }
 
+// Room for the envelope of a file and for the manifest of each entry.
+const FILE_RESERVE_BYTES = 64 * 1024;
+const MANIFEST_RESERVE_BYTES = 2 * 1024;
+
+/** The entries in as few files as the limits allow, in their order. Every file is a backup of its
+ * own in this format. The largest assessment that can be stored fits into one file.
+ */
+export function splitFullBackupEntries(entries, limits = FULL_BACKUP_LIMITS) {
+  const files = [];
+  let bytes = Infinity;
+  for (const entry of entries) {
+    const size = utf8ByteLength(JSON.stringify(entry)) + MANIFEST_RESERVE_BYTES;
+    if (
+      bytes + size > limits.fileBytes - FILE_RESERVE_BYTES ||
+      files.at(-1).length >= limits.assessments
+    ) {
+      files.push([]);
+      bytes = 0;
+    }
+    files.at(-1).push(entry);
+    bytes += size;
+  }
+  return files;
+}
+
 export async function buildFullAssessmentBackup(
   entries,
   { appVersion = 'unknown', exportedAt = new Date().toISOString(), verifySnapshot } = {},

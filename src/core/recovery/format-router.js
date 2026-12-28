@@ -4,14 +4,15 @@
  * authorization or key.
  */
 import { canonicalHash } from '../../export/integrity.js';
+import { omittedStateParts } from '../../export/customer-json-projection.js';
 import { AUTOSAVE_KEY, KEY_ASSESSMENT_CUSTOMIZATION_PROFILE } from '../../contracts.js';
 import { isAssessmentStorageKey } from '../storage-key-policy.js';
 import {
   parseRecoveryJson,
   validateRecoverySnapshot,
   isJsonRecord,
-  RECOVERY_LIMITS,
 } from './validation.js';
+import { OWN_FILE_LIMITS } from './own-file-limits.js';
 import { verifyRecoveryDependencies } from './assessment-dependencies.js';
 import { attachRecoveryMetadata } from './metadata.js';
 import {
@@ -69,6 +70,12 @@ const NON_RECOVERY_FILE_KINDS = new Set([
   APP_FILE_KINDS.VEX,
 ]);
 
+/** Warning about a state file that leaves parts out (omittedStateParts). */
+const shortenedStateWarnings = (omitted) => {
+  if (!omitted.length) return [];
+  return [omitted.includes('measures.links') ? 'state-file-without-links' : 'state-file-shortened'];
+};
+
 /**
  * Shared import taxonomy for the recovery picker: another application file is
  * named as such, a file of a newer application version as newer, instead of
@@ -112,7 +119,8 @@ function classifyRecoveryPayload(payload) {
 }
 
 export async function prepareRecoverySnapshot(raw, metadataRaw = null) {
-  let checked = validateRecoverySnapshot(raw, { isAssessmentKey: isAssessmentStorageKey });
+  const contract = { isAssessmentKey: isAssessmentStorageKey, limits: OWN_FILE_LIMITS };
+  let checked = validateRecoverySnapshot(raw, contract);
   if (!checked.ok) return checked;
   // Validate existing provenance even if this file has no additional metadata.
   // Revalidate the expanded snapshot: provenance shares the assessment budget.
@@ -121,9 +129,7 @@ export async function prepareRecoverySnapshot(raw, metadataRaw = null) {
   const reports = inspectRecoveryReports(checked.snapshot[RECOVERY_REPORT_KEY]);
   if (!reports.ok) return reports;
   if (metadata.archived) {
-    checked = validateRecoverySnapshot(metadata.snapshot, {
-      isAssessmentKey: isAssessmentStorageKey,
-    });
+    checked = validateRecoverySnapshot(metadata.snapshot, contract);
     if (!checked.ok) return checked;
   }
   try {
@@ -186,7 +192,7 @@ export async function inspectRecoveryFile(input, context = {}) {
   // Archive formats carry raw snapshot strings and have their own file budget.
   const largeFormat = repository || payload.format === FULL_BACKUP_FORMAT;
   const formatLimit =
-    payload.exportType === VAULT_TYPE ? VAULT_MAX_BYTES : RECOVERY_LIMITS.fileBytes;
+    payload.exportType === VAULT_TYPE ? VAULT_MAX_BYTES : OWN_FILE_LIMITS.fileBytes;
   if (!largeFormat && parsed.bytes > formatLimit)
     return { ok: false, reason: 'recovery-size-limit', maxBytes: formatLimit };
   if (!repository) {
@@ -313,6 +319,8 @@ export async function inspectRecoveryFile(input, context = {}) {
       warnings = [
         'single-assessment-export',
         'no-integrity-envelope',
+        // Same finding as in the import dialog (ui-v2/shell/flows.js).
+        ...shortenedStateWarnings(omittedStateParts(payload)),
         // Exported under the portfolio restart lock: the
         // state may mix two assessments.
         ...(isRestartLockRuntimeExport(payload) ? ['restart-lock-runtime-state'] : []),

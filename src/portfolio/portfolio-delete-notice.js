@@ -3,7 +3,7 @@
  * @module portfolio/portfolio-delete-notice
  *
  * User notices of the portfolio: the result of a confirmed project delete
- * and the notices of the portfolio boot. A delete is reported honestly: when
+ * and the notice of a lost writer lease. A delete is reported honestly: when
  * traces stay in this browser (repository history the leak scan found, a
  * pending marker synchronisation, browser storage cells that still name the
  * project, or a scan that could not run), the user is told which and gets a
@@ -110,27 +110,10 @@ export function announcePortfolioRestartRequired({ reason = 'restart-required' }
 }
 
 /**
- * After the portfolio boot: the pointer named a project whose document could
- * not be loaded; the boot resolved it to the overview.
- * `bootResult` is the result of the portfolio boot (wired through
- * announcePortfolioBootNotices).
- */
-export function announcePortfolioActivePointerResolved(bootResult) {
-  if (!bootResult?.activePointerResolved) return false;
-  toast(storagePortfolioText('activePointerResolved'), 'warning', 0);
-  return true;
-}
-
-/**
- * Every notice of a portfolio boot result in one call: the single
- * integration point of the boot path after the interface is built, so no
- * notice can be left unwired (writer-lost listener, a pointer resolved to the
- * overview). Returns which notices were shown.
+ * Integration point of the boot path after the interface is built: wires the
+ * writer-lost listener. An assessment that could not be opened at the start
+ * is named by the portfolio itself (ui-v2/views/portfolio.js).
  */
 export function announcePortfolioBootNotices(bootResult) {
-  if (!bootResult?.ok) return { activePointerResolved: false };
-  listenForPortfolioWriterLost();
-  return {
-    activePointerResolved: announcePortfolioActivePointerResolved(bootResult),
-  };
+  if (bootResult?.ok) listenForPortfolioWriterLost();
 }

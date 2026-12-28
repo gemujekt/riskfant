@@ -77,6 +77,7 @@ import {
 } from './ui.js';
 import { lang } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
+import { storedTextArea } from '../../lib/stored-text.js';
 
 const plural = (n) => (n === 1 ? 'one' : 'other');
 const pctText = (n) => t('v2.kivo.common.percent', { n });
@@ -912,30 +913,24 @@ function itemRow(ctx, it, ui) {
               : wt('euAiAct.evidence.requiredBadge', 'Nachweis erforderlich'),
           ),
         ),
-        h(
-          'textarea',
-          {
-            class: 'input',
-            id: evId,
-            rows: '2',
-            maxlength: String(EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH),
-            'data-fkey': `ev:${it.evidenceKey}`,
-            // Field hints are not text nodes: plain words applied here (localizeTree skips fields).
-            placeholder: uiText(
-              getEuAiActLocalizedEvidenceField(
-                it.evidenceKey,
-                'placeholder',
-                lang(),
-                wt('euAiAct.evidence.placeholder', ''),
-              ),
+        storedTextArea({
+          id: evId,
+          rows: '2',
+          maxlength: String(EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH),
+          'data-fkey': `ev:${it.evidenceKey}`,
+          // Field hints are not text nodes: plain words applied here (localizeTree skips fields).
+          placeholder: uiText(
+            getEuAiActLocalizedEvidenceField(
+              it.evidenceKey,
+              'placeholder',
+              lang(),
+              wt('euAiAct.evidence.placeholder', ''),
             ),
-            onchange: (e) => {
-              ui.focus = null;
-              actions.evidence(store, it.evidenceKey, e.target.value);
-            },
-          },
-          it.evidenceNote || '',
-        ),
+          ),
+          value: it.evidenceNote,
+          path: 'euAiAct',
+          write: (text) => actions.evidence(store, it.evidenceKey, text),
+        }),
         h(
           'span',
           { class: `kv-small ${it.checked && !it.evidenceComplete ? 'kv-warn' : 'faint'}` },
@@ -1460,17 +1455,14 @@ function friaBlock(ctx) {
           t(f.labelKey) || f.fallback,
         ),
         t(f.hintKey) ? h('span', { class: 'hint' }, t(f.hintKey)) : null,
-        h(
-          'textarea',
-          {
-            class: 'input',
-            id: `kv-fria-${f.id}`,
-            rows: '3',
-            placeholder: t('fria.form.placeholder'),
-            onchange: (e) => actions.friaField(ctx.store, f.id, e.target.value),
-          },
-          fields[f.id],
-        ),
+        storedTextArea({
+          id: `kv-fria-${f.id}`,
+          rows: '3',
+          placeholder: t('fria.form.placeholder'),
+          value: fields[f.id],
+          path: 'fria',
+          write: (text) => actions.friaField(ctx.store, f.id, text),
+        }),
       ),
     ),
     h(

@@ -2222,6 +2222,7 @@ export default {
   'gdpr.importWarnings.quoted': '“{value}”',
   'gdpr.importWarnings.unknownSection': 'an unknown section ({names})',
   'gdpr.importWarnings.unknownSections': 'unknown sections ({names})',
+  'gdpr.importWarnings.unknownQuestions': 'answers to unknown questions',
   'gdpr.importWarnings.unknownRisk': 'an unknown risk value',
   'gdpr.importWarnings.invalidNumber': 'invalid numeric values',
   'gdpr.importWarnings.tooMany': 'too many entries in one section',
@@ -3436,6 +3437,8 @@ export default {
   'pdf.shared.legalSection5Title': '5. License of the Catalogue Texts',
   'pdf.shared.legalSection5Text':
     'Descriptions, examples and mitigations from the threat catalogue come from the riskfant threat catalogue and are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Keep this notice when you pass this report on. Your own entries and assessments are not covered by it.',
+  'pdf.shared.legalSection5TextPartial':
+    'This report is based on a custom threat catalogue. Where it takes over descriptions, examples and mitigations from the riskfant threat catalogue, these texts are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Keep this notice when you pass this report on. Texts of the custom catalogue, your own entries and assessments are not covered by it.',
   'pdf.shared.legalClosing':
     'By using this assessment, you acknowledge that you have read, understood, and accepted this notice.',
 
@@ -7159,6 +7162,7 @@ export default {
   'measures.status.rejected': 'Rejected',
   'measures.status.risk_accepted': 'Risk accepted',
   'measures.status.overdue': 'Overdue',
+  'export.plannedMeasure.notInRegister': 'Not in the register',
 
   'measures.priority.low': 'Low',
   'measures.priority.medium': 'Medium',
@@ -7677,6 +7681,7 @@ export default {
   'systemProfile.export.higherSeverity': 'The user groups increase the possible severity',
   'systemProfile.export.counts':
     '{recommended} recommended, {optional} optional, {notRelevant} not relevant by profile',
+  'systemProfile.export.countsNone': '{n} without a recommendation',
   'systemProfile.export.unanswered': 'Not answered',
   'systemProfile.export.phaseLatest': 'The latest phase applies: {phase}',
   'systemProfile.export.origin': 'Profile origin',

@@ -8,6 +8,8 @@ import { store } from '../lib/store.js';
 import { registry } from '../lib/registry.js';
 import { measureFigures } from '../modules/risiko/model.js';
 import { measureHeadline } from '../modules/risiko/measure-counts.js';
+import { hasUnsavedMeasureInput } from '../modules/risiko/measure-input.js';
+import { isWorkingWindowHandoffActive } from '../../core/working-window-handoff.js';
 import { t } from '../lib/rkf.js';
 import { getBuildInfo } from '../../core/build-info.js';
 import {
@@ -120,6 +122,9 @@ export function createShell(root) {
       if (r) history.replaceState(null, '', '#/' + r);
     }
     let raw = location.hash.replace(/^#\/?/, '') || 'uebersicht';
+    // Without an open assessment only the portfolio has something to show. The address keeps the view
+    // that was asked for; it appears with the next assessment.
+    if (store.activeId === null) raw = 'portfolio';
     const [path, query] = raw.split('?');
     let view =
       registry.views.get(path) ||
@@ -202,6 +207,7 @@ export function createShell(root) {
   });
   onErrorLogChange(() => renderErrorButton(top));
   installShortcuts(ctx, main);
+  installLeaveQuestion();
   renderAll();
   route();
   return ctx;
@@ -234,6 +240,8 @@ function brandMark(productName) {
 function renderTop(el, ctx) {
 
   const productName = 'riskfant';
+  // Name, search, save status and measures belong to the open assessment.
+  const open = store.activeId !== null;
   fill(
     el,
     h(
@@ -250,7 +258,7 @@ function renderTop(el, ctx) {
       h('span', { class: 'sr-only' }, navToggleLabel()),
     ),
     h('div', { class: 'brand' }, ...brandMark(productName)),
-    h(
+    open && h(
       'button',
       {
         class: 'syschip',
@@ -260,7 +268,7 @@ function renderTop(el, ctx) {
       },
       ...sysChipContent(),
     ),
-    h(
+    open && h(
       'button',
       {
         class: 'search-btn',
@@ -277,7 +285,7 @@ function renderTop(el, ctx) {
     h('span', { class: 'grow' }),
     h('span', { class: 'error-slot' }),
     h('span', { class: 'status-slot' }),
-    h(
+    open && h(
           'button',
           {
             class: 'btn ghost top-measures',
@@ -487,7 +495,7 @@ function renderErrorButton(top) {
 
 function renderStatusDot(top) {
   const slot = top.querySelector('.status-slot');
-  if (!slot) return;
+  if (!slot || store.activeId === null) return;
   const s = store.saveState;
   const label =
     s === 'saving'
@@ -551,7 +559,9 @@ const shortName = (s) => displayAssessmentName(s).slice(0, 60);
 
 // ── Rail ───────────────────────────────────────────────────────────────────
 function renderRail(el, ctx) {
-  const views = [...registry.views.values()].filter((v) => v.nav);
+  const views = [...registry.views.values()].filter(
+    (v) => v.nav && (store.activeId !== null || v.route === 'portfolio'),
+  );
   const groups = GROUPS.map((g) => ({
     g,
     items: views
@@ -711,6 +721,18 @@ function toggleTheme() {
     .forEach((b) => b.setAttribute('aria-pressed', String(next === 'dark')));
 }
 
+/**
+ * Closing or reloading the page drops the input that only "Save" would store: the browser asks first.
+ * Everything else is saved while typing (lib/release-backend.js).
+ */
+function installLeaveQuestion() {
+  window.addEventListener('beforeunload', (e) => {
+    if (isWorkingWindowHandoffActive() || !hasUnsavedMeasureInput()) return;
+    e.preventDefault();
+    e.returnValue = true;
+  });
+}
+
 export const shortcutPrefs = { singleKey: false };
 
 function installShortcuts(ctx, main) {
@@ -720,7 +742,7 @@ function installShortcuts(ctx, main) {
     const modalOpen = document.querySelector('dialog[open]');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      openCommandPalette(ctx);
+      if (!modalOpen) openCommandPalette(ctx);
       return;
     }
     if (
@@ -737,10 +759,10 @@ function installShortcuts(ctx, main) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       // The shortcut opens the save-version dialog of the project menu.
-      openProjectMenu(null, ctx, 'version');
+      if (!modalOpen) openProjectMenu(null, ctx, 'version');
       return;
     }
-    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !modalOpen) {
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !modalOpen && !inField) {
       const order = [...registry.views.values()]
         .filter((v) => v.nav)
         .sort(

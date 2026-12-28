@@ -44,12 +44,17 @@ import { getCurrentModal } from '../../components/modal.js';
 import { toast } from '../../components/toast.js';
 import { registerStorageSafeguardTranslations } from '../../i18n/storage-safeguard.js';
 import { browserHintReasons, checkBrowserSupport } from './browser-support.js';
-import { ownReminderScopeKey, runFullBackup } from './full-backup.js';
+import {
+  ownReminderScopeKey,
+  registeredWorkingRevisionSource,
+  runFullBackup,
+} from './full-backup.js';
 import { describeBackupResult, readCachedSafeguardStatus } from './storage-safeguard-panel.js';
 import { CUTOVER_STATE } from './storage-status.js';
 import { PRESSURE } from '../storage-budget.js';
 import {
   evaluateBackupReminder,
+  forgetOwnChanges,
   readBackupReminderState,
   recordAssessmentChange,
   recordReminderShown,
@@ -90,14 +95,10 @@ let getWorkingRevision = null;
 // runtime keeps the decision, the reminder state and the full backup. Without a registration the
 // runtime renders its own reminder banner and polls the analysis working revision.
 let reminderPresenter = null;
-let revisionSource = null;
+export { registerWorkingRevisionSource } from './full-backup.js';
 export function registerBackupReminderPresenter(presenter) {
   reminderPresenter = presenter && typeof presenter.show === 'function' ? presenter : null;
   return Boolean(reminderPresenter);
-}
-export function registerWorkingRevisionSource(source) {
-  revisionSource = typeof source === 'function' ? source : null;
-  return Boolean(revisionSource);
 }
 
 let languageListener = false;
@@ -515,7 +516,7 @@ export function showBackupReminder(reason, { now = Date.now(), scopeKey } = {}) 
 
 function workingRevision() {
   try {
-    const revision = (revisionSource || getWorkingRevision)?.();
+    const revision = (registeredWorkingRevisionSource() || getWorkingRevision)?.();
     return Number.isSafeInteger(revision) ? revision : null;
   } catch {
     return null;
@@ -532,7 +533,17 @@ export function backupReminderTick(now = Date.now()) {
   if (revision !== null && lastRevision !== null && revision !== lastRevision)
     recordAssessmentChange({ scopeKey: reminderScope, now });
   if (revision !== null) lastRevision = revision;
-  const verdict = evaluateBackupReminder(readBackupReminderState(reminderScope), now, {
+  // Same rule as the status panel of the shell: before the first entry there is nothing to back up.
+  const state = readBackupReminderState(reminderScope);
+  if (
+    state.dirtySince !== null &&
+    state.lastBackupAt === null &&
+    reminderPresenter?.nothingEntered?.()
+  ) {
+    forgetOwnChanges({ scopeKey: reminderScope, now });
+    return { due: false, reason: null, dueAt: null };
+  }
+  const verdict = evaluateBackupReminder(state, now, {
     strict: strictReminder,
   });
   if (

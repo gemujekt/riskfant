@@ -21,6 +21,7 @@ import { sealedExportText, formatExportDateTime, formatExportDay } from '../../e
 import { getCurrentLanguage, tFor as tForBase } from '../../../core/i18n.js';
 import { buildPdfCreator } from '../../../core/build-info.js';
 import { brandPdfConfig } from '../../../brand/brand-loader.js';
+import { catalogLicenseTextKey } from '../../catalog-license.js';
 import { downloadBlob } from '../../utils.js';
 import { tPdf, pdfNow, fitTextToWidth, clampTextLines, getPdfLangCtx } from '../report-shared.js';
 import { assertPdfExportSize } from '../pdf-size-policy.js';
@@ -2020,9 +2021,10 @@ export function drawLegalBody(doc, y) {
   [1, 2, 3, 4, 5]
     .map((n) => ({
       title: keyText(`pdf.shared.legalSection${n}Title`),
-      text: keyText(`pdf.shared.legalSection${n}Text`),
+      // The fifth section is the license of the catalogue texts; an own catalogue has none.
+      text: keyText(n === 5 ? catalogLicenseTextKey() : `pdf.shared.legalSection${n}Text`),
     }))
-    .filter((section) => section.title || section.text)
+    .filter((section) => section.text)
     .forEach((section) => {
       // A heading never stands alone: short sections stay together in full,
       // long ones with at least three lines.

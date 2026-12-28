@@ -8,7 +8,11 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertRuntimeLicenseEvidence, thirdPartyInventory } from './release-compliance-kit.mjs';
+import {
+  assertRuntimeLicenseEvidence,
+  createReleaseSupplyChainDocuments,
+  thirdPartyInventory,
+} from './release-compliance-kit.mjs';
 import { MANUAL_THIRD_PARTY_COMPONENTS } from './lib/manual-third-party-inventory.mjs';
 import { pendingApprovals } from './content-pins.mjs';
 
@@ -33,17 +37,14 @@ const htmlPath = resolve(buildDir, 'index.html');
 if (!existsSync(htmlPath)) fail('dist/index.html is missing; run npm run build first.');
 const html = readFileSync(htmlPath);
 
-// SBOM and VEX are the documents embedded in the application, so both forms carry the same serial
-// numbers. The external SBOM adds the SHA-256 of the HTML file, which the embedded form cannot hold.
+// SBOM and VEX come from the documents embedded in the application, so both forms carry the same
+// serial numbers.
 const embedded = /<script id="riskfant-supply-chain" type="application\/json">([\s\S]*?)<\/script>/.exec(html.toString('utf8'));
 if (!embedded) fail('index.html carries no embedded SBOM/VEX.');
 const supplyChain = JSON.parse(embedded[1]);
-const { sbom, vex } = supplyChain;
-if (sbom?.bomFormat !== 'CycloneDX' || vex?.bomFormat !== 'CycloneDX') fail('embedded SBOM/VEX are not CycloneDX.');
-const component = sbom.metadata.component;
-component.hashes = [{ alg: 'SHA-256', content: sha256(html) }];
-component.properties = (component.properties || []).filter((p) => p.name !== 'riskfant:embeddedIntegrity');
-const builtAt = String(sbom.metadata.timestamp || '').slice(0, 10);
+if (supplyChain.sbom?.bomFormat !== 'CycloneDX' || supplyChain.vex?.bomFormat !== 'CycloneDX')
+  fail('embedded SBOM/VEX are not CycloneDX.');
+const builtAt = String(supplyChain.sbom.metadata.timestamp || '').slice(0, 10);
 
 // Single-file MCP server for the AI proposals: built from
 // open-core with the function the application build used, so the SHA-256 that the guide in the
@@ -55,36 +56,12 @@ const mcp = await buildMcpBundle();
 const mcpNamed = mcpSha256NamedIn(html.toString('utf8'));
 if (mcpNamed !== mcp.sha256)
   fail(`riskfant-mcp.mjs: the application names ${mcpNamed || 'no checksum'}, the bundle is ${mcp.sha256}.`);
-sbom.components = [
-  ...(sbom.components || []),
-  {
-    type: 'application',
-    'bom-ref': `application:riskfant-mcp@${mcp.version}`,
-    name: 'riskfant-mcp',
-    version: mcp.version,
-    description: 'riskfant MCP server as a single file (catalogue, schemas and yaml included)',
-    hashes: [{ alg: 'SHA-256', content: mcp.sha256 }],
-    licenses: [{ expression: 'Apache-2.0 AND CC-BY-4.0 AND ISC' }],
-    properties: [{ name: 'riskfant:file', value: mcp.fileName }],
-  },
-];
-
-// yaml only builds and tests the application, but it is inside riskfant-mcp.mjs and therefore shipped.
-const yamlComponent = sbom.components.find((c) => c.name === 'yaml');
-if (!yamlComponent) fail('the SBOM does not list yaml, which riskfant-mcp.mjs contains.');
-yamlComponent.scope = 'required';
-yamlComponent.description = `npm package yaml@${yamlComponent.version}, bundled in riskfant-mcp.mjs; not part of index.html.`;
-yamlComponent.properties = [
-  ...(yamlComponent.properties || []).filter(
-    (p) => !['riskfant:dependencyScope', 'riskfant:classificationReason'].includes(p.name),
-  ),
-  { name: 'riskfant:dependencyScope', value: 'runtime-bundle' },
-  { name: 'riskfant:classificationReason', value: 'bundled-in-riskfant-mcp' },
-];
-sbom.dependencies = [
-  ...(sbom.dependencies || []),
-  { ref: `application:riskfant-mcp@${mcp.version}`, dependsOn: [yamlComponent['bom-ref']] },
-];
+const { sbom, vex } = createReleaseSupplyChainDocuments({
+  sbom: supplyChain.sbom,
+  vex: supplyChain.vex,
+  htmlSha256: sha256(html),
+  mcp,
+});
 
 // Full license texts of everything inside the application: npm packages of the runtime bundle and
 // inline assets. Build tools are not distributed; they stay listed in the SBOM with scope "excluded".

@@ -176,7 +176,8 @@ function runPropsXml(run = {}) {
 
 /**
  * Render a single text run. `xml:space="preserve"` on EVERY <w:t> so leading
- * and trailing whitespace is never collapsed by Word.
+ * and trailing whitespace is never collapsed by Word. A line break of the text
+ * becomes <w:br/>: inside <w:t> Word shows it as a space.
  * @param {string} text
  * @param {{bold?:boolean,italic?:boolean,size?:number,color?:string,font?:string}} [run]
  */
@@ -187,7 +188,9 @@ let renderLang = null;
 
 function runXml(text, run = {}) {
   const visible = run.raw ? text : exportText(text, renderLang || undefined);
-  return `<w:r>${runPropsXml(run)}<w:t xml:space="preserve">${xml(visible)}</w:t></w:r>`;
+  const lines = String(visible ?? '').split(/\r\n|\r|\n/);
+  const content = lines.map((line) => `<w:t xml:space="preserve">${xml(line)}</w:t>`);
+  return `<w:r>${runPropsXml(run)}${content.join('<w:br/>')}</w:r>`;
 }
 
 /** Accept a plain string or an array of {text,...run} segments. */

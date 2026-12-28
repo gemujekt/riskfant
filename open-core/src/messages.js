@@ -36,6 +36,18 @@ const M = {
     de: 'Restrisiko (Wert {residual}) liegt über dem inhärenten Risiko (Wert {inherent}): {threat}',
     en: 'Residual risk (score {residual}) is above the inherent risk (score {inherent}): {threat}',
   },
+  'residual-reduced-only-planned': {
+    de: 'Restrisiko (Wert {residual}) liegt unter dem inhärenten Risiko (Wert {inherent}), die genannten Maßnahmen sind aber noch nicht umgesetzt; geplante Maßnahmen zählen erst nach ihrer Umsetzung: {threat}',
+    en: 'Residual risk (score {residual}) is below the inherent risk (score {inherent}), but the mitigations named are not implemented yet; planned mitigations count only once they are implemented: {threat}',
+  },
+  'residual-reduced-without-mitigation': {
+    de: 'Restrisiko (Wert {residual}) liegt unter dem inhärenten Risiko (Wert {inherent}), es ist aber keine umgesetzte Maßnahme und keine Begründung angegeben: {threat}',
+    en: 'Residual risk (score {residual}) is below the inherent risk (score {inherent}), but no implemented mitigation and no justification is given: {threat}',
+  },
+  'not-relevant-with-values': {
+    de: 'Als nicht relevant markiert, die angegebenen Risikowerte werden nicht ausgewertet: {threat}',
+    en: 'Marked as not relevant, the risk values given are not evaluated: {threat}',
+  },
   'acceptance-over-a-year': {
     de: 'Risikoakzeptanz gilt länger als ein Jahr, bis {until}: {threat}',
     en: 'Risk acceptance runs for more than a year, until {until}: {threat}',
@@ -97,6 +109,14 @@ const M = {
   'yaml-alias': {
     de: 'YAML-Anker und -Aliase sind in einer Systembeschreibung nicht erlaubt; bitte die Werte ausschreiben',
     en: 'YAML anchors and aliases are not allowed in a system description; write the values out',
+  },
+  'yaml-tag': {
+    de: 'YAML-Tags (!name) sind in einer Systembeschreibung nicht erlaubt; bitte den Wert ohne Tag schreiben',
+    en: 'YAML tags (!name) are not allowed in a system description; write the value without the tag',
+  },
+  'yaml-version': {
+    de: 'YAML {version} wird nicht unterstützt, nur YAML 1.2; bitte die Zeile %YAML entfernen',
+    en: 'YAML {version} is not supported, only YAML 1.2; remove the line %YAML',
   },
   // English keeps the parser text ({detail}); German uses the text of the parser error code.
   'yaml-syntax': { de: 'YAML-Syntaxfehler: {text}', en: '{detail}' },
@@ -182,6 +202,10 @@ const M = {
   'cli.target-is-link': {
     de: '{path} führt über einen symbolischen Link; dorthin wird nicht geschrieben',
     en: '{path} leads through a symbolic link; nothing is written there',
+  },
+  'cli.sarif-runs': {
+    de: 'der SARIF-Bericht enthält {n} Läufe, einen je Datei; GitHub nimmt höchstens {max} je Bericht an, bitte die Dateien in mehreren Aufrufen prüfen',
+    en: 'the SARIF report has {n} runs, one per file; GitHub accepts at most {max} per report, check the files in several calls',
   },
   'cli.unknown-command': { de: 'unbekannter Befehl: {command}', en: 'unknown command: {command}' },
 };

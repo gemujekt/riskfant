@@ -13,8 +13,7 @@ import {
   IMPORT_ERROR_CODES,
 } from '../../../core/import/import-error-taxonomy.js';
 import { t } from '../../lib/rkf.js';
-import { tr, flatAnswers, normalizeGdprComplianceState, pdfExtras } from './engine.js';
-import { setGdprReportV2Extras } from '../../../export/pdf/gdpr-report-v2-extras.js';
+import { tr, flatAnswers, normalizeGdprComplianceState } from './engine.js';
 import { backups, restoreBackup, createBackup, applyImport, BACKUP_MAX } from './actions.js';
 
 // PDF, XLSX and CSV come from the shared generators (lib/real-exports.js via lib/app-state-bridge.js).
@@ -54,8 +53,6 @@ export function registerDsgvoExports() {
         icon: 'download',
         run: (ctx) => {
           ctx.toast(tr('gdpr.exp.pdfCreating', 'PDF wird erstellt …'), {});
-          // Obligations status and dual regulation (or "no verdict" without answers) go into the PDF.
-          setGdprReportV2Extras(pdfExtras(ctx.store.doc, 'de'));
           go(ctx, 'gdprPdf', 'de');
         },
       },
@@ -65,8 +62,6 @@ export function registerDsgvoExports() {
         icon: 'download',
         run: (ctx) => {
           ctx.toast(tr('gdpr.exp.pdfCreating', 'PDF wird erstellt …'));
-          // Obligations status and dual regulation (or "no verdict" without answers) go into the PDF.
-          setGdprReportV2Extras(pdfExtras(ctx.store.doc, 'en'));
           go(ctx, 'gdprPdf', 'en');
         },
       },
@@ -229,7 +224,8 @@ function describeWarnings(errors) {
     const m = s.match(/(?:Unbekannte Sektion|unknown section) '([^']*)'/);
     if (m) {
       if (!secs.includes(m[1])) secs.push(m[1]);
-    } else if (/riskLevel/.test(s)) kinds.add('unknownRisk');
+    } else if (/Unbekannte Fragen|unknown questions/.test(s)) kinds.add('unknownQuestions');
+    else if (/riskLevel/.test(s)) kinds.add('unknownRisk');
     else if (/Zu viele Einträge|too many entries/.test(s)) kinds.add('tooMany');
     else if (/gültige (?:Zahl|Abschnittsnummer)|valid (?:number|section number)/.test(s))
       kinds.add('invalidNumber');
@@ -251,7 +247,14 @@ function describeWarnings(errors) {
           .join(', '),
       ),
     );
-  for (const k of ['unknownRisk', 'invalidNumber', 'tooMany', 'invalidStructure', 'other'])
+  for (const k of [
+    'unknownQuestions',
+    'unknownRisk',
+    'invalidNumber',
+    'tooMany',
+    'invalidStructure',
+    'other',
+  ])
     if (kinds.has(k)) items.push(tr(`gdpr.importWarnings.${k}`, k));
   return tr('gdpr.importWarningsBody', '').replace('{items}', items.join(', '));
 }

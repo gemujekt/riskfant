@@ -9,8 +9,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import Ajv from 'ajv';
 import { evidencePins, pinApprovals, evidenceApprovalIsCurrent } from '../scripts/content-pins.mjs';
 import { rootYaml } from '../open-core/scripts/bundle-mcp.mjs';
+import {
+  createEmbeddedSupplyChainDocuments,
+  createReleaseSupplyChainDocuments,
+} from '../scripts/release-compliance-kit.mjs';
 import { resolveReferenceEvidence } from '../src/data/threats/reference-evidence.js';
 import { getDefaultCatalog } from '../src/data/threats/index.js';
 
@@ -110,6 +115,67 @@ test('the release workflow attests the compared files only', () => {
   assert.match(workflow, /scripts\/verify-release\.mjs package --out=verified\.sha256/);
   assert.match(workflow, /subject-checksums: verified\.sha256/);
   assert.doesNotMatch(workflow, /subject-checksums: .*SHA256SUMS/);
+});
+
+const embedded = createEmbeddedSupplyChainDocuments({
+  projectRoot: root,
+  brand: 'riskfant',
+  version: '0.0.0',
+  variant: 'test',
+  builtAt: '2026-12-26T00:00:00.000Z',
+  pre: { report: { npmAudit: { ran: false } } },
+});
+const released = createReleaseSupplyChainDocuments({
+  ...embedded,
+  htmlSha256: '0'.repeat(64),
+  mcp: { version: '0.0.0', sha256: '1'.repeat(64), fileName: 'riskfant-mcp.mjs' },
+});
+
+test('SBOM and VEX conform to the CycloneDX 1.6 schema, in the application and in the package', () => {
+  const schema = (name) => json(`tests/fixtures/cyclonedx-1.6/${name}.schema.json`);
+  // Formats that Ajv 6 does not know.
+  const ajv = new Ajv({
+    allErrors: true,
+    unknownFormats: ['idn-email', 'iri-reference'],
+    logger: false,
+  });
+  const conforms = ajv
+    .addSchema([schema('spdx'), schema('jsf-0.82')])
+    .compile(schema('bom-1.6'));
+  for (const [place, documents] of Object.entries({ embedded, released }))
+    for (const [name, document] of Object.entries(documents))
+      assert.ok(conforms(document), `${place} ${name}: ${ajv.errorsText(conforms.errors)}`);
+});
+
+test('the VEX of the package lists the components of its SBOM and names no other file', () => {
+  const inventory = ({ components }) => components.map((c) => [c['bom-ref'], c.version, c.scope]);
+  const figures = ({ metadata }) =>
+    Object.fromEntries(metadata.component.properties.map((p) => [p.name, p.value]));
+  for (const { sbom, vex } of [embedded, released]) {
+    assert.deepEqual(inventory(vex), inventory(sbom));
+    assert.equal(figures(vex)['riskfant:sbomComponentsTotal'], String(sbom.components.length));
+    const files = JSON.stringify(vex).match(/\b[\w-]+(\.[\w-]+)*\.(json|txt|md|mjs|html)\b/g);
+    assert.deepEqual([...new Set(files)], ['SBOM.cdx.json']);
+  }
+});
+
+test('the MCP server and yaml are in the SBOM of the package, not in the application', () => {
+  const refs = ({ sbom }) =>
+    sbom.components.filter((c) => c.scope === 'required').map((c) => c['bom-ref']);
+  const yaml = embedded.sbom.components.find((c) => c.name === 'yaml')['bom-ref'];
+  const added = refs(released).filter((ref) => !refs(embedded).includes(ref));
+  assert.deepEqual(added.sort(), ['application:riskfant-mcp@0.0.0', yaml]);
+  // index.html is the root of the graph and does not contain them.
+  const edges = new Map(released.sbom.dependencies.map((d) => [d.ref, d.dependsOn]));
+  const seen = new Set();
+  const visit = (ref) => {
+    if (seen.has(ref)) return;
+    seen.add(ref);
+    (edges.get(ref) || []).forEach(visit);
+  };
+  visit(released.sbom.metadata.component['bom-ref']);
+  assert.ok(!added.some((ref) => seen.has(ref)));
+  assert.deepEqual(edges.get('application:riskfant-mcp@0.0.0'), [yaml]);
 });
 
 test('text files have the same line ends on every system', () => {

@@ -2262,6 +2262,7 @@ export default {
   'gdpr.importWarnings.quoted': '„{value}“',
   'gdpr.importWarnings.unknownSection': 'ein unbekannter Abschnitt ({names})',
   'gdpr.importWarnings.unknownSections': 'unbekannte Abschnitte ({names})',
+  'gdpr.importWarnings.unknownQuestions': 'Antworten auf unbekannte Fragen',
   'gdpr.importWarnings.unknownRisk': 'ein unbekannter Risikowert',
   'gdpr.importWarnings.invalidNumber': 'ungültige Zahlenwerte',
   'gdpr.importWarnings.tooMany': 'zu viele Einträge in einem Abschnitt',
@@ -3478,6 +3479,8 @@ export default {
   'pdf.shared.legalSection5Title': '5. Lizenz der Katalogtexte',
   'pdf.shared.legalSection5Text':
     'Beschreibungen, Beispiele und Maßnahmen aus dem Bedrohungskatalog stammen aus dem riskfant-Bedrohungskatalog und stehen unter der Lizenz Creative Commons Namensnennung 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.de). Wer diesen Bericht weitergibt, behält diesen Hinweis bei. Eigene Eingaben und Bewertungen sind davon nicht erfasst.',
+  'pdf.shared.legalSection5TextPartial':
+    'Dieser Bericht beruht auf einem eigenen Bedrohungskatalog. Soweit er Beschreibungen, Beispiele und Maßnahmen aus dem riskfant-Bedrohungskatalog übernimmt, stehen diese Texte unter der Lizenz Creative Commons Namensnennung 4.0 International (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.de). Wer diesen Bericht weitergibt, behält diesen Hinweis bei. Texte des eigenen Katalogs, eigene Eingaben und Bewertungen sind davon nicht erfasst.',
   'pdf.shared.legalClosing':
     'Mit der Nutzung dieser Bewertung bestätigen Sie, dass Sie diesen Hinweis gelesen, verstanden und akzeptiert haben.',
 
@@ -7273,6 +7276,7 @@ export default {
   'measures.status.rejected': 'Verworfen',
   'measures.status.risk_accepted': 'Risiko akzeptiert',
   'measures.status.overdue': 'Überfällig',
+  'export.plannedMeasure.notInRegister': 'Nicht im Register',
 
   'measures.priority.low': 'Niedrig',
   'measures.priority.medium': 'Mittel',
@@ -7807,6 +7811,7 @@ export default {
   'systemProfile.export.higherSeverity': 'Die Nutzergruppen erhöhen die mögliche Schwere',
   'systemProfile.export.counts':
     '{recommended} empfohlen, {optional} optional, {notRelevant} laut Profil nicht relevant',
+  'systemProfile.export.countsNone': '{n} ohne Empfehlung',
   'systemProfile.export.unanswered': 'Nicht beantwortet',
   'systemProfile.export.phaseLatest': 'Maßgeblich ist die späteste Phase: {phase}',
   'systemProfile.export.origin': 'Herkunft des Profils',

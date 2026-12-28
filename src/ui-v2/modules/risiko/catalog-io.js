@@ -6,9 +6,12 @@ import { h } from '../../lib/dom.js';
 import { store } from '../../lib/store.js';
 import { toast, dialog } from '../../shell/services.js';
 import { t } from '../../lib/rkf.js';
+import { lang } from '../../lib/lang.js';
 import * as M from './model.js';
-import { planCatalogReplacement } from './catalog-replacement.js';
+import { planCatalogReplacement, profileMeasuresWithoutThreat } from './catalog-replacement.js';
 import { withBaselineCatalog } from './vergleich.js';
+import { dropThreatInput } from './measure-input.js';
+import { isShippedThreat } from '../../../threat-profiles/threat-recommendation.js';
 import { prepareCatalogImport } from '../../../core/catalog-upload.js';
 import {
   IMPORT_ERROR_CODES,
@@ -34,7 +37,7 @@ const threatText = (number) => {
 };
 
 /** Take over a validated catalog: it becomes the catalog of this assessment, as the plan says. */
-function apply(catalog, plan, rerender) {
+function apply(catalog, plan, rerender, note = null) {
   const count = activeCount(catalog);
   const { assessments, customThreats, massnTrack, aiProposals, customIdCounter } = plan.state;
   // The register entry says which threat the measure was linked to.
@@ -69,6 +72,7 @@ function apply(catalog, plan, rerender) {
   if (aiProposals) store.set('aiProposals', aiProposals, { silent: true });
   if (massnTrack) store.set('massnTrack', massnTrack, { silent: true });
   if (plan.renumbered.length) store.set('customIdCounter', customIdCounter, { silent: true });
+  if (plan.resets || plan.renumbered.length) dropThreatInput();
   const wb = store.ui('risiko.wb', () => ({}));
   const moved = plan.renumbered.find((r) => String(r.from) === String(wb.sel));
   if (moved) wb.sel = String(moved.to);
@@ -79,10 +83,11 @@ function apply(catalog, plan, rerender) {
     [
       t('v2.risiko.catalogIo.imported', { n: count }),
       plan.resets ? t('v2.risiko.catalogIo.importedReset') : null,
+      note,
     ]
       .filter(Boolean)
       .join(' '),
-    { saved: true, kind: 'success', ms: 6500 },
+    { saved: true, kind: 'success', ms: note ? 10_000 : 6500 },
   );
   rerender?.();
 }
@@ -99,7 +104,7 @@ function changeList(name, items) {
 }
 
 /** Everything the replacement changes besides the catalog itself, before it happens. */
-function confirmReplacement(name, count, plan, onConfirm) {
+function confirmReplacement(name, count, plan, { profileGaps, note }, onConfirm) {
   const line = (key, params) => h('p', {}, t(`v2.risiko.catalogIo.${key}`, params));
   dialog({
     title: t('v2.risiko.catalogIo.replaceTitle'),
@@ -138,6 +143,21 @@ function confirmReplacement(name, count, plan, onConfirm) {
             changeList('proposals', plan.setAside.map(threatText)),
           ]
         : null,
+      profileGaps.length
+        ? [
+            line('replaceProfile'),
+            changeList(
+              'profile',
+              profileGaps.map(({ title, threats }) =>
+                t('v2.risiko.catalogIo.profileItem', {
+                  title: title[lang()] || title.de || title.en,
+                  threats: threats.join(', '),
+                }),
+              ),
+            ),
+          ]
+        : null,
+      note ? h('p', {}, note) : null,
       line('replaceAdvice'),
     ),
     actions: [
@@ -179,15 +199,23 @@ export async function importCatalogFile(file, { rerender } = {}) {
     M.activeBaseCatalog(),
     catalog,
   );
+  // The recommendation rules of the application describe the shipped threats only; the open format can
+  // bring rules of its own.
+  const note =
+    value?.profile?.axes && catalog.threats.some((th) => th.status !== 'retired' && !isShippedThreat(th))
+      ? t('v2.risiko.catalogIo.rulesNotApplied')
+      : null;
+  const profileGaps = profileMeasuresWithoutThreat(store.get('customizationProfile'), catalog);
   // Without a consequence for existing work the catalog is applied directly; otherwise the dialog
   // names every consequence first.
   if (
     !plan.resets &&
     !plan.renumbered.length &&
     !plan.released.length &&
-    !plan.setAside.length
+    !plan.setAside.length &&
+    !profileGaps.length
   ) {
-    apply(catalog, plan, rerender);
+    apply(catalog, plan, rerender, note);
     return { ok: true };
   }
   return new Promise((resolve) =>
@@ -195,6 +223,7 @@ export async function importCatalogFile(file, { rerender } = {}) {
       catalog.name || catalog.catalogId || file.name,
       activeCount(catalog),
       plan,
+      { profileGaps, note },
       () => {
         apply(catalog, plan, rerender);
         resolve({ ok: true });

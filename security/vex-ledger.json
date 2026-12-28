@@ -21,7 +21,7 @@
       "source": "https://github.com/advisories/GHSA-55q2-fjhq-7xh7",
       "description": "DOMPurify: IN_PLACE hook removal leaves a detached subtree executable, causing XSS.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.13, the upstream fixed version. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.13, the upstream fixed version. This is a version-based resolution.",
         "recommendation": "No action required for this release; the delivered bundle contains the fixed component version."
       },
       "unresolved": {
@@ -52,7 +52,7 @@
       "source": "https://github.com/advisories/GHSA-c2j3-45gr-mqc4",
       "description": "DOMPurify: CUSTOM_ELEMENT_HANDLING bypasses afterSanitizeElements for allowed custom elements.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.12, the upstream fixed version. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.12, the upstream fixed version. This is a version-based resolution.",
         "recommendation": "No action required for this release; the delivered bundle contains the fixed component version."
       },
       "unresolved": {
@@ -66,7 +66,7 @@
       },
       "review": {
         "at": "2026-08-25",
-        "basis": "Grype SBOM scan of the predecessor artefacts and code review of PURIFY_CONFIG in the product HTML sanitizer module"
+        "basis": "Code review of PURIFY_CONFIG in the product HTML sanitizer module"
       }
     },
     {
@@ -81,7 +81,7 @@
       "source": "https://github.com/advisories/GHSA-p98j-92pf-mc4p",
       "description": "DOMPurify IN_PLACE: node-removing afterSanitize hook can leave detached subtree event handlers armed.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.16, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.16, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.4.16 or later and verify the delivered SBOM version."
       },
       "unresolved": {
@@ -109,7 +109,7 @@
       "source": "https://github.com/advisories/GHSA-cg2g-xh64-v4q7",
       "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: split template expressions survive in attached shadow root content on DOM output modes.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
       },
       "unresolved": {
@@ -139,7 +139,7 @@
       "source": "https://github.com/advisories/GHSA-mrv2-3pqr-j5jr",
       "description": "DOMPurify IN_PLACE: hook that removes a parent or sibling leaves the detached subtree's event handlers armed (incomplete fix for GHSA-p98j-92pf-mc4p).",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
       },
       "unresolved": {
@@ -168,7 +168,7 @@
       "source": "https://github.com/advisories/GHSA-c6gr-qvv4-5v3f",
       "description": "DOMPurify: SMIL attributeName=href guard is skipped when PARSER_MEDIA_TYPE is application/xhtml+xml.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.17, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.4.17 or later and verify the delivered SBOM version."
       },
       "unresolved": {
@@ -198,7 +198,7 @@
       "source": "https://github.com/advisories/GHSA-qm7q-q8h9-jg8q",
       "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: template expressions reassemble when sanitized output is reparsed (nested form and orphaned end tags).",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.4.18, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.4.18, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.4.18 or later and verify the delivered SBOM version."
       },
       "unresolved": {
@@ -228,7 +228,7 @@
       "source": "https://github.com/advisories/GHSA-hrxw-jjj6-2g2j",
       "description": "DOMPurify SAFE_FOR_TEMPLATES bypass: nested form makes a template expression reassemble when sanitized output is reparsed.",
       "resolved": {
-        "detail": "The component version in this build's SBOM is at or above 3.5.0, the upstream fixed version for this advisory. This is a version-based resolution; the build's own SBOM scan, where performed, is recorded in GRYPE-SBOM-SCAN.json.",
+        "detail": "The component version in this build's SBOM is at or above 3.5.0, the upstream fixed version for this advisory. This is a version-based resolution.",
         "recommendation": "Retain DOMPurify 3.5.0 or later and verify the delivered SBOM version."
       },
       "unresolved": {

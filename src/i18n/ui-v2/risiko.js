@@ -67,10 +67,15 @@ export default {
     'v2.risiko.catalogIo.releasedNote': 'Verknüpfung beim Katalogwechsel gelöst: {threats}',
     'v2.risiko.catalogIo.replaceSetAside':
       'Zu diesen Bedrohungen gibt es KI-Vorschläge, der neue Katalog enthält die Bedrohungen aber nicht. Die Vorschläge bleiben gespeichert und werden nicht angezeigt, bis ein Katalog mit der Bedrohung übernommen wird:',
+    'v2.risiko.catalogIo.replaceProfile':
+      'Diese Maßnahmen des zugewiesenen Profils sind mit Bedrohungen verknüpft, die der neue Katalog nicht enthält. Dort werden sie nicht mehr angeboten:',
+    'v2.risiko.catalogIo.profileItem': '{title}, verknüpft mit {threats}',
     'v2.risiko.catalogIo.more': 'und {n} weitere',
     'v2.risiko.catalogIo.imported': 'Katalog importiert: {n} Bedrohungen geladen.',
     'v2.risiko.catalogIo.importedReset':
       'Bisherige Bewertungen der Katalogbedrohungen wurden zurückgesetzt.',
+    'v2.risiko.catalogIo.rulesNotApplied':
+      'Die Profilregeln der Datei gelten in der Anwendung nicht. Bedrohungen, die der mitgelieferte Katalog nicht enthält, haben keine Empfehlung nach Systemprofil.',
     'v2.risiko.catalogIo.replaceAdvice':
       'Erstellen Sie vorher einen Gesamtexport (JSON), wenn Sie den Stand behalten möchten. Er enthält auch den verwendeten Katalog.',
     'v2.risiko.profile.measures': 'Maßnahmen aus dem Portfolio-Profil',
@@ -316,10 +321,6 @@ export default {
     'v2.risiko.detail.noCatalogRecs': 'Keine Katalogempfehlungen hinterlegt.',
     'v2.risiko.detail.individual': 'Individuell',
     'v2.risiko.detail.plannedStatus': 'Status {status}',
-    'v2.risiko.plannedStatus.open': 'offen',
-    'v2.risiko.plannedStatus.inProgress': 'in Umsetzung',
-    'v2.risiko.plannedStatus.done': 'umgesetzt',
-    'v2.risiko.plannedStatus.blocked': 'blockiert',
     'v2.risiko.detail.individualMeasure': 'Eigene Maßnahme hinzufügen',
     'v2.risiko.detail.plannedOnly': '{n} vorgemerkt',
     'v2.risiko.detail.linkedInRegister': '{n} im Maßnahmen-Register',
@@ -652,6 +653,7 @@ export default {
     'v2.risiko.mr.selectAll': 'Alle',
     'v2.risiko.mr.ownerPlh': 'vorbelegt mit der risikoverantwortlichen Person',
     'v2.risiko.mr.createdToast': 'Maßnahme angelegt.',
+    'v2.risiko.mr.unsaved': 'Eingabe nicht gespeichert',
     'v2.risiko.mr.savedToast': 'Maßnahme gespeichert.',
     'v2.risiko.mr.you': 'Sie',
     'v2.risiko.mr.rejectReason': 'Begründung für die Ablehnung',
@@ -867,10 +869,15 @@ export default {
     'v2.risiko.catalogIo.releasedNote': 'Link released when the catalog was replaced: {threats}',
     'v2.risiko.catalogIo.replaceSetAside':
       'There are AI proposals for these threats, but the new catalog does not contain the threats. The proposals stay stored and are not shown until a catalog with the threat is applied:',
+    'v2.risiko.catalogIo.replaceProfile':
+      'These measures of the assigned profile are linked to threats that the new catalog does not contain. They are no longer offered there:',
+    'v2.risiko.catalogIo.profileItem': '{title}, linked to {threats}',
     'v2.risiko.catalogIo.more': 'and {n} more',
     'v2.risiko.catalogIo.imported': 'Catalog imported: {n} threats loaded.',
     'v2.risiko.catalogIo.importedReset':
       'Previous evaluations of the catalog threats were reset.',
+    'v2.risiko.catalogIo.rulesNotApplied':
+      'The profile rules of the file do not apply in the application. Threats that are not part of the shipped catalog have no recommendation by system profile.',
     'v2.risiko.catalogIo.replaceAdvice':
       'Create a full export (JSON) first if you want to keep the current state. It also contains the catalog in use.',
     'v2.risiko.profile.measures': 'Measures from the portfolio profile',
@@ -1116,10 +1123,6 @@ export default {
     'v2.risiko.detail.noCatalogRecs': 'No catalog recommendations available.',
     'v2.risiko.detail.individual': 'Individual',
     'v2.risiko.detail.plannedStatus': 'Status {status}',
-    'v2.risiko.plannedStatus.open': 'open',
-    'v2.risiko.plannedStatus.inProgress': 'in progress',
-    'v2.risiko.plannedStatus.done': 'implemented',
-    'v2.risiko.plannedStatus.blocked': 'blocked',
     'v2.risiko.detail.individualMeasure': 'Add own measure',
     'v2.risiko.detail.plannedOnly': '{n} planned',
     'v2.risiko.detail.linkedInRegister': '{n} in the measures register',
@@ -1447,6 +1450,7 @@ export default {
     'v2.risiko.mr.selectAll': 'All',
     'v2.risiko.mr.ownerPlh': 'prefilled with the risk owner',
     'v2.risiko.mr.createdToast': 'Measure created.',
+    'v2.risiko.mr.unsaved': 'Unsaved input',
     'v2.risiko.mr.savedToast': 'Measure saved.',
     'v2.risiko.mr.you': 'You',
     'v2.risiko.mr.rejectReason': 'Reason for the rejection',

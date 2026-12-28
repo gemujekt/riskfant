@@ -17,14 +17,15 @@ The two online copies (https://www.riskfant.com/riskfant/ and https://gemujekt.g
 | Storage | Name | Content | Created |
 |---|---|---|---|
 | IndexedDB | `riskfant-assessments` | Your assessments: system details, ratings, measures, EU AI Act and GDPR answers, custom threats, a catalogue of your own, the assigned portfolio profile with its measures and saved versions. Tables: heads (current state per assessment), revisions (saved states), operations (pending writes), meta (storage administration), migration-staging (staging area while the storage is set up on first start). | on every use |
-| IndexedDB | `riskfant_assessment_file_workspace_v1` | References to working files you linked to riskfant yourself (file access of the browser), with the file name. For an encrypted working file it also holds the private key, so that riskfant can keep writing to the file. Holds no file content. | on every use |
+| IndexedDB | `riskfant_assessment_file_workspace_v1` | References to working files you linked to riskfant yourself (file access of the browser), with the file name and checksums of the state last matched with the file. For an encrypted working file it also holds the private key, so that riskfant can keep writing to the file. Holds no file content. | on every use |
 | localStorage | `riskfant_assessment_storage_authority_v1` | Marker that the assessments live in IndexedDB, with checksums of the storage state. No content. | on every use |
 | localStorage | `riskfant_backup_reminder_v1` | State of the backup reminder: time of the last backup, of the last reminder and of changes not yet backed up. | on every use |
 | localStorage | `riskfant_assessment_emergency_journal_v1` and related | Emergency copy of input not yet saved, so nothing is lost after a crash or reload. Emptied once saved. | only when needed |
+| localStorage | `riskfant_assessment_start_attempt_v1` | Note during the start: id of the assessment that is being opened and number of aborted starts. After two aborted starts this assessment stays closed, so that the others can be reached. Removed after the start. No content. | on every use |
 | localStorage | `__rkf_single_writer_lease_v1__` and related | Lock so that only one tab writes at a time: random tab id and time stamp. No content. | on every use |
 | sessionStorage (this tab only) | `riskfant_assessment_writer_handoff_v1` | Identifier for handing over editing on reload: random id, sequence number and time stamp. Written when the page is left and removed at the next start in this tab. No content. | on every use |
 | sessionStorage (this tab only) | `__rkf_single_writer_takeover_v1__` | Note that this tab takes over editing from another tab. Ends with the tab. | only when needed |
-| sessionStorage (this tab only) | `ui-v2:*` | Last opened view, chosen colour scheme (light or dark) and short details of the open assessment for this tab. Ends with the tab. | on every use |
+| sessionStorage (this tab only) | `ui-v2:*` | Last opened view, chosen colour scheme (light or dark) and short details of the open assessment for this tab. While an answer of the EU AI Act Check is being corrected, the answers concerned; after a status file was read, the previous state of that check. Ends with the tab; answers and state also end when the assessment is deleted. | on every use |
 | localStorage | `__rkf_storage_test__` | Short test at the start of whether the browser can store data. Removed right away. | on every use |
 | localStorage | `__riskfant_budget_probe__` | Short test of how much storage the browser allows. Removed right away. | only when needed |
 | localStorage | `riskfant_language` | Chosen interface language. | on every use |
@@ -35,6 +36,7 @@ The two online copies (https://www.riskfant.com/riskfant/ and https://gemujekt.g
 - While these notes were generated, the application made no network request at all, set no cookie and used neither Cache Storage nor a service worker.
 - Reports, exports and backups are created in the browser and are downloaded as a file only when you click.
 - An encrypted assessment package and an encrypted working file show the name of the assessment, the scope, the time of the export and a checksum of the content even without the key. The name is also part of the suggested file name.
+- A working file holds a random identifier for every browser that has written it and the number of its writes, so that riskfant recognizes a newer state. It names neither a person nor a device.
 - The developer tools (command line, GitHub Action, MCP server) work locally with the bundled catalogue and send no data.
 
 ### Deleting
@@ -54,14 +56,15 @@ Die beiden Online-Fassungen (https://www.riskfant.com/riskfant/ und https://gemu
 | Speicherort | Name | Inhalt | Angelegt |
 |---|---|---|---|
 | IndexedDB | `riskfant-assessments` | Ihre Assessments: Systemangaben, Bewertungen, Maßnahmen, EU-KI-VO- und DSGVO-Antworten, eigene Bedrohungen, ein eigener Katalog, das zugewiesene Portfolio-Profil mit seinen Maßnahmen und gespeicherte Versionen. Tabellen: heads (aktueller Stand je Assessment), revisions (gespeicherte Stände), operations (laufende Schreibvorgänge), meta (Verwaltungsangaben des Speichers), migration-staging (Zwischenablage, solange der Speicher beim ersten Start angelegt wird). | bei jeder Nutzung |
-| IndexedDB | `riskfant_assessment_file_workspace_v1` | Verweise auf Arbeitsdateien, die Sie selbst mit riskfant verknüpft haben (Dateizugriff des Browsers), mit dem Dateinamen. Bei einer verschlüsselten Arbeitsdatei liegt hier auch der private Schlüssel, damit riskfant laufend in die Datei schreiben kann. Enthält keine Inhalte der Dateien. | bei jeder Nutzung |
+| IndexedDB | `riskfant_assessment_file_workspace_v1` | Verweise auf Arbeitsdateien, die Sie selbst mit riskfant verknüpft haben (Dateizugriff des Browsers), mit dem Dateinamen und Prüfsummen des zuletzt abgeglichenen Stands. Bei einer verschlüsselten Arbeitsdatei liegt hier auch der private Schlüssel, damit riskfant laufend in die Datei schreiben kann. Enthält keine Inhalte der Dateien. | bei jeder Nutzung |
 | localStorage | `riskfant_assessment_storage_authority_v1` | Kennzeichen, dass die Assessments in der IndexedDB liegen, mit Prüfsummen des Speicherstands. Keine Inhalte. | bei jeder Nutzung |
 | localStorage | `riskfant_backup_reminder_v1` | Zustand der Sicherungserinnerung: Zeitpunkt der letzten Sicherung, der letzten Erinnerung und noch nicht gesicherter Änderungen. | bei jeder Nutzung |
 | localStorage | `riskfant_assessment_emergency_journal_v1` und verwandte | Notfallkopie noch nicht gespeicherter Eingaben, damit nach einem Absturz oder Neuladen nichts verloren geht. Wird nach dem Speichern geleert. | nur bei Bedarf |
+| localStorage | `riskfant_assessment_start_attempt_v1` | Merker während des Starts: Kennung des Assessments, das geöffnet wird, und Zahl der abgebrochenen Starts. Nach zwei abgebrochenen Starts bleibt dieses Assessment geschlossen, damit die übrigen erreichbar sind. Wird nach dem Start entfernt. Keine Inhalte. | bei jeder Nutzung |
 | localStorage | `__rkf_single_writer_lease_v1__` und verwandte | Sperre, damit nur ein Tab gleichzeitig schreibt: zufällige Tab-Kennung und Zeitstempel. Keine Inhalte. | bei jeder Nutzung |
 | sessionStorage (nur dieser Tab) | `riskfant_assessment_writer_handoff_v1` | Kennung für die Übergabe der Bearbeitung beim Neuladen: zufällige Kennung, laufende Nummer und Zeitstempel. Entsteht beim Verlassen der Seite und wird beim nächsten Start in diesem Tab entfernt. Keine Inhalte. | bei jeder Nutzung |
 | sessionStorage (nur dieser Tab) | `__rkf_single_writer_takeover_v1__` | Merker, dass dieser Tab die Bearbeitung von einem anderen Tab übernimmt. Endet mit dem Tab. | nur bei Bedarf |
-| sessionStorage (nur dieser Tab) | `ui-v2:*` | Zuletzt geöffnete Ansicht, gewähltes Farbschema (hell oder dunkel) und Kurzangaben zum geöffneten Assessment für diesen Tab. Endet mit dem Tab. | bei jeder Nutzung |
+| sessionStorage (nur dieser Tab) | `ui-v2:*` | Zuletzt geöffnete Ansicht, gewähltes Farbschema (hell oder dunkel) und Kurzangaben zum geöffneten Assessment für diesen Tab. Während einer Korrektur im EU-KI-VO-Check die Antworten dazu, nach dem Einlesen einer Statusdatei der vorherige Stand dieses Checks. Endet mit dem Tab, Antworten und Stand auch mit dem Löschen des Assessments. | bei jeder Nutzung |
 | localStorage | `__rkf_storage_test__` | Kurzer Test beim Start, ob der Browser speichern kann. Wird sofort wieder entfernt. | bei jeder Nutzung |
 | localStorage | `__riskfant_budget_probe__` | Kurzer Test, wie viel Speicher der Browser erlaubt. Wird sofort wieder entfernt. | nur bei Bedarf |
 | localStorage | `riskfant_language` | Gewählte Sprache der Oberfläche. | bei jeder Nutzung |
@@ -72,6 +75,7 @@ Die beiden Online-Fassungen (https://www.riskfant.com/riskfant/ und https://gemu
 - Bei der Erzeugung dieser Hinweise hat die Anwendung keine einzige Netzwerkanfrage gestellt, kein Cookie gesetzt und weder Cache Storage noch Service Worker genutzt.
 - Berichte, Exporte und Sicherungen entstehen im Browser und werden nur auf Ihren Klick als Datei heruntergeladen.
 - Ein verschlüsseltes Assessment-Paket und eine verschlüsselte Arbeitsdatei zeigen auch ohne Schlüssel den Namen des Assessments, den Umfang, den Zeitpunkt des Exports und eine Prüfsumme des Inhalts. Der Name steht auch im vorgeschlagenen Dateinamen.
+- Eine Arbeitsdatei enthält für jeden Browser, der in sie geschrieben hat, eine zufällige Kennung und die Zahl seiner Schreibvorgänge, damit riskfant einen neueren Stand erkennt. Sie nennt weder eine Person noch ein Gerät.
 - Die Entwicklerwerkzeuge (Kommandozeile, GitHub Action, MCP-Server) arbeiten lokal mit dem mitgelieferten Katalog und senden keine Daten.
 
 ### Löschen

@@ -41,6 +41,7 @@ import {
   buildModuleMeasureReport,
   buildUnlinkedMeasureCsvRows,
   buildUnlinkedMeasureReport,
+  resolveMeasureExportItems,
 } from './measure-report-tabular.js';
 import {
   projectMeasureReportForDisclosure,
@@ -69,12 +70,12 @@ import {
 import {
   readJustification,
   readNonRelevanceJustification,
-  readPlannedItems,
   readRelevant,
   readThreatEntry,
 } from '../data/threats/state-shape.js';
 import { displayPhaseLabel, getCatalog, resolveThreatFromCatalogs } from '../data/threats/index.js';
 import { GROUPS } from '../data/threats/groups.js';
+import { migrateMassnTrackItem } from '../measures/measure-model.js';
 import { confidentialityLabel } from './pdf/report-v2-shared.js';
 import { getActiveRiskModel } from '../data/risk-model/index.js';
 import { bandRanges, scoreFormulaLabel, usesClassicStorage } from '../data/risk-model/evaluation.js';
@@ -377,9 +378,7 @@ function plannedMitigationDetail(items) {
     .map((item) => {
       const details = [
         item.source ? `${localized('Quelle', 'Source')}: ${plannedSourceLabel(item.source)}` : '',
-        item.status
-          ? `${localized('Status', 'Status')}: ${mitigationStatusLabel(item.status)}`
-          : '',
+        `${localized('Status', 'Status')}: ${item.statusLabel}`,
         item.owner ? `${localized('Verantwortlich', 'Owner')}: ${item.owner}` : '',
         item.dueDate ? `${localized('Fällig', 'Due')}: ${formatExportDate(item.dueDate)}` : '',
       ].filter(Boolean);
@@ -397,15 +396,6 @@ function plannedSourceLabel(value) {
   if (raw === 'custom' || raw === 'manual') return localized('Eigene Maßnahme', 'Own mitigation');
   if (raw === 'profile') return localized('Portfolio-Profil', 'Portfolio profile');
   if (raw === 'tracked') return localized('Maßnahmen-Tracking', 'Mitigation tracking');
-  return joinList(value);
-}
-
-function mitigationStatusLabel(value) {
-  const raw = String(value || '').toLowerCase();
-  if (raw === 'open' || raw === 'offen') return localized('Offen', 'Open');
-  if (raw === 'in_progress' || raw === 'umsetzung') return localized('In Umsetzung', 'In progress');
-  if (raw === 'done' || raw === 'completed') return localized('Abgeschlossen', 'Completed');
-  if (raw === 'blocked') return localized('Blockiert', 'Blocked');
   return joinList(value);
 }
 
@@ -436,13 +426,6 @@ function asArray(value) {
   if (Array.isArray(value)) return value;
   if (value === undefined || value === null || value === '') return [];
   return [value];
-}
-
-function splitList(value) {
-  return String(value || '')
-    .split(/(?<!\s)\s+\|\s+|\n/g)
-    .map((item) => item.trim())
-    .filter(Boolean);
 }
 
 function catalogMetaValue(catalog, ...keys) {
@@ -676,7 +659,7 @@ function readExportProjectData() {
   };
 }
 
-function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
+function buildThreatExportModel(snapshot = readAutosaveSnapshot(), measureOptions = {}) {
   const storeState = getState('threats') || {};
   const runtimeState = readRuntimeThreatState();
   const project = readExportProjectData();
@@ -706,6 +689,7 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
     // the UI language when unpinned. Otherwise an EN workbook would mix English
     // headers with German record.* contents (riskType, phase, riskGroup).
     language: currentLang(),
+    measureItems: resolveMeasureExportItems(measureOptions),
   });
   // Resolve the active risk model once: for models with generic axes
   // (usesClassicStorage false) each row carries the generic axis values (e.g. W/A)
@@ -754,9 +738,8 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
       panelResult && (panelResult.status === 'assessed' || panelResult.status === 'partial')
         ? panelResult.values
         : null;
-    const plannedItems =
-      parseJson(record.plannedMitigationDetailsJson, null) || readPlannedItems(entry);
-    const recommendedItems = splitList(record.recommendedMitigations);
+    const plannedItems = parseJson(record.plannedMitigationDetailsJson, []);
+    const recommendedItems = parseJson(record.openRecommendationsJson, []);
     const frameworkReferences = parseJson(record.frameworkReferencesJson, []);
     const customThreat = String(record.customThreat || '').toLowerCase();
     const isCustom = threat?.custom === true || customThreat === 'ja' || customThreat === 'yes';
@@ -1443,21 +1426,21 @@ function buildMitigationPlanSheet(XLSX, model) {
         cell(threat.stableId, XLSX_STYLE.number),
         cell(threat.name, XLSX_STYLE.wrap),
         cell(item.text, XLSX_STYLE.wrap),
-        cell(mitigationStatusLabel(item.status), XLSX_STYLE.wrap),
+        cell(item.statusLabel, XLSX_STYLE.wrap),
         cell(item.owner || '', XLSX_STYLE.wrap),
         cell(formatExportDate(item.dueDate), XLSX_STYLE.wrap),
       ]);
     });
-    threat.recommendedItems.forEach((text) => {
+    threat.recommendedItems.forEach((item) => {
       rows.push([
         cell(localized('Katalogempfehlung', 'Catalog recommendation'), XLSX_STYLE.wrap),
         cell(threat.id, XLSX_STYLE.number),
         cell(threat.stableId, XLSX_STYLE.number),
         cell(threat.name, XLSX_STYLE.wrap),
-        cell(text, XLSX_STYLE.wrap),
-        cell(localized('Empfohlen', 'Recommended'), XLSX_STYLE.wrap),
+        cell(item.text, XLSX_STYLE.wrap),
+        cell(item.statusLabel || localized('Empfohlen', 'Recommended'), XLSX_STYLE.wrap),
         cell('', XLSX_STYLE.wrap),
-        cell('', XLSX_STYLE.wrap),
+        cell(formatExportDate(item.dueDate), XLSX_STYLE.wrap),
       ]);
     });
   });
@@ -1469,7 +1452,7 @@ function buildMitigationPlanSheet(XLSX, model) {
       cell('', XLSX_STYLE.number),
       cell(item.name || '', XLSX_STYLE.wrap),
       cell(item.name || '', XLSX_STYLE.wrap),
-      cell(mitigationStatusLabel(item.status), XLSX_STYLE.wrap),
+      cell(tr(`measures.status.${migrateMassnTrackItem(item).status}`, ''), XLSX_STYLE.wrap),
       cell(item.verantwortlich || item.owner || '', XLSX_STYLE.wrap),
       cell(formatExportDate(item.faellig || item.dueDate), XLSX_STYLE.wrap),
     ]);
@@ -1888,7 +1871,7 @@ function appendThreatWorkbookSheets(XLSX, wb, options = {}) {
   return withReportLang(lang, () => {
     const shareablePolicy = resolvePublicMeasureDisclosure(options);
     const snapshot = readAutosaveSnapshot();
-    const model = buildThreatExportModel(snapshot);
+    const model = buildThreatExportModel(snapshot, options);
     const sheetLang = currentLang();
     XLSX.utils.book_append_sheet(
       wb,

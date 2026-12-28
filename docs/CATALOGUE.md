@@ -250,11 +250,11 @@ Details that matter in practice:
 - **Raising only.** Purpose, users and roles never lower a level.
 - **Higher possible severity.** Some user groups, for example minors or vulnerable persons, mark threats whose possible severity increases. This is a hint for your rating of the protection need, not a change of a value.
 - **The reason is kept.** Each recommendation records which answer produced it. The application shows it under "Effect on the selection" and in "Your profile"; the command line prints it with `riskfant recommend`.
-- **Own threats have no recommendation.** The rules only know catalogue identifiers.
+- **Own threats have no recommendation.** The rules only know the threats of the shipped catalogue. In an own catalogue, a threat has a recommendation only if it is the same threat as in the shipped one (see the rule under [An own catalogue in the application](#an-own-catalogue-in-the-application)). Threats without a recommendation always stay visible.
 
 The recommendation never hides or removes anything. In the threats view, "Show" limits the list to "Recommended" or "Recommended and optional", and you can always show everything. Whether a threat is relevant for your system remains your decision in the "Decision" tab. The profile also raises consistency hints, for example when decisions about people are selected as a purpose but no affected persons are named; hints never lock anything.
 
-The rules have their own version (`rulesVersion`, currently 2026.12.23.1) and are part of the open catalogue file under `profile`, so that the command line gives the same recommendation as the application:
+The rules have their own version (`rulesVersion`, currently 2026.12.23.1) and are part of the open catalogue file under `profile`, so that the command line gives the same recommendation as the application for the shipped catalogue:
 
 ```bash
 node bin/riskfant.mjs recommend --profile "arch=rag;users=employees;roles=deployer"
@@ -267,7 +267,7 @@ node bin/riskfant.mjs recommend --profile "arch=rag;users=employees;roles=deploy
 - **Retired instead of deleted.** An entry that is merged into another one stays in the file with `status: retired`, its `successors` and, in `provenance.retiredIn`, the version in which it was retired. The catalogue of this release contains no retired threat; some measures are retired and name their successors. In the application, details stored on a merged threat are completed at the threat it was merged into.
 - **The assessment remembers its catalogue.** The "Threat catalog" menu contains "Catalog version history …", and the portfolio marks assessments that are based on an older catalogue version.
 - **Minimum version in automation.** A `riskfant.yaml` can require a minimum catalogue version with the policy `minCatalogVersion`.
-- **Integrity checks.** `riskfant catalog validate` checks a file against the rules of the format, for example unique identifiers, measure identifiers that match their threat, existing targets of successors and relations, and profile rules that only name known threats.
+- **Integrity checks.** `riskfant catalog validate` checks a file against the rules of the format, for example unique identifiers, measure identifiers that match their threat, existing targets of successors and relations, and profile rules that only name known threats. The risk levels are `low`, `medium`, `high` and `critical` in this order, with ascending limits; the last one covers the highest score. The labels are free.
 
 ## Licence of the content
 
@@ -305,6 +305,7 @@ Own threats are project specific. They appear with the "Custom" badge, are rated
 - Very long texts are shortened on import: threat names to 300, descriptions to 3,000 and measure labels to 400 characters.
 - The imported catalogue is stored permanently in the assessment. The project file, the full export, the assessment package and the full backup contain it, so an evaluation stays with its threat in every installation.
 - References of an imported catalogue are marked as coming from an external source and not as reviewed. The "References" tab shows them as text; an entry that is an `https` address becomes a link.
+- Profile rules in a file of the open format are not taken over by the application; the import says so. The command line and the MCP server use the rules of the file they are given.
 - Own threats stay in the assessment with their evaluations and measures. If the new catalogue uses the number of an own threat, that threat gets the next free number; the dialog names the old and the new number first.
 - One rule decides whether the new catalogue contains the same threat: the same identifier and the same name or the same description. The other texts do not count. Corrected wording in a later version of the shipped catalogue does not make it another threat.
 - A measure stays linked only to the same threat. Otherwise the link is released. The dialog lists these measures, and they stay in the measures register.

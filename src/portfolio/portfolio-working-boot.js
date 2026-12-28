@@ -122,7 +122,8 @@ export async function bootPortfolioWorkingStore({
   const { working, binding, acquired } = booted;
   const store = working.store;
   const build = workingStoreBuildIdentity();
-  const journalScope = () => portfolioJournalScope(scopeKey, working.selectedDocument());
+  const journalScope = (documentId = working.selectedDocument()) =>
+    portfolioJournalScope(scopeKey, documentId);
   const lifecycle = createAssessmentLifecycle({
     store,
     binding,

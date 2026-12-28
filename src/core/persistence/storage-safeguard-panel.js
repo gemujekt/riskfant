@@ -22,7 +22,8 @@
  * section element. `data-storage-action` stays the stable test hook.
  */
 import './storage-safeguard.css';
-import { registerTranslations, t } from '../i18n.js';
+import { getCurrentLanguage, registerTranslations, t } from '../i18n.js';
+import { quotedNames } from '../../utils/quoted-names.js';
 import { registerAction } from '../event-delegation.js';
 import { registerStorageSafeguardTranslations } from '../../i18n/storage-safeguard.js';
 import { PRESSURE, formatBytes } from '../storage-budget.js';
@@ -445,8 +446,19 @@ function resultText(result) {
     const parts = [
       result.partial || Number(result.omitted) > 0
         ? t('storageSafeguard.fullBackupPartial', { filename, count: result.omitted || 0 })
-        : t('storageSafeguard.fullBackupStarted', { filename }),
+        : Number(result.fileCount) > 1
+          ? t('storageSafeguard.fullBackupStartedFiles', { filename, count: result.fileCount })
+          : t('storageSafeguard.fullBackupStarted', { filename }),
     ];
+    if (result.notRestorable?.length)
+      parts.push(
+        t('storageSafeguard.fullBackupNotRestorable', {
+          names: quotedNames(
+            result.notRestorable.map(({ name }) => name),
+            getCurrentLanguage(),
+          ),
+        }),
+      );
     if (result.savedStateOnly && result.failureActive)
       parts.push(t('storageSafeguard.fullBackupSavedOnly'));
     if (result.changedDuringBackup) parts.push(t('storageSafeguard.fullBackupChangedDuring'));

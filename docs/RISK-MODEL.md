@@ -379,6 +379,8 @@ Three differences to the application are worth knowing:
 - If a threat has an inherent rating but no residual rating, the residual risk is derived from the inherent values and the report contains a warning.
 - A time-limited acceptance (`acceptedUntil`) turns a threshold violation into a note until the date has passed.
 
+As in the application, a residual risk below the inherent risk that no implemented measure supports is pointed out and does not change the result. The file names measures of the catalogue only, so a justification is enough where an own measure is behind the reduction.
+
 Details are in [AUTOMATION.md](AUTOMATION.md).
 
 ## Limits of the model

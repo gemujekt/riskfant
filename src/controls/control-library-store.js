@@ -37,6 +37,7 @@ import { captureWorkingCell, commitWorkingDocument } from '../core/persistence/a
 // The overlay lives in the repository document `__control-library__` (mirror
 // read, buffered commit with CAS on the document revision) and the project pin
 // in the active project's working document.
+import { DEFAULT_CUSTOMIZATION_VALIDATION_IDENTITY_REGISTRY } from './customization-validation-identities.js';
 import {
   GUIDANCE_OVERRIDE_IDS,
   readCustomizationProfileFile,
@@ -232,6 +233,20 @@ function readGlobalProfileRaw() {
   return value == null ? { present: false, value: null } : { present: true, value };
 }
 
+/**
+ * Checks of a profile that is already stored. The portfolio profile is a template for every assessment:
+ * it is read against the shipped catalogue, not against the one of the assessment that is open.
+ */
+function storedProfileOptions(source, options) {
+  return {
+    ...(source === 'portfolio-profile'
+      ? DEFAULT_CUSTOMIZATION_VALIDATION_IDENTITY_REGISTRY.context()
+      : {}),
+    ...options,
+    allowUnknownThreats: true,
+  };
+}
+
 function validateRawProfileSync(raw, source, options = {}) {
   if (!raw.present) return { ok: false, source, reason: 'not-configured' };
   if (raw.error || !raw.value) {
@@ -244,7 +259,10 @@ function validateRawProfileSync(raw, source, options = {}) {
       recoveryAvailable: raw.recoveryAvailable === true,
     };
   }
-  const result = verifyStoredCustomizationProfileSync(raw.value, options);
+  const result = verifyStoredCustomizationProfileSync(
+    raw.value,
+    storedProfileOptions(source, options),
+  );
   if (!result.ok) {
     return {
       ok: false,
@@ -389,7 +407,7 @@ async function verifyRawProfile(raw, source, options = {}) {
   const structural = validateRawProfileSync(raw, source, options);
   if (!structural.ok) return structural;
   const verified = await validateCustomizationProfile(structural.profile, {
-    ...options,
+    ...storedProfileOptions(source, options),
     preserveImportedAt: true,
   });
   if (!verified.ok) {

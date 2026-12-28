@@ -11,8 +11,9 @@
  * (format and migration records, heads, current and staged copies, protected
  * originals, checkpoints, then older revisions, newest first). A damaged own
  * record or one beyond the archive budget is left out and named in the
- * archive's 'partial' summary. Only open, transaction and quota failures end
- * the rescue.
+ * archive's 'partial' summary; `missing` of the result lists the assessments
+ * whose current revision is not in the archive. Only open, transaction and
+ * quota failures end the rescue.
  */
 import { createIndexedDbConnection, classifyPersistenceError } from './indexed-db.js';
 import {
@@ -29,6 +30,7 @@ import {
   buildOfflineRepositoryBackup,
 } from '../recovery/repository-backup-format.js';
 import { parseRecoveryJson, isJsonRecord } from '../recovery/validation.js';
+import { isReservedDocumentId } from './repository-format.js';
 
 // Room for the archive envelope and the partial summary.
 const ENVELOPE_RESERVE_BYTES = 512 * 1024;
@@ -53,6 +55,16 @@ function tier(item, heads) {
   if (item.key[2] === PROTECTED_ORIGINAL) return 3;
   if (Array.isArray(head?.checkpoints) && head.checkpoints.includes(item.key[2])) return 4;
   return 5;
+}
+
+/** Ids of the assessments whose current revision was not captured. */
+function missingAssessments({ rows, ids, heads }) {
+  const captured = new Set(
+    rows.filter((row) => row.store === 'revisions').map((row) => JSON.stringify(row.key.slice(1))),
+  );
+  return [...ids].filter(
+    (id) => !captured.has(JSON.stringify([id, heads.get(id)?.revision ?? null])),
+  );
 }
 
 export async function exportOfflineRepositoryRescue({
@@ -163,7 +175,12 @@ export async function exportOfflineRepositoryRescue({
                     a.index - b.index,
                 )
                 .map(({ item }) => item);
-              read(rest, () => done({ rows, omitted }));
+              const ids = new Set(
+                selected
+                  .filter(({ store, key }) => store === 'heads' && !isReservedDocumentId(key[1]))
+                  .map(({ key }) => key[1]),
+              );
+              read(rest, () => done({ rows, omitted, ids, heads }));
             });
           });
         }
@@ -176,11 +193,12 @@ export async function exportOfflineRepositoryRescue({
         ok: false,
         reason: captured.omitted.length ? captured.omitted[0].reason : 'repository-backup-empty',
       };
-    return await buildOfflineRepositoryBackup(captured.rows, {
+    const built = await buildOfflineRepositoryBackup(captured.rows, {
       scope: scopeKey,
       omitted: captured.omitted,
       appVersion,
     });
+    return built.ok ? { ...built, missing: missingAssessments(captured) } : built;
   } catch (error) {
     return { ok: false, reason: classifyPersistenceError(error) };
   } finally {

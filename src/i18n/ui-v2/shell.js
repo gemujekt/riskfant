@@ -27,7 +27,7 @@ export default {
     'v2.shell.language.active': 'aktiv',
     'v2.shell.language.unsavedTitle': 'Sprache wechseln?',
     'v2.shell.language.unsavedText':
-      'Im Maßnahmen-Register ist ein Formular mit nicht gespeicherten Eingaben geöffnet. Beim Wechsel der Sprache gehen diese Eingaben verloren.',
+      'Es gibt Eingaben zu Maßnahmen, die noch nicht gespeichert sind. Beim Wechsel der Sprache gehen diese Eingaben verloren.',
     'v2.shell.language.unsavedConfirm': 'Sprache wechseln',
 
     // Common
@@ -298,7 +298,12 @@ export default {
     'v2.shell.deletion.fullBackupAllDone': 'Vollsicherung aller Assessments heruntergeladen.',
     'v2.shell.deletion.fullBackupDownload': 'Vollsicherung herunterladen',
     'v2.shell.deletion.continueToConfirm': 'Weiter zur Bestätigung',
-    'v2.shell.deletion.fullBackupDone': 'Vollsicherung heruntergeladen.',
+    'v2.shell.deletion.notRestorable':
+      'Aus der Vollsicherung nicht wiederherstellbar sind diese Assessments:',
+    'v2.shell.deletion.notRestorableHint':
+      'Sichern Sie sie zusätzlich als Projektdatei oder mit der Notfallsicherung unter „Sichern & Wiederherstellen“.',
+    'v2.shell.deletion.ackNotRestorable':
+      'Mir ist bewusst, dass die genannten Assessments nach dem Löschen verloren sind, wenn ich sie nicht anders gesichert habe.',
     'v2.shell.deletion.confirmHeading': 'Alle lokalen Daten endgültig löschen?',
     'v2.shell.deletion.confirmWarning':
       'Diese Aktion entfernt alle oben genannten Daten aus diesem Browser. Ohne vollständige Sicherung ist das nicht wiederherstellbar.',
@@ -341,7 +346,7 @@ export default {
     'v2.shell.language.active': 'active',
     'v2.shell.language.unsavedTitle': 'Switch the language?',
     'v2.shell.language.unsavedText':
-      'A form with unsaved input is open in the measures register. Switching the language discards this input.',
+      'There is input for measures that is not saved yet. Switching the language discards this input.',
     'v2.shell.language.unsavedConfirm': 'Switch language',
 
     // Common
@@ -610,7 +615,12 @@ export default {
     'v2.shell.deletion.fullBackupAllDone': 'Full backup of all assessments downloaded.',
     'v2.shell.deletion.fullBackupDownload': 'Download full backup',
     'v2.shell.deletion.continueToConfirm': 'Continue to confirmation',
-    'v2.shell.deletion.fullBackupDone': 'Full backup downloaded.',
+    'v2.shell.deletion.notRestorable':
+      'These assessments cannot be restored from the full backup:',
+    'v2.shell.deletion.notRestorableHint':
+      'Also save them as a project file or with the emergency backup under “Back up & restore”.',
+    'v2.shell.deletion.ackNotRestorable':
+      'I understand that the assessments named above are lost after the deletion unless I have saved them in another way.',
     'v2.shell.deletion.confirmHeading': 'Permanently delete all local data?',
     'v2.shell.deletion.confirmWarning':
       'This action removes all data listed above from this browser. Without a full backup it cannot be recovered.',

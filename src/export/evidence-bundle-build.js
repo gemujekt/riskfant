@@ -99,6 +99,7 @@ export async function resolveEvidenceCustomizationProjection(payload) {
     await import('../controls/customization-profile.js');
   const validation = verifyStoredCustomizationProfileSync(profile, {
     ...customizationValidationContextForSnapshot(snapshot),
+    allowUnknownThreats: true,
   });
   if (!validation.ok) {
     throw customizationDependencyFailure('invalid-customization-profile-dependency', {
@@ -223,7 +224,7 @@ async function collectContentFiles(lang = 'de', contentDate = '', reportOptions 
   // Freeze the canonical measures population ONCE. Every report below receives
   // this exact snapshot, so a concurrent autosave/status transition cannot make
   // JSON, XLSX and PDF disagree about IDs or status. The exported JSON keeps the
-  // workflow register but excludes its control/evidence/link metadata.
+  // register with its links but without comments, history and ticket reference.
   const enriched = await enrichCombinedAssessmentMeasures(combined, {
     asOf: combined.exportDate,
     strict: true,

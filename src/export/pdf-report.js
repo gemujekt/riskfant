@@ -168,10 +168,13 @@ export {
  * @param {string} [lang='de'] - Target language ('de' or 'en')
  * @returns {Promise<void>}
  */
-export async function exportGdprPdf(lang = 'de') {
+export async function exportGdprPdf(lang = 'de', reportOptions = undefined) {
   let renderStarted = false;
   try {
-    const measureOptions = await prepareInteractivePdfOptions('gdpr-pdf-v2');
+    const measureOptions = await prepareInteractivePdfOptions(
+      'gdpr-pdf-v2',
+      interfaceReportOptions(reportOptions),
+    );
     renderStarted = true;
     await generateGdprReportV2(['de', 'en'].includes(lang) ? lang : 'de', measureOptions);
   } catch (error) {

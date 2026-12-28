@@ -48,10 +48,14 @@ import { measureDisplayTitle } from '../../../measures/measure-display-title.js'
 import * as NP from '../../../measures/netto-plausibility.js';
 import { externalReferenceGroups } from './external-references.js';
 import * as SP from '../../../threat-profiles/system-profile-model.js';
+import {
+  isShippedThreat,
+  recommendationOfThreat,
+} from '../../../threat-profiles/threat-recommendation.js';
 import { SYSTEM_PROFILE_STATE_KEY } from '../../../core/system-profile-state.js';
 import { lang, pick } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
-import { revertEntries, revertItems } from '../../lib/undo.js';
+import { recordStep, revertEntries, revertItems, revertValue } from '../../lib/undo.js';
 import { cutEnd } from '../../../utils/text-patterns.js';
 
 export { EV, MM, NP, TH, t };
@@ -403,8 +407,8 @@ export function profileLabels(profile) {
 }
 
 /**
- * Recommendation state of the open assessment. Catalogue threats with a stable ID get a level;
- * retired, imported-without-ID and custom threats have none and stay visible in every view.
+ * Recommendation state of the open assessment. The threats of the shipped catalogue get a level;
+ * custom, retired and other threats of an own catalogue have none and stay visible in every view.
  */
 export function profileState() {
   const profile = profileFeature() ? systemProfile() : null;
@@ -413,9 +417,8 @@ export function profileState() {
   const recs = new Map();
   const counts = { recommended: 0, optional: 0, notRelevant: 0, higherSeverity: 0, none: 0 };
   for (const th of all) {
-    const rec =
-      hasProfile && !th.custom && !th.raw?.status ? SP.recommendationFor(th.id, profile) : null;
-    if (rec?.level) {
+    const rec = hasProfile && !th.custom ? recommendationOfThreat(th.raw, profile) : null;
+    if (rec) {
       recs.set(th.key, rec);
       counts[rec.level] += 1;
       if (rec.higherSeverity) counts.higherSeverity += 1;
@@ -498,30 +501,21 @@ export function activeThreats() {
 // ── Entries ────────────────────────────────────────────────────────────────
 export const entryOf = (key) =>
   TH.normalizeEntry(TH.readThreatEntry(store.get('assessments', {}) || {}, key) || TH.blankEntry());
-/**
- * Undo of a step on the assessments, called right after it: only the entries the step changed go
- * back, and only while they are unchanged since. Returns false when something had to stay.
- */
-export function undoAssessments(before) {
-  const after = snapshot('assessments') || {};
-  const { activeId } = store;
-  return () => {
-    if (store.activeId !== activeId) return false;
-    const { next, complete } = revertEntries(snapshot('assessments'), before || {}, after);
-    store.set('assessments', next);
-    return complete;
-  };
-}
-export function setEntry(key, fn) {
-  const before = snapshot('assessments');
+/** Change entries of the assessments; returns the undo. */
+export function updateAssessments(fn) {
+  const done = recordStep({ assessments: revertEntries });
   store.update('assessments', (a) => {
     a = a || {};
-    const cur = TH.normalizeEntry(TH.readThreatEntry(a, key) || TH.blankEntry());
-    a[String(key)] = fn(cur);
+    fn(a);
     return a;
   });
-  return undoAssessments(before);
+  return done();
 }
+export const setEntry = (key, fn) =>
+  updateAssessments((a) => {
+    const cur = TH.normalizeEntry(TH.readThreatEntry(a, key) || TH.blankEntry());
+    a[String(key)] = fn(cur);
+  });
 export const snapshot = (path) => JSON.parse(JSON.stringify(store.get(path) ?? null));
 
 /** Full evaluated view of one threat (shared resolvers only). */
@@ -544,14 +538,6 @@ export function evalThreat(th, register = measures()) {
     ],
     register,
   );
-  // Shown basis of the measures: without measure management a measure is only ever planned; with it,
-  // "implemented" comes from the register status alone.
-  const anyPlanned = planned.length > 0;
-  const basis = linked.some((m) => ['implemented', 'verified'].includes(m?.status))
-    ? 'implemented'
-    : linked.length || anyPlanned
-      ? 'planned'
-      : 'none';
   return {
     th,
     entry,
@@ -562,7 +548,7 @@ export function evalThreat(th, register = measures()) {
     residual: r.residual,
     planned,
     linked,
-    basis,
+    basis: NP.classifyMeasureBasis(planned, linked),
     plausibility: findings.find((f) => f.type === 'netto_reduced_without_measure') || null,
     plannedOnly: findings.find((f) => f.type === 'netto_reduced_only_planned') || null,
     verifiedNoEffect:
@@ -732,22 +718,14 @@ export function originOf(m) {
 }
 export const originName = (o) => tx('measures.origin.' + o, o);
 export function writeMeasures(fn) {
-  const before = snapshot('measures');
+  const done = recordStep({ 'measures.items': revertItems });
   store.update('measures', (ms) => {
     ms = ms || { schemaVersion: 1, items: [], idCounter: 0 };
     ms.items = ms.items || [];
     fn(ms);
     return ms;
   });
-  const after = snapshot('measures');
-  const { activeId } = store;
-  return () => {
-    if (store.activeId !== activeId) return false;
-    const now = snapshot('measures') || {};
-    const { next, complete } = revertItems(now.items, before?.items, after?.items);
-    store.set('measures', { ...now, items: next });
-    return complete;
-  };
+  return done();
 }
 export function newMeasureId(ms) {
   const used = new Set((ms.items || []).map((m) => m.id));
@@ -848,11 +826,8 @@ export function profileMeasures(th) {
     }));
 }
 /** Whether the open assessment has another threat under this number than the shipped catalogue. */
-export function isOtherThreatThanShipped(th) {
-  if (activeBaseCatalog() === shippedCatalog()) return false;
-  const shipped = shippedCatalog().threats.find((x) => x.id === th.id);
-  return !shipped || tx(shipped.nameKey, shipped.name || shipped.id) !== th.name;
-}
+export const isOtherThreatThanShipped = (th) =>
+  activeBaseCatalog() !== shippedCatalog() && !isShippedThreat(th.raw);
 const GUIDANCE_OF_AXIS = {
   lto: 'risk.likelihood',
   likelihood: 'risk.likelihood',
@@ -1002,19 +977,12 @@ function remapRegister(fromId, toId, mitMap) {
     if (changed) store.set('massnTrack', next, { silent: true });
   }
 }
-function mergedSnapshot() {
-  const s = {
-    assessments: snapshot('assessments'),
-    items: snapshot('measures.items'),
-    track: snapshot('massnTrack'),
-  };
-  return () => {
-    store.set('assessments', s.assessments || {}, { silent: true });
-    if (s.items !== null) store.set('measures.items', s.items, { silent: true });
-    if (s.track !== null) store.set('massnTrack', s.track, { silent: true });
-    store.emit({ type: 'doc', path: 'assessments' });
-  };
-}
+/** A merged threat and its measures move together, so they also go back together. */
+const recordMergedStep = () =>
+  recordStep(
+    { assessments: revertEntries, 'measures.items': revertItems, massnTrack: revertValue },
+    { whole: true },
+  );
 /**
  * Take the stored details of a merged threat over to its successor (only while the successor has none).
  * Planned catalogue measures move to the matching successor measure, all others stay as own measures.
@@ -1023,7 +991,7 @@ function mergedSnapshot() {
 export function adoptMerged(rec) {
   const { th, successor } = rec || {};
   if (!th || !successor || rec.conflict) return null;
-  const undo = mergedSnapshot();
+  const done = recordMergedStep();
   const takeover = buildRetiredThreatTakeover({
     retiredThreat: th.raw,
     successorThreat: successor.raw,
@@ -1042,13 +1010,13 @@ export function adoptMerged(rec) {
     mergedMitigationMap(th, successor),
   );
   store.emit({ type: 'doc', path: 'assessments' });
-  return undo;
+  return done();
 }
 /** Remove the stored details of a merged threat after the user transferred what they need. */
 export function removeMerged(rec) {
   const { th, successor } = rec || {};
   if (!th) return null;
-  const undo = mergedSnapshot();
+  const done = recordMergedStep();
   const a = snapshot('assessments') || {};
   for (const k of storedThreatKeys(th.raw)) delete a[k];
   store.set('assessments', a, { silent: true });
@@ -1059,7 +1027,7 @@ export function removeMerged(rec) {
       mergedMitigationMap(th, successor),
     );
   store.emit({ type: 'doc', path: 'assessments' });
-  return undo;
+  return done();
 }
 
 // ── Summary used by tile, nav and Auswertung ───────────────────────────────

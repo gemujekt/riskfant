@@ -57,6 +57,7 @@ runs:
       run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$GITHUB_ACTION_PATH/open-core"
 
     - name: riskfant assess
+      id: assess
       shell: bash
       env:
         RISKFANT_FILE: ${{ inputs.file }}
@@ -81,8 +82,9 @@ runs:
         if [ -n "$RISKFANT_MARKDOWN" ]; then args+=(--output "markdown=$RISKFANT_MARKDOWN"); fi
         node "$GITHUB_ACTION_PATH/open-core/bin/riskfant.mjs" "${args[@]}" -- "${files[@]}"
 
+    # Without an assessment there is no report of this run, only what the checkout may bring along.
     - name: Job summary
-      if: always() && inputs.summary == 'true' && inputs.markdown != ''
+      if: always() && steps.assess.outcome != 'skipped' && inputs.summary == 'true' && inputs.markdown != ''
       shell: bash
       env:
         RISKFANT_MARKDOWN: ${{ inputs.markdown }}

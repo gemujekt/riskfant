@@ -68,8 +68,12 @@ const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
 const HIDDEN_CHARACTER =
   /(?![\t\n\r])[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{Zl}\p{Zp}]|[͏ᅟᅠ឴឵᠋-᠍᠏⠀ㅤﾠ︀-️\u{E0100}-\u{E01EF}]/u;
 export const hasHiddenCharacter = (v) => typeof v === 'string' && HIDDEN_CHARACTER.test(v);
-const isStr = (v, min, max) =>
-  typeof v === 'string' && v.length >= min && v.length <= max && !HIDDEN_CHARACTER.test(v);
+// Lengths count characters (code points) as the published schema does, not UTF-16 units.
+const isStr = (v, min, max) => {
+  if (typeof v !== 'string' || HIDDEN_CHARACTER.test(v)) return false;
+  const { length } = [...v];
+  return length >= min && length <= max;
+};
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const onlyKeys = (o, keys) => Object.keys(o).every((k) => keys.includes(k));
 

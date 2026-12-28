@@ -4,7 +4,11 @@
 // The generators read the shared application state; lib/app-state-bridge.js installs store.doc there right
 // before each run (no business logic is touched).
 import { store } from '../../lib/store.js';
-import { installAppState, releaseFileName } from '../../lib/app-state-bridge.js';
+import {
+  exclusiveExport,
+  installAppState,
+  releaseFileName,
+} from '../../lib/app-state-bridge.js';
 import { isContextModulesLabEnabled } from '../../../core/context-modules-flag.js';
 import {
   buildThreatExportMatrix,
@@ -42,11 +46,13 @@ export function download(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-/** The open document goes into the shared application state through the central bridge (validated restore). */
-async function install() {
-  // Awaited: the restore is asynchronous in the IndexedDB working window.
-  await installAppState();
-}
+/** One export at a time, with the open document in the shared application state (validated restore). */
+const installed = (job) =>
+  exclusiveExport(async () => {
+    // Awaited: the restore is asynchronous in the IndexedDB working window.
+    await installAppState();
+    return job();
+  });
 /** Mirrors core/system-data.js readSystemData(): modern project fields first, the system fields as fallback.
  *  Context modules only where the context-module gate is on. */
 const systemData = () => {
@@ -88,8 +94,9 @@ async function measureSnapshot() {
 }
 
 /** Threat CSV: block 1 risk matrix, block 2 (with measure management) measure projection + register. */
-export async function exportCsv() {
-  await install();
+export const exportCsv = () => installed(threatCsv);
+async function threatCsv() {
+  const snap = await measureSnapshot();
   const matrix = buildThreatExportMatrix({
     project: {
       ...(store.doc.project || {}),
@@ -103,9 +110,9 @@ export async function exportCsv() {
     // The guided system profile only recommends: no threat is ever left out of the export.
     profileSelection: null,
     language: lang(),
+    measureSnapshot: snap,
   });
   let csv = threatMatrixToDelimitedText(matrix);
-  const snap = await measureSnapshot();
   const report = buildModuleMeasureReport('threat', { measureSnapshot: snap });
   const rows = buildMeasureCsvRows(report, {
     module: 'threat',
@@ -125,8 +132,8 @@ export async function exportCsv() {
   return { name, rows: matrix.rows.length, cols: matrix.headers.length };
 }
 
-export async function exportXlsx() {
-  await install();
+export const exportXlsx = () => installed(threatXlsx);
+async function threatXlsx() {
   const opts = { now: new Date() };
   const snap = await measureSnapshot();
   opts.measureItems = snap.items;
@@ -145,14 +152,14 @@ export async function exportXlsx() {
 export function matrixSvg() {
   return matrixExportSvg();
 }
-export async function exportSvg() {
-  await install();
+export const exportSvg = () => installed(matrixSvgFile);
+async function matrixSvgFile() {
   const name = fileName(exportFileLabel('threat', 'riskMatrix', lang()), 'svg');
   download(new Blob([matrixSvg()], { type: 'image/svg+xml' }), name);
   return { name };
 }
-export async function exportPng() {
-  await install();
+export const exportPng = () => installed(matrixPngFile);
+async function matrixPngFile() {
   const svg = matrixSvg();
   return new Promise((resolve, reject) => {
     const img = new Image();

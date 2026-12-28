@@ -9,6 +9,7 @@ import {
   readFileSync,
   lstatSync,
   realpathSync,
+  rmSync,
 } from 'node:fs';
 import { dirname, relative, resolve, isAbsolute, sep } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -22,8 +23,15 @@ import {
   validateCatalog,
   recommend,
 } from './catalog.js';
-import { assess, EXIT, unreadableReport } from './assess.js';
-import { FORMATS, render, renderSet, TOOL_VERSION, toText } from './reporters.js';
+import { assess, EXIT, policyValues, unreadableReport } from './assess.js';
+import {
+  FORMATS,
+  MAX_SARIF_RUNS,
+  render,
+  renderSet,
+  TOOL_VERSION,
+  toText,
+} from './reporters.js';
 import { forLog, plain } from './safe-text.js';
 import { isCalendarDate } from './schema.js';
 import { InputError, readSystemFile } from './system-file.js';
@@ -69,6 +77,16 @@ function parseProfile(spec, t) {
     profile[axis] = list.split(',').filter(Boolean);
   }
   return profile;
+}
+
+function parseOutputs(specs = [], cwd, t) {
+  return specs.map((spec) => {
+    const i = spec.indexOf('=');
+    const format = spec.slice(0, i);
+    if (i < 1 || !FORMATS.includes(format))
+      throw new UsageError(t('cli.output-spec', { formats: FORMATS.join('|') }));
+    return { format, path: resolve(cwd, spec.slice(i + 1)) };
+  });
 }
 
 /** Options and number of positional arguments per command; --lang and --catalog fit everywhere. */
@@ -134,6 +152,40 @@ function write(path, content, lang, cwd) {
   }
 }
 
+function removeOldReport(path, lang, cwd) {
+  if (leadsThroughLink(path, resolve(cwd)))
+    throw new UsageError(message('cli.target-is-link', lang, { path }));
+  try {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return;
+    try {
+      rmSync(path);
+    } catch {
+      // A file that is mounted into a container cannot be removed, only emptied.
+      writeFileSync(path, '');
+    }
+  } catch (e) {
+    // As in leadsThroughLink: without read access the old report cannot be seen, only overwritten.
+    if (e.code === 'ERR_ACCESS_DENIED') return;
+    throw new UsageError(message('cli.write-failed', lang, { path, reason: fsReason(e, lang) }));
+  }
+}
+
+/**
+ * Takes away the reports of an earlier run before anything else is checked: a run that ends early
+ * must not leave a report behind that is taken for its own, for example one that a pull request
+ * brought along. A problem with one of them does not keep the others.
+ */
+function removeOldReports(paths, lang, cwd) {
+  const problems = [];
+  for (const path of paths)
+    try {
+      removeOldReport(path, lang, cwd);
+    } catch (e) {
+      problems.push(e);
+    }
+  if (problems.length) throw problems[0];
+}
+
 function toPosix(p) {
   return p.split('\\').join('/');
 }
@@ -190,6 +242,16 @@ export async function main(
   const ui = o.lang === 'de' ? 'de' : 'en';
   const t = (id, params) => message(id, ui, params);
   try {
+    const cwd = io.cwd || process.cwd();
+    const abs = (p) => (isAbsolute(p) ? p : resolve(cwd, p));
+    const catalogPath = o.catalog ? abs(o.catalog) : DEFAULT_CATALOG_PATH;
+    const files = pos.length > 1 ? pos.slice(1) : ['riskfant.yaml'];
+    const outputs = cmd === 'assess' || cmd === 'validate' ? parseOutputs(o.output, cwd, t) : [];
+    if (cmd === 'assess') {
+      const inputs = [...files, o.catalog].filter(Boolean).map((p) => resolve(cwd, p));
+      const reports = outputs.map((target) => target.path);
+      removeOldReports(reports.filter((path) => !inputs.includes(path)), ui, cwd);
+    }
     if (o.lang && !['de', 'en'].includes(o.lang)) throw new UsageError('--lang must be de or en');
     checkUsage(pos, o, t);
     if (cmd === 'mcp') {
@@ -198,9 +260,6 @@ export async function main(
       return 0;
     }
     const lang = o.lang;
-    const cwd = io.cwd || process.cwd();
-    const abs = (p) => (isAbsolute(p) ? p : resolve(cwd, p));
-    const catalogPath = o.catalog ? abs(o.catalog) : DEFAULT_CATALOG_PATH;
 
     if (cmd === 'catalog' && sub === 'validate') {
       const target = arg ? abs(arg) : catalogPath;
@@ -233,23 +292,15 @@ export async function main(
         maxScore: maxScoreArg !== undefined ? Number.parseInt(maxScoreArg, 10) : undefined,
         unassessed: o.unassessed,
       };
-      if (policy.failOn && !['low', 'medium', 'high', 'critical', 'none'].includes(policy.failOn))
+      if (policy.failOn !== undefined && !policyValues('failOn').includes(policy.failOn))
         throw new UsageError(t('cli.fail-on'));
       if (policy.maxScore !== undefined && !Number.isSafeInteger(policy.maxScore))
         throw new UsageError(t('cli.max-score'));
-      if (policy.unassessed && !['fail', 'warn', 'ignore'].includes(policy.unassessed))
+      if (policy.unassessed !== undefined && !policyValues('unassessed').includes(policy.unassessed))
         throw new UsageError(t('cli.unassessed'));
       if (o.date !== undefined && !isCalendarDate(o.date)) throw new UsageError(t('cli.date'));
       if (!FORMATS.includes(fmt))
         throw new UsageError(t('cli.format', { formats: FORMATS.join(', ') }));
-      const outputs = (o.output || []).map((spec) => {
-        const i = spec.indexOf('=');
-        const f = spec.slice(0, i);
-        if (i < 1 || !FORMATS.includes(f))
-          throw new UsageError(t('cli.output-spec', { formats: FORMATS.join('|') }));
-        return { format: f, path: abs(spec.slice(i + 1)) };
-      });
-      const files = pos.length > 1 ? pos.slice(1) : ['riskfant.yaml'];
       const several = files.length > 1;
       const entries = files.map((name) => {
         const file = abs(name);
@@ -258,9 +309,11 @@ export async function main(
           const { data, lines } = readSystemFile(file);
           return { artifactUri, lines, report: assess(idx, data, { lang, policy, date: o.date }) };
         } catch (e) {
-          // One broken file must not hide the results of the others.
-          if (!several || !(e instanceof InputError)) throw e;
-          return { artifactUri, report: unreadableReport(idx, inputErrorMessage(e, ui), ui) };
+          // One broken file must not hide the results of the others, and its report says so too.
+          if (!(e instanceof InputError)) throw e;
+          const text = inputErrorMessage(e, ui);
+          if (!several) err(`riskfant: ${plain(text)}\n`);
+          return { artifactUri, report: unreadableReport(idx, text, ui) };
         }
       });
       const exitCode = Math.max(...entries.map((e) => e.report.exitCode));
@@ -277,6 +330,8 @@ export async function main(
           ? renderSet(format, entries, idx)
           : render(format, entries[0].report, { idx, ...entries[0] });
       for (const target of outputs) write(target.path, print(target.format), ui, cwd);
+      if (entries.length > MAX_SARIF_RUNS && [fmt, ...outputs.map((x) => x.format)].includes('sarif'))
+        err(`riskfant: ${t('cli.sarif-runs', { n: entries.length, max: MAX_SARIF_RUNS })}\n`);
       const shown = print(fmt);
       out(fmt === 'text' || fmt === 'markdown' ? forLog(shown) : shown);
       return exitCode;

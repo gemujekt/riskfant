@@ -10,6 +10,7 @@ import {
   recommendationCounts,
   recommendationFor,
 } from '../threat-profiles/system-profile-model.js';
+import { isShippedThreat, stableIdOf } from '../threat-profiles/threat-recommendation.js';
 
 /**
  * View of the stored profile, or null without an answered profile.
@@ -25,10 +26,8 @@ export function systemProfileExportView(raw, catalog, { lang = 'de', translate }
     return value && value !== key ? value : fallback;
   };
   const optionLabel = (axis, id) => tr(`systemProfile.${axis}.${id}`, id);
-  const ids = (catalog?.threats || [])
-    .filter((threat) => threat?.status !== 'retired')
-    .map((threat) => String(threat?.id || ''))
-    .filter(Boolean);
+  const threats = (catalog?.threats || []).filter((threat) => threat?.status !== 'retired');
+  const ids = threats.filter(isShippedThreat).map(stableIdOf);
   return {
     lang: lang === 'en' ? 'en' : 'de',
     profile,
@@ -36,6 +35,8 @@ export function systemProfileExportView(raw, catalog, { lang = 'de', translate }
       (profile[axis] || []).map((id) => optionLabel(axis, id)),
     ),
     counts: recommendationCounts(ids, profile),
+    withRecommendation: new Set(ids),
+    withoutRecommendation: threats.length - ids.length,
     optionLabel,
     axisLabel: (axis) => tr(`systemProfile.s.${axis}`, axis),
     text: (key, params) => tr(`systemProfile.export.${key}`, key, params),
@@ -44,14 +45,16 @@ export function systemProfileExportView(raw, catalog, { lang = 'de', translate }
 
 /** "34 empfohlen, 42 optional, 2 laut Profil nicht relevant" in the export language. */
 export function systemProfileCountsText(view) {
-  return view.text('counts', view.counts);
+  const counts = view.text('counts', view.counts);
+  return view.withoutRecommendation
+    ? `${counts}, ${view.text('countsNone', { n: view.withoutRecommendation })}`
+    : counts;
 }
 
 /** Recommendation of one catalogue threat ({ raw, label, reason }) or null without one. */
 export function systemProfileDecision(stableId, view) {
-  if (!view || !stableId) return null;
+  if (!view?.withRecommendation.has(stableId)) return null;
   const rec = recommendationFor(stableId, view.profile);
-  if (!rec?.level) return null;
   const raising = [
     ...new Set(
       rec.reasons

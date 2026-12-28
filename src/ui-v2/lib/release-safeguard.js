@@ -5,6 +5,7 @@
 import { h, icon } from './dom.js';
 import { store } from './store.js';
 import { toast } from '../shell/services.js';
+import { nothingEntered } from '../views/portfolio-status.js';
 
 let card = null;
 function hide() {
@@ -76,5 +77,6 @@ export async function installReleaseSafeguard() {
     show,
     hide,
     visible: () => Boolean(card?.isConnected),
+    nothingEntered: () => nothingEntered(store.assessments()),
   });
 }

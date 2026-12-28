@@ -46,6 +46,7 @@ jobs:
       - name: Install Chromium for the smoke tests
         run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+      - run: npm run test:browser
       - run: npm run test:dev-smoke
       - name: The data protection notes match the built application
         run: npm run docs:data-protection:check

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { compileSchema } from './schema.js';
 import {
   bandRank,
+  mitigationBasis,
   normalizeProfile,
   pick,
   recommendationFor,
@@ -38,6 +39,11 @@ export function systemSchema() {
   return SYSTEM_SCHEMA;
 }
 
+/** Allowed values of a policy field that has a fixed list (failOn, unassessed, missingJustification). */
+export function policyValues(field) {
+  return SYSTEM_SCHEMA.properties.policy.properties[field].enum;
+}
+
 /** A reader should see at a glance which file is wrong, not thousands of lines about it. */
 const MAX_INPUT_ERRORS = 100;
 
@@ -65,7 +71,8 @@ function today() {
  * @param {object} idx loaded catalogue (loadCatalog)
  * @param {unknown} system parsed system description
  * @param {{lang?: 'de'|'en', policy?: object, date?: string}} [options]
- *   policy overrides the policy of the file (e.g. from command line flags).
+ *   policy overrides the policy of the file (e.g. from command line flags); a value that does not
+ *   exist throws.
  */
 export function assess(idx, system, options = {}) {
   const shape = validateSystemShape(system);
@@ -100,6 +107,11 @@ export function assess(idx, system, options = {}) {
     ...(system.policy || {}),
     ...stripUndefined(options.policy || {}),
   };
+  // The schema has checked the policy of the file, not the one passed in. An unknown value would
+  // match no rule and switch the check off without a word.
+  for (const field of ['failOn', 'unassessed', 'missingJustification'])
+    if (!policyValues(field).includes(policy[field]))
+      throw new TypeError(`policy.${field} must be one of ${policyValues(field).join(', ')}`);
   const date = options.date || today();
   const errors = [];
   const findings = [];
@@ -234,9 +246,21 @@ export function assess(idx, system, options = {}) {
       higherSeverity: rec.higherSeverity,
       status: 'unassessed',
     };
+    // White space alone gives no reason.
+    const justified = Boolean(entry?.justification?.trim());
+    const warn = (ruleId, params = {}) =>
+      findings.push({
+        ruleId,
+        level: 'warning',
+        gate: false,
+        threatId: threat.id,
+        message: message(ruleId, lang, { threat: threatName(threat.id), ...params }),
+      });
     if (entry?.relevant === false) {
       row.status = 'not-relevant';
-      if (entry.justification) row.justification = entry.justification;
+      if (entry.inherent || entry.residual || entry.protectionNeed !== undefined)
+        warn('not-relevant-with-values');
+      if (justified) row.justification = entry.justification;
       else {
         const level = LEVEL_OF[policy.missingJustification];
         if (level)
@@ -267,18 +291,15 @@ export function assess(idx, system, options = {}) {
         },
       });
       if (entry.justification) row.justification = entry.justification;
-      const warn = (ruleId, params = {}) =>
-        findings.push({
-          ruleId,
-          level: 'warning',
-          gate: false,
-          threatId: threat.id,
-          message: message(ruleId, lang, { threat: threatName(threat.id), ...params }),
-        });
-      if (inherentScore === s && residualScore === s && !entry.justification)
-        warn('placeholder-values');
-      if (residualScore > inherentScore)
-        warn('residual-above-inherent', { residual: residualScore, inherent: inherentScore });
+      if (inherentScore === s && residualScore === s && !justified) warn('placeholder-values');
+      const scores = { residual: residualScore, inherent: inherentScore };
+      if (residualScore > inherentScore) warn('residual-above-inherent', scores);
+      if (residualScore < inherentScore) {
+        const basis = mitigationBasis(entry.mitigations);
+        if (basis === 'planned') warn('residual-reduced-only-planned', scores);
+        // The file names mitigations of the catalogue only; an own one is stated in the justification.
+        if (basis === 'none' && !justified) warn('residual-reduced-without-mitigation', scores);
+      }
       if (entry.owner) row.owner = entry.owner;
       const mit = entry.mitigations || {};
       row.mitigations = {

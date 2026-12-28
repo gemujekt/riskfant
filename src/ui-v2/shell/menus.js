@@ -35,7 +35,7 @@ import {
 import * as CMP from '../../../packages/domain-core/dist/compare/index.js';
 import { compareCtx, currentBaselineCatalog } from '../modules/risiko/vergleich.js';
 import { modelStamp } from '../modules/risiko/model.js';
-import { hasUnsavedMeasureInput } from '../modules/risiko/massnahmen.js';
+import { discardMeasureInput, hasUnsavedMeasureInput } from '../modules/risiko/measure-input.js';
 export { openHelpHub, openLegalHub, licenseNoticeDialog };
 
 // Storage safeguard copy in the interface language (filled before the shell mounts).
@@ -66,26 +66,28 @@ const closeAll = () =>
   });
 
 export function openProjectMenu(anchor, ctx, direct) {
-  if (direct === 'version') return versionDialog();
+  // Entries about the open assessment need one.
+  const open = store.activeId !== null;
+  if (direct === 'version') return open ? versionDialog() : undefined;
   const doc = store.doc;
   popover(
     anchor,
     h(
       'div',
       { class: 'menu', role: 'menu', 'aria-label': t('v2.shell.top.project') },
-      sep(t('v2.shell.project.sectionWork')),
-      item(t('v2.shell.project.saveVersion'), {
+      open && sep(t('v2.shell.project.sectionWork')),
+      open && item(t('v2.shell.project.saveVersion'), {
         ic: 'save',
         run: versionDialog,
         sub: t('v2.shell.project.current', { version: doc.versioning?.current || 'v1.0' }),
       }),
-      item(t('v2.shell.project.history'), {
+      open && item(t('v2.shell.project.history'), {
         ic: 'history',
         run: historyDialog,
         // Without saving versions an empty history is a dead end; versions from an imported file still show.
         sub: historyCount((doc.versioning?.history || []).length),
       }),
-      item(t('v2.shell.project.newAnalysis'), {
+      open && item(t('v2.shell.project.newAnalysis'), {
         ic: 'plus',
         run: newAnalysisFlow,
       }),
@@ -94,21 +96,21 @@ export function openProjectMenu(anchor, ctx, direct) {
         ic: 'upload',
         run: () => projectImportDialog(),
       }),
-      __rkfAi.aiProposalsAvailable()
+      open && __rkfAi.aiProposalsAvailable()
         ? item(t('v2.ai.menu'), {
             ic: 'upload',
             run: () => __rkfAi.aiProposalsImportDialog(),
             sub: t('v2.ai.menuSub'),
           })
         : null,
-      __rkfAi.aiProposalsAvailable()
+      open && __rkfAi.aiProposalsAvailable()
         ? item(t('v2.ai.guide.menu'), {
             ic: 'help',
             run: () => __rkfAi.aiMcpGuide(),
             sub: t('v2.ai.guide.menuSub'),
           })
         : null,
-      item(t('v2.shell.project.importCombined'), {
+      open && item(t('v2.shell.project.importCombined'), {
         ic: 'upload',
         run: combinedImportDialog,
       }),
@@ -117,7 +119,7 @@ export function openProjectMenu(anchor, ctx, direct) {
         ic: 'db',
         run: restoreDialog,
       }),
-      item(
+      open && item(
         sg().entryAction
           ? t('v2.shell.project.entryWithFullBackup', { action: sg().entryAction })
           : t('v2.shell.project.storageStatusFullBackup'),
@@ -126,21 +128,21 @@ export function openProjectMenu(anchor, ctx, direct) {
           run: () => openStatusCenter(null, true),
         },
       ),
-      item(t('v2.shell.project.exportProjectFile'), {
+      open && item(t('v2.shell.project.exportProjectFile'), {
         ic: 'download',
         run: () => exportProjectFile(),
       }),
-      item(t('v2.shell.project.exportPackage'), {
+      open && item(t('v2.shell.project.exportPackage'), {
         ic: 'download',
         run: () => packageDialog(),
       }),
-      registry.projectActions.map((a) => item(a.label, a)),
+      open && registry.projectActions.map((a) => item(a.label, a)),
       sep(t('v2.shell.project.sectionPrivacy')),
       item(t('dataDeletion.title'), {
         ic: 'eye',
         run: () => deletionDialog(),
       }),
-      item(t('v2.shell.project.clearAutosave'), {
+      open && item(t('v2.shell.project.clearAutosave'), {
         ic: 'x',
         danger: true,
         run: clearAutosaveFlow,
@@ -627,7 +629,10 @@ function changeLanguage(next) {
     text: t('v2.shell.language.unsavedText'),
     confirmLabel: t('v2.shell.language.unsavedConfirm'),
     danger: true,
-    onConfirm: run,
+    onConfirm: () => {
+      discardMeasureInput();
+      run();
+    },
   });
 }
 
@@ -656,6 +661,7 @@ export function openLanguage(anchor) {
 
 // ── Quick search: jumps to a threat, question, obligation or measure ─────────
 export function openCommandPalette(ctx) {
+  if (store.activeId === null) return; // every hit belongs to the open assessment
   let q = '';
   let sel = 0;
   const list = h('div', { class: 'cmd-list', role: 'listbox', id: 'cmd-list' });

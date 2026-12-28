@@ -394,7 +394,7 @@ Named versions capture a state together with a change note. Together with export
 
 ### Full backup and restore
 
-- **Full backup:** one file with all assessments stored in this browser, including their own catalogs and assigned portfolio profiles. Settings, file links and key files are not included.
+- **Full backup:** one file with all assessments stored in this browser, including their own catalogs and assigned portfolio profiles. Settings, file links and key files are not included. If the data exceeds about 50 MB, several files are created. Keep all of them; each can be restored on its own.
 - **Restore:** in the “Back up & restore” dialog you choose a full backup, emergency backup, project file, assessment package or encrypted file. The check does not change any data. After the preview you confirm, and the state is created as a new assessment; existing assessments are kept.
 - **Backup reminder:** after changes, the application reminds you to create a backup file. The “Storage status & backup” dialog shows whether the browser protects the storage from being cleared.
 
@@ -402,9 +402,13 @@ Named versions capture a state together with a change note. Together with export
 
 Under “Storage status & full backup …” you link a working file. With a linked file, the application writes the complete state into this file shortly after every change, including the comments and history of the measures. You can create an open working file or a new encrypted file. In the portfolio you open an existing working file under “Import”. This requires a browser that allows editing local files.
 
+If you have continued with the same file on another device, riskfant takes over the newer state as soon as you open the assessment here again. If the browser asks for access, confirm “Renew access” first. If you changed something on both devices, riskfant does not write to the file until you decide: “Open the state of the file” creates an assessment of its own from that state, and your previous one stays in the portfolio without a working file. “Overwrite file” replaces the state in the file with the state of this browser.
+
 ### Assessment package
 
 The assessment package is meant for handover. The default is the complete assessment; for targeted handovers you deselect individual modules. Whatever a module needs comes along automatically. Comments, history and ticket references of the measures are included; clear “Include comments, history and ticket references” to leave them out. They are then also missing after importing the package again, and the import says so. The open JSON package is directly readable. The encrypted file protects the content; a separate key file is created with it, and without that key file it cannot be opened. Keep key files separately.
+
+A package and a working file have at most 32 MB, so that they can be read back. Back up larger assessments with the full backup.
 
 ### Deleting data
 

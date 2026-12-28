@@ -130,8 +130,8 @@ import {
   IMPORT_ERROR_CODES,
   APP_FILE_KINDS,
   classifyImportFailure,
+  declaredAppFileKind,
   detectFutureVersion,
-  detectAppFileKind,
   importErrorMessage,
 } from './import/import-error-taxonomy.js';
 import { runGuardedReplaceImport } from './import/guarded-import.js';
@@ -4305,42 +4305,18 @@ export async function handleAnalysisImportEvent(event, deps = {}) {
 }
 
 /**
- * Typed failure of an EU AI Act import file. The validator keeps its texts
- * for the console; the toast names the cause (wrong file, newer version,
- * too large, structure) with a hint instead of a raw English message.
- */
-/** File kinds that are never an EU AI Act import source (own import paths). */
-const EU_AI_ACT_FOREIGN_FILE_KINDS = new Set([
-  APP_FILE_KINDS.RKF_PROJECT,
-  APP_FILE_KINDS.PORTFOLIO_EXPORT,
-  APP_FILE_KINDS.ASSESSMENT_PACKAGE,
-  APP_FILE_KINDS.GDPR_STATE,
-  APP_FILE_KINDS.THREAT_CATALOG,
-  APP_FILE_KINDS.RECOVERY_BACKUP,
-  APP_FILE_KINDS.SBOM,
-  APP_FILE_KINDS.VEX,
-]);
-
-/**
  * Checks that run BEFORE the EU AI Act validator: wrong file kind and a
  * newer file version. A newer file whose content happens to validate must
  * not be imported silently.
  * @returns {{code:string, params:object}|null}
  */
 function preflightEuAiActImport(value) {
-  const kind = detectAppFileKind(value);
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return { code: IMPORT_ERROR_CODES.WRONG_FORMAT, params: { kind } };
-  }
-  const exportType = readImportExportType(value);
-  if (
-    (exportType && !EU_AI_ACT_ALLOWED_IMPORT_TYPES.has(exportType)) ||
-    EU_AI_ACT_FOREIGN_FILE_KINDS.has(kind)
-  ) {
+  const kind = declaredAppFileKind(value);
+  if (kind !== APP_FILE_KINDS.EU_AI_ACT_STATE && kind !== APP_FILE_KINDS.COMBINED) {
     return { code: IMPORT_ERROR_CODES.WRONG_FORMAT, params: { kind } };
   }
   const future =
-    exportType === EU_AI_ACT_STATE_EXPORT_TYPE
+    kind === APP_FILE_KINDS.EU_AI_ACT_STATE
       ? detectFutureVersion(value, { supportedSchema: EU_AI_ACT_STATE_SCHEMA_VERSION })
       : detectFutureVersion(value, {
           supportedSchema: COMBINED_ASSESSMENT_SCHEMA_VERSION,
@@ -4355,23 +4331,29 @@ function preflightEuAiActImport(value) {
   return null;
 }
 
-function classifyEuAiActImport(value, validation) {
-  const kind = detectAppFileKind(value);
-  const preflight = preflightEuAiActImport(value);
-  if (preflight) return preflight;
+/**
+ * Typed failure of an EU AI Act import file. The validator keeps its texts
+ * for the console; the toast names the cause (wrong file, newer version,
+ * too large, structure) with a hint instead of a raw English message.
+ */
+function classifyEuAiActImport(validation) {
   if (validation?.sizePolicy?.totalExceeded || validation?.sizePolicy?.importedStateExceeded) {
     return { code: IMPORT_ERROR_CODES.TOO_LARGE, params: { maxMb: '32' } };
   }
-  if (
-    validation &&
-    validation.hasPayload === false &&
-    kind !== APP_FILE_KINDS.COMBINED &&
-    kind !== APP_FILE_KINDS.EU_AI_ACT_STATE &&
-    kind !== APP_FILE_KINDS.UNKNOWN
-  ) {
-    return { code: IMPORT_ERROR_CODES.WRONG_FORMAT, params: { kind } };
-  }
   return { code: IMPORT_ERROR_CODES.SCHEMA_INVALID, params: {} };
+}
+
+/**
+ * Complete check of a file for the EU AI Act import: kind, version, structure.
+ * @param {unknown} value parsed JSON
+ * @returns {{ ok: true } | { ok: false, code: string, params: object, detail: string }}
+ */
+export function checkEuAiActImport(value) {
+  const preflight = preflightEuAiActImport(value);
+  if (preflight) return { ok: false, ...preflight, detail: 'EU AI Act import preflight failed.' };
+  const validation = validateEuAiActImportPayload(asObject(value), { required: true });
+  if (validation.valid) return { ok: true };
+  return { ok: false, ...classifyEuAiActImport(validation), detail: validation.errors?.[0] || '' };
 }
 
 function euAiActImportFailureMessage(code, params) {
@@ -4405,28 +4387,7 @@ export async function handleEuAiActImportEvent(event, deps = {}) {
     return await runGuardedReplaceImport({
       file,
       maxBytes: MODULE_STATE_JSON_TOTAL_MAX_BYTES,
-      validate: (data) => {
-        const preflight = preflightEuAiActImport(data);
-        if (preflight) {
-          return {
-            ok: false,
-            code: preflight.code,
-            params: preflight.params,
-            detail: 'EU AI Act import preflight failed.',
-          };
-        }
-        const validation = validateEuAiActImportPayload(asObject(data), { required: true });
-        if (validation.valid && Array.isArray(data) === false && data && typeof data === 'object') {
-          return { ok: true };
-        }
-        const classified = classifyEuAiActImport(data, validation);
-        return {
-          ok: false,
-          code: classified.code,
-          params: classified.params,
-          detail: validation.errors?.[0] || '',
-        };
-      },
+      validate: checkEuAiActImport,
       hasCurrentContent: () => {
         const slices = assessmentContentSlices(buildAutosaveBlob());
         return slices.euAiAct || slices.fria;

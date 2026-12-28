@@ -15,6 +15,15 @@ import { buildFilename, resolveExportAssessmentId } from '../../../export/utils.
 import { exportFileLabel } from '../../../export/export-file-names.js';
 import { measureLinkName } from '../../../measures/measure-link-name.js';
 import { pill, preserve, emptyState, kpiTile, markRequired, revealHeading } from './ui.js';
+import {
+  draftOf,
+  editField,
+  hasDraftInput,
+  hasEditInput,
+  hasFormInput,
+  hasStatusInput,
+  measureInput,
+} from './measure-input.js';
 import { emptyText } from '../../lib/empty.js';
 
 const ui = () =>
@@ -28,24 +37,9 @@ const ui = () =>
     overdue: false,
     kpi: null,
     sel: null,
-    form: null,
     openItems: false,
-    edit: false,
-    trans: null,
-    draft: {},
     dup: null,
   }));
-/** True while a form of the register holds input that is not saved. */
-export function hasUnsavedMeasureInput() {
-  const u = ui();
-  const filled = (values) => values.some((v) => String(v ?? '').trim());
-  const { title, description, dueDate, priority } = u.form || {};
-  return (
-    filled([title, description, dueDate, priority]) ||
-    Boolean(u.trans && filled(Object.values(u.draft || {}))) ||
-    Boolean(u.edit && u.editChanged)
-  );
-}
 const PRIO = { high: 0, medium: 1, low: 2 };
 // Entries written in this interface store the actor "Sie" (data value); the display follows the language.
 const actorName = (a) => (a === 'Sie' ? t('v2.risiko.mr.you') : a);
@@ -169,6 +163,7 @@ function linkFieldLabels(scope) {
 
 function build(ctx, draw) {
   const u = ui();
+  const input = measureInput();
   const all = M.measures();
   const list = filtered(all, u);
   if (!u.sel || !all.some((m) => m.id === u.sel)) u.sel = list[0]?.id || null;
@@ -231,7 +226,7 @@ function build(ctx, draw) {
           'aria-expanded': String(u.openItems),
           onclick: () => {
             u.openItems = !u.openItems;
-            u.form = null;
+            if (!hasFormInput()) input.form = null;
             draw();
           },
         },
@@ -241,24 +236,17 @@ function build(ctx, draw) {
       h(
         'button',
         {
-          class: `btn${u.form ? ' pri' : ''}`,
+          class: `btn${input.form ? ' pri' : ''}`,
           type: 'button',
           id: 'mr-create',
-          'aria-expanded': String(Boolean(u.form)),
+          'aria-expanded': String(Boolean(input.form)),
           onclick: () => {
-            u.form = u.form
-              ? null
-              : {
-                  title: '',
-                  description: '',
-                  owner: M.governanceOwner()?.name || '',
-                  dueDate: '',
-                  priority: '',
-                };
+            // A form with input stays open; "Cancel" in the form discards it.
+            if (!hasFormInput()) input.form = input.form ? null : {};
             u.openItems = false;
             u.dup = null;
             draw();
-            focusId(u.form ? 'mf-t' : 'mr-create');
+            focusId(input.form ? 'mf-t' : 'mr-create');
           },
         },
         icon('plus', 14),
@@ -640,8 +628,6 @@ function build(ctx, draw) {
               'data-fk': 'mr:' + m.id,
               onclick: () => {
                 u.sel = m.id;
-                u.edit = false;
-                u.trans = null;
                 draw();
               },
             },
@@ -663,6 +649,7 @@ function build(ctx, draw) {
                 m.dueDate ? fmtDate(m.dueDate) : emptyText('deadline'),
               ),
               od ? overduePill(m) : null,
+              hasDraftInput(input.measures[m.id]) ? pill('warn', t('v2.risiko.mr.unsaved')) : null,
               (m.links || []).length
                 ? h(
                     'span',
@@ -725,7 +712,7 @@ function build(ctx, draw) {
     govNotice,
     plausBox,
     u.openItems ? openItemsPanel(all, draw, ctx) : null,
-    u.form ? createForm(all, u, draw) : null,
+    input.form ? createForm(all, u, input, draw) : null,
     all.length ? filters : null,
     h(
       'div',
@@ -929,8 +916,11 @@ function toMeasureLink(l) {
 
 const focusId = (id) => document.getElementById(id)?.focus();
 
-function createForm(all, u, draw) {
-  const f = u.form;
+function createForm(all, u, input, draw) {
+  const f = input.form;
+  const gov = M.governanceOwner();
+  // The responsible person of the assessment is a suggestion, not input.
+  const owner = () => f.owner ?? gov?.name ?? '';
   const inp = (k, attrs = {}) =>
     h('input', {
       class: 'input',
@@ -958,7 +948,7 @@ function createForm(all, u, draw) {
         'div',
         { class: 'field' },
         h('label', {}, M.tt('measures.field.owner', {}, 'Verantwortliche Person')),
-        inp('owner', { placeholder: t('v2.risiko.mr.ownerPlh') }),
+        inp('owner', { value: owner(), placeholder: t('v2.risiko.mr.ownerPlh') }),
       ),
     ),
     h(
@@ -1022,7 +1012,7 @@ function createForm(all, u, draw) {
           type: 'button',
           id: 'mf-save',
           onclick: () => {
-            if (!f.title.trim()) {
+            if (!f.title?.trim()) {
               markRequired(
                 document.getElementById('mf-t'),
                 M.tt('measures.toast.titleRequired', {}, ''),
@@ -1036,22 +1026,21 @@ function createForm(all, u, draw) {
               focusId('mf-save');
               return;
             }
-            const gov = M.governanceOwner();
             let created;
             M.writeMeasures((ms) => {
               created = M.createMeasure(ms, {
                 title: f.title.trim(),
                 description: f.description,
                 origin: { type: 'manual' },
-                owner: f.owner
-                  ? { name: f.owner, role: gov && gov.name === f.owner ? 'riskOwner' : 'custom' }
+                owner: owner()
+                  ? { name: owner(), role: gov && gov.name === owner() ? 'riskOwner' : 'custom' }
                   : undefined,
                 dueDate: f.dueDate || undefined,
                 priority: f.priority || undefined,
               });
             });
             u.sel = created.id;
-            u.form = null;
+            input.form = null;
             u.dup = null;
             toast(t('v2.risiko.mr.createdToast'), { saved: true, kind: 'success' });
             draw();
@@ -1067,7 +1056,7 @@ function createForm(all, u, draw) {
           class: 'btn',
           type: 'button',
           onclick: () => {
-            u.form = null;
+            input.form = null;
             draw();
             focusId('mr-create');
           },
@@ -1145,35 +1134,27 @@ function detail(m, ctx, u, draw) {
     });
     if (msg) toast(msg, { kind: 'success' });
   };
-  const d = u.draft;
+  const draft = draftOf(m.id);
+  const d = draft.statusFields;
   let editBox = null;
-  if (u.edit) {
-    // The form shows the title as the register does; an unchanged title keeps the stored one.
-    const shownTitle = M.titleOf(m);
-    const e = {
-      title: shownTitle,
+  if (draft.edit) {
+    // The draft holds the changed fields; every other field shows and keeps the stored value. The form
+    // shows the title as the register does.
+    const e = draft.edit;
+    const shown = {
+      title: M.titleOf(m),
       description: m.description || '',
       owner: m.owner?.name || '',
       dueDate: m.dueDate || '',
       priority: m.priority || '',
     };
+    const value = (k) => e[k] ?? shown[k];
+    const onEdit = (k) => (ev) => editField(draft, k, ev.target.value, shown[k]);
     const inp = (k, attrs = {}) =>
-      h('input', {
-        class: 'input',
-        value: e[k],
-        oninput: (ev) => {
-          e[k] = ev.target.value;
-        },
-        ...attrs,
-      });
+      h('input', { class: 'input', value: value(k), oninput: onEdit(k), ...attrs });
     editBox = h(
       'div',
-      {
-        class: 'subtle stack',
-        oninput: () => {
-          u.editChanged = true;
-        },
-      },
+      { class: 'subtle stack' },
       h(
         'div',
         { class: 'field' },
@@ -1186,13 +1167,8 @@ function detail(m, ctx, u, draw) {
         h('label', {}, T('description')),
         h(
           'textarea',
-          {
-            class: 'input',
-            oninput: (ev) => {
-              e.description = ev.target.value;
-            },
-          },
-          e.description,
+          { class: 'input', oninput: onEdit('description') },
+          value('description'),
         ),
       ),
       h(
@@ -1212,15 +1188,10 @@ function detail(m, ctx, u, draw) {
         h('label', {}, T('priority')),
         h(
           'select',
-          {
-            class: 'input',
-            onchange: (ev) => {
-              e.priority = ev.target.value;
-            },
-          },
+          { class: 'input', onchange: onEdit('priority') },
           h('option', { value: '' }, emptyText('choice')),
           M.MM.MEASURE_PRIORITIES.map((p) =>
-            h('option', { value: p, selected: e.priority === p ? true : null }, M.prioName(p)),
+            h('option', { value: p, selected: value('priority') === p ? true : null }, M.prioName(p)),
           ),
         ),
       ),
@@ -1233,31 +1204,35 @@ function detail(m, ctx, u, draw) {
             class: 'btn pri',
             type: 'button',
             onclick: () => {
-              if (!e.title.trim()) {
+              if (!value('title').trim()) {
                 markRequired(
                   document.getElementById('me-t'),
                   M.tt('measures.toast.titleRequired', {}, ''),
                 );
                 return;
               }
+              // Closed before the write, which draws the view again.
+              draft.edit = null;
               write((x) => {
-                if (e.title.trim() !== shownTitle.trim()) x.title = e.title.trim();
-                x.description = e.description;
-                x.owner = e.owner
-                  ? {
-                      ...(x.owner || {}),
-                      name: e.owner,
-                      role: x.owner?.name === e.owner ? x.owner.role : 'custom',
-                    }
-                  : null;
-                x.dueDate = e.dueDate || undefined;
-                x.priority = e.priority || undefined;
+                const title = value('title').trim();
+                if (title !== shown.title.trim()) x.title = title;
+                if ('description' in e) x.description = e.description;
+                if ('owner' in e)
+                  x.owner = e.owner
+                    ? {
+                        ...(x.owner || {}),
+                        name: e.owner,
+                        role: x.owner?.name === e.owner ? x.owner.role : 'custom',
+                      }
+                    : null;
+                if ('dueDate' in e) x.dueDate = e.dueDate || undefined;
+                if ('priority' in e) x.priority = e.priority || undefined;
                 x.history = [
                   ...(x.history || []),
                   { at: new Date().toISOString(), type: 'updated', actor: 'Sie' },
                 ];
               }, t('v2.risiko.mr.savedToast'));
-              u.edit = false;
+              focusId('me-edit');
             },
           },
           M.tt('measures.action.save', {}, 'Speichern'),
@@ -1268,8 +1243,9 @@ function detail(m, ctx, u, draw) {
             class: 'btn',
             type: 'button',
             onclick: () => {
-              u.edit = false;
+              draft.edit = null;
               draw();
+              focusId('me-edit');
             },
           },
           M.tt('measures.action.cancel', {}, 'Abbrechen'),
@@ -1277,9 +1253,14 @@ function detail(m, ctx, u, draw) {
       ),
     );
   }
+  const closeStatus = () => {
+    draft.status = null;
+    draft.statusFields = {};
+    draw();
+  };
   let transBox = null;
-  if (u.trans) {
-    const to = u.trans.to;
+  if (draft.status) {
+    const { to, errors } = draft.status;
     const inp = (k, attrs = {}) =>
       h('input', {
         class: 'input',
@@ -1344,14 +1325,13 @@ function detail(m, ctx, u, draw) {
                   d.result = ev.target.value;
                 },
               },
-              M.MM.MEASURE_VERIFICATION_RESULTS.map((r, i) => {
-                if (!d.result && i === 0) d.result = r;
-                return h(
+              M.MM.MEASURE_VERIFICATION_RESULTS.map((r) =>
+                h(
                   'option',
                   { value: r, selected: d.result === r ? true : null },
                   M.tt('measures.verificationResult.' + r, {}, r),
-                );
-              }),
+                ),
+              ),
             ),
           ),
         ),
@@ -1403,7 +1383,7 @@ function detail(m, ctx, u, draw) {
       },
       h('b', {}, `${M.statusName(m.status)} → ${M.statusName(to)}`),
       ...fields,
-      (u.trans.errors || []).length
+      errors.length
         ? h(
             'div',
             { class: 'callout bad', role: 'alert' },
@@ -1411,7 +1391,7 @@ function detail(m, ctx, u, draw) {
             h(
               'ul',
               { css: { margin: 0, paddingLeft: '18px' } },
-              u.trans.errors.map((c) => h('li', {}, M.tt('measures.guard.' + c, {}, c))),
+              errors.map((c) => h('li', {}, M.tt('measures.guard.' + c, {}, c))),
             ),
           )
         : null,
@@ -1437,7 +1417,7 @@ function detail(m, ctx, u, draw) {
                   method: d.method,
                   verifiedBy: d.verifiedBy,
                   verifiedAt: d.verifiedAt,
-                  result: d.result,
+                  result: d.result || M.MM.MEASURE_VERIFICATION_RESULTS[0],
                 };
               if (to === 'risk_accepted')
                 input.riskAcceptance = { acceptedBy: d.acceptedBy, reason: d.reason };
@@ -1446,14 +1426,12 @@ function detail(m, ctx, u, draw) {
                 errs = M.transition(ms, m.id, to, input);
               });
               if (errs.length) {
-                u.trans.errors = errs;
+                draft.status.errors = errs;
                 draw();
                 return;
               }
               // The store write already redrew the panel with the transition still open; close it.
-              u.trans = null;
-              u.draft = {};
-              draw();
+              closeStatus();
               toast(t('v2.risiko.mr.statusToast', { status: M.statusName(to) }), {
                 kind: 'success',
               });
@@ -1466,19 +1444,14 @@ function detail(m, ctx, u, draw) {
           {
             class: 'btn',
             type: 'button',
-            onclick: () => {
-              u.trans = null;
-              u.draft = {};
-              draw();
-            },
+            onclick: closeStatus,
           },
           M.tt('measures.action.cancel', {}, 'Abbrechen'),
         ),
       ),
     );
   }
-  let itsm = m.external?.number || '';
-  let comment = '';
+  const ticket = m.external?.number || '';
   return h(
     'div',
     { class: 'stack' },
@@ -1496,12 +1469,14 @@ function detail(m, ctx, u, draw) {
           {
             class: 'btn s',
             type: 'button',
+            id: 'me-edit',
+            'aria-expanded': String(Boolean(draft.edit)),
             onclick: () => {
-              u.edit = !u.edit;
-              u.editChanged = false;
-              u.trans = null;
+              // A form with input stays open; "Cancel" in the form discards it.
+              if (!hasEditInput(draft)) draft.edit = draft.edit ? null : {};
+              if (!hasStatusInput(draft)) draft.status = null;
               draw();
-              if (u.edit) focusId('me-t');
+              if (draft.edit) focusId('me-t');
             },
           },
           M.tt('measures.action.edit', {}, 'Bearbeiten'),
@@ -1577,12 +1552,11 @@ function detail(m, ctx, u, draw) {
           h(
             'button',
             {
-              class: `btn s${u.trans?.to === to ? ' pri' : ''}`,
+              class: `btn s${draft.status?.to === to ? ' pri' : ''}`,
               type: 'button',
               onclick: () => {
-                u.trans = { to, errors: [] };
-                u.draft = {};
-                u.edit = false;
+                draft.status = { to, errors: [] };
+                if (!hasEditInput(draft)) draft.edit = null;
                 draw();
               },
             },
@@ -1609,10 +1583,11 @@ function detail(m, ctx, u, draw) {
       h('input', {
         class: 'input s',
         id: 'itsm-' + m.id,
-        value: itsm,
+        'data-fk': 'itsm',
+        value: draft.ticket ?? ticket,
         placeholder: t('v2.risiko.mr.itsmPlh'),
         oninput: (e) => {
-          itsm = e.target.value;
+          draft.ticket = e.target.value === ticket ? null : e.target.value;
         },
       }),
       h(
@@ -1620,14 +1595,17 @@ function detail(m, ctx, u, draw) {
         {
           class: 'btn s',
           type: 'button',
-          onclick: () =>
+          onclick: () => {
+            const number = (draft.ticket ?? ticket).trim();
+            draft.ticket = null;
             write((x) => {
               x.external = {
                 system: x.external?.system || 'itsm',
                 ...(x.external || {}),
-                number: itsm.trim(),
+                number,
               };
-            }, t('v2.risiko.mr.itsmSaved')),
+            }, t('v2.risiko.mr.itsmSaved'));
+          },
         },
         M.tt('measures.action.save', {}, 'Speichern'),
       ),
@@ -1659,10 +1637,12 @@ function detail(m, ctx, u, draw) {
         { class: 'row-nw' },
         h('input', {
           class: 'input',
+          'data-fk': 'comment',
+          value: draft.comment,
           placeholder: t('v2.risiko.mr.commentPlh'),
           'aria-label': t('v2.risiko.mr.comment'),
           oninput: (e) => {
-            comment = e.target.value;
+            draft.comment = e.target.value;
           },
         }),
         h(
@@ -1671,7 +1651,9 @@ function detail(m, ctx, u, draw) {
             class: 'btn s',
             type: 'button',
             onclick: () => {
-              if (!comment.trim()) return;
+              const body = draft.comment.trim();
+              if (!body) return;
+              draft.comment = '';
               write((x) => {
                 const n = (x.comments || []).length + 1;
                 x.comments = [
@@ -1679,7 +1661,7 @@ function detail(m, ctx, u, draw) {
                   {
                     id: 'cmt-' + n,
                     author: 'Sie',
-                    body: comment.trim(),
+                    body,
                     createdAt: new Date().toISOString(),
                   },
                 ];

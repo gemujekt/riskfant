@@ -204,6 +204,53 @@ test('values left at 0 and a residual above the inherent risk are pointed out, n
   assert.match(toText(r), /2 threats have only values of 0 and no justification.*T-009, T-010/);
 });
 
+// ── YAML tags and versions ───────────────────────────────────────────────────
+
+test('YAML tags and other YAML versions are refused with their line, they never hide a section', () => {
+  const HIGH = '{ inherent: { likelihood: 4, exploitability: 4 }, justification: Public chat. }';
+  const head =
+    'riskfant: 1\nsystem: { id: demo, name: Demo }\nprofile: { arch: [rag] }\nprotectionNeed: 2\npolicy: { failOn: high, unassessed: ignore }\n';
+  withDir((dir) => {
+    const file = join(dir, 'riskfant.yaml');
+    const check = (text) => {
+      writeFileSync(file, text);
+      return [runCli(['assess', file]), runCli(['validate', file])];
+    };
+    assert.equal(check(`${head}threats:\n  T-009: ${HIGH}\n`)[0].code, 1);
+    assert.equal(check(`%YAML 1.2\n---\n${head}threats:\n  T-009: ${HIGH}\n`)[0].code, 1);
+    for (const [text, line] of [
+      [`${head}threats: !!omap\n  - T-009: ${HIGH}\n`, 6],
+      [`${head}threats: !!set\n  ? T-009\n`, 6],
+      [`${head}threats: !!pairs\n  - T-009: ${HIGH}\n`, 6],
+      [`${head}threats: !<tag:yaml.org,2002:omap>\n  - T-009: ${HIGH}\n`, 6],
+      [`${head}threats: !foo\n  T-009: ${HIGH}\n`, 6],
+      [`${head}threats: !!map\n  T-009: ${HIGH}\n`, 6],
+      [`${head}threats:\n  T-009:\n    inherent: { likelihood: !!int 4, exploitability: 4 }\n`, 8],
+      [`${head}threats:\n  T-009:\n    mitigations: !!omap\n      - T-999.mit.1: x\n`, 8],
+      [`%YAML 1.1\n---\n${head}threats:\n  T-009: { relevant: no, justification: x }\n`, 1],
+      [`%YAML 1.2\n%YAML 1.1\n---\n${head}`, 1],
+      [`%YAML 1.3\n---\n${head}`, 1],
+    ])
+      for (const r of check(text)) {
+        assert.equal(r.code, 2, `${text}\n${r.stdout}${r.stderr}`);
+        assert.match(r.stderr, new RegExp(`YAML.*\\(line ${line}\\)`));
+      }
+    assert.match(
+      runCli(['assess', file, '--lang', 'de']).stderr,
+      /YAML-Syntaxfehler: .*Direktive \(Zeile 1\)/,
+    );
+  });
+});
+
+test('a library caller cannot pass a Map or a Set for an object', () => {
+  const threats = new Map(Object.entries(system().threats));
+  for (const value of [threats, new Set(['T-009'])]) {
+    const r = assess(idx, system({ threats: value }));
+    assert.equal(r.status, 'invalid');
+    assert.match(r.findings[0].message, /\/threats: must be object/);
+  }
+});
+
 // ── Output ───────────────────────────────────────────────────────────────────
 
 const HOSTILE =
@@ -274,6 +321,115 @@ test('reports are not written through symbolic links', () => {
     assert.ok(!existsSync(join(outside, 'r.sarif')) && !existsSync(join(outside, 'new')));
     const plain = runCli(['assess', PASSING, '--output', 'sarif=a/b/r.sarif'], { cwd: repo });
     assert.equal(plain.code, 0, plain.stderr);
+  });
+});
+
+test('a run that ends early leaves no report of an earlier run or of a pull request', () => {
+  const REPORTS = ['riskfant.sarif', 'riskfant-report.json', 'riskfant-report.md'];
+  const args = (...rest) => [
+    'assess',
+    ...rest,
+    '--output',
+    'sarif=riskfant.sarif',
+    '--output',
+    'json=riskfant-report.json',
+    '--output',
+    'markdown=riskfant-report.md',
+  ];
+  const cases = {
+    'broken YAML': { text: 'riskfant: [\n', args: args(), report: true },
+    'missing file': { args: args(), report: true },
+    'misspelled threshold': { text: readFileSync(PASSING, 'utf8'), args: args('--fail-on', 'hoch') },
+    'unknown language': { text: readFileSync(PASSING, 'utf8'), args: args('--lang', 'fr') },
+    'broken catalogue': {
+      text: readFileSync(PASSING, 'utf8'),
+      args: args('--catalog', 'missing.json'),
+      code: 3,
+    },
+  };
+  for (const [name, c] of Object.entries(cases))
+    withDir((dir) => {
+      if (c.text) writeFileSync(join(dir, 'riskfant.yaml'), c.text);
+      for (const f of REPORTS) writeFileSync(join(dir, f), 'riskfant assessment: passed');
+      const r = runCli(c.args, { cwd: dir });
+      assert.equal(r.code, c.code ?? 2, `${name}: ${r.stderr}`);
+      assert.match(r.stderr, /^riskfant: /, name);
+      for (const f of REPORTS) assert.equal(existsSync(join(dir, f)), Boolean(c.report), `${name}: ${f}`);
+      if (!c.report) return;
+      const report = JSON.parse(readFileSync(join(dir, 'riskfant-report.json'), 'utf8'));
+      assert.deepEqual([report.status, report.exitCode], ['invalid', 2]);
+      assert.equal(report.findings[0].ruleId, 'input-unreadable');
+      assert.match(readFileSync(join(dir, 'riskfant-report.md'), 'utf8'), /^## riskfant assessment: invalid input/);
+      const [sarif] = JSON.parse(readFileSync(join(dir, 'riskfant.sarif'), 'utf8')).runs;
+      assert.equal(sarif.results[0].ruleId, 'riskfant/input-unreadable');
+    });
+});
+
+test('old reports are taken away without following a link and without touching an input', () => {
+  withDir((dir) => {
+    const outside = join(dir, 'outside');
+    const repo = join(dir, 'repo');
+    mkdirSync(outside);
+    mkdirSync(repo);
+    writeFileSync(join(outside, 'r.json'), 'untouched');
+    symlinkSync(outside, join(repo, 'reports'));
+    writeFileSync(join(repo, 'r.md'), 'riskfant assessment: passed');
+    const linked = runCli(
+      ['assess', PASSING, '--output', 'json=reports/r.json', '--output', 'markdown=r.md'],
+      { cwd: repo },
+    );
+    assert.equal(linked.code, 2);
+    assert.match(linked.stderr, /symbolic link/);
+    assert.equal(readFileSync(join(outside, 'r.json'), 'utf8'), 'untouched');
+    // The link of one report must not keep the old state of another one.
+    assert.ok(!existsSync(join(repo, 'r.md')));
+
+    const input = join(repo, 'riskfant.yaml');
+    writeFileSync(input, readFileSync(PASSING, 'utf8'));
+    const same = runCli(['assess', '--fail-on', 'hoch', '--output', 'json=./riskfant.yaml'], {
+      cwd: repo,
+    });
+    assert.equal(same.code, 2);
+    assert.equal(readFileSync(input, 'utf8'), readFileSync(PASSING, 'utf8'));
+  });
+});
+
+test('SARIF: the path is a valid URI, and a file keeps its run id when it cannot be read', () => {
+  withDir((dir) => {
+    const names = ['KI Systeme/Prüfung/riskfant.yaml', 'team#7/100%/riskfant.yaml'];
+    const sarif = (...files) =>
+      JSON.parse(runCli(['assess', ...files, '--format', 'sarif'], { cwd: dir }).stdout).runs;
+    for (const name of names) {
+      mkdirSync(join(dir, name, '..'), { recursive: true });
+      writeFileSync(join(dir, name), JSON.stringify(system()));
+    }
+    const readable = sarif(...names);
+    for (const [i, run] of readable.entries()) {
+      const { uri } = run.results[0].locations[0].physicalLocation.artifactLocation;
+      const url = new URL(uri, 'file:///repo/');
+      assert.equal(decodeURIComponent(url.pathname), `/repo/${names[i]}`);
+      assert.equal(url.href, `file:///repo/${uri}`);
+    }
+    const ids = readable.map((run) => run.automationDetails.id);
+    assert.equal(new Set(ids).size, 2);
+    assert.equal(sarif(names[0])[0].automationDetails.id, ids[0]);
+    writeFileSync(join(dir, names[0]), 'riskfant: [\n');
+    assert.deepEqual(sarif(...names).map((run) => run.automationDetails.id), ids);
+    assert.equal(sarif(names[0])[0].automationDetails.id, ids[0]);
+  });
+});
+
+test('more SARIF runs than GitHub accepts in one file are pointed out', () => {
+  withDir((dir) => {
+    const files = Array.from({ length: 21 }, (_, i) => `${i}.json`);
+    for (const f of files) writeFileSync(join(dir, f), JSON.stringify(system({ threats: {} })));
+    const run = (list, ...rest) => runCli(['assess', ...list, ...rest], { cwd: dir });
+    const many = run(files, '--output', 'sarif=r.sarif');
+    assert.equal(many.code, 0, many.stderr);
+    assert.match(many.stderr, /21 runs.*at most 20/);
+    assert.match(run(files, '--format', 'sarif', '--lang', 'de').stderr, /21 Läufe.*höchstens 20/);
+    assert.equal(run(files).stderr, '');
+    assert.equal(run(files.slice(1), '--output', 'sarif=r.sarif').stderr, '');
   });
 });
 

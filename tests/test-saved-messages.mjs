@@ -29,10 +29,8 @@ const EXCEPTIONS = {
   // Files
   'gdpr.exp.pdfCreating': DOWNLOAD,
   'export.mapping.toast.exported': DOWNLOAD,
-  'v2.shell.deletion.fullBackupAllDone,dataDeletion.rawExportFailed': DOWNLOAD,
-  'v2.shell.deletion.fullBackupDone': DOWNLOAD,
+  'v2.shell.deletion.fullBackupAllDone': DOWNLOAD,
   "`${s.msg}: ${res.files.join(', ')}`": DOWNLOAD,
-  'formatSafeguardCopy(SG.fullBackupStarted, { filename: r.filename })': DOWNLOAD,
   "storagePortfolioText('restartLockExportDone', {}, lang())": DOWNLOAD,
   'r.message': DOWNLOAD,
   'v2.gdpr.csvCreating': DOWNLOAD,
@@ -42,7 +40,7 @@ const EXCEPTIONS = {
   'export.mapping.toast.imported': OWN,
   'storageBudget.retrySucceeded': OWN,
   'fmt(WF.saved, { f: w.fileName })': OWN,
-  "String(m || '')": OWN, // shared modules: exports
+  "String(message || '')": OWN, // shared modules: exports
   "String(text || '')": OWN, // working files: written and checked before
   message: OWN, // customization dialog, check of an evidence package
   // Notes

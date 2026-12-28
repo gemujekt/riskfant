@@ -27,10 +27,10 @@ function inputError(id, params = {}, line) {
 }
 
 /**
- * Parse text as YAML (JSON is valid YAML 1.2). Anchors with aliases, custom
- * tags and duplicate keys are rejected; an empty document is an input error
- * of its own, so the message names the required fields instead of a schema
- * path. The result is plain data.
+ * Parse text as YAML (JSON is valid YAML 1.2). Anchors with aliases, tags,
+ * other YAML versions and duplicate keys are rejected; an empty document is
+ * an input error of its own, so the message names the required fields instead
+ * of a schema path. The result is plain data.
  * @returns {{data: unknown, lines: Map<string, number>}} lines maps a JSON
  *   pointer (/threats/T-009) to its 1-based line.
  */
@@ -49,12 +49,23 @@ export function parseSystemText(text) {
     maxAliasCount: 0,
     customTags: [],
   });
-  if (doc.errors.length) {
-    const e = doc.errors[0];
+  // The parser only warns about a directive it does not know, for example %YAML 1.3.
+  const e = doc.errors[0] ?? doc.warnings.find((w) => w.code === 'BAD_DIRECTIVE');
+  if (e) {
     const line = e.linePos?.[0]?.line;
     const detail = e.message.split('\n')[0].replace(/ at line \d+, column \d+:?$/, '');
     throw inputError('yaml-syntax', { code: e.code, detail }, line);
   }
+  const lineAt = (offset) => lineCounter.linePos(offset).line;
+  // YAML 1.1 reads values differently, for example "no" as false.
+  const { version } = doc.directives.yaml;
+  if (version !== '1.2') throw inputError('yaml-version', { version }, lineAt(text.indexOf('%YAML')));
+  // A tag can turn a section into a Map or a Set, whose content nobody checks, and the parser only
+  // warns about an unknown one. This pass is on its own: a visitor per kind of node, as below, takes
+  // precedence over a visitor for all nodes. The range of a node starts after its tag.
+  visit(doc, (_, node) => {
+    if (node?.tag) throw inputError('yaml-tag', {}, lineAt(text.lastIndexOf('!', node.range[0])));
+  });
   // Aliases only fail in toJS (maxAliasCount: 0) and without a position; find the first one in the
   // syntax tree so the message names its line.
   let alias = null;

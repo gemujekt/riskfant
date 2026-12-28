@@ -19,6 +19,7 @@
     "dev": "vite",
     "test": "npm run build:domain-core && npm -w @riskfant/domain-core test && node scripts/run-tests.mjs",
     "test:smoke": "node scripts/smoke-build.mjs",
+    "test:browser": "node tests/browser/test-ui-input-safety.mjs",
     "docs:data-protection": "node scripts/data-protection-notes.mjs",
     "docs:data-protection:check": "node scripts/data-protection-notes.mjs --check",
     "test:dev-smoke": "node scripts/smoke-dev-server.mjs",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "ajv": "^6.15.0",
     "eslint": "^10.15.0",
     "picomatch": "4.0.7",
     "vite": "8.3.7",

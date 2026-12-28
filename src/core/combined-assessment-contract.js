@@ -18,10 +18,17 @@ import {
   IMPORT_ERROR_CODES,
   APP_FILE_KINDS,
   detectAppFileKind,
+  formatMegabytes,
   primaryImportErrorCode,
 } from './import/import-error-taxonomy.js';
+import { MODULE_STATE_JSON_TOTAL_MAX_BYTES } from './module-state-json-size-policy.js';
 
-export const COMBINED_ASSESSMENT_IMPORT_MAX_BYTES = 20 * 1024 * 1024;
+// The export writes any assessment that can be stored (24 MB), so the import reads it as well.
+export const COMBINED_ASSESSMENT_IMPORT_MAX_BYTES = MODULE_STATE_JSON_TOTAL_MAX_BYTES;
+/** The limit for messages, in MB. */
+export const COMBINED_ASSESSMENT_IMPORT_MAX_MB = formatMegabytes(
+  COMBINED_ASSESSMENT_IMPORT_MAX_BYTES,
+);
 // Version of the stored measure register slice (`measures`).
 export const MEASURES_SCHEMA_VERSION = 1;
 
@@ -386,8 +393,8 @@ export function validateCombinedAssessmentPayload(value, options = {}) {
   if (serializedLength > COMBINED_ASSESSMENT_IMPORT_MAX_BYTES) {
     add(
       IMPORT_ERROR_CODES.TOO_LARGE,
-      'Combined assessment import exceeds the maximum supported size of 20 MB.',
-      { maxMb: '20' },
+      `Combined assessment import exceeds the maximum supported size of ${COMBINED_ASSESSMENT_IMPORT_MAX_MB} MB.`,
+      { maxMb: COMBINED_ASSESSMENT_IMPORT_MAX_MB },
     );
   }
 

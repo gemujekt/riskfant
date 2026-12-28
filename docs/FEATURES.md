@@ -390,6 +390,8 @@ The questions are organised in ten sections: scope of application, role determin
 
 - A triggered download does not confirm that the file has been kept. Check your download folder.
 - The full backup does not include settings, file links and key files. Keep key files separately.
+- If the data exceeds about 50 MB, the full backup consists of several files. Keep all of them; each can be restored on its own.
+- An assessment package and a working file have at most 32 MB, so that they can be read back. A larger assessment is refused before anything is written; back it up with the full backup.
 - Deletion cannot be undone. Downloaded files and working files on your drive are kept; you delete those yourself.
 - The two online copies and a downloaded file do not share their storage, because the browser separates data by the origin of the application. A project file carries a state across.
 

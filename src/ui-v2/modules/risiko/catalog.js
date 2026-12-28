@@ -6,6 +6,14 @@ import { toast, dialog, popover, closePopover } from '../../shell/services.js';
 import * as M from './model.js';
 import { bandLegend } from './matrix.js';
 import { pickCatalogFile, importLabel, importSub, exportCatalog } from './catalog-io.js';
+import {
+  addCatalogVersion,
+  catalogVersions,
+  changeCustomThreat,
+  createCustomThreat,
+  nextCustomNumber,
+  removeCustomThreat,
+} from './custom-threats.js';
 import { t } from '../../lib/rkf.js';
 import { lang } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
@@ -23,13 +31,6 @@ const TYPE_OPTS = () => [
   ['both', M.tt('threat.custom.techOrg', {}, 'Technisch & Organisatorisch')],
 ];
 
-function catalogVersions() {
-  return store.get('catalogVersions', []) || [];
-}
-function pushCatalogVersion(list, entry) {
-  const v = list.reduce((m, x) => Math.max(m, Number(x.version) || 0), 0) + 1;
-  return [...list, { version: v, timestamp: new Date().toISOString(), ...entry }];
-}
 // Referenced standards of the catalogue in words: framework ids through their interface label,
 // the publication series with labels of their own; internal entries (note, withheld mappings) and keys
 // without a label never show as raw keys.
@@ -172,14 +173,6 @@ export function openCatalogMenu(anchor, ctx) {
   );
 }
 
-function nextCustomId() {
-  // Numbers of merged catalogue threats stay reserved: their stored details keep their meaning.
-  const used = new Set([...M.allThreats(), ...M.retiredThreats()].map((x) => Number(x.number)));
-  let id = Math.max(101, Number(store.get('customIdCounter', 0)) || 0);
-  while (used.has(id)) id += 1;
-  return id;
-}
-
 /** Create or edit a custom threat. */
 export function customThreatDialog(ctx, existing = null) {
   const r = existing?.raw || {};
@@ -312,13 +305,7 @@ export function customThreatDialog(ctx, existing = null) {
             nameEl.focus();
             return false;
           }
-          const before = {
-            c: M.snapshot('customThreats'),
-            a: M.snapshot('assessments'),
-            v: M.snapshot('catalogVersions'),
-            n: store.get('customIdCounter'),
-          };
-          const id = existing ? existing.number : nextCustomId();
+          const id = existing ? existing.number : nextCustomNumber();
           if (!existing) {
             const wb = store.ui('risiko.wb', () => ({
               sel: null,
@@ -359,36 +346,9 @@ export function customThreatDialog(ctx, existing = null) {
             biml: 'N/A',
             custom: true,
           };
-          store.update('customThreats', (l) => {
-            l = l || [];
-            const i = l.findIndex((x) => Number(x.id) === id);
-            if (i >= 0) l[i] = rec;
-            else l.push(rec);
-            return l;
-          });
-          store.set(
-            'catalogVersions',
-            pushCatalogVersion(
-              catalogVersions(),
-              existing
-                ? {
-                    type: 'manual',
-                    name: rec.name,
-                    note: t('v2.risiko.custom.editedNote', { name: rec.name }),
-                  }
-                : { type: 'added', name: rec.name },
-            ),
-          );
-          if (!existing) {
-            store.set('customIdCounter', id + 1);
-            M.setEntry(id, () => M.TH.blankEntry());
-          }
-          const undo = () => {
-            store.set('customThreats', before.c || []);
-            store.set('assessments', before.a || {});
-            store.set('catalogVersions', before.v || []);
-            store.set('customIdCounter', before.n);
-          };
+          const undo = existing
+            ? changeCustomThreat(rec, t('v2.risiko.custom.editedNote', { name: rec.name }))
+            : createCustomThreat(rec);
           toast(
             existing
               ? t('v2.risiko.custom.savedToast', { name: rec.name })
@@ -403,28 +363,9 @@ export function customThreatDialog(ctx, existing = null) {
 }
 
 export function deleteCustomThreat(th) {
-  const before = {
-    c: M.snapshot('customThreats'),
-    a: M.snapshot('assessments'),
-    v: M.snapshot('catalogVersions'),
-  };
-  store.update('customThreats', (l) => (l || []).filter((x) => Number(x.id) !== th.number));
-  store.update('assessments', (a) => {
-    a = a || {};
-    delete a[String(th.number)];
-    return a;
-  });
-  store.set(
-    'catalogVersions',
-    pushCatalogVersion(catalogVersions(), { type: 'removed', name: th.name }),
-  );
   toast(M.tt('toast.customThreatRemoved', { name: th.name }).replace('{name}', th.name), {
     saved: true,
-    undo: () => {
-      store.set('customThreats', before.c || []);
-      store.set('assessments', before.a || {});
-      store.set('catalogVersions', before.v || []);
-    },
+    undo: removeCustomThreat(th),
   });
 }
 
@@ -622,18 +563,11 @@ export function catalogHistoryDialog() {
               ta.focus();
               return;
             }
-            const next = pushCatalogVersion(catalogVersions(), {
-              type: 'manual',
-              note: note.trim(),
-            });
-            store.set('catalogVersions', next);
+            const version = addCatalogVersion({ type: 'manual', note: note.trim() });
             note = '';
             ta.value = '';
             toast(
-              M.tt('toast.catalogVersionSaved', { version: next.at(-1).version }).replace(
-                '{version}',
-                next.at(-1).version,
-              ),
+              M.tt('toast.catalogVersionSaved', { version }).replace('{version}', version),
               { saved: true, kind: 'success' },
             );
             draw();

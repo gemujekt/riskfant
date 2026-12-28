@@ -316,7 +316,8 @@ export default {
     // Across modules: evidence package
     'v2.copy.crossEvidence.title': 'Nachweispaket',
     'v2.copy.crossEvidence.bullet1': 'Je ein PDF- und Excel-Bericht für {modules}',
-    'v2.copy.crossEvidence.bullet2': 'Maschinenlesbarer Stand, wieder einlesbar',
+    'v2.copy.crossEvidence.bullet2':
+      'Maschinenlesbarer Stand, wieder einlesbar, ohne interne Angaben wie Kommentare und Verlauf der Maßnahmen',
     'v2.copy.crossEvidence.bullet3': 'Prüfsummenverzeichnis für jede Datei',
     'v2.copy.crossEvidence.bullet4':
       'Herkunftsangaben: Versionen von Anwendung, Katalog und Risikomodell',
@@ -686,7 +687,8 @@ export default {
     // Across modules: evidence package
     'v2.copy.crossEvidence.title': 'Evidence package',
     'v2.copy.crossEvidence.bullet1': 'One PDF report and one Excel report each for {modules}',
-    'v2.copy.crossEvidence.bullet2': 'Machine-readable state, re-importable',
+    'v2.copy.crossEvidence.bullet2':
+      'Machine-readable state, re-importable, without internal details such as comments and history of the measures',
     'v2.copy.crossEvidence.bullet3': 'Checksum list for every file',
     'v2.copy.crossEvidence.bullet4':
       'Provenance data: versions of the application, catalog and risk model',

@@ -47,6 +47,7 @@
 
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import { isCalendarDay } from '../utils/calendar-day.js';
 import {
   MIDDLE_DOT_SEPARATOR,
   PUNCTUATION_DASH,
@@ -304,12 +305,16 @@ function punctuationDash(s) {
 function applyRules(value, l) {
   let s = value;
   if (ONLY_DASH.test(s)) return exportEmptyValue(l);
+  // A day or time the calendar does not have stays as written.
   s = s.replace(ISO_DATE, (m, y, mo, d, hh, mm, zulu) => {
-    if (zulu && !UTC_MIDNIGHT.test(m)) return formatExportDateTime(m.replace(' ', 'T'), l);
+    if (!isCalendarDay(+y, +mo, +d)) return m;
+    if (zulu && !UTC_MIDNIGHT.test(m)) return formatExportDateTime(m.replace(' ', 'T'), l) || m;
     const text = formatExportDate(Number(y), Number(mo), Number(d), l);
     return hh ? `${text}, ${hh}:${mm}` : text;
   });
-  s = s.replace(DE_DATE, (m, d, mo, y) => formatExportDate(Number(y), Number(mo), Number(d), l));
+  s = s.replace(DE_DATE, (m, d, mo, y) =>
+    isCalendarDay(+y, +mo, +d) ? formatExportDate(Number(y), Number(mo), Number(d), l) : m,
+  );
   if (s.includes('%'))
     s = l === 'de' ? s.replace(PERCENT_DE, '$1 %') : s.replace(PERCENT_EN, '$1%');
   if (s.includes(MIDDLE_DOT)) {

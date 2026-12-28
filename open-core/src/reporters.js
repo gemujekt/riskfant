@@ -195,6 +195,10 @@ const RULE_TEXT = {
   'acceptance-expired': 'Risk acceptance has expired',
   'placeholder-values': 'All values are 0 without a justification',
   'residual-above-inherent': 'Residual risk is above the inherent risk',
+  'residual-reduced-only-planned': 'Residual risk is reduced by planned mitigations only',
+  'residual-reduced-without-mitigation':
+    'Residual risk is reduced without an implemented mitigation or a justification',
+  'not-relevant-with-values': 'Threat marked as not relevant carries risk values',
   'acceptance-over-a-year': 'Risk acceptance runs for more than a year',
   'residual-missing': 'No residual risk given; inherent risk is used',
   'retired-threat': 'Assessment refers to a retired catalogue threat',
@@ -229,10 +233,15 @@ function sarifLog(runs) {
   });
 }
 
+/** GitHub code scanning refuses a SARIF file with more runs. */
+export const MAX_SARIF_RUNS = 20;
+
 function sarifRun(report, { artifactUri = 'riskfant.yaml', lines = new Map() } = {}) {
+  // The location is a URI, so a space, an umlaut or "#" in the path is written escaped.
+  const uri = artifactUri.split('/').map(encodeURIComponent).join('/');
   const ruleIds = [...new Set(report.findings.map((f) => f.ruleId))].sort();
   const sarifLevel = { error: 'error', warning: 'warning', note: 'note' };
-  const run = {
+  return {
     tool: {
       driver: {
         name: 'riskfant',
@@ -245,7 +254,9 @@ function sarifRun(report, { artifactUri = 'riskfant.yaml', lines = new Map() } =
         })),
       },
     },
-    automationDetails: report.system ? { id: `riskfant/${report.system.id}/` } : undefined,
+    // Code scanning tells runs apart by this id. It comes from the path, which is known for a file
+    // that cannot be read as well, so the next readable state replaces its findings.
+    automationDetails: { id: `riskfant/${artifactUri}/` },
     properties: { catalog: report.catalog, status: report.status },
     results: report.findings.map((f) => {
       const pointer = f.path || (f.threatId ? `/threats/${f.threatId}` : '');
@@ -258,7 +269,7 @@ function sarifRun(report, { artifactUri = 'riskfant.yaml', lines = new Map() } =
         locations: [
           {
             physicalLocation: {
-              artifactLocation: { uri: artifactUri },
+              artifactLocation: { uri },
               region: { startLine: line },
             },
           },
@@ -270,8 +281,6 @@ function sarifRun(report, { artifactUri = 'riskfant.yaml', lines = new Map() } =
       };
     }),
   };
-  if (!run.automationDetails) delete run.automationDetails;
-  return run;
 }
 
 export function render(format, report, ctx) {
@@ -310,15 +319,15 @@ export function renderSet(format, entries, idx) {
         reports: entries.map((e) => ({ file: e.artifactUri, report: e.report })),
       });
     case 'sarif': {
-      // Code scanning tells runs apart by their id, so files with the same system id get their own.
-      const ids = new Set();
+      // A file named twice gets a run id of its own each time.
+      const times = new Map();
       return sarifLog(
         entries.map((e) => {
           const run = sarifRun(e.report, e);
-          let id = run.automationDetails?.id;
-          if (!id || ids.has(id)) id = `riskfant/${e.artifactUri}/`;
-          ids.add(id);
-          return { ...run, automationDetails: { id } };
+          const n = (times.get(e.artifactUri) || 0) + 1;
+          times.set(e.artifactUri, n);
+          if (n > 1) run.automationDetails.id += `${n}/`;
+          return run;
         }),
       );
     }

@@ -45,8 +45,8 @@ const CATALOGUE = [
     match: /^riskfant_assessment_file_workspace_v1:partition-riskfant$/,
     name: 'riskfant_assessment_file_workspace_v1',
     source: 'riskfant_assessment_file_workspace_v1',
-    de: 'Verweise auf Arbeitsdateien, die Sie selbst mit riskfant verknüpft haben (Dateizugriff des Browsers), mit dem Dateinamen. Bei einer verschlüsselten Arbeitsdatei liegt hier auch der private Schlüssel, damit riskfant laufend in die Datei schreiben kann. Enthält keine Inhalte der Dateien.',
-    en: 'References to working files you linked to riskfant yourself (file access of the browser), with the file name. For an encrypted working file it also holds the private key, so that riskfant can keep writing to the file. Holds no file content.',
+    de: 'Verweise auf Arbeitsdateien, die Sie selbst mit riskfant verknüpft haben (Dateizugriff des Browsers), mit dem Dateinamen und Prüfsummen des zuletzt abgeglichenen Stands. Bei einer verschlüsselten Arbeitsdatei liegt hier auch der private Schlüssel, damit riskfant laufend in die Datei schreiben kann. Enthält keine Inhalte der Dateien.',
+    en: 'References to working files you linked to riskfant yourself (file access of the browser), with the file name and checksums of the state last matched with the file. For an encrypted working file it also holds the private key, so that riskfant can keep writing to the file. Holds no file content.',
   },
   {
     area: 'local',
@@ -72,6 +72,15 @@ const CATALOGUE = [
     source: 'riskfant_assessment_emergency_journal_v1',
     de: 'Notfallkopie noch nicht gespeicherter Eingaben, damit nach einem Absturz oder Neuladen nichts verloren geht. Wird nach dem Speichern geleert.',
     en: 'Emergency copy of input not yet saved, so nothing is lost after a crash or reload. Emptied once saved.',
+  },
+  {
+    area: 'local',
+    match: /^riskfant_assessment_start_attempt_v1$/,
+    name: 'riskfant_assessment_start_attempt_v1',
+    source: 'riskfant_assessment_start_attempt_v1',
+    always: true,
+    de: 'Merker während des Starts: Kennung des Assessments, das geöffnet wird, und Zahl der abgebrochenen Starts. Nach zwei abgebrochenen Starts bleibt dieses Assessment geschlossen, damit die übrigen erreichbar sind. Wird nach dem Start entfernt. Keine Inhalte.',
+    en: 'Note during the start: id of the assessment that is being opened and number of aborted starts. After two aborted starts this assessment stays closed, so that the others can be reached. Removed after the start. No content.',
   },
   {
     area: 'local',
@@ -104,8 +113,8 @@ const CATALOGUE = [
     match: /^ui-v2:/,
     name: 'ui-v2:*',
     source: 'ui-v2:',
-    de: 'Zuletzt geöffnete Ansicht, gewähltes Farbschema (hell oder dunkel) und Kurzangaben zum geöffneten Assessment für diesen Tab. Endet mit dem Tab.',
-    en: 'Last opened view, chosen colour scheme (light or dark) and short details of the open assessment for this tab. Ends with the tab.',
+    de: 'Zuletzt geöffnete Ansicht, gewähltes Farbschema (hell oder dunkel) und Kurzangaben zum geöffneten Assessment für diesen Tab. Während einer Korrektur im EU-KI-VO-Check die Antworten dazu, nach dem Einlesen einer Statusdatei der vorherige Stand dieses Checks. Endet mit dem Tab, Antworten und Stand auch mit dem Löschen des Assessments.',
+    en: 'Last opened view, chosen colour scheme (light or dark) and short details of the open assessment for this tab. While an answer of the EU AI Act Check is being corrected, the answers concerned; after a status file was read, the previous state of that check. Ends with the tab; answers and state also end when the assessment is deleted.',
   },
   {
     area: 'local',
@@ -318,6 +327,7 @@ ${table('en', observed)}
 - While these notes were generated, the application made no network request at all, set no cookie and used neither Cache Storage nor a service worker.
 - Reports, exports and backups are created in the browser and are downloaded as a file only when you click.
 - An encrypted assessment package and an encrypted working file show the name of the assessment, the scope, the time of the export and a checksum of the content even without the key. The name is also part of the suggested file name.
+- A working file holds a random identifier for every browser that has written it and the number of its writes, so that riskfant recognizes a newer state. It names neither a person nor a device.
 - The developer tools (command line, GitHub Action, MCP server) work locally with the bundled catalogue and send no data.
 
 ### Deleting
@@ -342,6 +352,7 @@ ${table('de', observed)}
 - Bei der Erzeugung dieser Hinweise hat die Anwendung keine einzige Netzwerkanfrage gestellt, kein Cookie gesetzt und weder Cache Storage noch Service Worker genutzt.
 - Berichte, Exporte und Sicherungen entstehen im Browser und werden nur auf Ihren Klick als Datei heruntergeladen.
 - Ein verschlüsseltes Assessment-Paket und eine verschlüsselte Arbeitsdatei zeigen auch ohne Schlüssel den Namen des Assessments, den Umfang, den Zeitpunkt des Exports und eine Prüfsumme des Inhalts. Der Name steht auch im vorgeschlagenen Dateinamen.
+- Eine Arbeitsdatei enthält für jeden Browser, der in sie geschrieben hat, eine zufällige Kennung und die Zahl seiner Schreibvorgänge, damit riskfant einen neueren Stand erkennt. Sie nennt weder eine Person noch ein Gerät.
 - Die Entwicklerwerkzeuge (Kommandozeile, GitHub Action, MCP-Server) arbeiten lokal mit dem mitgelieferten Katalog und senden keine Daten.
 
 ### Löschen

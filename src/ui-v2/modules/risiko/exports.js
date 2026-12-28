@@ -17,7 +17,7 @@ const RE = () => import('../../lib/real-exports.js');
 const T = (k, fb = '') => M.tt(k, {}, fb);
 const feats = (prefix, n) =>
   Array.from({ length: n }, (_, i) => T(`${prefix}${i + 1}`)).filter(Boolean);
-/** Shared export generators that show their own toasts (relayed by lib/app-state-bridge.js). */
+/** Shared export generators that show their own toasts (relayed by lib/toast-relay.js). */
 const go = (name, ...args) =>
   RE()
     .then((m) => m[name](...args))

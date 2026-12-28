@@ -14,6 +14,7 @@ import {
   SINGLE_WRITER_TAKEOVER_INTENT_MS,
   canReclaimExpiredSingleWriterLease,
   electSingleWriterCandidate,
+  isSingleWriterCandidateLive,
   isSingleWriterLeaseLive,
   makeSingleWriterLease,
   ownsSingleWriterLease,
@@ -1302,14 +1303,11 @@ export async function acquireSingleWriter() {
 
   function activeCandidates(now) {
     const candidates = [];
-    const staleBefore = now - SINGLE_WRITER_LEASE_TTL_MS * 2;
     for (let index = fallbackStorage.length - 1; index >= 0; index -= 1) {
       const key = fallbackStorage.key(index);
       if (!key?.startsWith(CANDIDATE_PREFIX)) continue;
       const contender = key.slice(CANDIDATE_PREFIX.length);
-      const raw = fallbackRaw.getItem(key);
-      const createdAt = Number(raw);
-      if (!Number.isFinite(createdAt) || createdAt < staleBefore) {
+      if (!isSingleWriterCandidateLive(Number(fallbackRaw.getItem(key)), now)) {
         fallbackRaw.removeItem(key);
       } else {
         candidates.push(contender);

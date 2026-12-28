@@ -189,6 +189,7 @@
   .pf-table tbody td .pill { white-space: normal; }
   .pf-table td .stack-s > *, .pf-measures > * { min-width: 0; max-width: 100%; }
   .pf-table tr > :first-child { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
+  .pf-table td[colspan="5"] { grid-column: span 5; }
 }
 /* A long assessment name (a long compound without a break opportunity) and the DPIA line must
    not widen the table past 1280 px and cut off the actions column.

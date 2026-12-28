@@ -137,7 +137,8 @@ const isStamp = (v) =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v) &&
   !Number.isNaN(Date.parse(v));
 const isNeed = (v) => Number.isInteger(v) && v >= 0 && v <= 3;
-const cut = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+// Counts characters like the check of the file, so a text that passed it is not cut inside one.
+const cut = (v, max) => (typeof v === 'string' ? [...v].slice(0, max).join('') : '');
 
 // The snapshot written at adoption (valueSnapshot): nothing but these values in these ranges.
 const SNAPSHOT_KEYS = Object.freeze([

@@ -11,6 +11,7 @@ import { compareNote } from './export-copy.js';
 import { setPdfVersionCtx } from '../../export/pdf/report-shared.js';
 import {
   runReal,
+  exclusiveExport,
   installAppState,
   download,
   releaseFileName,
@@ -228,7 +229,14 @@ export const flowchart = (format, steps) =>
   });
 
 // ── DSGVO-Check ───────────────────────────────────────────────────────────
-export const gdprPdf = (lang) => runReal(() => withVersion(() => exportGdprPdf(lang2(lang))));
+/** Obligations, notes and dual regulation (or "no verdict" without answers) are read when the export
+ *  starts, together with the document it installs. */
+export const gdprPdf = (lang) =>
+  runReal(async () => {
+    const { pdfExtras } = await import('../modules/dsgvo/engine.js');
+    const v2Extras = pdfExtras(store.doc, lang2(lang));
+    return withVersion(() => exportGdprPdf(lang2(lang), { v2Extras }));
+  });
 export const gdprXlsx = () =>
   runReal(async () => (await import('../../export/excel-export.js')).exportGdprToExcel());
 export const gdprCsv = () =>
@@ -276,14 +284,18 @@ export const mapping = (profile) =>
     (await import('../../export/mapping-profile-run.js')).runMappingProfileExport(profile),
   );
 const annexRun = () => import('../../export/annex-export-run.js');
-export const annexPreview = async () => {
-  try {
-    await installAppState();
-  } catch {
-    /* preview degrades to "all apply" */
-  }
-  return (await annexRun()).previewAnnexFormats();
-};
+export const annexPreview = () =>
+  exclusiveExport(
+    async () => {
+      try {
+        await installAppState();
+      } catch {
+        /* preview degrades to "all apply" */
+      }
+      return (await annexRun()).previewAnnexFormats();
+    },
+    { notice: false },
+  );
 export const annexBuild = (format) =>
   runReal(async () => (await annexRun()).buildAnnexExportDoc({ format }));
 export const annexDownload = async (built) => (await annexRun()).downloadAnnexExportDoc(built);
