@@ -7,6 +7,7 @@
  */
 import { normalizeEntry } from '../../data/threats/state-shape.js';
 import { SECTIONS } from '../../data/dsgvo/questions.js';
+import { checkOversight } from '../../oversight/state.js';
 import { MEASURE_PRIORITIES, MEASURE_STATUSES } from '../../measures/measure-model.js';
 
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -98,6 +99,9 @@ function checkGdpr(gdpr, issues) {
  */
 export function repairImportedValues(doc, sourceMeasures = []) {
   const issues = [];
+  // Decisions, evidence, release and reviews are cleaned on reading; this names that something is lost.
+  if (doc?.oversight !== undefined && checkOversight(doc.oversight).length)
+    issues.push({ kind: 'oversight', id: '' });
   if (isRecord(doc?.assessments)) checkThreats(doc, issues);
   checkMeasures(Array.isArray(sourceMeasures) ? sourceMeasures : [], issues);
   if (isRecord(doc?.gdpr)) checkGdpr(doc.gdpr, issues);

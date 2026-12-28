@@ -11,8 +11,11 @@
  * workbook and the PDF never name the same state differently.
  */
 
+import { SCOPE_OPEN_LABELS } from '../../data/eu-ai-act/section-b-scope.js';
+import { DESIGN_CHANGE_LABELS } from '../../data/eu-ai-act/transition-rule.js';
 import { formatAiActPdfPublicStatus } from '../pdf/report-aiact-public-details.js';
 import { listEntries } from '../../utils/text-patterns.js';
+import { tFor } from '../../core/i18n.js';
 
 const LABELS = Object.freeze({
   legalStatus: {
@@ -53,6 +56,8 @@ const LABELS = Object.freeze({
     'operative-compliance': ['heute anwendbare Pflicht', 'duty applicable today'],
     'future-readiness': ['Vorbereitung einer künftigen Pflicht', 'preparation for a future duty'],
     'start-date-open': ['Geltungsbeginn offen', 'start date open'],
+    'design-change-only': [DESIGN_CHANGE_LABELS.labelDe, DESIGN_CHANGE_LABELS.labelEn],
+    'scope-open': [SCOPE_OPEN_LABELS.labelDe, SCOPE_OPEN_LABELS.labelEn],
     'optional-implementation-support': [
       'freiwillige Umsetzungshilfe',
       'voluntary implementation support',
@@ -65,9 +70,9 @@ const LABELS = Object.freeze({
     'review-required': ['Prüfung nötig', 'review needed'],
   },
   reviewStatus: {
-    // `confirmed` = no open review finding. The assessment holds no confirmation by a person, so the
-    // classification is called preliminary (same wording as the PDF report).
-    confirmed: ['vorläufig, nicht bestätigt', 'preliminary, not confirmed'],
+    // `confirmed` = no open review finding. The assessment holds no confirmation by a person (same
+    // wording as the PDF report); "provisional" means open answers.
+    confirmed: ['noch nicht bestätigt', 'not confirmed yet'],
     ready: ['abgeschlossen', 'complete'],
     'review-required': ['Prüfung nötig', 'review needed'],
   },
@@ -133,15 +138,67 @@ const FALLBACK = Object.freeze({
  * review reasons) so a new internal token cannot reach an exported file.
  */
 export function aiActTokenLabel(kind, token, lang = 'de') {
+  // Cell values start with a capital letter, like every other value in the workbook.
+  return capitalized(tokenLabel(kind, token, lang));
+}
+
+const capitalized = (label) => label.charAt(0).toUpperCase() + label.slice(1);
+
+/** The label with the spelling it has inside a sentence. */
+function tokenLabel(kind, token, lang) {
   const raw = String(token ?? '').trim();
   if (!raw) return '';
   const index = lang === 'en' ? 1 : 0;
   const pdfLabel = formatAiActPdfPublicStatus(raw, lang);
   if (kind !== 'reviewReason' && pdfLabel !== formatAiActPdfPublicStatus('', lang)) return pdfLabel;
   const entry = LABELS[kind]?.[raw];
-  const label = entry ? entry[index] : (FALLBACK[kind] || FALLBACK.default)[index];
-  // Cell values start with a capital letter, like every other value in the workbook.
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return (entry || FALLBACK[kind] || FALLBACK.default)[index];
+}
+
+/** Token of the completion layer of a requirement; without a fixed start date the state replaces it. */
+export function completionLayerToken(item) {
+  if (item.startDateOpen) return 'start-date-open';
+  if (item.scopeOpen) return 'scope-open';
+  return item.designChangeOnly ? 'design-change-only' : item.completionLayer;
+}
+
+/**
+ * Start dates of a group that falls under both annexes, [] for any other group. As on the obligations
+ * page, both are named until the legal review has settled which one governs.
+ */
+export const annexStartDates = (info) =>
+  ['classificationRequired', 'requiresLegalReview'].includes(info?.status)
+    ? (info.dualStatutoryBaselines || []).filter(Boolean)
+    : [];
+
+/** "Annex III: 2 December 2027, Annex I product: 2 August 2028", '' without such dates. */
+export const annexStartDatesText = (info, lang) =>
+  annexStartDates(info)
+    .map((baseline) => {
+      const annex = baseline.kind === 'annexIProduct' ? 'AnnexIProduct' : 'AnnexIII';
+      const day = lang === 'en' ? baseline.labelEn : baseline.labelDe;
+      return `${tFor(`euAiAct.deadline${annex}`, lang)}: ${day}`;
+    })
+    .join(', ');
+
+/**
+ * Legal effect and category of a requirement, one label per line. Current law is named by its binding
+ * effect only; a state that leaves the applicability open stands alone.
+ */
+export function requirementEffectText(item, lang) {
+  if (item.scopeOpen) return aiActTokenLabel('completionLayer', 'scope-open', lang);
+  const isCurrent = ['current-law', 'in-force'].includes(item.legalLayer);
+  return [
+    !(isCurrent && item.bindingLevel) && aiActTokenLabel('legalLayer', item.legalLayer, lang),
+    aiActTokenLabel('bindingLevel', item.bindingLevel, lang),
+    aiActTokenLabel('completionLayer', completionLayerToken(item), lang),
+    item.completionRequired === false &&
+      (lang === 'en'
+        ? 'Voluntary, excluded from mandatory progress'
+        : 'Freiwillig, nicht im Pflichtfortschritt'),
+  ]
+    .filter((label, idx, all) => label && all.indexOf(label) === idx)
+    .join('\n');
 }
 
 /** Review reasons ("ref:reason" or "reason") as one readable, de-duplicated list. */
@@ -150,12 +207,9 @@ export function aiActReviewReasonsLabel(reasons, lang = 'de') {
   const labels = list
     .map((reason) => String(reason || '').trim())
     .filter(Boolean)
-    .map((reason) => aiActTokenLabel('reviewReason', reason.split(':').pop(), lang));
-  const unique = [...new Set(labels)];
-  // Inside a list only the first entry keeps the capital letter.
-  return unique
-    .map((label, idx) => (idx === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1)))
-    .join(', ');
+    .map((reason) => tokenLabel('reviewReason', reason.split(':').pop(), lang));
+  // Inside the list every entry keeps its own spelling: German nouns stay capitalized.
+  return capitalized([...new Set(labels)].join(', '));
 }
 
 /** Every token this table labels (test helper: none may appear as a cell). */
@@ -184,12 +238,31 @@ const ARTICLE_REF_DE = Object.freeze([
   [/\bRecommendation (\d{4}\/\d+)\/EC\b/g, 'Empfehlung $1/EG'],
 ]);
 
-/** Article reference in the export language (German readings of fixed annotations). */
+// "Art. 9(2)(c),(d)" is cited "Art. 9 Abs. 2 Buchst. c, d" in German. The article with the
+// definitions (Art. 3, in the GDPR Art. 4) counts numbers instead of paragraphs.
+const CITATION =
+  /\bArt\.[ \u00a0]?(\d+[a-z]?)((?:\(\w{1,4}\))+)((?:\s?(?:,|\/|-|\u2013|und|oder|bis)\s?\(\w{1,4}\))*)(?=(\s?(?:GDPR|DSGVO))?)/g;
+const ROMAN = /^(?:i{1,3}|iv|vi{0,3}|ix|x)$/;
+function germanCitation(_, article, groups, more, gdpr) {
+  const numbered = article === (gdpr ? '4' : '3');
+  const parts = groups.match(/\w+/g).map((part, i, all) => {
+    if (/^\d/.test(part)) return `${numbered ? 'Nr.' : 'Abs.'} ${part}`;
+    return `${ROMAN.test(part) && /^[a-z]/.test(all[i - 1] || '') ? 'Ziffer' : 'Buchst.'} ${part}`;
+  });
+  const rest = more.replace(/\s?(,|\/|-|\u2013|und|oder|bis)\s?\((\w+)\)/g, (__, by, part) => {
+    if (by === '/') return `/${part}`;
+    if (by === ',') return `, ${part}`;
+    return ` ${/^[-\u2013]$/.test(by) ? 'bis' : by} ${part}`;
+  });
+  return `Art. ${article} ${parts.join(' ')}${rest}`;
+}
+
+/** Article reference in the export language (German readings of fixed annotations and citations). */
 export function localizeAiActArticleRef(value, lang = 'de') {
   const text = String(value ?? '');
   if (!text || lang === 'en') return text;
   return ARTICLE_REF_DE.reduce(
     (acc, [pattern, replacement]) => acc.replace(pattern, replacement),
     text,
-  );
+  ).replace(CITATION, germanCitation);
 }

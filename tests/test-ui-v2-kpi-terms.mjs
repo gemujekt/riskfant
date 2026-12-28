@@ -16,7 +16,6 @@ const BANDS = {
 const AVERAGE_KEYS = [
   'v2.risiko.aw.averageOf',
   'v2.risiko.aw.averageOfOne',
-  'v2.risiko.aw.averageNone',
   'v2.risiko.cmp.averageOf',
   'v2.risiko.cmp.averageOfOne',
   'v2.risiko.cmp.averageNone',

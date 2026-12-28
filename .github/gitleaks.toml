@@ -1,6 +1,7 @@
 # gitleaks configuration of riskfant: default rules plus narrow allowlists for identifiers that the
 # generic-api-key rule mistakes for secrets (translation keys, storage keys, algorithm names, file
-# checksums in manifests). Real credentials never belong in this repository.
+# checksums in manifests). Real credentials never belong in this repository. An allowlist with paths
+# and regexes needs condition = "AND"; without it either of them is enough.
 [extend]
 useDefault = true
 
@@ -18,6 +19,7 @@ regexes = [
 
 [[allowlists]]
 description = "SHA-256 checksums of files in manifests"
+condition = "AND"
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
 regexes = ['''^[0-9a-f]{64}$''']

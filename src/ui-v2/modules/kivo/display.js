@@ -13,11 +13,11 @@ import {
   AI_ACT_NORM_CALENDAR_SOURCES,
   getAiActDeadlineLabel,
   getAiActDeadlineStatusLabel,
-  isAiActDateInEffect,
   isAiActIsoDate,
-  aiActIsoDateToUtcTimestamp,
   resolveAiActDeadline,
 } from '../../../data/eu-ai-act/norm-calendar.js';
+import { toEuAiActLegalCalendarDate } from '../../../data/eu-ai-act/legal-date.js';
+import { SCOPE_OPEN_STATUS } from '../../../data/eu-ai-act/section-b-scope.js';
 import { gpaiModelClass } from '../../../services/flowchart-engine.js';
 import { getQuestion } from './runtime.js';
 import { answerLabelOverlayKey } from './status-model.js';
@@ -248,20 +248,26 @@ export function basisText(item) {
 }
 
 // ── Deadlines (presentation rules of the deadline cell) ─────────────────────────────────
-const now = () => new Date();
+/** Art. 2(2) leaves open whether the group applies to the assessed system. */
+export const isScopeOpen = (o) => o?.deadlineInfo?.status === SCOPE_OPEN_STATUS;
+export const scopeOpenLabel = () => getAiActDeadlineStatusLabel(SCOPE_OPEN_STATUS, lang());
+/** True from the first day on; the day is the one in Brussels, as in the compliance projection. */
+export const hasStarted = (iso) => isAiActIsoDate(iso) && iso <= toEuAiActLegalCalendarDate();
 export const deadlineDate = (info) => info?.date || info?.operativeDeadlineDate || null;
 export function deadlineLabel(info) {
   return info ? getAiActDeadlineLabel(info, lang()) || info.labelDe || '' : '';
 }
 export function withPrefix(label, iso) {
   if (!label) return '';
-  return `${iso && isAiActDateInEffect(iso, now()) ? wt('euAiAct.appliesSince', 'Gilt seit') : wt('euAiAct.byDeadline', 'Bis')} ${label}`;
+  return `${hasStarted(iso) ? wt('euAiAct.appliesSince', 'Gilt seit') : wt('euAiAct.byDeadline', 'Bis')} ${label}`;
 }
+const statusText = (s) =>
+  wt(`euAiAct.deadlineStatus.${s}`, getAiActDeadlineStatusLabel(s, lang()));
 export function statusLabel(info) {
   if (!info?.status) return '';
   let s = info.status;
-  if (s === 'scheduled' && isAiActDateInEffect(deadlineDate(info), now())) s = 'inForce';
-  return wt(`euAiAct.deadlineStatus.${s}`, getAiActDeadlineStatusLabel(s, lang()));
+  if (s === 'scheduled' && hasStarted(deadlineDate(info))) s = 'inForce';
+  return statusText(s);
 }
 export const showStatusChip = (info) =>
   [
@@ -296,7 +302,8 @@ export function sourceTitle(ref) {
 export function deadlineDetails(info) {
   if (!info) return [];
   const rows = [];
-  const bl = info.statutoryBaseline;
+  // With the amending regulation in force, the date it replaced is no longer the statutory one.
+  const bl = info.activeLegalLayer === 'in-force' ? null : info.statutoryBaseline;
   if (bl)
     rows.push([
       wt('euAiAct.deadlineStatutoryCurrent', 'Gesetzlich derzeit'),
@@ -316,14 +323,6 @@ export function deadlineDetails(info) {
   if (rev) rows.push([wt('euAiAct.deadlineReview', 'Prüfung'), rev]);
   return rows;
 }
-function isPast(iso) {
-  const d = isAiActIsoDate(iso) ? iso : null;
-  if (!d) return false;
-  const ts = aiActIsoDateToUtcTimestamp(d);
-  if (ts === null) return false;
-  const n = now();
-  return ts < Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
-}
 /** Every open requirement of the group is confirmed and documented; only the renewal is missing. */
 export function awaitsReconfirmationOnly(o) {
   const open = (o?.items || []).filter(
@@ -337,17 +336,17 @@ export function awaitsReconfirmationOnly(o) {
     open.every((item) => item.carriedForwardReviewRequired === true && item.evidenceComplete)
   );
 }
-/** Overdue only when the operative deadline is legally effective and in the past (done items never). */
+/** Open although the operative deadline is legally effective and its day has come (done items never). */
 export function isOverdue(o) {
   if (o?.isDone || awaitsReconfirmationOnly(o)) return false;
   const info = o?.deadlineInfo;
-  if (!info || typeof info !== 'object') return isPast(o?.deadlineDate || o?.deadline);
+  if (!info || typeof info !== 'object') return hasStarted(o?.deadlineDate || o?.deadline);
   const op = info.operativeDeadlineDate || info.operativeDeadline?.date || null;
   const eff =
     info.operativeDeadline?.isLegallyEffective ??
     info.legalLayers?.['current-law']?.isLegallyEffective ??
     info.isLegallyEffective;
-  return eff === true && isPast(op);
+  return eff === true && hasStarted(op);
 }
 /** Text lines of the deadline cell. */
 export function deadlineLines(o) {
@@ -376,7 +375,12 @@ export function deadlineLines(o) {
   return {
     info,
     lines,
-    chip: showStatusChip(info) ? statusLabel(info) : '',
+    // A legacy system under both annexes keeps the request for a legal review beside the state.
+    chip: showStatusChip(info)
+      ? statusLabel(info)
+      : info?.transition?.bothAnnexes
+        ? statusText('requiresLegalReview')
+        : '',
     details: deadlineDetails(info),
     overdue: isOverdue(o),
   };
@@ -658,8 +662,8 @@ const DE_PLAIN = [
   // Codes and capitals in status notes.
   [/^WARNUNG:/g, 'Warnung:'],
   [
-    /\bDie Nachweisgruppe transparencyNaturalPersons\b/g,
-    'Die Nachweise zur Interaktion mit natürlichen Personen',
+    /\bDie Nachweisgruppe transparencyNaturalPersons bleibt\b/g,
+    'Die Nachweise zur Interaktion mit natürlichen Personen bleiben',
   ],
   [/\btransparencyNaturalPersons\b/g, 'Interaktion mit natürlichen Personen'],
   [/\bR5 wurde beantwortet\b/g, `Die Frage zum Auslöser nach Art.${NB}27 wurde beantwortet`],
@@ -786,6 +790,11 @@ function plainText(s, L = lang()) {
   }
   return out;
 }
+/** Text to search in: as stored and as the interface shows it, with plain spaces. */
+export const searchText = (...texts) => {
+  const s = texts.join(' ');
+  return `${s} ${uiText(s)}`.replace(/\u00a0/g, ' ').replace(/\u2060/g, '').toLowerCase();
+};
 const LOC_ATTRS = ['title', 'aria-label'];
 /** Apply uiText to every text node and tooltip below root; user input ([data-raw], fields) stays as typed. */
 export function localizeTree(root) {

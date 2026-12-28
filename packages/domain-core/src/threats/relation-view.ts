@@ -16,8 +16,9 @@
  * - retired threats never appear, neither as holder nor as target;
  * - an undirected edge is shown once per threat, even when the catalogue
  *   stores it at both ends or only at the other end;
- * - a derived reverse edge is not added when the target already stores the
- *   same edge type back to the source.
+ * - a directed edge that both threats store towards each other has two
+ *   meanings: each threat shows both, with the reason of the stored edge.
+ *   deriveInverseThreatRelations leaves such a pair out, it is stored twice.
  *
  * Pure data operations: no DOM, globals or i18n. Rationale and boundary texts
  * are passed in by the adapter (threat-relation-notes.json).

@@ -18,6 +18,10 @@ export function dismissToasts(minAgeMs = 0) {
   for (const el of [...toastHost.children])
     if (now - (toastShownAt.get(el) ?? 0) >= minAgeMs) el.remove();
 }
+/** An undo belongs to the assessment it was offered in: it goes when another one opens. */
+export function dismissUndo() {
+  for (const el of [...(toastHost?.children || [])]) if (el.dataset.undo != null) el.remove();
+}
 document.addEventListener('keydown', (e) => {
   // Esc closes the newest toast, but only when no dialog or popover is open (they have priority).
   if (
@@ -90,6 +94,7 @@ function showToast(message, { kind = 'info', undo, ms } = {}) {
       icon('x', 12),
     ),
   );
+  if (undo) el.dataset.undo = '';
   // Inside an open modal dialog the page is inert: the toast host moves into the topmost dialog so its buttons stay usable.
   const topDialog = [...document.querySelectorAll('dialog[open]')].at(-1);
   (topDialog || document.body).append(toastHost);
@@ -118,6 +123,9 @@ function restoreFocus(opener) {
   if (cur && cur !== document.body && cur.isConnected && !cur.closest('dialog:not([open])')) return;
   if (focusable(opener)) opener.focus({ preventScroll: true });
 }
+
+// An opened selection list, in browsers that draw it inside the page.
+const LIST_OPEN = globalThis.CSS?.supports?.('selector(select:open)') ? 'select:open' : null;
 
 /** Modal dialog. body: node | () => node. actions: [{label, primary, danger, close=true, run}] */
 /** persistent: no close by backdrop click (mandatory acceptance, running operations). */
@@ -201,6 +209,9 @@ export function dialog({
     e.preventDefault();
     if (!persistent) close();
   });
+  dlg.addEventListener('input', (e) => {
+    if (e.target.type !== 'search') dlg.dataset.entered = '';
+  });
   // Focus trap with wrap-around (Tab / Shift+Tab stay inside the dialog box).
   dlg.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
@@ -224,8 +235,10 @@ export function dialog({
   let downInside = false;
   dlg.addEventListener('pointerdown', (e) => {
     const r = dlg.getBoundingClientRect();
+    // With a selection list open, the click only closes the list.
     downInside =
-      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      Boolean(LIST_OPEN && dlg.querySelector(LIST_OPEN)) ||
+      (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
   });
   dlg.addEventListener('click', (e) => {
     if (e.target !== dlg || downInside) return;
@@ -258,9 +271,16 @@ export function dialog({
   return { close, el: dlg };
 }
 
+/** Closes the open dialogs as Esc does, except those that hold input. */
+export function closeDialogsWithoutInput() {
+  for (const dlg of [...document.querySelectorAll('dialog[open]')].reverse())
+    if (dlg.dataset.entered === undefined) dlg.dispatchEvent(new CustomEvent('cancel', { cancelable: true }));
+}
+
 export function confirmDialog({
   title,
   text,
+  more = null, // further content below the text
   confirmLabel = t('v2.shell.common.confirm'),
   danger = false,
   requireNote = null,
@@ -273,6 +293,7 @@ export function confirmDialog({
       'div',
       { class: 'stack' },
       h('p', {}, text),
+      more,
       requireNote
         ? h(
             'div',
@@ -546,4 +567,14 @@ export function closePopover() {
 
 export function go(route) {
   location.hash = '#/' + route.replace(/^#?\/?/, '');
+}
+
+/**
+ * Opens a view that belongs to an assessment once that one is open (`opened`: promise of { ok }).
+ * Whoever went on to another view meanwhile stays there.
+ */
+export async function goWhenOpen(opened, route) {
+  const from = location.hash;
+  const result = await opened;
+  if (result?.ok && location.hash === from) go(route);
 }

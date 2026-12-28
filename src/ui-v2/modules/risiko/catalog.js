@@ -2,19 +2,20 @@
 // history with mandatory note, base/custom info, legend.
 import { h, icon, clear, append, fmtDate } from '../../lib/dom.js';
 import { store } from '../../lib/store.js';
+import { addCatalogVersion, catalogVersions } from './catalog-versions.js';
 import { toast, dialog, popover, closePopover } from '../../shell/services.js';
 import * as M from './model.js';
 import { bandLegend } from './matrix.js';
-import { pickCatalogFile, importLabel, importSub, exportCatalog } from './catalog-io.js';
+import { pickCatalogFile, importLabel, importSub, exportCatalog, useShippedCatalog } from './catalog-io.js';
+import {
+  changeCustomThreat,
+  createCustomThreat,
+  nextCustomNumber,
+  removeCustomThreat,
+} from './custom-threats.js';
 import { t } from '../../lib/rkf.js';
-import { lang } from '../../lib/lang.js';
-import { emptyText } from '../../lib/empty.js';
 
-// The German dictionary text says "Threats"; the interface says "Bedrohungen" (English stays as is).
-const baseLegendText = () => {
-  const s = M.tt('catalog.baseLegendTooltip', {}, '');
-  return lang() === 'de' ? s.replace(/Threats/g, 'Bedrohungen') : s;
-};
+const isShipped = () => M.activeBaseCatalog() === M.shippedBaseCatalog();
 
 const PHASE_OPTS = () => M.TH.listPhases().map((p) => [p.id, M.phaseText(p.id)]);
 const TYPE_OPTS = () => [
@@ -23,13 +24,6 @@ const TYPE_OPTS = () => [
   ['both', M.tt('threat.custom.techOrg', {}, 'Technisch & Organisatorisch')],
 ];
 
-function catalogVersions() {
-  return store.get('catalogVersions', []) || [];
-}
-function pushCatalogVersion(list, entry) {
-  const v = list.reduce((m, x) => Math.max(m, Number(x.version) || 0), 0) + 1;
-  return [...list, { version: v, timestamp: new Date().toISOString(), ...entry }];
-}
 // Referenced standards of the catalogue in words: framework ids through their interface label,
 // the publication series with labels of their own; internal entries (note, withheld mappings) and keys
 // without a label never show as raw keys.
@@ -49,11 +43,13 @@ function standardsList(standards) {
     .filter(([k]) => !STANDARD_HIDDEN.has(k))
     .map(([k, v]) => [standardLabel(k), typeof v === 'string' ? v : v?.version || v?.label || ''])
     .filter(([label, value]) => label && value);
-  return h(
-    'ul',
-    { class: 'plain-list' },
-    items.map(([label, value]) => h('li', {}, h('b', {}, `${label}: `), value)),
-  );
+  return items.length
+    ? h(
+        'ul',
+        { class: 'plain-list' },
+        items.map(([label, value]) => h('li', {}, h('b', {}, `${label}: `), value)),
+      )
+    : null;
 }
 
 export function catalogSummary(e) {
@@ -69,7 +65,8 @@ export function catalogSummary(e) {
       { name: e.name },
       `Bedrohung „${e.name}“ entfernt`,
     ).replace('{name}', e.name);
-  if (e.type === 'imported') return M.tt('catalogVersion.imported', {}, 'Katalog importiert');
+  if (e.type === 'imported')
+    return [M.tt('catalogVersion.imported', {}, 'Katalog importiert'), e.name].filter(Boolean).join(': ');
   return M.tt('catalogVersion.manual', {}, 'Katalogstand manuell festgehalten');
 }
 
@@ -87,9 +84,9 @@ export function openLegend(anchor) {
         'div',
         { class: 'row' },
         h('span', { class: 'badge' }, M.tt('catalog.base', {}, 'Basis')),
-        h('span', {}, t('v2.risiko.catalog.legendBaseAll', { n: M.baseCount() })),
+        h('span', {}, t(isShipped() ? 'v2.risiko.catalog.legendBaseAll' : 'v2.risiko.catalog.legendOwnAll', { n: M.baseCount() })),
       ),
-      h('p', { class: 'faint' }, baseLegendText()),
+      h('p', { class: 'faint' }, t('v2.risiko.catalog.profileNote')),
       h(
         'div',
         { class: 'row' },
@@ -154,6 +151,14 @@ export function openCatalogMenu(anchor, ctx) {
         () => pickCatalogFile({ rerender: () => ctx.rerender?.() }),
         'upload',
       ),
+      isShipped()
+        ? null
+        : mi(
+            t('v2.risiko.catalogIo.useShipped'),
+            t('v2.risiko.catalogIo.useShippedSub'),
+            () => useShippedCatalog({ rerender: () => ctx.rerender?.() }),
+            'undo',
+          ),
       mi(
         t('threatCatalog.export'),
         t('v2.risiko.catalogIo.exportSub'),
@@ -170,14 +175,6 @@ export function openCatalogMenu(anchor, ctx) {
     ),
     { width: 340 },
   );
-}
-
-function nextCustomId() {
-  // Numbers of merged catalogue threats stay reserved: their stored details keep their meaning.
-  const used = new Set([...M.allThreats(), ...M.retiredThreats()].map((x) => Number(x.number)));
-  let id = Math.max(101, Number(store.get('customIdCounter', 0)) || 0);
-  while (used.has(id)) id += 1;
-  return id;
 }
 
 /** Create or edit a custom threat. */
@@ -312,13 +309,7 @@ export function customThreatDialog(ctx, existing = null) {
             nameEl.focus();
             return false;
           }
-          const before = {
-            c: M.snapshot('customThreats'),
-            a: M.snapshot('assessments'),
-            v: M.snapshot('catalogVersions'),
-            n: store.get('customIdCounter'),
-          };
-          const id = existing ? existing.number : nextCustomId();
+          const id = existing ? existing.number : nextCustomNumber();
           if (!existing) {
             const wb = store.ui('risiko.wb', () => ({
               sel: null,
@@ -359,36 +350,9 @@ export function customThreatDialog(ctx, existing = null) {
             biml: 'N/A',
             custom: true,
           };
-          store.update('customThreats', (l) => {
-            l = l || [];
-            const i = l.findIndex((x) => Number(x.id) === id);
-            if (i >= 0) l[i] = rec;
-            else l.push(rec);
-            return l;
-          });
-          store.set(
-            'catalogVersions',
-            pushCatalogVersion(
-              catalogVersions(),
-              existing
-                ? {
-                    type: 'manual',
-                    name: rec.name,
-                    note: t('v2.risiko.custom.editedNote', { name: rec.name }),
-                  }
-                : { type: 'added', name: rec.name },
-            ),
-          );
-          if (!existing) {
-            store.set('customIdCounter', id + 1);
-            M.setEntry(id, () => M.TH.blankEntry());
-          }
-          const undo = () => {
-            store.set('customThreats', before.c || []);
-            store.set('assessments', before.a || {});
-            store.set('catalogVersions', before.v || []);
-            store.set('customIdCounter', before.n);
-          };
+          const undo = existing
+            ? changeCustomThreat(rec, t('v2.risiko.custom.editedNote', { name: rec.name }))
+            : createCustomThreat(rec);
           toast(
             existing
               ? t('v2.risiko.custom.savedToast', { name: rec.name })
@@ -399,36 +363,16 @@ export function customThreatDialog(ctx, existing = null) {
       },
     ],
   });
-  setTimeout(() => nameEl.focus(), 30);
 }
 
 export function deleteCustomThreat(th) {
-  const before = {
-    c: M.snapshot('customThreats'),
-    a: M.snapshot('assessments'),
-    v: M.snapshot('catalogVersions'),
-  };
-  store.update('customThreats', (l) => (l || []).filter((x) => Number(x.id) !== th.number));
-  store.update('assessments', (a) => {
-    a = a || {};
-    delete a[String(th.number)];
-    return a;
-  });
-  store.set(
-    'catalogVersions',
-    pushCatalogVersion(catalogVersions(), { type: 'removed', name: th.name }),
-  );
   toast(M.tt('toast.customThreatRemoved', { name: th.name }).replace('{name}', th.name), {
     saved: true,
-    undo: () => {
-      store.set('customThreats', before.c || []);
-      store.set('assessments', before.a || {});
-      store.set('catalogVersions', before.v || []);
-    },
+    undo: removeCustomThreat(th),
   });
 }
 
-function customListDialog(ctx) {
+export function customListDialog(ctx) {
   const list = M.customThreats();
   dialog({
     title: M.tt('threat.custom.title', {}, 'Benutzerdefinierte Bedrohungen'),
@@ -622,18 +566,11 @@ export function catalogHistoryDialog() {
               ta.focus();
               return;
             }
-            const next = pushCatalogVersion(catalogVersions(), {
-              type: 'manual',
-              note: note.trim(),
-            });
-            store.set('catalogVersions', next);
+            const version = addCatalogVersion({ type: 'manual', note: note.trim() });
             note = '';
             ta.value = '';
             toast(
-              M.tt('toast.catalogVersionSaved', { version: next.at(-1).version }).replace(
-                '{version}',
-                next.at(-1).version,
-              ),
+              M.tt('toast.catalogVersionSaved', { version }).replace('{version}', version),
               { saved: true, kind: 'success' },
             );
             draw();
@@ -649,7 +586,7 @@ export function catalogHistoryDialog() {
         h(
           'div',
           { class: 'disc-b muted' },
-          t('v2.risiko.history.scopeText', { version: M.TH.getCatalog()?.version || '' }),
+          t('v2.risiko.history.scopeText', { version: M.shippedBaseCatalog().version || '' }),
         ),
       ),
     ),
@@ -667,7 +604,15 @@ const COUNT_LABEL = {
   profiles: t('v2.risiko.catalogCount.profiles'),
 };
 function catalogInfoDialog() {
-  const c = M.TH.getCatalog();
+  const c = M.activeBaseCatalog();
+  const flags = M.activeThreats().flatMap(M.relevanceFlags);
+  const flagged = (flag) => flags.filter((x) => x === flag).length;
+  // Only the counters with a label of the interface (active threats and measures, mappings …).
+  const counters = Object.entries(c.counts || {})
+    .filter(([k, v]) => COUNT_LABEL[k] && Number.isFinite(Number(v)))
+    .map(([k, v]) => `${COUNT_LABEL[k]} ${v}`)
+    .join(', ');
+  const standards = standardsList(c.standards);
   dialog({
     title: t('v2.risiko.catalog.baseAndCustom'),
     body: h(
@@ -680,14 +625,20 @@ function catalogInfoDialog() {
         h(
           'dd',
           {},
-          t('v2.risiko.catalog.info', {
-            id: c?.catalogId === 'riskfant.default' ? 'riskfant' : c?.catalogId || '',
-            version: c?.version || '',
-            date: c?.updatedAt ? fmtDate(c.updatedAt) : '',
-          }),
+          [
+            isShipped() ? 'riskfant' : c.name || c.catalogId,
+            c.version ? t('v2.risiko.catalog.infoVersion', { version: c.version }) : '',
+            c.updatedAt ? t('v2.risiko.catalog.infoDate', { date: fmtDate(c.updatedAt) }) : '',
+          ]
+            .filter(Boolean)
+            .join(', '),
         ),
         h('dt', {}, M.tt('catalog.base', {}, 'Basis')),
-        h('dd', {}, t('v2.risiko.catalog.baseCount', { n: M.baseCount() }), ' ', null),
+        h(
+          'dd',
+          {},
+          t(isShipped() ? 'v2.risiko.catalog.baseCount' : 'v2.risiko.catalog.ownCount', { n: M.baseCount() }),
+        ),
         M.retiredThreats().length
           ? [
               h('dt', {}, t('v2.risiko.merged.catalogLabel')),
@@ -712,33 +663,27 @@ function catalogInfoDialog() {
           : null,
         h('dt', {}, M.tt('catalog.custom', {}, 'Benutzerdefiniert')),
         h('dd', {}, t('v2.risiko.catalog.projectSpecificN', { n: M.customThreats().length })),
-        h('dt', {}, t('v2.risiko.catalog.counters')),
-        h(
-          'dd',
-          {},
-          // Only the counters with a label of the interface (active threats and measures, mappings …).
-          Object.entries(c?.counts || {})
-            .filter(([k, v]) => COUNT_LABEL[k] && Number.isFinite(Number(v)))
-            .map(([k, v]) => `${COUNT_LABEL[k]} ${v}`)
-            .join(', '),
-        ),
-        h('dt', {}, t('v2.risiko.catalog.standards')),
-        h('dd', {}, standardsList(c?.standards)),
+        counters ? [h('dt', {}, t('v2.risiko.catalog.counters')), h('dd', {}, counters)] : null,
+        standards ? [h('dt', {}, t('v2.risiko.catalog.standards')), h('dd', {}, standards)] : null,
         // Line that points to the catalog import of the catalog menu.
         [
           h('dt', {}, t('v2.risiko.catalog.ownCatalog')),
           h('dd', {}, t('v2.risiko.catalog.importAvailable')),
         ],
-        h('dt', {}, t('v2.risiko.catalog.relevanceFlags')),
-        h(
-          'dd',
-          {},
-          t('v2.risiko.catalog.relevanceCounts', {
-            privacy: M.TH.PRIVACY_RELEVANT_THREAT_IDS?.length ?? emptyText('count'),
-            safety: M.TH.SAFETY_RELEVANT_THREAT_IDS?.length ?? emptyText('count'),
-            security: M.TH.SECURITY_RELEVANT_THREAT_IDS?.length ?? emptyText('count'),
-          }),
-        ),
+        flags.length
+          ? [
+              h('dt', {}, t('v2.risiko.catalog.relevanceFlags')),
+              h(
+                'dd',
+                {},
+                t('v2.risiko.catalog.relevanceCounts', {
+                  privacy: flagged('privacy'),
+                  safety: flagged('safety'),
+                  security: flagged('security'),
+                }),
+              ),
+            ]
+          : null,
         h('dt', {}, t('v2.risiko.catalog.extraFields')),
         h(
           'dd',
@@ -748,7 +693,7 @@ function catalogInfoDialog() {
           h('span', {}, t('v2.risiko.catalog.extraFields3')),
         ),
       ),
-      h('p', { class: 'muted' }, baseLegendText()),
+      h('p', { class: 'muted' }, t('v2.risiko.catalog.profileNote')),
     ),
   });
 }

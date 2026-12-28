@@ -12,13 +12,13 @@ export default {
     'v2.dsgvo.ladder.applicability': 'Anwendbarkeit (Art. 2, 3)',
     'v2.dsgvo.ladder.art35Examples': 'Regelbeispiele Art. 35 Abs. 3 lit. a bis c',
     'v2.dsgvo.ladder.mussList': 'Muss-Liste Art. 35 Abs. 4',
+    'v2.dsgvo.ladder.residualRisk': 'Hohes Restrisiko angegeben (Art. 35 Abs. 1, Art. 36 Abs. 1)',
     'v2.dsgvo.ladder.wpTwoCriteria': 'WP248: zwei oder mehr Kriterien (Regelvermutung)',
     'v2.dsgvo.ladder.wpThreshold': 'Gewichteter WP248-Wert ab Schwelle „dringend empfohlen“',
     'v2.dsgvo.ladder.wpRecommend': 'Gewichteter WP248-Wert ab Schwelle „empfohlen“',
     'v2.dsgvo.ladder.singleC4': 'Einzelkriterium C4 (Art. 9/10)',
-    'v2.dsgvo.ladder.art9LargeScale': 'Art. 9 in großem Umfang',
-    'v2.dsgvo.ladder.art9Vulnerable': 'Art. 9 und schutzbedürftige Betroffene',
     'v2.dsgvo.ladder.evaluationOpen': 'Angabe zu Art. 35 Abs. 3 lit. a offen',
+    'v2.dsgvo.ladder.factsOpen': 'Weitere Angaben zur DSFA-Pflicht offen',
     'v2.dsgvo.ladder.mussOpen': 'Muss-Listen-Prüfung offen oder manuell',
     'v2.dsgvo.ladder.noTrigger': 'Kein Pflichttatbestand (Einzelfallentscheidung)',
     'v2.dsgvo.crosswalk.aiNotIncluded':
@@ -41,7 +41,10 @@ export default {
     'v2.dsgvo.nav.notStarted': 'Noch nicht begonnen',
     'v2.dsgvo.nav.noInput': 'Nach der Bewertung',
     'v2.dsgvo.nav.changedSinceFinal': 'Seit Abschluss geändert',
+    'v2.dsgvo.nav.confirmResult': 'Geändertes Ergebnis bestätigen',
     'v2.dsgvo.nav.finalizedWithOpen': 'Mit offenen Fragen abgeschlossen',
+    'v2.dsgvo.nav.finalizedNotApplicable': 'Abgeschlossen, DSGVO nicht anwendbar',
+    'v2.dsgvo.nav.finalizedDpiaOpen': 'Abgeschlossen, DSFA-Prüfung offen',
     'v2.dsgvo.nav.finalized': 'Abgeschlossen',
     'v2.dsgvo.nav.notFinalized': 'Noch nicht abgeschlossen',
     'v2.dsgvo.checkpoints.sourceLabel': 'DSGVO-Prüfpunkte',
@@ -87,6 +90,11 @@ export default {
     'v2.dsgvo.next.evaluation.text':
       'DSFA-Prüfung offen: Stützen sich Entscheidungen auf die Bewertung (Art. 35 Abs. 3 lit. a)?',
     'v2.dsgvo.next.evaluation.label': 'Frage beantworten',
+    'v2.dsgvo.next.facts.textOne':
+      'DSFA-Prüfung offen: Es fehlt {n} Angabe, von der die DSFA-Pflicht abhängt.',
+    'v2.dsgvo.next.facts.text':
+      'DSFA-Prüfung offen: Es fehlen {n} Angaben, von denen die DSFA-Pflicht abhängt.',
+    'v2.dsgvo.next.facts.label': 'Offene Fragen beantworten',
     'v2.dsgvo.progress.hint': 'Bedingt nicht zutreffende Fragen zählen nicht als offen.',
     'v2.dsgvo.next.high.text': '{title} (hohe Priorität).',
     'v2.dsgvo.next.high.label': 'Empfehlungen ansehen',
@@ -97,9 +105,9 @@ export default {
       'Pflichtenstand {coverage} % nachweisbar erfüllt: Nachweise ergänzen.',
     'v2.dsgvo.next.obl.label': 'Pflichtenstand pflegen',
     'v2.dsgvo.next.finalize.text':
-      'Alle Fragen beantwortet: Bewertung abschließen und Bericht exportieren.',
+      'Alle Fragen sind beantwortet. Schließen Sie die Bewertung ab.',
     'v2.dsgvo.next.finalize.label': 'Zu Ergebnis & Bericht',
-    'v2.dsgvo.next.done.text': 'Bewertung abgeschlossen. Bericht exportieren.',
+    'v2.dsgvo.next.done.text': 'Die Bewertung ist abgeschlossen.',
     'v2.dsgvo.next.changed.text':
       'Seit dem Abschluss geändert: Ergebnis prüfen und die Bewertung erneut abschließen.',
     'v2.dsgvo.finalize.doneOpen.one': 'Bewertung mit einer offenen Frage abgeschlossen.',
@@ -108,6 +116,10 @@ export default {
       'Bewertung abgeschlossen. Der Abschlussvermerk steht im Urteil und im Bericht.',
     'v2.dsgvo.finalize.noAnswers':
       'Noch keine Frage beantwortet: Eine Bewertung ohne Angaben lässt sich nicht abschließen.',
+    'v2.dsgvo.finalize.doneReview': 'Bewertung abgeschlossen. Die DSFA-Prüfung ist noch offen.',
+    'v2.dsgvo.finalize.reviewTitle': 'Bewertung mit offener DSFA-Prüfung abschließen?',
+    'v2.dsgvo.finalize.reviewText':
+      'Alle zutreffenden Fragen sind beantwortet. Nach den Antworten bleibt offen, ob eine DSFA erforderlich ist. Der Abschluss wird so gekennzeichnet.',
     'v2.dsgvo.finalize.confirmTitle': 'Bewertung mit offenen Fragen abschließen?',
     'v2.dsgvo.finalize.confirmText':
       'Sie haben {answered} von {total} zutreffenden Fragen beantwortet. Offene Fragen gehen nicht in das Ergebnis ein; der Abschluss wird als „mit offenen Fragen“ gekennzeichnet.',
@@ -117,6 +129,7 @@ export default {
     'v2.dsgvo.report.intro':
       'Ergebnis der DSGVO- und DSFA-Bewertung, berechnet aus Ihren Antworten. Abschnitte aufklappen für Details.',
     'v2.dsgvo.report.toAssessment': 'Zur Bewertung',
+    'v2.dsgvo.report.toRelease': 'Weiter zu Entscheidung & Freigabe',
     'v2.dsgvo.action.exports': 'Exportieren',
     'v2.dsgvo.action.finalize': 'Bewertung abschließen',
     'v2.dsgvo.action.finalizeAgain': 'Erneut abschließen',
@@ -189,7 +202,7 @@ export default {
       'Folgefragen zählen mit, sobald Antworten sie aktivieren. Die Gesamtzahl kann deshalb während der Bearbeitung steigen.',
     'v2.dsgvo.plaus.title': 'Plausibilitätshinweise',
     'v2.dsgvo.plaus.intro':
-      'Diese Antworten passen nach dem Wortlaut der Fragen nicht zusammen. Bitte prüfen Sie die genannten Angaben. Die Hinweise ändern weder Antworten noch das Ergebnis der Schwellwertprüfung.',
+      'Diese Angaben passen nach dem Wortlaut der Fragen nicht zusammen. Bitte prüfen Sie die genannten Angaben. Die Hinweise ändern weder Antworten noch das Ergebnis der Schwellwertprüfung.',
     'v2.dsgvo.plaus.item': 'Antwort „{no}“ bei {base}, Antwort „{yes}“ bei {other}.',
     'v2.dsgvo.plaus.and': ' und ',
     'v2.dsgvo.plaus.rule.art9-biometric':
@@ -206,6 +219,19 @@ export default {
       'Die Frage nach schutzbedürftigen Betroffenen nennt Beschäftigte ausdrücklich.',
     'v2.dsgvo.plaus.rule.vulnerable-wp248':
       'Beide Fragen betreffen Daten schutzbedürftiger Betroffener.',
+    'v2.dsgvo.plaus.rule.automated-decision-wp248':
+      'Beide Fragen nennen automatisierte Entscheidungen mit rechtlicher oder ähnlich erheblicher Wirkung. Erst ein „Ja“ in Abschnitt 5 öffnet dort die Fragen zu Ausnahmegrund und Schutzmaßnahmen nach Art. 22.',
+    'v2.dsgvo.plaus.profileItem':
+      'Antwort „{no}“ bei {base}, Angabe {entries} im Systemprofil.',
+    'v2.dsgvo.plaus.quoted': '„{text}“',
+    'v2.dsgvo.plaus.rule.profile-persons':
+      'Das Systemprofil nennt damit Personen, deren Daten das System enthält.',
+    'v2.dsgvo.plaus.rule.profile-vulnerable':
+      'Die Frage nach schutzbedürftigen Betroffenen nennt unter anderem Kinder und Beschäftigte.',
+    'v2.dsgvo.plaus.rule.profile-biometric':
+      'Die Frage nach besonderen Kategorien nennt biometrische Daten ausdrücklich.',
+    'v2.dsgvo.plaus.rule.public-area-scale':
+      'Die Frage nach öffentlich zugänglichen Bereichen setzt eine Überwachung in großem Umfang voraus.',
     'v2.dsgvo.question.srLabel': 'Frage {no}:',
     'v2.dsgvo.question.answered': 'beantwortet',
     'v2.dsgvo.question.staleAnswer': 'Gespeicherte Antwort (zählt derzeit nicht):',
@@ -231,6 +257,9 @@ export default {
     'v2.dsgvo.effect.clears': 'hebt auf:',
     'v2.dsgvo.effect.recommendation': 'Empfehlung: {title}',
     'v2.dsgvo.effect.recommendationOff': 'entfällt: {title}',
+    'v2.dsgvo.effect.keeps': 'bleibt: {title}',
+    'v2.dsgvo.effect.recommendationKeeps': 'Empfehlung bleibt: {title}',
+    'v2.dsgvo.effect.dpiaKeeps': 'DSFA-Prüfung bleibt offen',
     'v2.dsgvo.effect.criterionOn': 'WP248-Kriterium {n}',
     'v2.dsgvo.effect.criterionOff': 'ohne WP248-Kriterium {n}',
     'v2.dsgvo.effect.muss': 'Muss-Liste Nr. {no}',
@@ -330,8 +359,11 @@ export default {
     'v2.dsgvo.ladder.stage': 'Stufe {stage}',
     'v2.dsgvo.ladder.derived':
       'Abgeleitete Kriterien zählen mit: Daten nach Art. 9 und Art. 10 als sensible Daten, außerdem schutzbedürftige Betroffene, großer Umfang und automatisierte Entscheidungen nach Art. 22 als die gleichnamigen Kriterien.',
-    'v2.dsgvo.states.title': 'Mögliche Ergebnisse der DSFA-Vorprüfung (9)',
+    'v2.dsgvo.states.title': 'Mögliche Ergebnisse der DSFA-Vorprüfung',
     'v2.dsgvo.final.withOpenTitle': 'Bewertung mit offenen Fragen abgeschlossen',
+    'v2.dsgvo.final.reviewTitle': 'Bewertung mit offener DSFA-Prüfung abgeschlossen',
+    'v2.dsgvo.final.reviewOpen':
+      'Nach den Antworten bleibt offen, ob eine DSFA erforderlich ist. Den Grund nennt das Urteil.',
     'v2.dsgvo.final.openRest.one':
       'Eine zutreffende Frage ist noch offen und geht nicht in das Ergebnis ein.',
     'v2.dsgvo.final.openRest.other':
@@ -379,8 +411,12 @@ export default {
     'v2.dsgvo.norm.entry.edpbAiModels':
       'EDSA-Stellungnahme 28/2024: personenbezogene Daten in KI-Modellen',
     'v2.dsgvo.norm.entry.bdsgScoring37a': '§ 37a BDSG (Scoring) ersetzt § 31 BDSG',
+    'v2.dsgvo.norm.entry.bdsgDpo38': '§ 38 BDSG: Datenschutzbeauftragte nichtöffentlicher Stellen',
     'v2.dsgvo.flags.emptySelection': 'Keine aktiven Punkte in dieser Auswahl.',
     'v2.dsgvo.flags.emptyNoAnswers': 'Noch keine Antworten, daher keine Prüfpunkte.',
+    'v2.dsgvo.flags.gone': 'Der Prüfpunkt „{title}“ ergibt sich aus den jetzigen Antworten nicht mehr.',
+    'v2.dsgvo.flags.settled':
+      'Die Maßnahme hat den Status „{status}“. Der Prüfpunkt bleibt, bis die Antwort angepasst ist.',
     'v2.dsgvo.flags.liveTitle': 'Erscheint als Prüfpunkt im Bericht',
     'v2.dsgvo.flags.internalTitle':
       'Wirkt auf Ampel, Empfehlungen, DSFA und Export, ohne als Prüfpunkt im Bericht zu erscheinen',
@@ -410,6 +446,13 @@ export default {
     'v2.dsgvo.ropa.otherRest': 'Übrige Angaben wie oben, mit Artikel des anderen Absatzes.',
     'v2.dsgvo.obl.coverageTitle': 'erfüllt mit Nachweis / anwendbare Anforderungen',
     'v2.dsgvo.obl.onlyOpen': 'Nur noch nicht erfüllte Anforderungen zeigen',
+    'v2.dsgvo.obl.gapPill': 'Prüfpunkte offen',
+    'v2.dsgvo.obl.gapPillOne': 'Prüfpunkt offen',
+    'v2.dsgvo.obl.gap':
+      'Pflichten sind als erfüllt gemeldet, aus den Antworten ergeben sich hier aber noch Prüfpunkte. Bitte gleichen Sie beides ab.',
+    'v2.dsgvo.obl.gapOne':
+      'Pflichten sind als erfüllt gemeldet, aus den Antworten ergibt sich hier aber noch ein Prüfpunkt. Bitte gleichen Sie beides ab.',
+    'v2.dsgvo.obl.gapReport': '{state}. Offen aus den Antworten: {titles}',
     'v2.dsgvo.obl.noEvidenceField': 'Prüfhinweis ohne eigenes Nachweisfeld',
     'v2.dsgvo.obl.lastChanged': 'zuletzt geändert {date}',
     'v2.dsgvo.obl.catalogTitle':
@@ -439,14 +482,18 @@ export default {
     'v2.dsgvo.report.evidenceOpen': 'Nachweise offen: {n}',
     'v2.dsgvo.report.evidenceDone': 'alle Nachweise erfasst',
     'v2.dsgvo.final.doneOn': 'Stand vom {date}, seitdem unverändert.',
+    'v2.dsgvo.final.rulesChanged':
+      'Ihre Antworten sind unverändert, die Auswertung hat sich mit einer neuen Fassung der Anwendung geändert: Risiko-Ampel beim Abschluss „{then}“, jetzt „{now}“. Bitte prüfen Sie das Ergebnis und bestätigen Sie den Abschluss.',
     'v2.dsgvo.report.roleOpen': 'Rolle noch offen',
     'v2.dsgvo.kpi.dpiaHint': 'Nationale Listen nach Art. 35 Abs. 4 und 5 zusätzlich prüfen.',
     'v2.dsgvo.kpi.dpia.required-35-3': 'Erforderlich (Art. 35 Abs. 3)',
     'v2.dsgvo.kpi.dpia.required-muss': 'Zwingend erforderlich (Muss-Liste)',
+    'v2.dsgvo.kpi.dpia.required-35-1': 'Erforderlich (Art. 35 Abs. 1)',
     'v2.dsgvo.kpi.dpia.presumed-required': 'In der Regel erforderlich',
     'v2.dsgvo.kpi.dpia.recommended': 'Empfohlen',
     'v2.dsgvo.kpi.dpia.review-dsk': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.review-art35': 'Prüfung offen',
+    'v2.dsgvo.kpi.dpia.review-facts': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.review-manual': 'Prüfung offen',
     'v2.dsgvo.kpi.dpia.not-required': 'Kein Pflichttatbestand',
     'v2.dsgvo.kpi.dpia.not-applicable': 'DSGVO nicht anwendbar',
@@ -507,16 +554,6 @@ export default {
       'Aus den Antworten abgeleitete Vorbefüllung je Pflichtangabe des Verzeichnisses. „Belegt“ ist eine Angabe erst, wenn sie konkret erfasst ist; Ja/Nein- und Auswahlantworten belegen sie höchstens teilweise. Rechtsträger, Zwecke, Empfänger, Fristen und Kontaktdaten ergänzen Sie im geführten Verzeichnis. Dieser Stand ist unabhängig vom Abschluss der Bewertung.',
     'v2.dsgvo.app.gdpr.obl.hint':
       'Pflichten nach Ihrer Rolle: Die Anwendbarkeit ist je Pflicht zu bewerten. Eine Pflicht zählt als nachweisbar erfüllt, wenn sie auf „erfüllt“ steht und ein Nachweis hinterlegt ist; „in Arbeit“ genügt nicht.',
-    'v2.dsgvo.app.gdpr.q.avv4':
-      'Wurde eine Prüfung der Übermittlung (Transfer-Folgenabschätzung) nach den EDSA-Empfehlungen 01/2020 durchgeführt?',
-    'v2.dsgvo.app.gdpr.q.avv5':
-      'Wurden ergänzende Schutzmaßnahmen geprüft und gegebenenfalls umgesetzt?',
-    'v2.dsgvo.app.gdpr.q.daten2':
-      'Werden Daten über strafrechtliche Verurteilungen oder Straftaten verarbeitet?',
-    'v2.dsgvo.app.gdpr.q.daten5':
-      'Werden Trainings-, Eingabe- oder Ausgabedaten KI-spezifisch gesondert betrachtet (Speicherung von Eingaben, Einprägen von Trainingsdaten im Modell)?',
-    'v2.dsgvo.app.gdpr.opt.art9_2f':
-      '(f) Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen',
     'v2.dsgvo.app.gdpr.obl.block.specialCategories.title':
       'Besondere Datenkategorien und strafrechtliche Daten',
     'v2.dsgvo.app.gdpr.action.21d':
@@ -539,6 +576,9 @@ export default {
     'v2.dsgvo.cw.aiApplies': 'Pflicht greift',
     'v2.dsgvo.cw.aiOpen': 'Einstufung offen',
     'v2.dsgvo.cw.aiOpenWhy': 'Die EU-KI-VO-Einstufung ist noch nicht abgeschlossen.',
+    'v2.dsgvo.cw.aiScopeOpen': 'Geltung offen (Art. 2 Abs. 2)',
+    'v2.dsgvo.cw.aiScopeOpenWhy':
+      'Das System ist nur nach Anhang I Abschnitt B hochriskant. Ob Art. 50 dafür gilt, ist eine offene Auslegungsfrage.',
     'v2.dsgvo.cw.aiArt50Why':
       'Kein Hochrisiko-System: Für dieses System gelten die Transparenzpflichten nach Art. 50. Ihren Nachweis führen Sie im EU-KI-VO-Check unter „Ergebnis & Pflichten“.',
     'v2.dsgvo.cw.dsEvidenced': 'mit Nachweis erfüllt',
@@ -565,13 +605,6 @@ export default {
       'Nur relevant bei Garantien nach Art. 46 wie Standardvertragsklauseln oder verbindlichen internen Datenschutzvorschriften',
     'v2.dsgvo.app.gdpr.qna.avv5':
       'Nur relevant, wenn Standardvertragsklauseln oder verbindliche interne Datenschutzvorschriften das Transferinstrument sind',
-    'v2.dsgvo.app.gdpr.q.tom4':
-      'Sind Verfahren zur regelmäßigen Wirksamkeitsprüfung der technischen und organisatorischen Maßnahmen etabliert?',
-    'v2.dsgvo.app.gdpr.q.avv1':
-      'Liegt für alle Auftragsverarbeiter ein Auftragsverarbeitungsvertrag nach Art. 28 Abs. 3 vor?',
-    'v2.dsgvo.app.gdpr.q.avv1b':
-      'Enthält der Auftragsverarbeitungsvertrag die Mindestinhalte nach Art. 28 Abs. 3 einschließlich Weisungen, Unterauftragsverarbeitern, technischer und organisatorischer Maßnahmen, Unterstützung, Rückgabe oder Löschung und Kontrollrechten?',
-    'v2.dsgvo.app.gdpr.opt.transferSCC': 'Standardvertragsklauseln (Art. 46 Abs. 2 lit. c)',
     // DSGVO PDF in UI v2 builds: wording of the interface (thresholds, "Prüfpunkte", no "Schritt 6").
     'pdf.v2.gdpr.figWp248': 'WP248-Wert (gewichtet)',
     'pdf.v2.gdpr.figWp248Sub':
@@ -595,14 +628,14 @@ export default {
     'v2.dsgvo.ladder.applicability': 'Applicability (Art. 2, 3)',
     'v2.dsgvo.ladder.art35Examples': 'Listed cases under Art. 35(3)(a) to (c)',
     'v2.dsgvo.ladder.mussList': 'Must-list under Art. 35(4)',
+    'v2.dsgvo.ladder.residualRisk': 'High residual risk stated (Art. 35(1), Art. 36(1))',
     'v2.dsgvo.ladder.wpTwoCriteria': 'WP248: two or more criteria (rebuttable presumption)',
     'v2.dsgvo.ladder.wpThreshold':
       'Weighted WP248 score at or above the “strongly recommended” threshold',
     'v2.dsgvo.ladder.wpRecommend': 'Weighted WP248 score at or above the “recommended” threshold',
     'v2.dsgvo.ladder.singleC4': 'Single criterion C4 (Art. 9/10)',
-    'v2.dsgvo.ladder.art9LargeScale': 'Art. 9 data on a large scale',
-    'v2.dsgvo.ladder.art9Vulnerable': 'Art. 9 data and vulnerable data subjects',
     'v2.dsgvo.ladder.evaluationOpen': 'Statement on Art. 35(3)(a) open',
+    'v2.dsgvo.ladder.factsOpen': 'Further answers on the DPIA obligation open',
     'v2.dsgvo.ladder.mussOpen': 'Must-list review open or manual',
     'v2.dsgvo.ladder.noTrigger': 'No mandatory trigger (case-by-case decision)',
     'v2.dsgvo.crosswalk.aiNotIncluded':
@@ -626,7 +659,10 @@ export default {
     'v2.dsgvo.nav.notStarted': 'Not started yet',
     'v2.dsgvo.nav.noInput': 'After the assessment',
     'v2.dsgvo.nav.changedSinceFinal': 'Changed since completion',
+    'v2.dsgvo.nav.confirmResult': 'Confirm changed result',
     'v2.dsgvo.nav.finalizedWithOpen': 'Completed with open questions',
+    'v2.dsgvo.nav.finalizedNotApplicable': 'Completed, GDPR not applicable',
+    'v2.dsgvo.nav.finalizedDpiaOpen': 'Completed, DPIA check open',
     'v2.dsgvo.nav.finalized': 'Completed',
     'v2.dsgvo.nav.notFinalized': 'Not yet completed',
     'v2.dsgvo.checkpoints.sourceLabel': 'GDPR checkpoints',
@@ -671,6 +707,11 @@ export default {
     'v2.dsgvo.next.evaluation.text':
       'DPIA review open: are decisions based on the evaluation (Art. 35(3)(a))?',
     'v2.dsgvo.next.evaluation.label': 'Answer question',
+    'v2.dsgvo.next.facts.textOne':
+      'DPIA review open: {n} answer is missing on which the DPIA obligation depends.',
+    'v2.dsgvo.next.facts.text':
+      'DPIA review open: {n} answers are missing on which the DPIA obligation depends.',
+    'v2.dsgvo.next.facts.label': 'Answer open questions',
     'v2.dsgvo.progress.hint':
       'Questions that do not apply under the given conditions do not count as open.',
     'v2.dsgvo.next.high.text': '{title} (high priority).',
@@ -682,9 +723,9 @@ export default {
       'Obligations {coverage}% fulfilled with evidence: add the missing evidence.',
     'v2.dsgvo.next.obl.label': 'Update obligations',
     'v2.dsgvo.next.finalize.text':
-      'All questions answered: complete the assessment and export the report.',
+      'All questions are answered. Complete the assessment.',
     'v2.dsgvo.next.finalize.label': 'Go to result & report',
-    'v2.dsgvo.next.done.text': 'Assessment completed. Export the report.',
+    'v2.dsgvo.next.done.text': 'The assessment is completed.',
     'v2.dsgvo.next.changed.text':
       'Changed since completion: check the result and complete the assessment again.',
     'v2.dsgvo.finalize.doneOpen.one': 'Assessment completed with one open question.',
@@ -693,6 +734,10 @@ export default {
       'Assessment completed. The completion note appears in the verdict and in the report.',
     'v2.dsgvo.finalize.noAnswers':
       'No question answered yet: an assessment without answers cannot be completed.',
+    'v2.dsgvo.finalize.doneReview': 'Assessment completed. The DPIA check is still open.',
+    'v2.dsgvo.finalize.reviewTitle': 'Complete the assessment with an open DPIA check?',
+    'v2.dsgvo.finalize.reviewText':
+      'All applicable questions are answered. The answers leave open whether a DPIA is required. The completion is marked accordingly.',
     'v2.dsgvo.finalize.confirmTitle': 'Complete the assessment with open questions?',
     'v2.dsgvo.finalize.confirmText':
       'You have answered {answered} of {total} applicable questions. Open questions are not included in the result; the completion is marked as “with open questions”.',
@@ -702,6 +747,7 @@ export default {
     'v2.dsgvo.report.intro':
       'Result of the GDPR and DPIA assessment, calculated from your answers. Expand the sections for details.',
     'v2.dsgvo.report.toAssessment': 'Go to assessment',
+    'v2.dsgvo.report.toRelease': 'Continue to decision & release',
     'v2.dsgvo.action.exports': 'Export',
     'v2.dsgvo.action.finalize': 'Complete assessment',
     'v2.dsgvo.action.finalizeAgain': 'Complete again',
@@ -774,7 +820,7 @@ export default {
       'Follow-up questions count once answers activate them. The total can therefore rise while you work.',
     'v2.dsgvo.plaus.title': 'Plausibility notes',
     'v2.dsgvo.plaus.intro':
-      'By the wording of the questions these answers do not fit together. Please review the answers named. The notes change neither answers nor the result of the threshold assessment.',
+      'By the wording of the questions these details do not fit together. Please review them. The notes change neither answers nor the result of the threshold assessment.',
     'v2.dsgvo.plaus.item': 'Answer “{no}” for {base}, answer “{yes}” for {other}.',
     'v2.dsgvo.plaus.and': ' and ',
     'v2.dsgvo.plaus.rule.art9-biometric':
@@ -790,6 +836,18 @@ export default {
       'The question on vulnerable data subjects names employees explicitly.',
     'v2.dsgvo.plaus.rule.vulnerable-wp248':
       'Both questions concern data of vulnerable data subjects.',
+    'v2.dsgvo.plaus.rule.automated-decision-wp248':
+      'Both questions name automated decisions with legal or similarly significant effects. Only a “Yes” in section 5 opens the questions on exceptions and safeguards under Art. 22 there.',
+    'v2.dsgvo.plaus.profileItem': 'Answer “{no}” for {base}, entry {entries} in the system profile.',
+    'v2.dsgvo.plaus.quoted': '“{text}”',
+    'v2.dsgvo.plaus.rule.profile-persons':
+      'With it, the system profile names persons whose data the system contains.',
+    'v2.dsgvo.plaus.rule.profile-vulnerable':
+      'The question on vulnerable data subjects names children and employees, among others.',
+    'v2.dsgvo.plaus.rule.profile-biometric':
+      'The question on special categories names biometric data explicitly.',
+    'v2.dsgvo.plaus.rule.public-area-scale':
+      'The question on publicly accessible areas presupposes monitoring on a large scale.',
     'v2.dsgvo.question.srLabel': 'Question {no}:',
     'v2.dsgvo.question.answered': 'answered',
     'v2.dsgvo.question.staleAnswer': 'Saved answer (currently not counted):',
@@ -815,6 +873,9 @@ export default {
     'v2.dsgvo.effect.clears': 'clears:',
     'v2.dsgvo.effect.recommendation': 'Recommendation: {title}',
     'v2.dsgvo.effect.recommendationOff': 'no longer applies: {title}',
+    'v2.dsgvo.effect.keeps': 'remains: {title}',
+    'v2.dsgvo.effect.recommendationKeeps': 'Recommendation remains: {title}',
+    'v2.dsgvo.effect.dpiaKeeps': 'DPIA check remains open',
     'v2.dsgvo.effect.criterionOn': 'WP248 criterion {n}',
     'v2.dsgvo.effect.criterionOff': 'without WP248 criterion {n}',
     'v2.dsgvo.effect.muss': 'Must-list no. {no}',
@@ -913,8 +974,11 @@ export default {
     'v2.dsgvo.ladder.stage': 'Stage {stage}',
     'v2.dsgvo.ladder.derived':
       'Derived criteria also count: Art. 9 and Art. 10 data as sensitive data, and vulnerable data subjects, large scale and automated decisions under Art. 22 as the criteria of the same name.',
-    'v2.dsgvo.states.title': 'Possible results of the DPIA pre-check (9)',
+    'v2.dsgvo.states.title': 'Possible results of the DPIA pre-check',
     'v2.dsgvo.final.withOpenTitle': 'Assessment completed with open questions',
+    'v2.dsgvo.final.reviewTitle': 'Assessment completed with an open DPIA check',
+    'v2.dsgvo.final.reviewOpen':
+      'The answers leave open whether a DPIA is required. The verdict states the reason.',
     'v2.dsgvo.final.openRest.one':
       'One applicable question is still open and is not included in the result.',
     'v2.dsgvo.final.openRest.other':
@@ -961,8 +1025,12 @@ export default {
       'EDPB Guidelines 9/2022 v2.0: personal data breach notification',
     'v2.dsgvo.norm.entry.edpbAiModels': 'EDPB Opinion 28/2024: personal data in AI models',
     'v2.dsgvo.norm.entry.bdsgScoring37a': 'Section 37a BDSG (scoring) replaces Section 31 BDSG',
+    'v2.dsgvo.norm.entry.bdsgDpo38': 'Section 38 BDSG: data protection officers of private bodies',
     'v2.dsgvo.flags.emptySelection': 'No active items in this selection.',
     'v2.dsgvo.flags.emptyNoAnswers': 'No answers yet, so no checkpoints.',
+    'v2.dsgvo.flags.gone': 'The current answers no longer lead to the checkpoint “{title}”.',
+    'v2.dsgvo.flags.settled':
+      'The measure has the status “{status}”. The checkpoint remains until the answer is updated.',
     'v2.dsgvo.flags.liveTitle': 'Appears as a checkpoint in the report',
     'v2.dsgvo.flags.internalTitle':
       'Affects the traffic light, recommendations, DPIA and export without appearing as a checkpoint in the report',
@@ -992,6 +1060,13 @@ export default {
     'v2.dsgvo.ropa.otherRest': 'Other details as above, with the article of the other paragraph.',
     'v2.dsgvo.obl.coverageTitle': 'fulfilled with evidence / applicable requirements',
     'v2.dsgvo.obl.onlyOpen': 'Show only requirements not yet fulfilled',
+    'v2.dsgvo.obl.gapPill': 'Checkpoints open',
+    'v2.dsgvo.obl.gapPillOne': 'Checkpoint open',
+    'v2.dsgvo.obl.gap':
+      'Duties are reported as fulfilled, but the answers still lead to checkpoints here. Please reconcile the two.',
+    'v2.dsgvo.obl.gapOne':
+      'Duties are reported as fulfilled, but the answers still lead to a checkpoint here. Please reconcile the two.',
+    'v2.dsgvo.obl.gapReport': '{state}. Open according to the answers: {titles}',
     'v2.dsgvo.obl.noEvidenceField': 'Review note without its own evidence field',
     'v2.dsgvo.obl.lastChanged': 'last changed {date}',
     'v2.dsgvo.obl.catalogTitle':
@@ -1021,14 +1096,18 @@ export default {
     'v2.dsgvo.report.evidenceOpen': 'Evidence open: {n}',
     'v2.dsgvo.report.evidenceDone': 'all evidence recorded',
     'v2.dsgvo.final.doneOn': 'As of {date}, unchanged since.',
+    'v2.dsgvo.final.rulesChanged':
+      'Your answers are unchanged, but a new version of the application evaluates them differently: risk level at completion “{then}”, now “{now}”. Please review the result and confirm the completion.',
     'v2.dsgvo.report.roleOpen': 'role not yet determined',
     'v2.dsgvo.kpi.dpiaHint': 'Also check the national lists under Art. 35(4) and (5).',
     'v2.dsgvo.kpi.dpia.required-35-3': 'Required (Art. 35(3))',
     'v2.dsgvo.kpi.dpia.required-muss': 'Mandatory (must-list)',
+    'v2.dsgvo.kpi.dpia.required-35-1': 'Required (Art. 35(1))',
     'v2.dsgvo.kpi.dpia.presumed-required': 'Presumed required',
     'v2.dsgvo.kpi.dpia.recommended': 'Recommended',
     'v2.dsgvo.kpi.dpia.review-dsk': 'Review open',
     'v2.dsgvo.kpi.dpia.review-art35': 'Review open',
+    'v2.dsgvo.kpi.dpia.review-facts': 'Review open',
     'v2.dsgvo.kpi.dpia.review-manual': 'Review open',
     'v2.dsgvo.kpi.dpia.not-required': 'No mandatory trigger',
     'v2.dsgvo.kpi.dpia.not-applicable': 'GDPR does not apply',
@@ -1087,15 +1166,6 @@ export default {
       'A prefill per mandatory detail of the record, derived from the answers. A detail counts as “documented” only once it is actually recorded; yes/no and selection answers document it at most partially. Add the legal entity, purposes, recipients, time limits and contact details in the maintained record. This status is independent of completing the assessment.',
     'v2.dsgvo.app.gdpr.obl.hint':
       'Obligations for your role: assess applicability for each obligation. An obligation counts as fulfilled with evidence once it is set to “fulfilled” and evidence is added; “in progress” is not enough.',
-    'v2.dsgvo.app.gdpr.q.avv4':
-      'Has a transfer impact assessment been carried out under EDPB Recommendations 01/2020?',
-    'v2.dsgvo.app.gdpr.q.avv5':
-      'Have supplementary measures been assessed and, where necessary, implemented?',
-    'v2.dsgvo.app.gdpr.q.daten2':
-      'Are data relating to criminal convictions or offenses processed?',
-    'v2.dsgvo.app.gdpr.q.daten5':
-      'Are training, input, or output data specifically considered from an AI perspective (retention of prompts, memorization of training data by the model)?',
-    'v2.dsgvo.app.gdpr.opt.art9_2f': '(f) Establishment, exercise, or defense of legal claims',
     'v2.dsgvo.app.gdpr.obl.block.specialCategories.title':
       'Special categories and criminal offense data',
     'v2.dsgvo.app.gdpr.action.21d':
@@ -1120,6 +1190,9 @@ export default {
     'v2.dsgvo.cw.aiApplies': 'obligation applies',
     'v2.dsgvo.cw.aiOpen': 'classification open',
     'v2.dsgvo.cw.aiOpenWhy': 'The EU AI Act classification is not yet complete.',
+    'v2.dsgvo.cw.aiScopeOpen': 'applicability open (Art. 2(2))',
+    'v2.dsgvo.cw.aiScopeOpenWhy':
+      'The system is high-risk only under Annex I, Section B. Whether Art. 50 applies to it is an open question of interpretation.',
     'v2.dsgvo.cw.aiArt50Why':
       'Not a high-risk AI system: the transparency obligations under Art. 50 apply to this system. You document them in the EU AI Act Check under “Result & obligations”.',
     'v2.dsgvo.cw.dsEvidenced': 'fulfilled with evidence',
@@ -1146,13 +1219,6 @@ export default {
       'Only relevant for Art. 46 safeguards such as standard contractual clauses or binding corporate rules',
     'v2.dsgvo.app.gdpr.qna.avv5':
       'Only relevant when standard contractual clauses or binding corporate rules are the transfer instrument',
-    'v2.dsgvo.app.gdpr.q.tom4':
-      'Are procedures for regular effectiveness reviews of the technical and organizational measures established?',
-    'v2.dsgvo.app.gdpr.q.avv1':
-      'Is a data processing agreement under Art. 28(3) in place for all processors?',
-    'v2.dsgvo.app.gdpr.q.avv1b':
-      'Does the data processing agreement contain the Art. 28(3) minimum clauses, including instructions, sub-processors, technical and organizational measures, assistance, return or deletion, and audit rights?',
-    'v2.dsgvo.app.gdpr.opt.transferSCC': 'Standard contractual clauses (Art. 46(2)(c))',
     // DSGVO PDF in UI v2 builds: wording of the interface (thresholds, "checkpoints", no "step 6").
     'pdf.v2.gdpr.figWp248': 'WP248 score (weighted)',
     'pdf.v2.gdpr.figWp248Sub':

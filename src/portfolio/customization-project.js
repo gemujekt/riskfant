@@ -233,14 +233,20 @@ function parsedAutosave(snapshot) {
   }
 }
 
+/** A profile the assessment already holds: a linked threat its catalogue lacks is no error. */
+function verifyHeldProfile(raw, snapshot) {
+  return verifyStoredCustomizationProfileSync(raw, {
+    ...customizationValidationContextForSnapshot(snapshot),
+    allowUnknownThreats: true,
+  });
+}
+
 function verifiedProfileState(raw, snapshot, { present = true } = {}) {
   if (!present) return { present: false, valid: false, profile: null, identity: null };
   if (raw == null || raw === '') {
     return { present: true, valid: false, profile: null, identity: null };
   }
-  const checked = verifyStoredCustomizationProfileSync(raw, {
-    ...customizationValidationContextForSnapshot(snapshot),
-  });
+  const checked = verifyHeldProfile(raw, snapshot);
   return checked.ok
     ? {
         present: true,
@@ -917,9 +923,7 @@ export function inspectProjectRiskModelState(snapshot, options = {}) {
   let profileRiskModelId = null;
   if (stored.present && stored.profile) {
     try {
-      const verified = verifyStoredCustomizationProfileSync(stored.profile, {
-        ...customizationValidationContextForSnapshot(snapshot),
-      });
+      const verified = verifyHeldProfile(stored.profile, snapshot);
       if (!verified.ok) throw new Error('invalid-project-profile');
       profile = verified.profile;
       currentProfileModel = riskModelForProfile(profile);
@@ -1012,6 +1016,16 @@ function modelChangeBlock(snapshot, targetModel) {
     currentRiskModelId,
     targetRiskModelId,
   };
+}
+
+/** Whether the preset would change the risk model of an assessment whose threats already rest on one. */
+export function blocksRiskModel(snapshot, presetId) {
+  try {
+    const model = riskModelForProfile(presetId ? { riskConfiguration: { presetId } } : null);
+    return Boolean(modelChangeBlock(snapshot, model));
+  } catch {
+    return false;
+  }
 }
 
 export function customizationValidationContextForSnapshot(snapshot, options = {}) {
@@ -1122,9 +1136,7 @@ async function pinCustomizationProfileToProjectAtEpoch(
 
   const currentStored = storedProfile(latest);
   const currentValidation = currentStored.profile
-    ? verifyStoredCustomizationProfileSync(currentStored.profile, {
-        ...customizationValidationContextForSnapshot(latest),
-      })
+    ? verifyHeldProfile(currentStored.profile, latest)
     : null;
   const currentProfile = currentValidation?.ok ? currentValidation.profile : null;
   const currentFingerprint = String(currentProfile?.provenance?.fingerprint || '');

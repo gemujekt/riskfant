@@ -34,7 +34,9 @@ import {
 import { SEC_META } from '../data/dsgvo/sections.js';
 import { SECTIONS } from '../data/dsgvo/questions.js';
 import { applicableMussListe, mussListeReviewState } from '../data/dsgvo/muss-liste.js';
+import { openDpiaFacts } from '../data/dsgvo/dpia-facts.js';
 import { flagAppliesToRole } from '../data/dsgvo/duty-roles.js';
+import { nationalDpoDuty } from '../data/dsgvo/national-dpo-duty.js';
 import { isDsfaMussListeEnabled } from '../core/dsfa-muss-liste-flag.js';
 import { flattenGdprSectionAnswers } from '../core/dsgvo-state.js';
 import {
@@ -56,12 +58,14 @@ installDsgvoScoringData({
   SEC_META,
   applicableMussListe,
   mussListeReviewState,
+  openDpiaFacts,
   flagAppliesToRole,
+  nationalDpoDuty,
 });
 
 // Bind the Art. 35(4) list runtime opt-out as the core's DEFAULT gate, so that callers
 // which derive from generateScoreBreakdown WITHOUT an explicit { mussListe } option
-// - notably the gdpr-calc impact flags and the DSGVO information-graph - honour the
+// - notably the DSGVO information-graph - honour the
 // __RKF_DSFA_MUSS_LISTE__ opt-out, not only the explicitly-bound scoring wrappers
 // below. The explicit binds stay for the scoring surface.
 installMussListeDefault(isDsfaMussListeEnabled);
@@ -124,12 +128,21 @@ export {
 } from '@riskfant/domain-core/scoring';
 
 /**
- * A GDPR state for a file: a stored risk level is replaced by the one its answers give now, so a
- * level stored by an earlier version does not contradict the interface and the reports.
+ * A GDPR state for a file that other tools read (full export, status file): the risk level is always
+ * the one its answers give now, so no reader takes an outdated "low" for the result.
  */
-export function withCurrentGdprRiskLevel(gdpr) {
+export function withPresentGdprRiskLevel(gdpr) {
   if (!gdpr?.riskLevel) return gdpr;
   const answers = flattenGdprSectionAnswers(gdpr.sectionAnswers);
   if (!Object.keys(answers).length) return gdpr;
   return { ...gdpr, riskLevel: generateScoreBreakdown(answers).effectiveRiskLevel };
+}
+
+/**
+ * A GDPR state for a file the application reads back (project file, package) and for its own reports.
+ * A stored risk level is replaced by the present one. The level frozen at a completion stays: compared
+ * with the present one it shows that changed rules give another result, which is still to be confirmed.
+ */
+export function withCurrentGdprRiskLevel(gdpr) {
+  return gdpr?.finalizedAt ? gdpr : withPresentGdprRiskLevel(gdpr);
 }

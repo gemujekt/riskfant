@@ -70,6 +70,19 @@ assert.equal(P.readPortfolioCell(B.PROJECT_BACKUP_STATUS_KEY), null);
 assert.deepEqual(failures, []);
 console.log('  ok clearing the status removes the registry cell without a failure report');
 
+// The last project file of an assessment stays with its entry and is nothing new to back up.
+const row = { id: 'p1', name: 'A', updatedAt: '2026-10-01T00:00:00.000Z' };
+await P.updateRepositoryProjects(() => [row]);
+const batches = [];
+const stopBatches = P.onPortfolioRepositoryCommitted((event) => batches.push(event.contentChanged));
+const lastExport = { at: '2026-10-09T21:00:00.000Z', version: 'v1.0' };
+await P.updateRepositoryProjects((projects) => projects.map((p) => ({ ...p, lastExport })), { contentChanged: false });
+assert.deepEqual([P.repositoryProjects(), batches], [[{ ...row, lastExport }], [false]]);
+await P.updateRepositoryProjects((projects) => projects.map((p) => ({ ...p, name: 'B' })));
+assert.deepEqual(batches, [false, true]);
+stopBatches?.();
+console.log('  ok the last export of an assessment is kept without a change to back up');
+
 P.uninstallPortfolioRepository();
 const refused = await B.rememberProjectExport({
   at: '2026-10-09T21:01:00.000Z',

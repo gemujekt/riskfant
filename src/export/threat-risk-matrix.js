@@ -12,7 +12,7 @@
 
 /* global __RKF_BRAND__ */
 
-import { profileControlIdOf, profileControlTitle } from '../data/threats/profile-control.js';
+import { profileControlIdOf } from '../data/threats/profile-control.js';
 import { getState } from '../core/state.js';
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import {
@@ -49,6 +49,14 @@ import {
   referenceEvidenceDisplayIdentifier,
 } from './reference-evidence-view.js';
 import { GROUPS } from '../data/threats/groups.js';
+import { linkedMeasuresForThreat } from '../measures/netto-plausibility.js';
+import { resolvePlannedMeasureText } from './catalog-measure-text.js';
+import { resolveMeasureExportItems } from './measure-report-tabular.js';
+import {
+  isPlannedRecommendation,
+  plannedMeasureState,
+  plannedMeasureStatusText,
+} from './planned-measure-state.js';
 import { escapeCSV, resolveDocumentVersionLabel } from './utils.js';
 import { THREAT_EXPORT_SCHEMA_VERSION } from '../contracts.js';
 import { getBuildInfo } from '../core/build-info.js';
@@ -691,14 +699,14 @@ function recommendedMitigations(threat, tr) {
   return [];
 }
 
-function compactPlannedItemForExport(item, lang) {
-  const profileId = profileControlIdOf(item);
+function compactPlannedItemForExport(item, threat, lang, state) {
   const compact = {
-    source: profileId ? 'profile' : String(item?.source || '').trim(),
-    text: profileControlTitle(profileId, lang) || String(item?.text || '').trim(),
+    source: profileControlIdOf(item) ? 'profile' : String(item?.source || '').trim(),
+    text: resolvePlannedMeasureText(item, threat, lang),
     status: String(item?.status || '').trim(),
+    statusLabel: plannedMeasureStatusText(state, lang),
     owner: String(item?.owner || '').trim(),
-    dueDate: String(item?.dueDate || '').trim(),
+    dueDate: state.dueDate,
   };
   return Object.fromEntries(Object.entries(compact).filter(([, value]) => value));
 }
@@ -720,23 +728,16 @@ const PLANNED_SOURCE_LABELS = Object.freeze({
   manual: { de: 'Eigene Maßnahme', en: 'Own mitigation' },
 });
 
-const PLANNED_STATUS_LABELS = Object.freeze({
-  open: { de: 'Offen', en: 'Open' },
-  planned: { de: 'Geplant', en: 'Planned' },
-  in_progress: { de: 'In Umsetzung', en: 'In progress' },
-  done: { de: 'Abgeschlossen', en: 'Completed' },
-  completed: { de: 'Abgeschlossen', en: 'Completed' },
-  blocked: { de: 'Blockiert', en: 'Blocked' },
-});
-
 /** Planned mitigations as readable text (text, source, status, owner, due date). */
-function plannedItemsText(items, lang) {
+function plannedItemsText(items, lang, own) {
   const L = (de, en) => (lang === 'en' ? en : de);
   return (Array.isArray(items) ? items : [])
     .map((item) => {
       const details = [
-        labelFrom(PLANNED_SOURCE_LABELS, item.source, lang),
-        labelFrom(PLANNED_STATUS_LABELS, String(item.status || '').toLowerCase(), lang),
+        own && item.source === 'recommended'
+          ? L('Empfehlung', 'Recommendation')
+          : labelFrom(PLANNED_SOURCE_LABELS, item.source, lang),
+        item.statusLabel,
         item.owner ? `${L('Verantwortlich', 'Owner')}: ${item.owner}` : '',
         item.dueDate ? `${L('Fällig', 'Due')}: ${formatPublicDate(item.dueDate, lang)}` : '',
       ].filter(Boolean);
@@ -1054,10 +1055,24 @@ function buildThreatRecord(
   const bandLabel = (view) => (view.band ? resolveBandLabel(view.band, tk, lang) : '');
   const statusId = (view) => (view.showStatus ? view.status : '');
   const statusLabel = (view) => (view.showStatus ? panelStatusLabel(view.status, tk) : '');
-  const plannedItems = readPlannedItems(entry).map((item) =>
-    compactPlannedItemForExport(item, lang),
+  const linkedMeasures = linkedMeasuresForThreat(options.measures, number);
+  const storedItems = readPlannedItems(entry);
+  const plannedItems = storedItems.map((item) =>
+    compactPlannedItemForExport(item, threat, lang, plannedMeasureState(item, threat, linkedMeasures)),
   );
   const recommended = relevant === false ? [] : recommendedMitigations(threat, tr);
+  // Recommendations beside the planned measures, with the register state of one that is in use.
+  const openRecommendations = recommended
+    .map(({ id, text }) => ({ source: 'recommended', controlId: id, text }))
+    .filter((item) => !isPlannedRecommendation(item, threat, storedItems))
+    .map((item) => {
+      const state = plannedMeasureState(item, threat, linkedMeasures);
+      return {
+        text: item.text,
+        statusLabel: state.measure ? plannedMeasureStatusText(state, lang) : '',
+        dueDate: state.dueDate,
+      };
+    });
   const comment = entry?.comment || entry?.massnahmen || '';
   const flags = buildThreatAuditFlags(threat);
   const frameworkReferences = buildThreatReferenceEvidenceRows(threat, { language: lang });
@@ -1141,12 +1156,13 @@ function buildThreatRecord(
       .filter(Boolean)
       .join(LIST_SEPARATOR),
     plannedMitigationDetailsJson: safeJson(plannedItems),
-    plannedMitigationDetails: plannedItemsText(plannedItems, lang),
+    plannedMitigationDetails: plannedItemsText(plannedItems, lang, threat?.custom === true),
     recommendedMitigationCount: recommended.length,
     recommendedMitigations: recommended
       .map((item) => item.text)
       .filter(Boolean)
       .join(LIST_SEPARATOR),
+    openRecommendationsJson: safeJson(openRecommendations),
     riskJustification: readJustification(entry),
     comment,
     privacyRelevant: boolLabel(flags.privacyRelevant, lang),
@@ -1211,6 +1227,7 @@ export function buildThreatExportMatrix(options = {}) {
       : options.profileSelection;
   const exportCreatedAt = options.exportCreatedAt || new Date().toISOString();
   const contextRecord = buildContextRecord(system, lang, project);
+  const measures = resolveMeasureExportItems(options);
   const threats = collectThreats(state, runtimeState, catalog, {
     profileSelection,
     lang,
@@ -1231,6 +1248,7 @@ export function buildThreatExportMatrix(options = {}) {
       exportCreatedAt,
       {
         profileSelection,
+        measures,
       },
     );
   });
@@ -1251,6 +1269,7 @@ export function buildThreatProfileAuditMatrix(options = {}) {
       : options.profileSelection;
   const exportCreatedAt = options.exportCreatedAt || new Date().toISOString();
   const contextRecord = buildContextRecord(system, lang, project);
+  const measures = resolveMeasureExportItems(options);
   const records = catalogThreats(catalog).map((threat) => {
     const entry = chooseEntry(
       readThreatEntry(state, threat.id || threat.number),
@@ -1267,6 +1286,7 @@ export function buildThreatProfileAuditMatrix(options = {}) {
       exportCreatedAt,
       {
         profileSelection,
+        measures,
       },
     );
   });

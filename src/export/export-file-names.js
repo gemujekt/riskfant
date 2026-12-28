@@ -112,6 +112,11 @@ export function exportFileLabel(module, kind, locale) {
   return parts.filter(Boolean).join('-');
 }
 
+/** Part of an export that is written to several files, e.g. "Teil-1-von-3". */
+export function exportFilePart(n, total, locale) {
+  return word('part', exportFileLanguage(locale)).replace('{n}', n).replace('{total}', total);
+}
+
 /** File-name stand-in for an assessment without a system name ("Neues-Assessment"). */
 export function unnamedSystemFileSegment(locale) {
   return word('system.unnamed', exportFileLanguage(locale));

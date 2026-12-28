@@ -45,15 +45,42 @@ export default {
     'v2.risiko.pkg.earlierCatalogBody':
       'Bewertet mit dem Bedrohungskatalog, Stand {date}. Das Assessment wird mit dem aktuellen Katalog weitergeführt; Angaben zu zusammengeführten Bedrohungen erscheinen bei der Bedrohung, in der sie aufgegangen sind.',
     'v2.risiko.aw.bandResidual': '{band} (Restrisiko)',
-    'v2.risiko.aw.bandFlow': 'inhärent\u00a0{inh} → Restrisiko\u00a0{res}',
+    'v2.risiko.aw.bandInherent': '{band} (inhärent)',
+    'v2.risiko.aw.bandInherentCount': 'inhärentes Risiko:\u00a0{n}',
     'v2.risiko.aw.reductionNoMeasure': 'Absenkungen ohne Maßnahmenbeleg',
     'v2.risiko.kpi.noValue': 'noch nicht bewertet',
     'v2.risiko.catalogIo.importSub':
       'Eigener Katalog als JSON-Datei, wird vor der Übernahme geprüft',
     'v2.risiko.catalogIo.exportSub': 'Katalog dieses Assessments als JSON-Datei',
+    'v2.risiko.catalogCheck.refused': 'Der Katalog wurde nicht übernommen.',
+    'v2.risiko.catalogCheck.entry': 'Eintrag {list}',
+    'v2.risiko.catalogCheck.entries': 'Einträge {list}',
+    'v2.risiko.catalogCheck.entriesMore': 'Einträge {list} und {n} weitere',
+    'v2.risiko.catalogCheck.duplicateId': 'Die Kennung {value} kommt mehrfach vor ({where}).',
+    'v2.risiko.catalogCheck.duplicateNumber': 'Die Nummer {value} kommt mehrfach vor ({where}).',
+    'v2.risiko.catalogCheck.noObject': 'Die Angaben zur Bedrohung fehlen ({where}).',
+    'v2.risiko.catalogCheck.noThreats': 'Die Datei enthält keine Bedrohung.',
+    'v2.risiko.catalogCheck.noCatalog': 'Die Datei enthält keinen Bedrohungskatalog.',
+    'v2.risiko.catalogCheck.tooMany': 'Der Katalog enthält mehr als {value} Bedrohungen.',
+    'v2.risiko.catalogCheck.more':
+      'Weitere Angaben passen nicht zum Aufbau eines Bedrohungskatalogs.',
+    'v2.risiko.catalogCheck.unknown':
+      'Die Angaben passen nicht zum Aufbau eines Bedrohungskatalogs. Als Vorlage dient „Aktuellen Katalog exportieren“.',
+    'v2.risiko.catalogCheck.phase':
+      'Unbekannte oder fehlende Phase, übernommen als „Produktion“ ({where})',
+    'v2.risiko.catalogCheck.type':
+      'Unbekannter oder fehlender Risikotyp, übernommen als „Technisch“ ({where})',
+    'v2.risiko.catalogCheck.number':
+      'Nummer fehlt, ist ungültig oder doppelt ({where}), neu vergeben: {value}',
+    'v2.risiko.catalogCheck.name': 'Name fehlt ({where})',
+    'v2.risiko.catalogCheck.measures':
+      'Unvollständige oder überzählige Maßnahmen, nicht übernommen ({where})',
+    'v2.risiko.catalogCheck.references':
+      'Unlesbare oder überzählige Verweise auf Rahmenwerke, nicht übernommen ({where})',
     'v2.risiko.catalogIo.replaceTitle': 'Katalog ersetzen?',
     'v2.risiko.catalogIo.replaceText':
       '„{name}“ mit {n} Bedrohungen wird der Katalog dieses Assessments.',
+    'v2.risiko.catalogIo.replaceAdapted': 'Diese Angaben der Datei werden angepasst:',
     'v2.risiko.catalogIo.replaceResets':
       'Die bisherigen Bewertungen der Katalogbedrohungen werden zurückgesetzt.',
     'v2.risiko.catalogIo.replaceKeepsOwn':
@@ -67,10 +94,19 @@ export default {
     'v2.risiko.catalogIo.releasedNote': 'Verknüpfung beim Katalogwechsel gelöst: {threats}',
     'v2.risiko.catalogIo.replaceSetAside':
       'Zu diesen Bedrohungen gibt es KI-Vorschläge, der neue Katalog enthält die Bedrohungen aber nicht. Die Vorschläge bleiben gespeichert und werden nicht angezeigt, bis ein Katalog mit der Bedrohung übernommen wird:',
+    'v2.risiko.catalogIo.replaceProfile':
+      'Diese Maßnahmen des zugewiesenen Profils sind mit Bedrohungen verknüpft, die der neue Katalog nicht enthält. Dort werden sie nicht mehr angeboten:',
+    'v2.risiko.catalogIo.profileItem': '{title}, verknüpft mit {threats}',
     'v2.risiko.catalogIo.more': 'und {n} weitere',
+    'v2.risiko.catalogIo.shipped': 'Der mitgelieferte Katalog ist wieder aktiv: {n} Bedrohungen.',
+    'v2.risiko.catalogIo.shippedName': 'Mitgelieferter Bedrohungskatalog',
+    'v2.risiko.catalogIo.useShipped': 'Mitgelieferten Katalog verwenden',
+    'v2.risiko.catalogIo.useShippedSub': 'Ersetzt den eigenen Katalog dieses Assessments',
     'v2.risiko.catalogIo.imported': 'Katalog importiert: {n} Bedrohungen geladen.',
     'v2.risiko.catalogIo.importedReset':
       'Bisherige Bewertungen der Katalogbedrohungen wurden zurückgesetzt.',
+    'v2.risiko.catalogIo.rulesNotApplied':
+      'Die Profilregeln der Datei gelten in der Anwendung nicht. Bedrohungen, die der mitgelieferte Katalog nicht enthält, haben keine Empfehlung nach Systemprofil.',
     'v2.risiko.catalogIo.replaceAdvice':
       'Erstellen Sie vorher einen Gesamtexport (JSON), wenn Sie den Stand behalten möchten. Er enthält auch den verwendeten Katalog.',
     'v2.risiko.profile.measures': 'Maßnahmen aus dem Portfolio-Profil',
@@ -91,8 +127,7 @@ export default {
     'v2.risiko.catalogIo.replaceConfirm': 'Katalog übernehmen',
     'v2.risiko.aw.averageOf': 'Durchschnitt aus {n} Bedrohungen',
     'v2.risiko.aw.averageOfOne': 'Durchschnitt aus {n} Bedrohung',
-    'v2.risiko.aw.averageNone': 'Durchschnitt',
-    'v2.risiko.aw.averageSub': 'inhärent → Restrisiko, beide bewertet',
+    'v2.risiko.aw.averageSub': 'inhärent → Restrisiko',
     'v2.risiko.aw.averageHint':
       'Durchschnitt über alle relevanten Bedrohungen, deren inhärentes Risiko und Restrisiko bewertet sind. Der Vergleich rechnet nur mit Bedrohungen, deren Restrisiko in der Basis und im aktuellen Stand bewertet ist; sein Wert kann deshalb abweichen.',
     'v2.risiko.aw.reductionNoMeasureHint':
@@ -107,8 +142,31 @@ export default {
       'Umgesetzte Maßnahmen, deren Wirksamkeit noch geprüft und bestätigt werden muss.',
     'v2.risiko.mr.kpiOverdueHint':
       'Maßnahmen nach ihrem Termin: offene, deren Umsetzung überfällig ist, und umgesetzte, deren Wirksamkeitsprüfung überfällig ist.',
-    'v2.risiko.aw.noResidualYet': 'noch keine bewerteten Restrisiken',
-    'v2.risiko.aw.showOpenInWorkbench': 'Offene Bewertungen in der Bedrohungsliste zeigen',
+    'v2.risiko.aw.showOpenRatings': 'Offene Bewertungen zeigen',
+    'v2.risiko.aw.unratedTitle': 'Noch keine Bewertung',
+    'v2.risiko.aw.unratedText':
+      'Kennzahlen und Matrizen erscheinen, sobald eine der {n} relevanten Bedrohungen bewertet ist.',
+    'v2.risiko.aw.unratedTextOne':
+      'Kennzahlen und Matrizen erscheinen, sobald die relevante Bedrohung bewertet ist.',
+    'v2.risiko.aw.allNotRelevantText':
+      'Alle Bedrohungen dieses Assessments sind als nicht relevant entschieden. Es gibt deshalb kein Risiko zu bewerten.',
+    'v2.risiko.aw.partial':
+      '{open} von {n} relevanten Bedrohungen sind noch nicht vollständig bewertet.',
+    'v2.risiko.aw.partialOne':
+      '1 von {n} relevanten Bedrohungen ist noch nicht vollständig bewertet.',
+    'v2.risiko.aw.partialOnly': 'Die relevante Bedrohung ist noch nicht vollständig bewertet.',
+    'v2.risiko.aw.partialResidualAll':
+      'Das Restrisiko ist noch nicht bewertet. Die Auswertung enthält nur vorhandene Werte.',
+    'v2.risiko.aw.partialInherentAll':
+      'Das inhärente Risiko ist noch nicht bewertet. Die Auswertung enthält nur vorhandene Werte.',
+    'v2.risiko.aw.partialBoth':
+      'Es fehlen das Restrisiko bei {residual} und das inhärente Risiko bei {inherent}. Die Auswertung enthält nur vorhandene Werte.',
+    'v2.risiko.aw.partialResidual':
+      'Es fehlt das Restrisiko bei {residual}. Die Auswertung enthält nur vorhandene Werte.',
+    'v2.risiko.aw.partialInherent':
+      'Es fehlt das inhärente Risiko bei {inherent}. Die Auswertung enthält nur vorhandene Werte.',
+    'v2.risiko.aw.mapNone.inherent': 'Noch kein inhärentes Risiko bewertet.',
+    'v2.risiko.aw.mapNone.residual': 'Noch kein Restrisiko bewertet.',
     'v2.risiko.aw.totalRiskFrom': 'Gesamtrisiko aus',
     'v2.risiko.aw.cellShowsCount': ', Zelle zeigt die Anzahl',
     'v2.risiko.aw.cellLegend':
@@ -117,6 +175,7 @@ export default {
     'v2.risiko.aw.filterInherent': 'Inhärentes Risiko: {yAxis} {y}, {xAxis} {x}',
     'v2.risiko.aw.filterResidual': 'Restrisiko: {yAxis} {y}, {xAxis} {x}',
     'v2.risiko.aw.filterBand': 'Restrisiko {band}',
+    'v2.risiko.aw.filterBandInherent': 'Inhärentes Risiko {band}',
     'v2.risiko.basis.implemented': 'Umgesetzt',
     'v2.risiko.col.number': 'Nummer',
     'v2.risiko.col.threat': 'Bedrohung',
@@ -146,6 +205,9 @@ export default {
     'v2.risiko.count.relevantOne': '{n} relevante Bedrohung',
     'v2.risiko.count.relevantOther': '{n} relevante Bedrohungen',
     'v2.risiko.catalog.legendBaseAll': 'Standardkatalog ({n} im Katalog, alle aktiv)',
+    'v2.risiko.catalog.legendOwnAll': 'Eigener Katalog ({n} im Katalog, alle aktiv)',
+    'v2.risiko.catalog.profileNote':
+      'Das Systemprofil empfiehlt Bedrohungen und blendet keine aus.',
     'v2.risiko.catalog.menu': 'Katalog',
     'v2.risiko.catalog.threatCatalog': 'Bedrohungskatalog',
     'v2.risiko.catalog.createOwn': 'Eigene Bedrohung anlegen …',
@@ -187,7 +249,9 @@ export default {
     'v2.risiko.catalogCount.phases': 'Phasen',
     'v2.risiko.catalogCount.frameworks': 'Rahmenwerke',
     'v2.risiko.catalogCount.profiles': 'Profile',
-    'v2.risiko.catalog.info': '{id}, Version {version}, Stand {date}',
+    'v2.risiko.catalog.infoVersion': 'Version {version}',
+    'v2.risiko.catalog.infoDate': 'Stand {date}',
+    'v2.risiko.catalog.ownCount': '{n} Bedrohungen im eigenen Katalog',
     'v2.risiko.catalog.baseCount': '{n} Bedrohungen im Standardkatalog',
     'v2.risiko.catalog.counters': 'Katalogzähler',
     'v2.risiko.catalog.standards': 'Referenzierte Standards',
@@ -223,13 +287,16 @@ export default {
     'v2.risiko.cmp.fromFile': 'Basis aus Datei',
     'v2.risiko.cmp.fromHistory': 'Basis aus dem Versionsverlauf',
     'v2.risiko.cmp.fromHistoryText':
-      'Halten Sie den aktuellen Stand als Basis fest, um spätere Änderungen gegen ihn zu vergleichen. Die Basis wird im Assessment gespeichert (automatische Speicherung, Projektdatei, kombinierter Export).',
+      'Halten Sie den aktuellen Stand als Basis fest, um spätere Änderungen gegen ihn zu vergleichen. Die Basis wird im Assessment gespeichert (automatische Speicherung, Projektdatei, Gesamtexport).',
     'v2.risiko.cmp.fromHistoryTextProject':
       'Halten Sie den aktuellen Stand als Basis fest, um spätere Änderungen gegen ihn zu vergleichen. Die Basis wird im Assessment gespeichert (automatische Speicherung und Projektdatei).',
     'v2.risiko.cmp.selectFile': 'Projektdatei (.ai-risk-project.json) oder JSON-Export auswählen',
     'v2.risiko.cmp.selectProjectFile': 'Projektdatei (.ai-risk-project.json) auswählen',
     'v2.risiko.cmp.calcFailed':
       'Der Vergleich konnte nicht berechnet werden. Prüfen Sie den geladenen Vergleichsstand.',
+    'v2.risiko.cmp.backChains': 'Zurück zu den Wirkungsketten',
+    'v2.risiko.cmp.nothingToCapture':
+      'Noch ist keine Bedrohung entschieden. Entscheiden und bewerten Sie zuerst Bedrohungen, dann lässt sich der Stand als Vergleichsbasis festhalten.',
     'v2.risiko.cmp.captureCurrent': 'Aktuellen Stand ({version}) als Basis festhalten',
     'v2.risiko.cmp.savedVersions': 'Gespeicherte Versionen',
     'v2.risiko.cmp.noSnapshotInVersion':
@@ -239,7 +306,7 @@ export default {
     'v2.risiko.cmp.noVersions': 'Noch keine gespeicherten Versionen.',
     'v2.risiko.cmp.emptyTitle': 'Noch keine Vergleichsbasis',
     'v2.risiko.cmp.emptyText':
-      'Laden Sie eine frühere Projektdatei oder einen kombinierten Export, oder halten Sie den aktuellen Stand als Basis fest.',
+      'Laden Sie eine frühere Projektdatei oder einen Gesamtexport, oder halten Sie den aktuellen Stand als Basis fest.',
     'v2.risiko.cmp.emptyTextProject':
       'Laden Sie eine frühere Projektdatei, oder halten Sie den aktuellen Stand als Basis fest.',
     'v2.risiko.cmp.baseline': 'Vergleichsbasis',
@@ -316,10 +383,6 @@ export default {
     'v2.risiko.detail.noCatalogRecs': 'Keine Katalogempfehlungen hinterlegt.',
     'v2.risiko.detail.individual': 'Individuell',
     'v2.risiko.detail.plannedStatus': 'Status {status}',
-    'v2.risiko.plannedStatus.open': 'offen',
-    'v2.risiko.plannedStatus.inProgress': 'in Umsetzung',
-    'v2.risiko.plannedStatus.done': 'umgesetzt',
-    'v2.risiko.plannedStatus.blocked': 'blockiert',
     'v2.risiko.detail.individualMeasure': 'Eigene Maßnahme hinzufügen',
     'v2.risiko.detail.plannedOnly': '{n} vorgemerkt',
     'v2.risiko.detail.linkedInRegister': '{n} im Maßnahmen-Register',
@@ -372,11 +435,6 @@ export default {
     'v2.risiko.exp.pdf.c9': 'Rechtliche Hinweise',
     'v2.risiko.exp.pdfDe': 'PDF herunterladen (DE)',
     'v2.risiko.exp.pdfEn': 'PDF herunterladen (EN)',
-    'v2.risiko.exp.docx.c1': 'Deckblatt und aktualisierbares Inhaltsverzeichnis',
-    'v2.risiko.exp.docx.c2':
-      '1. Analyse & Bedrohungen: Restrisiko-Posture, Prüfhinweis, Risikomatrix, Audit-Tabelle (8 Spalten, Querformat), verknüpfte Maßnahmen, Bedrohungsreferenzen',
-    'v2.risiko.exp.docx.c3': 'EU AI Act und DSGVO je nach Auswahl',
-    'v2.risiko.exp.docx.c4': 'Wichtiger rechtlicher Hinweis mit Provenienz',
     'v2.risiko.exp.json.c1':
       'Rahmen: exportType, schemaVersion, generator, riskModel, contentVersion',
     'v2.risiko.exp.json.c6': 'Kundenprojektion: interne Evidenz-/Control-Metadaten entfernt',
@@ -393,18 +451,10 @@ export default {
       'Exportiert die gefilterte, sortierte Sicht des Maßnahmen-Registers (Spalten mit englischen Rohschlüsseln).',
     'v2.risiko.exp.reg.b2': 'Umfang folgt den Filtern im Register',
     'v2.risiko.exp.reg.open': 'Register öffnen',
-    'v2.risiko.exp.selectModule': 'Bitte mindestens ein Modul auswählen.',
-    'v2.risiko.exp.docx.liveCombined': 'Es wird erzeugt: 1 kombiniertes Dokument.',
-    'v2.risiko.exp.docx.livePerOne': 'Es wird {n} Dokument erzeugt.',
-    'v2.risiko.exp.docx.livePerOther': 'Es werden {n} Dokumente erzeugt, eines je Modul.',
     'v2.risiko.exp.docx.title': 'Word-Bericht erstellen',
-    'v2.risiko.exp.docx.sub':
-      'Stellen Sie Ihren Word-Bericht zusammen: Module auswählen, eine kombinierte Datei oder eine je Modul, und die Berichtssprache.',
-    'v2.risiko.exp.docx.modules': 'Module',
     'v2.risiko.exp.docx.output': 'Ausgabe',
     'v2.risiko.exp.docx.combined': 'Kombiniert: ein Word-Dokument',
     'v2.risiko.exp.docx.perModule': 'Je Modul: ein Dokument pro Modul',
-    'v2.risiko.exp.docx.language': 'Berichtssprache',
     'v2.risiko.exp.german': 'Deutsch',
     'v2.risiko.exp.english': 'Englisch',
     'v2.risiko.action.cancel': 'Abbrechen',
@@ -555,6 +605,8 @@ export default {
     'v2.risiko.nav.noRelevantThreats': 'Noch keine relevanten Bedrohungen',
     'v2.risiko.nav.allNotRelevant': 'Keine relevanten Bedrohungen',
     'v2.risiko.nav.resultsUndecided': '{text}, {open} nicht entschieden',
+    'v2.risiko.nav.resultsUnrated': '{n} relevant, Restrisiko noch nicht bewertet',
+    'v2.risiko.nav.bandSoFar': 'bisher {band}',
     'v2.risiko.nav.resultsStatus': '{n} relevant, höchstes Restrisiko {band}',
     'v2.risiko.nav.resultsStatusNoteOne':
       '{n} relevant, höchstes Restrisiko {band}, {notes} Prüfhinweis',
@@ -574,6 +626,8 @@ export default {
       '{open} offen, {n} Wirksamkeitsprüfungen überfällig',
     'v2.risiko.nav.measuresImplemented': '{n} umgesetzt, Wirksamkeit offen',
     'v2.risiko.nav.measuresDone': 'Alle abgeschlossen',
+    'v2.risiko.nav.evidenceExpired': '{n} Nachweise abgelaufen',
+    'v2.risiko.nav.evidenceExpiredOne': '1 Nachweis abgelaufen',
     'v2.risiko.nav.noMeasures': 'Noch keine Maßnahmen im Register',
     'v2.risiko.checkpoint.label': 'KI-Risiko-Check, relevante Bedrohungen ohne Maßnahme',
     'v2.risiko.checkpoint.detail': 'Bedrohung #{id}',
@@ -589,6 +643,7 @@ export default {
     'v2.risiko.tile.residualRisk': 'Restrisiko',
     'v2.risiko.tile.topResidual': 'Höchste Restrisiken',
     'v2.risiko.tile.noResidual': 'Noch keine bewerteten Restrisiken.',
+    'v2.risiko.tile.unrated': '{n} noch nicht bewertet',
     'v2.risiko.tile.reductionsOne': '{n} Absenkung ohne Maßnahmenbeleg',
     'v2.risiko.tile.reductionsOther': '{n} Absenkungen ohne Maßnahmenbeleg',
     'v2.risiko.tile.doneOrVerified': '{n} umgesetzt oder geprüft',
@@ -611,8 +666,6 @@ export default {
     'v2.risiko.measures.reviewsOverdueOne': '{n} Wirksamkeitsprüfung überfällig',
     'v2.risiko.next.baseline': 'Vergleichsbasis festhalten, um Änderungen nachzuweisen',
     'v2.risiko.next.baselineAction': 'Zum Vergleich',
-    'v2.risiko.next.complete': 'Bewertung vollständig: Bericht exportieren',
-    'v2.risiko.next.completeAction': 'Exporte & Berichte',
     'v2.risiko.riskModel.standard': 'Standardmodell',
     'v2.risiko.riskModel.matrix3x3': 'Matrix 3 × 3',
     'v2.risiko.riskModel.compact': 'Kompaktmodell',
@@ -651,7 +704,17 @@ export default {
     'v2.risiko.mr.selectNone': 'Keine',
     'v2.risiko.mr.selectAll': 'Alle',
     'v2.risiko.mr.ownerPlh': 'vorbelegt mit der risikoverantwortlichen Person',
+    'v2.risiko.mr.threats': 'Verknüpfte Bedrohungen',
+    'v2.risiko.mr.threatsNone': 'Keine Bedrohung verknüpft',
+    'v2.risiko.mr.threatsMore': 'Weitere Bedrohung verknüpfen',
+    'v2.risiko.mr.threatsRelevant': 'Relevante Bedrohungen',
+    'v2.risiko.mr.threatsOther': 'Übrige Bedrohungen',
+    'v2.risiko.mr.threatsRemove': 'Verknüpfung entfernen: {name}',
+    'v2.risiko.mr.threatsHint':
+      'Nur an verknüpften Bedrohungen belegt die Maßnahme nach ihrer Umsetzung ein niedrigeres Restrisiko.',
+    'v2.risiko.mr.unknownMeasure': 'Die Maßnahme {id} gibt es in diesem Assessment nicht.',
     'v2.risiko.mr.createdToast': 'Maßnahme angelegt.',
+    'v2.risiko.mr.unsaved': 'Eingabe nicht gespeichert',
     'v2.risiko.mr.savedToast': 'Maßnahme gespeichert.',
     'v2.risiko.mr.you': 'Sie',
     'v2.risiko.mr.rejectReason': 'Begründung für die Ablehnung',
@@ -698,6 +761,8 @@ export default {
     'v2.risiko.wb.sortRes': 'Restrisiko absteigend',
     'v2.risiko.wb.sortInh': 'Inhärentes Risiko absteigend',
     'v2.risiko.wb.sortTodo': 'Offene zuerst',
+    'v2.risiko.wb.unknownThreat':
+      'Die Bedrohung #{id} gibt es in diesem Assessment nicht. Angezeigt wird eine andere.',
     'v2.risiko.wb.qMissing': 'Nicht entschieden',
     'v2.risiko.wb.qInherentOpen': 'Inhärent offen',
     'v2.risiko.wb.qResidualOpen': 'Restrisiko offen',
@@ -786,11 +851,11 @@ export default {
       'Entscheidung erforderlich: {n} Restrisiko ist hoch oder kritisch.',
     'v2.risiko.aw.resultDecideOther':
       'Entscheidung erforderlich: {n} Restrisiken sind hoch oder kritisch, davon {crit} kritisch.',
+    'v2.risiko.aw.resultDecideHigh': 'Entscheidung erforderlich: {n} Restrisiken sind hoch.',
     'v2.risiko.aw.resultNone': 'Kein bewertetes Restrisiko ist hoch oder kritisch.',
     'v2.risiko.aw.resultPreliminary':
       'Vorläufig: Unter den bisher bewerteten Restrisiken ist keines hoch oder kritisch.',
     'v2.risiko.aw.openUndecided': 'Ohne Entscheidung zur Relevanz: {n}.',
-    'v2.risiko.aw.openUnassessed': 'Relevant ohne vollständige Bewertung: {n}.',
     'v2.risiko.aw.aboveInherentNote': 'Restrisiko höher',
     'v2.risiko.detail.residualAboveInherent':
       'Das Restrisiko liegt über dem inhärenten Risiko. Maßnahmen senken ein Risiko in der Regel. Prüfen Sie die Werte oder halten Sie den Grund in der Begründung fest.',
@@ -799,11 +864,6 @@ export default {
     'v2.risiko.cmp.changeInherent': 'Inhärentes Risiko: {from} → {to}',
     'v2.risiko.cmp.changeValues': 'Bewertung geändert',
     'v2.risiko.cmp.filterChanged': 'Geändert',
-    'v2.risiko.aw.nextDecide':
-      'Nächster Schritt: diese Restrisiken formal akzeptieren oder weitere Maßnahmen planen.',
-    'v2.risiko.aw.nextComplete': 'Nächster Schritt: die offenen Bewertungen abschließen.',
-    'v2.risiko.aw.nextExport': 'Nächster Schritt: Bericht exportieren.',
-    'v2.risiko.aw.decideAction': 'Hohe und kritische Restrisiken zeigen',
     'v2.risiko.aw.filterDecide': 'Restrisiko hoch oder kritisch',
     'v2.risiko.col.measuresRegister': 'Status im Register',
     'v2.risiko.col.measuresPlanned': 'Verknüpfte Maßnahme',
@@ -847,14 +907,40 @@ export default {
     'v2.risiko.pkg.earlierCatalogBody':
       'Assessed with the threat catalog as of {date}. The assessment continues with the current catalog; details on merged threats appear at the threat they were merged into.',
     'v2.risiko.aw.bandResidual': '{band} (residual\u00a0risk)',
-    'v2.risiko.aw.bandFlow': 'inherent\u00a0{inh} → residual\u00a0{res}',
+    'v2.risiko.aw.bandInherent': '{band} (inherent\u00a0risk)',
+    'v2.risiko.aw.bandInherentCount': 'inherent risk:\u00a0{n}',
     'v2.risiko.aw.reductionNoMeasure': 'Reductions without measure evidence',
     'v2.risiko.kpi.noValue': 'not rated yet',
     'v2.risiko.catalogIo.importSub': 'Own catalog as a JSON file, checked before it is applied',
     'v2.risiko.catalogIo.exportSub': 'Catalog of this assessment as a JSON file',
+    'v2.risiko.catalogCheck.refused': 'The catalog was not applied.',
+    'v2.risiko.catalogCheck.entry': 'entry {list}',
+    'v2.risiko.catalogCheck.entries': 'entries {list}',
+    'v2.risiko.catalogCheck.entriesMore': 'entries {list} and {n} more',
+    'v2.risiko.catalogCheck.duplicateId':
+      'The identifier {value} occurs more than once ({where}).',
+    'v2.risiko.catalogCheck.duplicateNumber':
+      'The number {value} occurs more than once ({where}).',
+    'v2.risiko.catalogCheck.noObject': 'The details of the threat are missing ({where}).',
+    'v2.risiko.catalogCheck.noThreats': 'The file contains no threat.',
+    'v2.risiko.catalogCheck.noCatalog': 'The file contains no threat catalog.',
+    'v2.risiko.catalogCheck.tooMany': 'The catalog contains more than {value} threats.',
+    'v2.risiko.catalogCheck.more': 'Further details do not fit the structure of a threat catalog.',
+    'v2.risiko.catalogCheck.unknown':
+      'The details do not fit the structure of a threat catalog. “Export current catalog” gives you a template.',
+    'v2.risiko.catalogCheck.phase': 'Unknown or missing phase, applied as “Production” ({where})',
+    'v2.risiko.catalogCheck.type':
+      'Unknown or missing risk type, applied as “Technical” ({where})',
+    'v2.risiko.catalogCheck.number':
+      'Number missing, invalid or used twice ({where}), newly assigned: {value}',
+    'v2.risiko.catalogCheck.name': 'Name missing ({where})',
+    'v2.risiko.catalogCheck.measures': 'Incomplete or surplus measures, not applied ({where})',
+    'v2.risiko.catalogCheck.references':
+      'Unreadable or surplus references to frameworks, not applied ({where})',
     'v2.risiko.catalogIo.replaceTitle': 'Replace the catalog?',
     'v2.risiko.catalogIo.replaceText':
       '“{name}” with {n} threats becomes the catalog of this assessment.',
+    'v2.risiko.catalogIo.replaceAdapted': 'These details of the file are adapted:',
     'v2.risiko.catalogIo.replaceResets':
       'The previous evaluations of the catalog threats are reset.',
     'v2.risiko.catalogIo.replaceKeepsOwn': 'Own threats keep their evaluations.',
@@ -867,10 +953,19 @@ export default {
     'v2.risiko.catalogIo.releasedNote': 'Link released when the catalog was replaced: {threats}',
     'v2.risiko.catalogIo.replaceSetAside':
       'There are AI proposals for these threats, but the new catalog does not contain the threats. The proposals stay stored and are not shown until a catalog with the threat is applied:',
+    'v2.risiko.catalogIo.replaceProfile':
+      'These measures of the assigned profile are linked to threats that the new catalog does not contain. They are no longer offered there:',
+    'v2.risiko.catalogIo.profileItem': '{title}, linked to {threats}',
     'v2.risiko.catalogIo.more': 'and {n} more',
+    'v2.risiko.catalogIo.shipped': 'The shipped catalog is active again: {n} threats.',
+    'v2.risiko.catalogIo.shippedName': 'Shipped threat catalog',
+    'v2.risiko.catalogIo.useShipped': 'Use shipped catalog',
+    'v2.risiko.catalogIo.useShippedSub': 'Replaces the custom catalog of this assessment',
     'v2.risiko.catalogIo.imported': 'Catalog imported: {n} threats loaded.',
     'v2.risiko.catalogIo.importedReset':
       'Previous evaluations of the catalog threats were reset.',
+    'v2.risiko.catalogIo.rulesNotApplied':
+      'The profile rules of the file do not apply in the application. Threats that are not part of the shipped catalog have no recommendation by system profile.',
     'v2.risiko.catalogIo.replaceAdvice':
       'Create a full export (JSON) first if you want to keep the current state. It also contains the catalog in use.',
     'v2.risiko.profile.measures': 'Measures from the portfolio profile',
@@ -891,8 +986,7 @@ export default {
     'v2.risiko.catalogIo.replaceConfirm': 'Apply catalog',
     'v2.risiko.aw.averageOf': 'Mean of {n} threats',
     'v2.risiko.aw.averageOfOne': 'Mean of {n} threat',
-    'v2.risiko.aw.averageNone': 'Mean',
-    'v2.risiko.aw.averageSub': 'inherent → residual risk, both assessed',
+    'v2.risiko.aw.averageSub': 'inherent → residual risk',
     'v2.risiko.aw.averageHint':
       'Mean over all relevant threats whose inherent risk and residual risk are assessed. The comparison only uses threats whose residual risk is assessed in the baseline and in the current state, so its value can differ.',
     'v2.risiko.aw.reductionNoMeasureHint':
@@ -907,8 +1001,29 @@ export default {
       'Implemented measures whose effectiveness still has to be reviewed and confirmed.',
     'v2.risiko.mr.kpiOverdueHint':
       'Measures past their date: open ones whose implementation is overdue and implemented ones whose effectiveness review is overdue.',
-    'v2.risiko.aw.noResidualYet': 'no residual risks assessed yet',
-    'v2.risiko.aw.showOpenInWorkbench': 'Show open ratings in the threat list',
+    'v2.risiko.aw.showOpenRatings': 'Show open ratings',
+    'v2.risiko.aw.unratedTitle': 'No rating yet',
+    'v2.risiko.aw.unratedText':
+      'Key figures and matrices appear once one of the {n} relevant threats is rated.',
+    'v2.risiko.aw.unratedTextOne':
+      'Key figures and matrices appear once the relevant threat is rated.',
+    'v2.risiko.aw.allNotRelevantText':
+      'All threats of this assessment are decided as not relevant, so there is no risk to rate.',
+    'v2.risiko.aw.partial': '{open} of {n} relevant threats are not fully rated yet.',
+    'v2.risiko.aw.partialOne': '1 of {n} relevant threats is not fully rated yet.',
+    'v2.risiko.aw.partialOnly': 'The relevant threat is not fully rated yet.',
+    'v2.risiko.aw.partialResidualAll':
+      'The residual risk is not rated yet. The results contain only the values that exist.',
+    'v2.risiko.aw.partialInherentAll':
+      'The inherent risk is not rated yet. The results contain only the values that exist.',
+    'v2.risiko.aw.partialBoth':
+      'Missing ratings: residual risk for {residual}, inherent risk for {inherent}. The results contain only the values that exist.',
+    'v2.risiko.aw.partialResidual':
+      'Missing ratings: residual risk for {residual}. The results contain only the values that exist.',
+    'v2.risiko.aw.partialInherent':
+      'Missing ratings: inherent risk for {inherent}. The results contain only the values that exist.',
+    'v2.risiko.aw.mapNone.inherent': 'No inherent risk rated yet.',
+    'v2.risiko.aw.mapNone.residual': 'No residual risk rated yet.',
     'v2.risiko.aw.totalRiskFrom': 'Total risk from',
     'v2.risiko.aw.cellShowsCount': ', the cell shows the count',
     'v2.risiko.aw.cellLegend':
@@ -917,6 +1032,7 @@ export default {
     'v2.risiko.aw.filterInherent': 'Inherent risk: {yAxis} {y}, {xAxis} {x}',
     'v2.risiko.aw.filterResidual': 'Residual risk: {yAxis} {y}, {xAxis} {x}',
     'v2.risiko.aw.filterBand': 'Residual risk {band}',
+    'v2.risiko.aw.filterBandInherent': 'Inherent risk {band}',
     'v2.risiko.basis.implemented': 'Implemented',
     'v2.risiko.col.number': 'Number',
     'v2.risiko.col.threat': 'Threat',
@@ -946,6 +1062,8 @@ export default {
     'v2.risiko.count.relevantOne': '{n} relevant threat',
     'v2.risiko.count.relevantOther': '{n} relevant threats',
     'v2.risiko.catalog.legendBaseAll': 'Standard catalog ({n} in the catalog, all active)',
+    'v2.risiko.catalog.legendOwnAll': 'Own catalog ({n} in the catalog, all active)',
+    'v2.risiko.catalog.profileNote': 'The system profile recommends threats and hides none.',
     'v2.risiko.catalog.menu': 'Catalog',
     'v2.risiko.catalog.threatCatalog': 'Threat catalog',
     'v2.risiko.catalog.createOwn': 'Create own threat …',
@@ -987,7 +1105,9 @@ export default {
     'v2.risiko.catalogCount.phases': 'phases',
     'v2.risiko.catalogCount.frameworks': 'frameworks',
     'v2.risiko.catalogCount.profiles': 'profiles',
-    'v2.risiko.catalog.info': '{id}, version {version}, as of {date}',
+    'v2.risiko.catalog.infoVersion': 'version {version}',
+    'v2.risiko.catalog.infoDate': 'as of {date}',
+    'v2.risiko.catalog.ownCount': '{n} threats in the own catalog',
     'v2.risiko.catalog.baseCount': '{n} threats in the standard catalog',
     'v2.risiko.catalog.counters': 'Catalog counts',
     'v2.risiko.catalog.standards': 'Referenced standards',
@@ -1024,13 +1144,16 @@ export default {
     'v2.risiko.cmp.fromFile': 'Baseline from file',
     'v2.risiko.cmp.fromHistory': 'Baseline from the version history',
     'v2.risiko.cmp.fromHistoryText':
-      'Capture the current state as a baseline to compare later changes against it. The baseline is saved in the assessment (autosave, project file, combined export).',
+      'Capture the current state as a baseline to compare later changes against it. The baseline is saved in the assessment (autosave, project file, full export).',
     'v2.risiko.cmp.fromHistoryTextProject':
       'Capture the current state as a baseline to compare later changes against it. The baseline is saved in the assessment (autosave and project file).',
     'v2.risiko.cmp.selectFile': 'Select a project file (.ai-risk-project.json) or a JSON export',
     'v2.risiko.cmp.selectProjectFile': 'Select a project file (.ai-risk-project.json)',
     'v2.risiko.cmp.calcFailed':
       'The comparison could not be calculated. Check the loaded baseline.',
+    'v2.risiko.cmp.backChains': 'Back to threat chains',
+    'v2.risiko.cmp.nothingToCapture':
+      'No threat is decided yet. Decide and assess threats first, then the state can be captured as a baseline.',
     'v2.risiko.cmp.captureCurrent': 'Capture current state ({version}) as baseline',
     'v2.risiko.cmp.savedVersions': 'Saved versions',
     'v2.risiko.cmp.noSnapshotInVersion':
@@ -1040,7 +1163,7 @@ export default {
     'v2.risiko.cmp.noVersions': 'No saved versions yet.',
     'v2.risiko.cmp.emptyTitle': 'No comparison baseline yet',
     'v2.risiko.cmp.emptyText':
-      'Load an earlier project file or a combined export, or capture the current state as a baseline.',
+      'Load an earlier project file or a full export, or capture the current state as a baseline.',
     'v2.risiko.cmp.emptyTextProject':
       'Load an earlier project file, or capture the current state as a baseline.',
     'v2.risiko.cmp.baseline': 'Comparison baseline',
@@ -1116,10 +1239,6 @@ export default {
     'v2.risiko.detail.noCatalogRecs': 'No catalog recommendations available.',
     'v2.risiko.detail.individual': 'Individual',
     'v2.risiko.detail.plannedStatus': 'Status {status}',
-    'v2.risiko.plannedStatus.open': 'open',
-    'v2.risiko.plannedStatus.inProgress': 'in progress',
-    'v2.risiko.plannedStatus.done': 'implemented',
-    'v2.risiko.plannedStatus.blocked': 'blocked',
     'v2.risiko.detail.individualMeasure': 'Add own measure',
     'v2.risiko.detail.plannedOnly': '{n} planned',
     'v2.risiko.detail.linkedInRegister': '{n} in the measures register',
@@ -1170,11 +1289,6 @@ export default {
     'v2.risiko.exp.pdf.c9': 'Legal notices',
     'v2.risiko.exp.pdfDe': 'Download PDF (DE)',
     'v2.risiko.exp.pdfEn': 'Download PDF (EN)',
-    'v2.risiko.exp.docx.c1': 'Cover page and updatable table of contents',
-    'v2.risiko.exp.docx.c2':
-      '1. Analysis & threats: residual risk posture, review note, risk matrix, audit table (8 columns, landscape), linked measures, threat references',
-    'v2.risiko.exp.docx.c3': 'EU AI Act and GDPR depending on the selection',
-    'v2.risiko.exp.docx.c4': 'Important legal notice with provenance',
     'v2.risiko.exp.json.c1':
       'Frame: exportType, schemaVersion, generator, riskModel, contentVersion',
     'v2.risiko.exp.json.c6': 'Customer projection: internal evidence and control metadata removed',
@@ -1191,18 +1305,10 @@ export default {
       'Exports the filtered, sorted view of the Measures register (columns with raw English keys).',
     'v2.risiko.exp.reg.b2': 'Scope follows the filters in the register',
     'v2.risiko.exp.reg.open': 'Open register',
-    'v2.risiko.exp.selectModule': 'Select at least one module.',
-    'v2.risiko.exp.docx.liveCombined': 'Will be created: 1 combined document.',
-    'v2.risiko.exp.docx.livePerOne': '{n} document will be created.',
-    'v2.risiko.exp.docx.livePerOther': '{n} documents will be created, one per module.',
     'v2.risiko.exp.docx.title': 'Create Word report',
-    'v2.risiko.exp.docx.sub':
-      'Put together your Word report: select modules, one combined file or one per module, and the report language.',
-    'v2.risiko.exp.docx.modules': 'Modules',
     'v2.risiko.exp.docx.output': 'Output',
     'v2.risiko.exp.docx.combined': 'Combined: one Word document',
     'v2.risiko.exp.docx.perModule': 'Per module: one document per module',
-    'v2.risiko.exp.docx.language': 'Report language',
     'v2.risiko.exp.german': 'German',
     'v2.risiko.exp.english': 'English',
     'v2.risiko.action.cancel': 'Cancel',
@@ -1351,6 +1457,8 @@ export default {
     'v2.risiko.nav.noRelevantThreats': 'No relevant threats yet',
     'v2.risiko.nav.allNotRelevant': 'No relevant threats',
     'v2.risiko.nav.resultsUndecided': '{text}, {open} not decided',
+    'v2.risiko.nav.resultsUnrated': '{n} relevant, residual risk not rated yet',
+    'v2.risiko.nav.bandSoFar': '{band} so far',
     'v2.risiko.nav.resultsStatus': '{n} relevant, highest residual risk {band}',
     'v2.risiko.nav.resultsStatusNoteOne':
       '{n} relevant, highest residual risk {band}, {notes} review note',
@@ -1369,6 +1477,8 @@ export default {
       '{open} open, {n} effectiveness reviews overdue',
     'v2.risiko.nav.measuresImplemented': '{n} implemented, effectiveness not yet verified',
     'v2.risiko.nav.measuresDone': 'All completed',
+    'v2.risiko.nav.evidenceExpired': '{n} pieces of evidence expired',
+    'v2.risiko.nav.evidenceExpiredOne': '1 piece of evidence expired',
     'v2.risiko.nav.noMeasures': 'No measures yet in the register',
     'v2.risiko.checkpoint.label': 'AI Risk Check, relevant threats without a measure',
     'v2.risiko.checkpoint.detail': 'Threat #{id}',
@@ -1384,6 +1494,7 @@ export default {
     'v2.risiko.tile.residualRisk': 'Residual risk',
     'v2.risiko.tile.topResidual': 'Highest residual risks',
     'v2.risiko.tile.noResidual': 'No residual risks assessed yet.',
+    'v2.risiko.tile.unrated': '{n} not rated yet',
     'v2.risiko.tile.reductionsOne': '{n} reduction without measure evidence',
     'v2.risiko.tile.reductionsOther': '{n} reductions without measure evidence',
     'v2.risiko.tile.doneOrVerified': '{n} implemented or verified',
@@ -1406,8 +1517,6 @@ export default {
     'v2.risiko.measures.reviewsOverdueOne': '{n} effectiveness review overdue',
     'v2.risiko.next.baseline': 'Capture a comparison baseline to document changes',
     'v2.risiko.next.baselineAction': 'Go to comparison',
-    'v2.risiko.next.complete': 'Assessment complete: export the report',
-    'v2.risiko.next.completeAction': 'Exports & reports',
     'v2.risiko.riskModel.standard': 'Standard model',
     'v2.risiko.riskModel.matrix3x3': '3 × 3 matrix',
     'v2.risiko.riskModel.compact': 'Compact model',
@@ -1446,7 +1555,17 @@ export default {
     'v2.risiko.mr.selectNone': 'None',
     'v2.risiko.mr.selectAll': 'All',
     'v2.risiko.mr.ownerPlh': 'prefilled with the risk owner',
+    'v2.risiko.mr.threats': 'Linked threats',
+    'v2.risiko.mr.threatsNone': 'No threat linked',
+    'v2.risiko.mr.threatsMore': 'Link another threat',
+    'v2.risiko.mr.threatsRelevant': 'Relevant threats',
+    'v2.risiko.mr.threatsOther': 'Other threats',
+    'v2.risiko.mr.threatsRemove': 'Remove link: {name}',
+    'v2.risiko.mr.threatsHint':
+      'Once implemented, the measure supports a lower residual risk only at the threats it is linked to.',
+    'v2.risiko.mr.unknownMeasure': 'Measure {id} does not exist in this assessment.',
     'v2.risiko.mr.createdToast': 'Measure created.',
+    'v2.risiko.mr.unsaved': 'Unsaved input',
     'v2.risiko.mr.savedToast': 'Measure saved.',
     'v2.risiko.mr.you': 'You',
     'v2.risiko.mr.rejectReason': 'Reason for the rejection',
@@ -1492,6 +1611,8 @@ export default {
     'v2.risiko.wb.sortRes': 'Residual risk descending',
     'v2.risiko.wb.sortInh': 'Inherent risk descending',
     'v2.risiko.wb.sortTodo': 'Open first',
+    'v2.risiko.wb.unknownThreat':
+      'Threat #{id} does not exist in this assessment. Another one is shown.',
     'v2.risiko.wb.qMissing': 'Not decided',
     'v2.risiko.wb.qInherentOpen': 'Inherent open',
     'v2.risiko.wb.qResidualOpen': 'Residual risk open',
@@ -1579,11 +1700,11 @@ export default {
     'v2.risiko.aw.resultDecideOne': 'Decision required: {n} residual risk is high or critical.',
     'v2.risiko.aw.resultDecideOther':
       'Decision required: {n} residual risks are high or critical, {crit} of them critical.',
+    'v2.risiko.aw.resultDecideHigh': 'Decision required: {n} residual risks are high.',
     'v2.risiko.aw.resultNone': 'No assessed residual risk is high or critical.',
     'v2.risiko.aw.resultPreliminary':
       'Preliminary: none of the residual risks assessed so far is high or critical.',
     'v2.risiko.aw.openUndecided': 'Without a decision on relevance: {n}.',
-    'v2.risiko.aw.openUnassessed': 'Relevant without a complete rating: {n}.',
     'v2.risiko.aw.aboveInherentNote': 'Residual risk higher',
     'v2.risiko.detail.residualAboveInherent':
       'The residual risk is above the inherent risk. Measures usually lower a risk. Check the values or record the reason in the justification.',
@@ -1592,11 +1713,6 @@ export default {
     'v2.risiko.cmp.changeInherent': 'Inherent risk: {from} → {to}',
     'v2.risiko.cmp.changeValues': 'Rating changed',
     'v2.risiko.cmp.filterChanged': 'Changed',
-    'v2.risiko.aw.nextDecide':
-      'Next step: formally accept these residual risks or plan further measures.',
-    'v2.risiko.aw.nextComplete': 'Next step: complete the open ratings.',
-    'v2.risiko.aw.nextExport': 'Next step: export the report.',
-    'v2.risiko.aw.decideAction': 'Show high and critical residual risks',
     'v2.risiko.aw.filterDecide': 'Residual risk high or critical',
     'v2.risiko.col.measuresRegister': 'Status in the register',
     'v2.risiko.col.measuresPlanned': 'Linked measure',

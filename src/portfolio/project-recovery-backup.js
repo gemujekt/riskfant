@@ -10,6 +10,7 @@
  */
 
 import { canonicalStringify } from '../export/integrity.js';
+import { snapshotOfCopy } from './assessment-package.js';
 import { createProjectWithSnapshot, readSnapshotForMutation } from './projects-store.js';
 
 /** General file recovery also works in a fresh portfolio without a target row.
@@ -52,6 +53,8 @@ export async function restoreRecoveryFileAsCopy(input, options = {}) {
 }
 
 async function persistRecoveryCopy(inspected, options) {
+  // The only change to the inspected content: a release whose original is still here becomes an earlier one.
+  const snapshot = snapshotOfCopy(inspected.snapshot);
   let written = createProjectWithSnapshot(
     {
       name: String(options.name || inspected.sourceProject.name || 'Assessment').slice(0, 200),
@@ -61,7 +64,7 @@ async function persistRecoveryCopy(inspected, options) {
       storageMode: 'browser',
       tags: inspected.tags,
     },
-    inspected.snapshot,
+    snapshot,
   );
   if (typeof written?.then === 'function') written = await written;
   if (!written.ok)
@@ -80,7 +83,7 @@ async function persistRecoveryCopy(inspected, options) {
   const readback = readSnapshotForMutation(written.project.id);
   if (
     !readback.ok ||
-    canonicalStringify(readback.snapshot) !== canonicalStringify(inspected.snapshot)
+    canonicalStringify(readback.snapshot) !== canonicalStringify(snapshot)
   ) {
     return {
       ok: false,

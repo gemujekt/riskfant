@@ -142,11 +142,13 @@ test('dossier: a deployer role does NOT get a role-mismatch note', () => {
   assert.equal(d.role.entityType, 'deployer');
   assert.ok(!d.role.note, 'no mismatch note for a deployer');
 });
-test('dossier: distributor / importer also count as deployer-side (no mismatch note)', () => {
+test('dossier: distributor / importer are no deployers unless that role is recorded too', () => {
   for (const role of ['distributor', 'importer']) {
+    const model = { ...DEPLOYER, entityType: role };
+    assert.ok(buildDeployerDossier(model, META).role.note, `${role} should warn`);
     assert.ok(
-      !buildDeployerDossier({ ...DEPLOYER, entityType: role }, META).role.note,
-      `${role} should not warn`,
+      !buildDeployerDossier({ ...model, entityRoles: [role, 'deployer'] }, META).role.note,
+      `${role} and deployer should not warn`,
     );
   }
 });

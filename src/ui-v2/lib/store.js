@@ -34,7 +34,8 @@ export function emptyDoc() {
 // (core/persistence/assessment-store.js) with storage authority, writer binding and journal.
 // Backend contract: loadWorkspace() -> workspace | null; saveWorkspace(ws) -> { ok } or a promise of
 // it; resetWorkspace(); storageBytes(); kv { get, set, del } for UI state (resume route, layout,
-// replay, draft metadata); optional portfolio (repository portfolio operations).
+// replay, draft metadata); optional portfolio (repository portfolio operations). A workspace with
+// `activeId: null` has no open assessment.
 
 const uid = () => 'a-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
 const docName = (d) => d?.project?.name || d?.system?.name || t('v2.views.common.newAssessment');
@@ -78,7 +79,7 @@ function freshWorkspace() {
 }
 function loadWorkspace() {
   const ws = backend.loadWorkspace();
-  if (ws?.items?.length && ws.items.some((i) => i.id === ws.activeId)) return ws;
+  if (ws?.activeId === null || ws?.items?.some((i) => i.id === ws.activeId)) return ws;
   return freshWorkspace();
 }
 
@@ -90,7 +91,11 @@ const state = {
   storageOk: true,
 };
 state.ws = freshWorkspace();
-const active = () => state.ws.items.find((i) => i.id === state.ws.activeId) || state.ws.items[0];
+// What the shell reads while no assessment is open: an empty document that belongs to none of them and
+// is never stored (the backend refuses to save it).
+const NONE_OPEN = { id: null, name: '', dataset: 'leer', doc: emptyDoc() };
+// The open one is missing from the list while it is being deleted; no other one stands in for it.
+const active = () => state.ws.items.find((i) => i.id === state.ws.activeId) || NONE_OPEN;
 const storedModels = new WeakMap();
 /** Creations of assessments that are still being stored, by id. */
 const creations = new Map();
@@ -102,6 +107,12 @@ function track(operation) {
   void result.then(() => operations.delete(result));
   return result;
 }
+/** Session entries (`kv`, key "<assessment>:<entry>") that hold content of the assessment. */
+const CONTENT_ENTRIES = ['kivo-replay', 'kivo-before-import'];
+/** They end with the document they were written for: it is replaced, emptied or deleted. */
+const dropSessionContent = (id) => {
+  for (const entry of CONTENT_ENTRIES) backend.kv.del(`${id}:${entry}`);
+};
 const SESSION_OVERLAY = '@session-overlay';
 /** Root object for a path's first key: the session overlay when the key is overlaid, else the document. */
 const rootFor = (key) => {
@@ -116,18 +127,43 @@ registerVerbatimSource(() => [
   ...state.ws.items.flatMap((it) => [it.name, it.doc?.system, it.doc?.project]),
 ]);
 
-/** Reload the workspace from the backend (after a repository portfolio operation). */
-function reloadFromBackend(type) {
+/** The open assessment while it holds input that is not stored (yet, or because saving failed). */
+const unsavedInput = () =>
+  state.ws.activeId !== null && (store.hasPending || state.saveState === 'error') ? active() : null;
+/**
+ * Reload the workspace from the backend (after a repository portfolio operation). False when it cannot
+ * be loaded: the state shown before stays. `without`: an assessment that is being deleted. `input`: the
+ * assessment whose input is not stored. While it stays open its input stays as well and is saved again.
+ */
+function reloadFromBackend(type, { without = null, input = unsavedInput() } = {}) {
+  let kept = null;
   try {
-    state.ws = loadWorkspace();
+    // During a switch the repository may name the next assessment already: only the list is read again,
+    // the one on screen stays with its document until the switch shows the next one.
+    if (type === 'workspace' && backend.portfolio?.switching) {
+      const { id, doc } = input || active();
+      const items = backend.listProjects(id, doc);
+      state.ws = { ...state.ws, items: items.filter((it) => it.id !== without) };
+      emit({ type });
+      return true;
+    }
+    const ws = loadWorkspace();
+    if (input && type === 'workspace' && ws.activeId === input.id)
+      kept = ws.items.find((it) => it.id === input.id);
+    if (kept) kept.doc = input.doc;
+    state.ws = without ? { ...ws, items: ws.items.filter((it) => it.id !== without) } : ws;
   } catch (e) {
     console.error('[ui-v2/store] reload failed', e);
-    return;
+    return false;
   }
   if (type === 'dataset') state.ui = {};
   state.lastSavedAt = active()?.updatedAt || state.lastSavedAt;
   emit({ type });
+  // Only a failure that is on screen already is not reported once more.
+  if (kept) saveNow({ repeated: state.saveState === 'error' });
+  return true;
 }
+const loadOpened = () => reloadFromBackend('dataset');
 
 /** Install the storage backend and load its workspace. Called once, before the shell mounts. */
 export function installStoreBackend(next) {
@@ -219,6 +255,7 @@ export const store = {
     it.dataset = 'leer';
     it.name = docName(it.doc);
     state.ui = {};
+    dropSessionContent(it.id);
     saveNow();
     listNameFollows(it);
     emit({ type: 'dataset' });
@@ -230,6 +267,7 @@ export const store = {
     it.dataset = 'eigen';
     it.name = name || docName(it.doc);
     state.ui = {};
+    dropSessionContent(it.id);
     saveNow();
     listNameFollows(it);
     emit({ type: 'dataset' });
@@ -247,6 +285,16 @@ export const store = {
       active: meta.id === state.ws.activeId,
       doc,
     }));
+  },
+  /**
+   * Last project file of an assessment ({ at, version }, null: none). It stays with the list entry and
+   * is no change of the assessment.
+   */
+  setLastExport(id, lastExport) {
+    const it = state.ws.items.find((i) => i.id === id);
+    if (!it) return;
+    it.lastExport = lastExport;
+    void backend.portfolio?.setLastExport?.(id, lastExport);
   },
   /** Risk model an assessment of the list is rated with; undefined: the installed one applies. */
   riskModelOf(id) {
@@ -272,12 +320,12 @@ export const store = {
   // operation goes to the shared project store; the local list follows at once so the views stay
   // responsive, and is reloaded from the registry when the operation settled.
   openAssessment(id) {
-    if (!state.ws.items.some((i) => i.id === id) || id === state.ws.activeId) return false;
     const pf = backend.portfolio;
+    if (!state.ws.items.some((i) => i.id === id)) return false;
+    // While a switch to another one is under way, the open one can be asked for again.
+    if (id === state.ws.activeId && !pf?.switching) return false;
     if (pf) {
-      void pf.open(id).then((r) => {
-        if (r?.ok) reloadFromBackend('dataset');
-      });
+      void pf.open(id, loadOpened);
       return true;
     }
     saveNow();
@@ -291,11 +339,10 @@ export const store = {
   async openAssessmentNow(id) {
     if (!state.ws.items.some((i) => i.id === id))
       return { ok: false, reason: 'unknown-assessment' };
-    if (id === state.ws.activeId) return { ok: true };
     const pf = backend.portfolio;
+    if (id === state.ws.activeId && !pf?.switching) return { ok: true };
     if (!pf) return { ok: store.openAssessment(id) };
-    const r = await pf.open(id);
-    if (r?.ok) reloadFromBackend('dataset');
+    const r = await pf.open(id, loadOpened);
     return r?.ok ? { ok: true } : r || { ok: false };
   },
   /** Reload the workspace after a portfolio operation of the shared modules (repository portfolio). */
@@ -305,9 +352,10 @@ export const store = {
   /**
    * A document that is passed keeps the risk model and profile it brings (none: the standard model). The
    * profile preset of the portfolio is for new, empty assessments only: no document, or `empty` for one
-   * that holds nothing but a catalog. `created(id)` tells when the assessment is stored.
+   * that holds nothing but a catalog. `restored`: the document of a deleted assessment that comes back,
+   * with its release and its assessment id. `created(id)` tells when the assessment is stored.
    */
-  createAssessment({ name, doc = null, open = true, empty = !doc } = {}) {
+  createAssessment({ name, doc = null, open = true, empty = !doc, restored = false } = {}) {
     const now = new Date().toISOString();
     const d = doc ? clone(doc) : emptyDoc();
     if (name) {
@@ -324,10 +372,11 @@ export const store = {
       doc: d,
     };
     if (pf) {
-      delete d.project?.assessmentUid; // every project gets its own stable assessment id
+      if (!restored) delete d.project?.assessmentUid; // every project gets its own stable assessment id
       state.ws.items.push(it);
       emit({ type: 'workspace' });
-      const created = pf.create({ id: it.id, name: it.name, doc: d, empty }).then(async (r) => {
+      const spec = { id: it.id, name: it.name, doc: d, empty, restored };
+      const created = pf.create(spec).then(async (r) => {
         if (!r?.ok) {
           state.ws.items = state.ws.items.filter((x) => x.id !== it.id);
           emit({ type: 'workspace' });
@@ -351,13 +400,13 @@ export const store = {
     emit({ type: open ? 'dataset' : 'workspace' });
     return it.id;
   },
-  /** Result of a creation that is still running; done ones count as stored. */
+  /** Result of a creation that is still running; afterwards whether there is such an assessment. */
   created(id) {
-    return creations.get(id) || Promise.resolve({ ok: true });
+    return creations.get(id) || Promise.resolve({ ok: state.ws.items.some((i) => i.id === id) });
   },
   renameAssessment(id, name) {
     const it = state.ws.items.find((i) => i.id === id);
-    if (!it || !name) return;
+    if (!it?.doc || !name) return;
     it.name = name;
     it.doc.project = { ...(it.doc.project || {}), name };
     it.doc.system = { ...(it.doc.system || {}), name };
@@ -384,7 +433,7 @@ export const store = {
   /** Copy an assessment under the given name (default: "<name> (copy)"), set before it is created. */
   duplicateAssessment(id, name) {
     const it = state.ws.items.find((i) => i.id === id);
-    if (!it) return null;
+    if (!it?.doc) return null; // an assessment that cannot be read has no content to copy
     return store.createAssessment({
       name:
         name || t('v2.views.store.copyName', { name: assessmentListName(it.name, it.doc) }),
@@ -392,39 +441,49 @@ export const store = {
       open: false,
     });
   },
-  deleteAssessment(id) {
+  /** `untouched`: an empty assessment nobody worked on is given up for another one. */
+  deleteAssessment(id, { untouched = false } = {}) {
     const i = state.ws.items.findIndex((x) => x.id === id);
     if (i < 0) return false;
+    dropSessionContent(id);
     const pf = backend.portfolio;
     if (pf) {
       const wasActive = id === state.ws.activeId;
-      const next = state.ws.items.find((x) => x.id !== id);
+      // Input that is not saved yet belongs to this one: a deletion that fails must not lose it.
+      const input = wasActive ? unsavedInput() : undefined;
+      if (wasActive && store.hasPending) saveNow();
+      // One that cannot be read cannot take its place.
+      const others = state.ws.items.filter((x) => x.id !== id && x.doc);
       const run = async () => {
         // The open project is never deleted under the shell: switch first (or create an empty one).
         if (wasActive) {
-          const target =
-            next?.id ||
-            (await (async () => {
-              const nid = pf.newId();
-              const r = await pf.create({
-                id: nid,
-                name: t('v2.views.common.newAssessment'),
-                doc: emptyDoc(),
-              });
-              return r?.ok ? nid : null;
-            })());
-          if (!target) return { ok: false };
-          const opened = await pf.open(target);
+          const shown = () => reloadFromBackend('dataset', { without: id });
+          let opened = null;
+          for (const other of others) {
+            opened = await pf.open(other.id, shown);
+            if (opened?.ok) break;
+          }
+          if (!opened?.ok) {
+            const nid = pf.newId();
+            const r = await pf.create({
+              id: nid,
+              name: t('v2.views.common.newAssessment'),
+              doc: emptyDoc(),
+            });
+            if (!r?.ok) return { ok: false };
+            opened = await pf.open(nid, shown);
+          }
           if (!opened?.ok) return opened;
         }
-        return pf.remove(id);
+        return pf.remove(id, { untouched });
       };
       state.ws.items.splice(i, 1);
       emit({ type: 'workspace' });
       // Also after a failure: the assessment that is still stored returns to the list.
       track(
         run().then((r) => {
-          reloadFromBackend(wasActive ? 'dataset' : 'workspace');
+          // The switch has announced the other assessment already (a second time would drop its drafts).
+          reloadFromBackend('workspace', { input });
           return r;
         }),
       );
@@ -446,6 +505,7 @@ export const store = {
   /** Wipe the stored workspace (data deletion) and start again with an empty assessment. */
   resetWorkspace() {
     backend.resetWorkspace();
+    for (const it of state.ws.items) dropSessionContent(it.id);
     state.ws = freshWorkspace();
     state.ui = {};
     saveNow();
@@ -486,6 +546,10 @@ export const store = {
   /** True while a change is not yet confirmed by the backend. */
   get hasPending() {
     return state.saveState === 'saving' || saveTimer != null || inflight > 0;
+  },
+  /** Names the open assessment with its confirmed state; null while it holds input that is not saved. */
+  get editMark() {
+    return store.hasPending || !state.storageOk ? null : `${state.ws.activeId}:${revision}`;
   },
   subscribe(fn) {
     listeners.add(fn);
@@ -596,6 +660,8 @@ function scheduleSave() {
   }, 450);
 }
 async function flushNow() {
-  if (saveTimer != null || (state.saveState === 'error' && inflight === 0)) saveNow();
+  if (saveTimer != null) saveNow();
+  // The failure is on screen already; what the user does now gets a message of its own.
+  else if (state.saveState === 'error' && inflight === 0) saveNow({ repeated: true });
   return lastSave;
 }

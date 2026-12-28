@@ -189,11 +189,11 @@ ok('all canonical statuses are included and UI-filter-shaped options are ignored
 
 const beforeEndOfDay = projectMeasuresForModule(
   [base('M-DUE', { dueDate: '2026-07-12', links: [{ type: 'threat', threatId: 1 }] })],
-  { module: 'threat', asOf: '2026-07-12T23:59:59.999Z' },
+  { module: 'threat', asOf: new Date(2026, 6, 12, 23, 59, 59, 999) },
 );
 const afterEndOfDay = projectMeasuresForModule(
   [base('M-DUE', { dueDate: '2026-07-12', links: [{ type: 'threat', threatId: 1 }] })],
-  { module: 'threat', asOf: '2026-07-13T00:00:00.000Z' },
+  { module: 'threat', asOf: new Date(2026, 6, 13) },
 );
 assert.equal(beforeEndOfDay.items[0].reportScope.isOverdue, false);
 assert.equal(afterEndOfDay.items[0].reportScope.isOverdue, true);

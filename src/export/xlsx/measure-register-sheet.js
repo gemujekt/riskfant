@@ -85,6 +85,7 @@ export function appendUnlinkedMeasureSheet(
   );
 }
 
+/** Sheets of the measures of a check; the workbook has none without a measure. */
 export function appendModuleMeasureSheets(
   XLSX,
   workbook,
@@ -93,6 +94,7 @@ export function appendModuleMeasureSheets(
 ) {
   const effectivePublic = resolvePublicMeasureDisclosure({ public: publicMode });
   const disclosureReport = projectMeasureReportForDisclosure(report, { public: effectivePublic });
+  if (!disclosureReport.items.length) return;
   const metadata = buildMeasureScopeMetadataRows(disclosureReport, {
     module,
     lang,

@@ -5,7 +5,8 @@
  * contract to that cell like to any other.
  */
 import { canonicalHash, base64ToBytes } from '../../export/integrity.js';
-import { parseRecoveryJson, RECOVERY_LIMITS, isJsonRecord } from './validation.js';
+import { parseRecoveryJson, isJsonRecord } from './validation.js';
+import { OWN_FILE_LIMITS } from './own-file-limits.js';
 import { AUTOSAVE_KEY, KEY_ASSESSMENT_CUSTOMIZATION_PROFILE } from '../../contracts.js';
 import {
   ASSESSMENT_PACKAGE_EXPORT_TYPE,
@@ -18,12 +19,14 @@ export const PACKAGE_TYPE = ASSESSMENT_PACKAGE_EXPORT_TYPE;
 export const VAULT_TYPE = 'riskfant-assessment-vault';
 const KEY_TYPE = 'rkf-assessment-vault-private-key';
 const ALGORITHMS = ['RSA-OAEP-4096-SHA-256'];
-// Base64 wrapping grows the 5-MiB plaintext contract; a valid package is not
+// Base64 wrapping grows the package by a third; a valid package is not
 // rejected merely because its encrypted representation is larger.
-export const VAULT_MAX_BYTES = 7 * 1024 * 1024;
+export const VAULT_MAX_BYTES = Math.ceil((OWN_FILE_LIMITS.fileBytes * 4) / 3) + 1024 * 1024;
+const parsePackage = (value) =>
+  parseRecoveryJson(value, { maxBytes: OWN_FILE_LIMITS.fileBytes, limits: OWN_FILE_LIMITS });
 
 export async function inspectRecoveryPackage(payload) {
-  const parsed = parseRecoveryJson(payload);
+  const parsed = parsePackage(payload);
   if (!parsed.ok) return parsed;
   payload = parsed.value;
   if (!isJsonRecord(payload)) return { ok: false, reason: 'recovery-envelope-invalid' };
@@ -129,7 +132,7 @@ export async function decryptRecoveryVault(vault, keyInput) {
     wrapped?.length !== expectedKeyBytes ||
     !ciphertext ||
     ciphertext.length < 16 ||
-    ciphertext.length > RECOVERY_LIMITS.fileBytes + 16
+    ciphertext.length > OWN_FILE_LIMITS.fileBytes + 16
   )
     return { ok: false, reason: 'recovery-vault-invalid' };
   // RSA-OAEP and AES-GCM exist only in Web Crypto, which browsers offer in a
@@ -155,7 +158,7 @@ export async function decryptRecoveryVault(vault, keyInput) {
       ['decrypt'],
     );
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, contentKey, ciphertext);
-    const decoded = parseRecoveryJson(new TextDecoder('utf-8', { fatal: true }).decode(plain));
+    const decoded = parsePackage(new TextDecoder('utf-8', { fatal: true }).decode(plain));
     if (!decoded.ok) return decoded;
     const checked = await inspectRecoveryPackage(decoded.value);
     if (!checked.ok) return checked;

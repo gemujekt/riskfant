@@ -7,11 +7,15 @@
  * lead text and inherent/residual matrices (number = count of threats, colour =
  * highest risk of the cell); scope, method and limitations; version comparison
  * (on request); risk register; threat cards sorted by residual risk with score
- * derivation and measures; measure register; annexes (not relevant and open
- * entries, standards references, document information, legal notice,
- * approval and statement).
+ * derivation and measures; measure register; decisions, evidence, threat chains,
+ * release and reviews; annexes (not relevant and open entries, standards
+ * references, document information, legal notice, form for statement and
+ * signature). Which chapters are written: presentSections() and the choice of the
+ * user (export/report-sections.js); numbers, references and links follow them.
  *
  * Domain rules:
+ *  - A part of the application that was not used is not mentioned: no figure, no
+ *    column and no sentence says that something is missing there.
  *  - Catalogue coverage = processed entries (relevant + not relevant) divided
  *    by the catalogue size, so many "not relevant" decisions do not read as a gap.
  *  - Recommended actions are derived from the state, not printed as static
@@ -101,7 +105,9 @@ import {
   drawRunningChrome,
   drawTag,
   drawV2Table,
+  certificationNames,
   drawDocInfoBody,
+  drawChapterBody,
   drawCoverFrame,
   drawTocPage as drawSharedTocPage,
   navChapterHead,
@@ -145,6 +151,9 @@ import {
   logBox,
   applyOutlineTree,
 } from './layout.js';
+import { decidedCount, decisionsText, releaseRows, releaseSummary } from '../../release-summary.js';
+import { reportChapters } from '../../report-chapters.js';
+import { REPORT_SECTIONS, chosenSectionsText, writtenSections } from '../../report-sections.js';
 import { countPdfTextReplacements } from '../pdf-text-safety.js';
 import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { measureTraceRows, drawMeasureRegisterBody } from './measures.js';
@@ -163,7 +172,7 @@ import {
 } from '../report-shared.js';
 
 /** Template version of this report (document information). */
-export const REPORT_V3_TEMPLATE_VERSION = '3.1.0';
+export const REPORT_V3_TEMPLATE_VERSION = '3.2.0';
 
 // ============================================================================
 // COLOUR AND LAYOUT TOKENS
@@ -179,12 +188,20 @@ export const REPORT_V3_TEMPLATE_VERSION = '3.1.0';
  * the strings live parity-checked in src/i18n/de.js + en.js.
  */
 function L(key, locale, ...args) {
+  return text3(`pdf.v3.${key}`, locale, args);
+}
+/** The same for the texts in i18n/ui-v2/berichte.js. */
+function B(key, locale, ...args) {
+  return text3(`v2.berichte.pdf.${key}`, locale, args);
+}
+function text3(key, locale, args) {
   const params = {};
   args.forEach((value, idx) => {
     params[idx] = String(value);
   });
-  return sanitizePdfText(tFor3(`pdf.v3.${key}`, locale, params));
+  return sanitizePdfText(tFor3(key, locale, params));
 }
+const one = (key, count) => (count === 1 ? `${key}One` : key);
 
 // Active catalogue threats of the report ("von N im Katalog"); stats built by
 // hand without the split read their total.
@@ -199,16 +216,26 @@ function catalogCount(stats) {
 function buildAnalysisV3Model(lang, options) {
   const model = buildAnalysisV2Model(lang, options);
   const { stats } = model;
+  const summary = releaseSummary();
+  const failed = new Set(summary?.failedReductions);
+  for (const record of stats.relevant) record.reductionFailed = failed.has(String(record.id));
   const split = (list) => {
     const custom = list.filter((record) => record.custom === true).length;
     return { custom, catalog: list.length - custom };
   };
   const customCount = split(model.records).custom;
+  if (!stats.mitigationCount && !hasMeasureRegister(model)) withoutMeasures(stats);
   return {
     ...model,
     stats: {
       ...stats,
       customCount,
+      release: summary,
+      decidedCount: decidedCount(summary),
+      reductionFailedCount: stats.relevant.filter((record) => record.reductionFailed).length,
+      reductionPlannedOnlyCount: stats.relevant.filter(
+        (record) => record.reductionPlannedOnly && !record.reductionFailed,
+      ).length,
       // Retired threats with stored ratings are no catalogue entries either.
       catalogTotal: catalogCount(stats) - customCount,
       relevantBy: split(stats.relevant),
@@ -216,6 +243,40 @@ function buildAnalysisV3Model(lang, options) {
       openBy: split(stats.open),
     },
   };
+}
+
+const hasMeasureRegister = ({ measures, unlinkedMeasures }) =>
+  Boolean(measures?.items?.length || unlinkedMeasures?.items?.length);
+
+/** No measure anywhere: the report does not judge the reductions by measures. */
+function withoutMeasures(stats) {
+  for (const record of stats.relevant) record.reductionUnsupported = false;
+  stats.withoutMeasures = true;
+  // Not judged is not proven: the report then does not call itself ready for review.
+  stats.reductionsNotJudged = Number(stats.reductionWithoutMeasureCount) > 0;
+  stats.reductionWithoutMeasureCount = 0;
+  stats.mediumPlusWithoutMitigationCount = 0;
+  stats.reviewReadiness = deriveReviewReadiness(stats);
+}
+
+/**
+ * Takes the choice of the chapters into the model: without its chapter the measure register, the
+ * decisions and the evidence are not mentioned elsewhere either.
+ */
+function applySections(model, written) {
+  const { stats } = model;
+  if (!written.has('measures')) {
+    model.measures = null;
+    model.unlinkedMeasures = null;
+  }
+  stats.withDecisions = written.has('decisions');
+  if (!stats.withDecisions) {
+    stats.release = null;
+    stats.decidedCount = 0;
+  }
+  stats.uncheckedMeasureCount = written.has('evidence')
+    ? (model.measures?.items || []).filter((measure) => measure.status === 'implemented').length
+    : 0;
 }
 
 function panelScore(record, key) {
@@ -259,19 +320,16 @@ function coverChips(stats, locale) {
   const readiness = stats.reviewReadiness || deriveReviewReadiness(stats);
   if (readiness.state === 'preliminary') {
     chips.push({ kind: 'warn', label: L('statusPreliminary', locale, stats.open.length) });
-    chips.push({
-      kind: 'warn',
-      label: L('chipCoverageOpen', locale, stats.processedCount, stats.total),
-    });
   } else {
-    chips.push(
-      readiness.state === 'ready'
-        ? { kind: 'ok', label: L('statusReady', locale) }
-        : { kind: 'warn', label: L('statusNeedsReview', locale) },
-    );
+    if (readiness.state !== 'ready')
+      chips.push({ kind: 'warn', label: L('statusNeedsReview', locale) });
+    else if (!stats.reductionsNotJudged)
+      chips.push({ kind: 'ok', label: L('statusReady', locale) });
     chips.push({ kind: 'ok', label: L('chipCoverage', locale) });
   }
-  if (Number(stats.reductionWithoutMeasureCount) > 0) {
+  // As for the open assessments below: a tag only where the overall statement does not say it.
+  const statedBelow = !stats.isPreliminary && !stats.assessmentIncomplete;
+  if (Number(stats.reductionWithoutMeasureCount) > 0 && !statedBelow) {
     chips.push({
       kind: 'warn',
       label: L('chipPlausibility', locale, stats.reductionWithoutMeasureCount),
@@ -295,7 +353,7 @@ function coverChips(stats, locale) {
       const kind = incomplete && bandKind === 'ok' ? 'warn' : bandKind;
       chips.push({ kind, label });
     }
-    if (stats.assessmentIncomplete) {
+    if (stats.assessmentIncomplete && stats.isPreliminary) {
       chips.push({
         kind: 'warn',
         label: L(
@@ -310,8 +368,6 @@ function coverChips(stats, locale) {
         ),
       });
     }
-  } else {
-    chips.push({ kind: 'warn', label: L('chipNoRelevant', locale) });
   }
   return chips;
 }
@@ -322,6 +378,24 @@ function coverChips(stats, locale) {
  * "0 critical, 0 high" does not read as a completed assessment.
  */
 function decisionQualText(stats, locale) {
+  if (stats.decidedCount > 0)
+    return [
+      L(
+        'kpiDecisionQualDecided',
+        locale,
+        stats.criticalResidual,
+        stats.highResidual,
+        stats.decidedCount,
+      ),
+      assessmentOpenPartsText(
+        0,
+        stats.residualExcluded,
+        (key, params) => tFor3(key, locale, params),
+        { short: true },
+      ),
+    ]
+      .filter(Boolean)
+      .join(', ');
   return stats.residualExcluded > 0
     ? L(
         stats.residualExcluded === 1 ? 'kpiDecisionQualOpenOne' : 'kpiDecisionQualOpen',
@@ -333,14 +407,31 @@ function decisionQualText(stats, locale) {
     : L('kpiDecisionQual', locale, stats.criticalResidual, stats.highResidual);
 }
 
+/** High and critical residual risks without a valid decision. */
+const openDecisions = (stats) =>
+  Math.max(0, stats.criticalResidual + stats.highResidual - (stats.decidedCount || 0));
+
 /** Averages always carry one decimal ("7,0"), as in the interface. */
 function fmtAvg(value, locale) {
   return fmtNum(Number(value).toFixed(1), locale);
 }
 
-/** KPI band of the cover page (pure, testable). */
+const highResiduals = (stats) => stats.criticalResidual + stats.highResidual;
+
+/** Figure of the high and critical residual risks; with decisions how many still need one. */
+function decisionFigure(stats, locale) {
+  if (!stats.residualPanel?.population && !stats.decidedCount) return null;
+  const value = stats.withDecisions ? openDecisions(stats) : highResiduals(stats);
+  return {
+    value,
+    label: stats.withDecisions ? L('kpiDecision', locale) : B('highRisks', locale),
+    qual: decisionQualText(stats, locale),
+    hot: value > 0,
+  };
+}
+
+/** KPI band of the cover page (pure, testable). Figures without a value are left out. */
 function coverKpis(stats, locale) {
-  const decisions = stats.criticalResidual + stats.highResidual;
   return [
     {
       value: stats.relevant.length,
@@ -354,21 +445,14 @@ function coverKpis(stats, locale) {
       label: L('kpiCoverage', locale),
       qual: L('kpiCoverageQual', locale, stats.open.length, stats.notRelevant.length),
     },
-    {
-      value: decisions,
-      label: L('kpiDecision', locale),
-      qual: decisionQualText(stats, locale),
-      hot: decisions > 0,
-    },
-    {
-      value:
-        stats.avgInherent !== null && stats.avgResidual !== null
-          ? { from: fmtAvg(stats.avgInherent, locale), to: fmtAvg(stats.avgResidual, locale) }
-          : '–',
-      label: L('kpiAvg', locale),
-      qual: avgQualText(stats, locale),
-    },
-  ];
+    decisionFigure(stats, locale),
+    stats.avgInherent !== null &&
+      stats.avgResidual !== null && {
+        value: { from: fmtAvg(stats.avgInherent, locale), to: fmtAvg(stats.avgResidual, locale) },
+        label: L('kpiAvg', locale),
+        qual: avgQualText(stats, locale),
+      },
+  ].filter(Boolean);
 }
 
 /**
@@ -392,7 +476,7 @@ function systemSectionRows(sysData, certifications, model, locale) {
     ...profileRows,
     [L('sysOwner', locale), sysData.owner],
     [L('sysDesc', locale), sysData.description],
-    [L('sysCerts', locale), certifications.join(' | ')],
+    [L('sysCerts', locale), certifications],
   ].filter((row) => String(row[1] ?? '').trim() && String(row[1]).trim() !== '-');
 }
 
@@ -432,16 +516,20 @@ function reductionSentence(stats, locale) {
   }
   const reducedCount = Number(stats.reducedCount) || 0;
   if (reducedCount === 0) return percent;
+  if (stats.withoutMeasures) return `${percent} ${B('ledeRating', locale)}`;
   const unsupported = Number(stats.reductionWithoutMeasureCount) || 0;
   const plannedOnly = Number(stats.reductionPlannedOnlyCount) || 0;
-  const one = (key, count) => (count === 1 ? `${key}One` : key);
+  const failed = Number(stats.reductionFailedCount) || 0;
   let basis;
-  if (unsupported > 0 && !(Number(stats.measureBasisCount) > 0)) {
-    basis = L(one('ledeReductionNoMeasures', unsupported), locale, unsupported);
-  } else if (unsupported > 0) {
+  if (unsupported > 0) {
     basis = L(one('ledeReductionUnsupported', unsupported), locale, unsupported);
-  } else if (plannedOnly > 0) {
-    basis = L(one('ledeReductionPartial', plannedOnly), locale, plannedOnly);
+  } else if (failed > 0 || plannedOnly > 0) {
+    basis = [
+      failed > 0 && L(one('ledeReductionFailed', failed), locale, failed),
+      plannedOnly > 0 && L(one('ledeReductionPartial', plannedOnly), locale, plannedOnly),
+    ]
+      .filter(Boolean)
+      .join(' ');
   } else {
     basis = L('ledeReductionImplemented', locale);
   }
@@ -449,7 +537,8 @@ function reductionSentence(stats, locale) {
 }
 
 function summaryLede(stats, locale) {
-  if (!stats.relevant.length) return L('ledeNoRelevant', locale);
+  if (!stats.relevant.length)
+    return stats.isPreliminary ? L('ledeNoRelevant', locale) : B('ledeNoneRelevant', locale);
   if (stats.isPreliminary)
     return L('ledePreliminary', locale, stats.open.length, catalogCount(stats));
   if (stats.assessmentIncomplete) {
@@ -463,14 +552,20 @@ function summaryLede(stats, locale) {
       ),
     );
   }
-  const decisions = stats.criticalResidual + stats.highResidual;
+  // Decisions as a sentence of their own; without any the residual risks stand for themselves.
+  let decided = sanitizePdfText(decisionsText(stats.release, locale));
+  if (!stats.withDecisions && !decided)
+    decided = highResiduals(stats)
+      ? B('ledeRisks', locale, stats.criticalResidual, stats.highResidual)
+      : B('ledeRisksNone', locale);
   const decisionText =
-    decisions > 0
+    decided ||
+    (openDecisions(stats) > 0
       ? L('ledeDecisionSome', locale, stats.criticalResidual, stats.highResidual)
-      : L('ledeDecisionNone', locale);
+      : L('ledeDecisionNone', locale));
   const base = stats.customCount
     ? L(
-        'ledeCompleteBaseCustom',
+        decided ? 'ledeCompleteDecidedCustom' : 'ledeCompleteBaseCustom',
         locale,
         stats.relevantBy.catalog,
         stats.catalogTotal,
@@ -478,7 +573,13 @@ function summaryLede(stats, locale) {
         stats.customCount,
         decisionText,
       )
-    : L('ledeCompleteBase', locale, stats.relevant.length, catalogCount(stats), decisionText);
+    : L(
+        decided ? 'ledeCompleteDecided' : 'ledeCompleteBase',
+        locale,
+        stats.relevant.length,
+        catalogCount(stats),
+        decisionText,
+      );
   return `${base} ${reductionSentence(stats, locale)}`;
 }
 
@@ -506,58 +607,61 @@ function summaryFigures(stats, locale, registerCount = null) {
   };
   const population = (panel) =>
     relevantCount ? L('figPopulation', locale, panel.population, relevantCount) : '';
-  const avgText = (value) =>
-    value === null || value === undefined
-      ? L('notRated', locale)
-      : L('avgValue', locale, fmtAvg(value, locale));
   const paired = Number(stats.avgPopulation) || 0;
-  const avgBasis = paired ? L(paired === 1 ? 'figAvgBasisOne' : 'figAvgBasis', locale, paired) : '';
-  const mitigationSub = [
-    stats.mitigationCount > 0
-      ? L('figMitigationsQual', locale, stats.withoutMitigationCount)
-      : L('figMitigationsNone', locale),
-  ];
-  if (Number.isFinite(registerCount))
-    mitigationSub.push(L('figRegisterCount', locale, registerCount));
-  const decisions = stats.criticalResidual + stats.highResidual;
+  const avgBasis = L(one('figAvgBasis', paired), locale, paired);
+  // Without a threat that has both ratings there is no average: the maximum is the figure.
+  const panelFigure = (label, panel, excluded, average) => {
+    if (!panel.population) return null;
+    const max = figMax(panel, excluded);
+    return paired
+      ? {
+          label,
+          value: L('avgValue', locale, fmtAvg(average, locale)),
+          sub: [avgBasis, max, population(panel)],
+        }
+      : { label, value: max, sub: population(panel) };
+  };
+  const decision = decisionFigure(stats, locale);
   return [
-    {
-      label: L('figInherent', locale),
-      value: avgText(paired ? stats.avgInherent : null),
-      sub: [
-        avgBasis,
-        figMax(stats.inherentPanel, stats.inherentExcluded),
-        population(stats.inherentPanel),
-      ],
-    },
-    {
-      label: L('figResidual', locale),
-      value: avgText(paired ? stats.avgResidual : null),
-      sub: [
-        avgBasis,
-        figMax(stats.residualPanel, stats.residualExcluded),
-        population(stats.residualPanel),
-      ],
-    },
-    {
-      label: L('figDecision', locale),
-      value: decisions,
-      sub: decisionQualText(stats, locale),
-      hot: decisions > 0,
-    },
-    {
+    panelFigure(
+      L('figInherent', locale),
+      stats.inherentPanel,
+      stats.inherentExcluded,
+      stats.avgInherent,
+    ),
+    panelFigure(
+      L('figResidual', locale),
+      stats.residualPanel,
+      stats.residualExcluded,
+      stats.avgResidual,
+    ),
+    decision && { ...decision, sub: decision.qual },
+    stats.mitigationCount > 0 && {
       label: L('figMitigations', locale),
       value: stats.mitigationCount,
-      // Without any measure, no "documented, n without measure".
-      sub: mitigationSub,
+      sub: [
+        L('figMitigationsQual', locale, stats.withoutMitigationCount),
+        Number.isFinite(registerCount) && L('figRegisterCount', locale, registerCount),
+      ],
     },
-  ];
+  ].filter(Boolean);
 }
 
 function buildActionItems(stats, locale) {
   const items = [];
-  if (stats.open.length > 0) items.push(L('actionOpen', locale, stats.open.length));
-  if (stats.assessmentIncomplete) {
+  const open = stats.open.length;
+  if (open > 0)
+    items.push(
+      [
+        B(one('actionOpen', open), locale, open),
+        R?.letters.open && B(one('actionOpenAppendix', open), locale, R.letters.open),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+  // Without open entries the overall statement counts the open assessments already.
+  if (stats.assessmentIncomplete && !stats.isPreliminary) items.push(B('actionAssess', locale));
+  else if (stats.assessmentIncomplete) {
     items.push(
       L(
         'actionAssessmentOpen',
@@ -587,25 +691,34 @@ function buildActionItems(stats, locale) {
       ),
     );
   }
-  const decisions = stats.criticalResidual + stats.highResidual;
-  if (decisions > 0) 
-    items.push(L(decisions === 1 ? 'actionAcceptOne' : 'actionAccept', locale, decisions));
-  if (stats.mitigationCount > 0) items.push(L('actionEffectiveness', locale));
-  if (!items.length) items.push(L('actionNone', locale));
+  const decisions = openDecisions(stats);
+  if (stats.withDecisions && decisions > 0)
+    items.push(L(one('actionAccept', decisions), locale, decisions));
+  const unchecked = Number(stats.uncheckedMeasureCount) || 0;
+  if (unchecked > 0) items.push(B(one('actionEffect', unchecked), locale, unchecked));
+  if (!items.length && stats.decidedCount) items.push(L('actionNoneDecided', locale));
+  else if (!items.length && stats.relevant.length && !highResiduals(stats))
+    items.push(L('actionNone', locale));
   return items;
 }
 
 function cardMitigations(record, locale) {
-  if (record.plannedTexts.length) {
-    return { label: L('plannedLabel', locale), items: record.plannedTexts };
-  }
-  if (record.recommended.length) {
-    return { label: L('recommendedLabel', locale), items: record.recommended.slice(0, 4) };
-  }
-  return { label: '', items: [] };
+  const lists = [];
+  if (record.plannedTexts.length)
+    lists.push({ label: L('plannedLabel', locale), items: record.plannedTexts });
+  // The recommendations for an own threat are input of the user: always all of them.
+  if (record.recommended.length && record.custom)
+    lists.push({ label: L('recommendedLabelOwn', locale), items: record.recommended });
+  else if (record.recommended.length && !lists.length)
+    lists.push({
+      label: L('recommendedLabelLinked', locale),
+      items: record.recommended.slice(0, 4),
+    });
+  return lists;
 }
 
 function cardPlausibilityText(record, locale) {
+  if (record.reductionFailed === true) return L('cardReductionFailed', locale);
   if (record.reductionPlannedOnly === true) return L('cardPlannedOnly', locale);
   return record.reductionUnsupported === true ? L('cardPlausibility', locale) : '';
 }
@@ -817,19 +930,48 @@ function panelTagStyle(panel) {
   return panel?.status === 'assessed' && panel.band ? bandTag(panel.band.id) : TAG_STATE.neutral;
 }
 
+const isAssessed = (kind) => (record) => record[kind]?.status === 'assessed';
+
+/** Highest residual risk first, then the inherent risk; a matrix model has a level without a score. */
 function rankRecords(records) {
-  const score = (record, key) => panelScore(record, key);
-  const rank = (value) => (value === null ? -Infinity : value);
-  return [...records].sort((a, b) => {
-    const ar = score(a, 'residual');
-    const br = score(b, 'residual');
-    if ((ar === null) !== (br === null)) return ar === null ? 1 : -1;
-    const diff = rank(br) - rank(ar);
-    if (diff !== 0) return diff;
-    const di = rank(score(b, 'inherent')) - rank(score(a, 'inherent'));
-    if (di !== 0) return di;
-    return Number(a.id) - Number(b.id);
+  const levels = getRiskBands().map((band) => band.id);
+  const rank = (record, kind) =>
+    isAssessed(kind)(record)
+      ? (panelScore(record, kind) ?? levels.indexOf(record[kind].band?.id))
+      : -Infinity;
+  const compare = (x, y) => (x === y ? 0 : y - x);
+  return [...records].sort(
+    (a, b) =>
+      compare(rank(a, 'residual'), rank(b, 'residual')) ||
+      compare(rank(a, 'inherent'), rank(b, 'inherent')) ||
+      Number(a.id) - Number(b.id),
+  );
+}
+
+/** Ratings the relevant threats have: a table has no column for a rating that nobody made. */
+const ratedKinds = () => ['inherent', 'residual'].filter((kind) => R.ranked.some(isAssessed(kind)));
+
+/** Sentence on the order of the relevant threats (register and assessments). */
+function orderSentence(locale) {
+  if (R.ranked.some(isAssessed('residual'))) return B('threatsByResidual', locale);
+  return B(R.ranked.some(isAssessed('inherent')) ? 'threatsByInherent' : 'threats', locale);
+}
+
+/** Place of a threat in this report: its assessment, otherwise its row in the register. */
+function threatKey(id) {
+  if (R.cardIds.has(String(id))) return `card:${id}`;
+  return R.registerIds.has(String(id)) ? `reg:${id}` : '';
+}
+
+/** Page number of a threat as a link on `area` ({ x, y, w, h }), without a place nothing. */
+function threatPage(doc, id, right, base, area, from) {
+  const key = threatKey(id);
+  if (!key) return;
+  drawLater(doc, key, (page) => {
+    font(doc, 8, 'normal', R.accent);
+    doc.text(L('pageShort', R.locale, page), right, base, { align: 'right' });
   });
+  linkLater(doc, area.x, area.y, area.w, area.h, key, { type: 'nav', a: from, b: key });
 }
 
 function measureStatusLabel(status) {
@@ -879,7 +1021,7 @@ function summaryFigureLayout(doc, figures) {
       .filter(Boolean)
       .flatMap((part) => wrapText(doc, part, fw, 8)),
   }));
-  const fh = Math.max(...fl.map((f) => f.ll.length * 4 + 5.2 + f.sl.length * 4));
+  const fh = Math.max(0, ...fl.map((f) => f.ll.length * 4 + 5.2 + f.sl.length * 4));
   return { fw, fl, fh };
 }
 
@@ -892,7 +1034,10 @@ function drawCover4(doc, model, logoImage) {
   const idInMargin = fitsCoverMargin(doc, R.assessmentId);
   const blocks = [
     coverTagsBlock(doc, L('coverStatus', locale), coverChips(stats, locale)),
-    coverTextBlock(doc, L('coverVerdict', locale), summaryLede(stats, locale)),
+    // Shortened only when the summary repeats it in full.
+    coverTextBlock(doc, L('coverVerdict', locale), summaryLede(stats, locale), {
+      maxLines: R.numbers.summary ? 7 : 14,
+    }),
     coverKpiBlock(doc, L('coverKpis', locale), coverKpis(stats, locale), { arrow: arrowRight }),
     coverRowsBlock(doc, L('coverDocument', locale), [
       ...(idInMargin ? [] : [[L('metaAssessmentId', locale), R.assessmentId]]),
@@ -901,26 +1046,29 @@ function drawCover4(doc, model, logoImage) {
       [L('metaGrcRef', locale), sys.grcRefId],
       [L('metaBasis', locale), R.basisValue],
       [L('metaRiskModel', locale), R.modelLabel],
+      ...(R.numbers.release
+        ? releaseRows(locale, B('detailsInChapter', locale, R.numbers.release))
+        : []),
     ]),
   ];
   // Distribution of the bands, inherent and residual (text in every segment)
-  if (stats.relevant.length) {
+  const distributions = [
+    [L('distInherent', locale), stats.inherentCounts],
+    [L('distResidual', locale), stats.residualCounts],
+  ].filter(([, counts]) => Object.keys(counts).length);
+  if (distributions.length) {
     const bandsInOrder = getRiskBands();
     blocks.push({
       label: L('coverDistribution', locale),
-      h: 2 * 6.2 + 2.6,
+      h: distributions.length * 8.8 - 2.6,
       optional: 2,
       draw: (y) => {
         const barX = CX + 18;
         const barW = CCW - 18;
-        [
-          [L('distInherent', locale), stats.inherentCounts],
-          [L('distResidual', locale), stats.residualCounts],
-        ].forEach(([label, counts], ri) => {
+        distributions.forEach(([label, counts], ri) => {
           const by = y + ri * 8.8;
           const total = bandsInOrder.reduce((acc, band) => acc + (counts[band.id] || 0), 0);
           drawLines(doc, [sanitizePdfText(label)], CX, by + 0.4, 8, 'normal', MUTED);
-          if (!total) return;
           let bx = barX;
           bandsInOrder.forEach((band) => {
             const n = counts[band.id] || 0;
@@ -942,10 +1090,8 @@ function drawCover4(doc, model, logoImage) {
       },
     });
   }
-  // Highest residual risks, linked to the cards
-  const topRecords = R.ranked
-    .filter((record) => record.residual?.status === 'assessed')
-    .slice(0, 3);
+  // Highest residual risks, linked to their assessments
+  const topRecords = R.ranked.filter(isAssessed('residual')).slice(0, 3);
   if (topRecords.length) {
     const nameW = CCW - 10 - 62;
     const topRows = topRecords.map((record) => {
@@ -980,15 +1126,7 @@ function drawCover4(doc, model, logoImage) {
             panelTagLabel(record.residual, 'residual'),
             panelTagStyle(record.residual),
           );
-          drawLater(doc, `card:${record.id}`, (page) => {
-            font(doc, 8, 'normal', R.accent);
-            doc.text(L('pageShort', locale, page), XR, base, { align: 'right' });
-          });
-          linkLater(doc, CX, yy, CCW, rh, `card:${record.id}`, {
-            type: 'nav',
-            a: 'cover',
-            b: `card:${record.id}`,
-          });
+          threatPage(doc, record.id, XR, base, { x: CX, y: yy, w: CCW, h: rh }, 'cover');
           yy += rh;
           if (i < topRows.length - 1) hairline(doc, CX, yy, XR);
         });
@@ -1017,41 +1155,35 @@ const wrapHyphen = v2WrapHyphen;
 
 function drawTocPage(doc, model, tocPage) {
   const { locale } = R;
-  const has = (key) => R.heads.some((head) => head.key === key);
-  const groups = [
-    [
-      L('guideMgmt', locale),
-      L('guideMgmtWhat', locale),
-      [['ch-summary', L('chapterLabel', locale, R.numbers.summary)]],
-    ],
-    [
-      L('guideExpert', locale),
-      L('guideExpertWhat', locale),
-      [
-        ['ch-scope', L('chapterLabel', locale, R.numbers.scope)],
-        ['ch-register', L('chapterLabel', locale, R.numbers.register)],
-        ['ch-cards', L('chapterLabel', locale, R.numbers.cards)],
-      ].filter(([key]) => has(key)),
-    ],
-    [
-      L('guideAudit', locale),
-      L('guideAuditWhat', locale),
-      R.heads.filter((head) => head.appendix).map((head) => [head.key, head.label]),
-    ],
+  // Reading guide: the chapters of this report by reader; the closing annexes follow for the audit.
+  const readers = [
+    ['Mgmt', ['summary', 'compare', 'decisions', 'release']],
+    ['Expert', ['scope', 'register', 'cards', 'measures', 'chains']],
+    ['Audit', ['evidence', 'review']],
   ];
+  const groups = readers.map(([reader, ids]) => [
+    L(`guide${reader}`, locale),
+    L(`guide${reader}What`, locale),
+    ids
+      .filter((id) => R.numbers[id])
+      .map((id) => [`ch-${id}`, L('chapterLabel', locale, R.numbers[id])]),
+  ]);
+  groups[2][2].push(
+    ...R.heads.filter((head) => head.appendix).map((head) => [head.key, head.label]),
+  );
   void model;
+  // Versions: only real details (comparison baseline, when loaded, and this state)
+  const versions = [];
+  if (R.baseline) versions.push([R.baseline.version, R.baseline.date, L('versionBaseline', locale)]);
+  versions.push([R.versionLabel, R.asOfDate, L('versionCurrent', locale)]);
   // Shared building block (drawTocPage); below it the versions of this report.
   drawSharedTocPage(doc, R, tocPage, {
     locale,
     groups,
     accent: R.accent,
+    tailHeight: 14 + versions.length * 6,
     tail: (yTop) => {
       let y = yTop;
-      // Versions: only real details (comparison baseline, when loaded, and this state)
-      const versions = [];
-      if (R.baseline)
-        versions.push([R.baseline.version, R.baseline.date, L('versionBaseline', locale)]);
-      versions.push([R.versionLabel, R.asOfDate, L('versionCurrent', locale)]);
       if (versions.length > 1 || R.revision) {
         y = drawLines(doc, [L('versionsTitle', locale)], ML, y, 10.5, 'bold', INK, 5.2) + 2.2;
         const rows = versions.map(([version, date, role], idx) =>
@@ -1086,7 +1218,7 @@ function drawSummary4(doc, model, number) {
   y = paragraph(doc, y, summaryLede(stats, locale), { after: 2.5 });
   // Key figures over the same population as the cover page.
   // Register measures linked to relevant threats (each measure once), only with the register.
-  const registerCount = model.measures
+  const registerCount = R.measuresByThreat.size
     ? new Set([...R.measuresByThreat.values()].flat().map((measure) => String(measure.id))).size
     : null;
   const { fw, fl, fh } = summaryFigureLayout(doc, summaryFigures(stats, locale, registerCount));
@@ -1100,66 +1232,52 @@ function drawSummary4(doc, model, number) {
     drawLines(doc, fig.sl, fx, yy, 8, 'normal', MUTED);
     logBox(doc, 'kpi', fx, y - 1.5, fw, fh + 1.5);
   });
-  y += fh + 5;
-  // Five highest residual risks
-  const topFive = R.ranked.slice(0, 5);
+  y += fl.length ? fh + 5 : 2.5;
+  // Highest residual risks; as long as nobody rated one, the highest inherent risks
+  const kind = R.ranked.some(isAssessed('residual')) ? 'residual' : 'inherent';
+  const topFive = R.ranked.filter(isAssessed(kind)).slice(0, 5);
   if (topFive.length) {
-    y = subHeading(doc, y, L('summaryTop', locale), { key: 'sum-top', minAfter: 20 });
-    const nameW = 76;
-    const withMeasures = Boolean(model.measures);
-    const widths = withMeasures ? [13, nameW, 24, 24, 19, 18] : [13, nameW + 19, 24, 24, 18];
-    const head = withMeasures
-      ? L('top5Cols', locale).split('|')
-      : L('top5Cols', locale)
-          .split('|')
-          .filter((_, i) => i !== 4);
-    const detailCol = withMeasures ? 5 : 4;
+    const title =
+      kind === 'inherent'
+        ? B('topInherent', locale)
+        : L(topFive.length === 5 ? 'summaryTop' : 'coverTop', locale);
+    y = subHeading(doc, y, title, { key: 'sum-top', minAfter: 20 });
+    const heads = L('top5Cols', locale).split('|');
+    const cols = [
+      { head: heads[0], w: 13 },
+      { head: heads[1], w: 0 },
+      ...ratedKinds().map((panel) => ({ head: heads[panel === 'inherent' ? 2 : 3], w: 24, panel })),
+      R.measuresByThreat.size && { head: heads[4], w: 19, align: 'right', measures: true },
+      threatKey(topFive[0].id) && { head: heads[5], w: 18, align: 'right', detail: true },
+    ].filter(Boolean);
+    cols[1].w = CW - cols.reduce((sum, col) => sum + col.w, 0);
     y = table(doc, y, {
-      head,
-      widths,
-      align: withMeasures
-        ? ['left', 'left', 'left', 'left', 'right', 'right']
-        : ['left', 'left', 'left', 'left', 'right'],
+      head: cols.map((col) => col.head),
+      widths: cols.map((col) => col.w),
+      align: cols.map((col) => col.align || 'left'),
       rowPad: 1.25,
-      body: topFive.map((record) => {
-        const row = [`#${record.id}`, sanitizePdfText(record.name), '', ''];
-        if (withMeasures)
-          row.push(String((R.measuresByThreat.get(String(record.id)) || []).length));
-        row.push('');
-        return row;
-      }),
+      body: topFive.map((record) => [
+        `#${record.id}`,
+        sanitizePdfText(record.name),
+        ...cols
+          .slice(2)
+          .map((col) =>
+            col.measures ? String((R.measuresByThreat.get(String(record.id)) || []).length) : '',
+          ),
+      ]),
       parse: (data) => {
         if (data.section === 'body' && data.column.index === 0) data.cell.styles.textColor = MUTED;
       },
       onCell: (data) => {
         if (data.section !== 'body') return;
         const record = topFive[data.row.index];
-        if (data.column.index === 2)
-          cellTag(
-            doc,
-            data,
-            panelTagLabel(record.inherent, 'inherent'),
-            panelTagStyle(record.inherent),
-          );
-        if (data.column.index === 3)
-          cellTag(
-            doc,
-            data,
-            panelTagLabel(record.residual, 'residual'),
-            panelTagStyle(record.residual),
-          );
-        if (data.column.index === detailCol) {
-          const c = data.cell;
+        const { panel, detail } = cols[data.column.index];
+        if (panel)
+          cellTag(doc, data, panelTagLabel(record[panel], panel), panelTagStyle(record[panel]));
+        if (detail) {
+          const { x, y: top, width: w, height: h } = data.cell;
           const base = cellBase(data, 0);
-          drawLater(doc, `card:${record.id}`, (page) => {
-            font(doc, 8, 'normal', R.accent);
-            doc.text(L('pageShort', locale, page), c.x + c.width - 1.6, base, { align: 'right' });
-          });
-          linkLater(doc, c.x, c.y, c.width, c.height, `card:${record.id}`, {
-            type: 'nav',
-            a: 'ch-summary',
-            b: `card:${record.id}`,
-          });
+          threatPage(doc, record.id, x + w - 1.6, base, { x, y: top, w, h }, 'ch-summary');
         }
       },
     });
@@ -1170,9 +1288,7 @@ function drawSummary4(doc, model, number) {
         record.residual?.status === 'assessed',
     );
     if (highOutside.length) {
-      y = paragraph(
-        doc,
-        y + 2,
+      const more =
         highOutside.length === 1
           ? L('top5MoreOne', locale, `#${highOutside[0].id}`)
           : L(
@@ -1180,15 +1296,20 @@ function drawSummary4(doc, model, number) {
               locale,
               highOutside.length,
               highOutside.map((record) => `#${record.id}`).join(', '),
-            ),
+            );
+      y = paragraph(
+        doc,
+        y + 2,
+        [more, R.registerIds.size && B('topRegister', locale)].filter(Boolean).join(' '),
         { size: 8, color: MUTED, after: 0 },
       );
     }
     y += 5;
   }
-  // Pending decisions (derived from the state)
+  // Next steps (derived from the state)
   const items = buildActionItems(stats, locale);
-  y = subHeading(doc, y, L('summaryDecisions', locale), { key: 'sum-decisions', minAfter: 12 });
+  if (items.length)
+    y = subHeading(doc, y, L('summaryDecisions', locale), { key: 'sum-decisions', minAfter: 12 });
   items.forEach((item, idx) => {
     const lines = wrapText(doc, item, CW - 8, 9);
     if (y + lines.length * 4.5 > BOTTOM) y = newContentPage(doc);
@@ -1198,33 +1319,36 @@ function drawSummary4(doc, model, number) {
     logBox(doc, 'text', ML + 6, y, CW - 8, lines.length * 4.5, { contain: false });
     y += lines.length * 4.5 + 1.6;
   });
-  y += 3.5;
-  // Matrices or band distribution
+  if (items.length) y += 3.5;
+  // Matrices or band distribution, of the ratings there are
+  if (ratedKinds().length) y = drawRiskPicture(doc, stats, y);
+  // Limitations
+  y = subHeading(doc, y, L('summaryLimits', locale), { key: 'sum-limits', minAfter: 9 });
+  paragraph(doc, y, L('limitsSelf', locale), { after: 0 });
+}
+
+function drawRiskPicture(doc, stats, y) {
+  const { locale } = R;
   const matrixAxes = riskMatrixAxes();
+  const kinds = ratedKinds();
   if (matrixAxes) {
-    y = subHeading(doc, y, L('summaryMatrix', locale), { key: 'sum-matrix', minAfter: 62 });
+    const heading = kinds.length === 1 ? B('matrix', locale) : L('summaryMatrix', locale);
+    y = subHeading(doc, y, heading, { key: 'sum-matrix', minAfter: 62 });
     const half = (CW - GUTTER) / 2;
-    const e1 = drawMatrix4(
-      doc,
-      matrixAxes,
-      stats.relevant,
-      'inherent',
-      L('matrixInherent', locale),
-      ML,
-      y,
-      half,
+    const titles = { inherent: 'matrixInherent', residual: 'matrixResidual' };
+    const ends = kinds.map((kind, i) =>
+      drawMatrix4(
+        doc,
+        matrixAxes,
+        stats.relevant,
+        kind,
+        L(titles[kind], locale),
+        ML + i * (half + GUTTER),
+        y,
+        half,
+      ),
     );
-    const e2 = drawMatrix4(
-      doc,
-      matrixAxes,
-      stats.relevant,
-      'residual',
-      L('matrixResidual', locale),
-      ML + half + GUTTER,
-      y,
-      half,
-    );
-    y = Math.max(e1, e2) + 1;
+    y = Math.max(...ends) + 1;
     y = paragraph(doc, y, L('matrixLegend4', locale, bandShortLegend()), {
       size: 8,
       color: MUTED,
@@ -1237,30 +1361,18 @@ function drawSummary4(doc, model, number) {
   const formula = scoreFormulaExportText(getActiveRiskModel(), locale, { withRanges: true });
   if (formula)
     y = paragraph(doc, y, L('matrixFormula', locale, formula), { size: 8, color: MUTED, after: 1 });
-  const tLocale = (key, params) => tFor3(key, locale, params);
-  [
-    ['inherent', L('matrixInherent', locale), stats.inherentExcluded],
-    ['residual', L('matrixResidual', locale), stats.residualExcluded],
-  ].forEach(([kind, title, count]) => {
-    const text = matrixExcludedNoteText(kind, count, tLocale);
-    if (text) y = paragraph(doc, y, `${title}: ${text}`, { size: 8, after: 1 });
-  });
-  y += 3;
-  // Limitations
-  y = subHeading(doc, y, L('summaryLimits', locale), { key: 'sum-limits', minAfter: 9 });
-  const limits = [L('limitsSelf', locale)];
-  const items4 = Array.isArray(model.measures?.items) ? model.measures.items : [];
-  if (items4.length && !items4.some((measure) => measure.status === 'verified'))
-    limits.push(L('limitsEffect', locale));
-  if (stats.isPreliminary)
-    limits.push(
-      L(
-        stats.open.length === 1 ? 'limitsPreliminaryOne' : 'limitsPreliminary',
-        locale,
-        stats.open.length,
-      ),
-    );
-  paragraph(doc, y, limits.join(' '), { after: 0 });
+  // A complete catalog names its open assessments in the overall statement.
+  if (stats.isPreliminary) {
+    const tLocale = (key, params) => tFor3(key, locale, params);
+    [
+      ['inherent', L('matrixInherent', locale), stats.inherentExcluded],
+      ['residual', L('matrixResidual', locale), stats.residualExcluded],
+    ].forEach(([kind, title, count]) => {
+      const text = matrixExcludedNoteText(kind, count, tLocale);
+      if (text) y = paragraph(doc, y, `${title}: ${text}`, { size: 8, after: 1 });
+    });
+  }
+  return y + 3;
 }
 
 function bandShortLegend() {
@@ -1358,16 +1470,10 @@ function drawBandDistribution4(doc, stats, y) {
       head: ['', ...bands.map((band) => bandLabel(band))],
       widths,
       align: ['left', ...bands.map(() => 'right')],
-      body: [
-        [
-          L('figInherent', R.locale),
-          ...bands.map((band) => String(stats.inherentCounts[band.id] || 0)),
-        ],
-        [
-          L('figResidual', R.locale),
-          ...bands.map((band) => String(stats.residualCounts[band.id] || 0)),
-        ],
-      ],
+      body: ratedKinds().map((kind) => [
+        L(kind === 'inherent' ? 'figInherent' : 'figResidual', R.locale),
+        ...bands.map((band) => String(stats[`${kind}Counts`][band.id] || 0)),
+      ]),
     }) + 3
   );
 }
@@ -1382,18 +1488,11 @@ function drawScope4(doc, model, number) {
     number,
     title: L('secScope', locale),
   });
-  y = subHeading(doc, y, L('scopeSystem', locale), { key: 'scope-system', minAfter: 24 });
-  const project = getState('project') || {};
-  const certifications = [];
-  if (project.iso27001) certifications.push('ISO 27001 (Information Security)');
-  if (project.iso42001) certifications.push('ISO 42001 (AI Management System)');
-  if (project.iso27701) certifications.push('ISO/IEC 27701:2025 (Privacy Information Management)');
-  if (project.iec62443)
-    certifications.push('ISA/IEC 62443 (Industrial Automation and Control Systems Security)');
+  const certifications = certificationNames(getState('project'), locale);
   const rows = systemSectionRows(R.sys, certifications, model, locale);
   if (R.sys.appId) rows.push([L('metaSystemId', locale), R.sys.appId]);
-  if (!rows.length) y = paragraph(doc, y, L('systemEmpty', locale), { color: MUTED, after: 0 });
-  else
+  if (rows.length) {
+    y = subHeading(doc, y, L('scopeSystem', locale), { key: 'scope-system', minAfter: 24 });
     y = table(doc, y, {
       body: rows.map(([label, value]) => [sanitizePdfText(label), sanitizePdfText(String(value))]),
       widths: [44, CW - 44],
@@ -1402,6 +1501,7 @@ function drawScope4(doc, model, number) {
         if (data.column.index === 0) data.cell.styles.textColor = MUTED;
       },
     });
+  }
   if (model.profile) {
     y = paragraph(
       doc,
@@ -1416,7 +1516,7 @@ function drawScope4(doc, model, number) {
       { size: 8, color: MUTED, after: 0 },
     );
   }
-  y += 6;
+  if (rows.length || model.profile) y += 6;
   // Assessment model
   y = subHeading(doc, y, L('scopeModel', locale), { key: 'scope-model', minAfter: 30 });
   y = paragraph(doc, y, L('modelIntro', locale), { after: 2.5 });
@@ -1434,16 +1534,17 @@ function drawScope4(doc, model, number) {
   }
   const ranges = bandRanges(riskModel) || [];
   const stats = model.stats;
+  const kinds = ratedKinds();
+  const heads = L('bandsCols', locale).split('|');
   y = table(doc, y, {
-    head: L('bandsCols', locale).split('|'),
-    widths: [36, 38, 50, 50],
-    align: ['left', 'left', 'right', 'right'],
+    head: [heads[0], heads[1], ...kinds.map((kind) => heads[kind === 'inherent' ? 2 : 3])],
+    widths: [36, CW - 36 - 50 * kinds.length, ...kinds.map(() => 50)],
+    align: ['left', 'left', ...kinds.map(() => 'right')],
     rowPad: 1.3,
     body: ranges.map((entry) => [
       '',
       entry.min === entry.max ? String(entry.max) : L('rangeWords', locale, entry.min, entry.max),
-      String(stats.inherentCounts[entry.band?.id] || 0),
-      String(stats.residualCounts[entry.band?.id] || 0),
+      ...kinds.map((kind) => String(stats[`${kind}Counts`][entry.band?.id] || 0)),
     ]),
     onCell: (data) => {
       if (data.section === 'body' && data.column.index === 0) {
@@ -1475,7 +1576,8 @@ function drawScope4(doc, model, number) {
           )}`
         : ''),
   );
-  if (model.measures) parts.push(L('basisMeasures', locale, (model.measures.items || []).length));
+  if (model.measures?.items?.length)
+    parts.push(L('basisMeasures', locale, model.measures.items.length));
   y = paragraph(doc, y, parts.join(' '), { after: 5 });
   // What the report does not state
   // Short list: heading, introduction and list stay together.
@@ -1533,7 +1635,8 @@ function drawCompare4(doc, cmp, number) {
   if (cmp.replacedCount) {
     y = paragraph(doc, y, sanitizePdfText(cmpReplacedText(cmp, locale)), { size: 8, after: 2 });
   }
-  if (!cmp.rows.length) return paragraph(doc, y, L('cmpNone', locale), { size: 8, color: MUTED });
+  if (!cmp.rows.length)
+    return paragraph(doc, y, B('unchanged', locale), { size: 8, color: MUTED });
   y = paragraph(
     doc,
     y,
@@ -1591,7 +1694,7 @@ function drawCompare4(doc, cmp, number) {
       }[row.deltaType] || ''
     );
   };
-  const cardIds = new Set(R.ranked.map((record) => String(record.id)));
+  const linkTo = (row) => (row.hasCard ? threatKey(row.id) : '');
   return (
     table(doc, y, {
       head: [
@@ -1618,21 +1721,14 @@ function drawCompare4(doc, cmp, number) {
         if (data.section !== 'body') return;
         const row = cmp.rows[data.row.index];
         if (data.column.index === 0)
-          data.cell.styles.textColor = row.hasCard && cardIds.has(String(row.id)) ? R.accent : MUTED;
+          data.cell.styles.textColor = linkTo(row) ? R.accent : MUTED;
       },
       onCell: (data) => {
         if (data.section !== 'body' || data.column.index !== 0) return;
-        const row = cmp.rows[data.row.index];
-        if (row.hasCard && cardIds.has(String(row.id)))
-          linkLater(
-            doc,
-            data.cell.x,
-            data.cell.y,
-            data.cell.width,
-            data.cell.height,
-            `card:${row.id}`,
-            { type: 'nav', a: 'ch-compare', b: `card:${row.id}` },
-          );
+        const key = linkTo(cmp.rows[data.row.index]);
+        const { x, y: top, width, height } = data.cell;
+        if (key)
+          linkLater(doc, x, top, width, height, key, { type: 'nav', a: 'ch-compare', b: key });
       },
     }) + 4
   );
@@ -1640,7 +1736,7 @@ function drawCompare4(doc, cmp, number) {
 
 // ── Chapter: risk register ───────────────────────────────────────────────────
 
-function drawRegister4(doc, model, number) {
+function drawRegister4(doc, number) {
   const { locale } = R;
   R.chapter = 'ch-register';
   let y = chapterHeading(doc, sectionStart(doc), {
@@ -1649,29 +1745,39 @@ function drawRegister4(doc, model, number) {
     title: L('secRegister', locale),
   });
   const rows = R.ranked;
-  if (!rows.length) return paragraph(doc, y, L('registerEmpty', locale), { color: MUTED });
-  const withMeasures = Boolean(model.measures);
-  y = paragraph(doc, y, L(withMeasures ? 'regIntro' : 'regIntroPlain', locale, rows.length), {
-    after: 3,
-  });
+  const withMeasures = R.measuresByThreat.size > 0;
+  const withCards = R.cardIds.size > 0;
+  const kinds = ratedKinds();
+  y = paragraph(
+    doc,
+    y,
+    [
+      orderSentence(locale),
+      withCards && B('toCards', locale),
+      withMeasures && B('toMeasures', locale),
+    ]
+      .filter(Boolean)
+      .join(' '),
+    { after: 3 },
+  );
   const idW = withMeasures ? measureIdWidth(doc) : 0;
   // Assessment columns as wide as the widest tag (tags never shortened)
   const tagW = Math.max(
     22,
     ...rows.flatMap((record) =>
-      ['inherent', 'residual'].map(
-        (kind) => tagWidth(doc, panelTagLabel(record[kind], kind)) + 3.4,
-      ),
+      kinds.map((kind) => tagWidth(doc, panelTagLabel(record[kind], kind)) + 3.4),
     ),
   );
-  const extra = 2 * (tagW - 22);
-  const widths = withMeasures
-    ? [10, 109 - idW - extra, tagW, tagW, idW, 11]
-    : [10, 109 - extra, tagW, tagW, 11];
-  const head = L('regCols', locale)
-    .split('|')
-    .filter((_, i) => withMeasures || i !== 4);
-  const titleW = widths[1] - 3.2;
+  const heads = L('regCols', locale).split('|');
+  const cols = [
+    { head: heads[0], w: 10 },
+    { head: heads[1], w: 0 },
+    ...kinds.map((panel) => ({ head: heads[panel === 'inherent' ? 2 : 3], w: tagW, panel })),
+    withMeasures && { head: heads[4], w: idW, measures: true },
+    withCards && { head: heads[5], w: 11, align: 'right', detail: true },
+  ].filter(Boolean);
+  cols[1].w = CW - cols.reduce((sum, col) => sum + col.w, 0);
+  const titleW = cols[1].w - 3.2;
   const titleLines = rows.map((record) =>
     wrapText(
       doc,
@@ -1696,30 +1802,21 @@ function drawRegister4(doc, model, number) {
     ids.map((id) => (withMeasures ? wrapHyphen(doc, id, idW - 3.2, 8) : [])),
   );
   doc.setLineHeightFactor(1.22);
-  const detailCol = withMeasures ? 5 : 4;
   y = table(doc, y, {
-    head,
-    widths,
-    align: withMeasures
-      ? ['left', 'left', 'left', 'left', 'left', 'right']
-      : ['left', 'left', 'left', 'left', 'right'],
+    head: cols.map((col) => col.head),
+    widths: cols.map((col) => col.w),
+    align: cols.map((col) => col.align || 'left'),
     rowPad: 0.95,
     body: rows.map((record, i) => {
       const lines = titleLines[i].length + (inline[i] === null ? 1 : 0);
-      const row = [`#${record.id}`, Array(lines).fill(' ').join('\n'), '', ''];
-      if (withMeasures)
-        row.push(
-          Array(
-            Math.max(
-              1,
-              measureIdLines[i].reduce((acc, l) => acc + l.length, 0),
-            ),
-          )
-            .fill(' ')
-            .join('\n'),
-        );
-      row.push('');
-      return row;
+      const idLines = measureIdLines[i].reduce((acc, l) => acc + l.length, 0);
+      return [
+        `#${record.id}`,
+        Array(lines).fill(' ').join('\n'),
+        ...cols
+          .slice(2)
+          .map((col) => (col.measures ? Array(Math.max(1, idLines)).fill(' ').join('\n') : '')),
+      ];
     }),
     parse: (data) => {
       if (data.section === 'body' && data.column.index === 0) data.cell.styles.textColor = MUTED;
@@ -1740,21 +1837,10 @@ function drawRegister4(doc, model, number) {
           else doc.text(groupText[i], x + inline[i], cellBase(data, titleLines[i].length - 1));
         }
       }
-      if (c === 2)
-        cellTag(
-          doc,
-          data,
-          panelTagLabel(record.inherent, 'inherent'),
-          panelTagStyle(record.inherent),
-        );
-      if (c === 3)
-        cellTag(
-          doc,
-          data,
-          panelTagLabel(record.residual, 'residual'),
-          panelTagStyle(record.residual),
-        );
-      if (withMeasures && c === 4) {
+      const { panel, measures, detail } = cols[c];
+      if (panel)
+        cellTag(doc, data, panelTagLabel(record[panel], panel), panelTagStyle(record[panel]));
+      if (measures) {
         let k = 0;
         measureIds[i].forEach((id, n) => {
           measureIdLines[i][n].forEach((text, part) => {
@@ -1777,7 +1863,7 @@ function drawRegister4(doc, model, number) {
           });
         });
       }
-      if (c === detailCol) {
+      if (detail) {
         const cell = data.cell;
         const base = cellBase(data, 0);
         drawLater(doc, `card:${record.id}`, (page) => {
@@ -1811,15 +1897,11 @@ function normSummary(record) {
     .join(', ');
 }
 
-function buildCardBlocks4(doc, record, model) {
+function buildCardBlocks4(doc, record) {
   const { locale } = R;
   const W = CW - 2 * CARD_PAD;
   const blocks = [];
-  const pill = panelTagLabel(record.residual, 'residual');
-  const pillText =
-    record.residual?.status === 'assessed' && record.residual.band
-      ? L('residualPill4', locale, pill)
-      : pill;
+  const pillText = L('residualPill4', locale, panelTagLabel(record.residual, 'residual'));
   const pillW = tagWidth(doc, sanitizePdfText(pillText));
   font(doc, 10.5, 'bold');
   const idW = doc.getTextWidth(`#${record.id}`) + 2.5;
@@ -1914,7 +1996,9 @@ function buildCardBlocks4(doc, record, model) {
   );
   const ratingHeadH = Math.max(1, ...headerLines.map((lines) => lines.length)) * 3.6 + 1.8;
   const ratingH = 4.8 + ratingHeadH + rowH * 2 + (deltaText ? 5.4 : 1);
-  blocks.push({
+  // Without any rating the tag in the header says all there is.
+  const rated = panels.some(([, panel]) => (panel?.status || 'unassessed') !== 'unassessed');
+  const ratingBlock = {
     kind: 'rating',
     h: ratingH,
     draw: (x, y) => {
@@ -1979,7 +2063,8 @@ function buildCardBlocks4(doc, record, model) {
         doc.text(deltaText, x + levelX - 2, yy + rowH + 4, { align: 'right' });
       }
     },
-  });
+  };
+  if (rated) blocks.push(ratingBlock);
   const plausibility = cardPlausibilityText(record, locale);
   if (plausibility) {
     const lines = wrapText(doc, plausibility, W - 4, 8);
@@ -1998,8 +2083,8 @@ function buildCardBlocks4(doc, record, model) {
   if (record.justification)
     blocks.push(para(L('justificationLabel', locale), record.justification, 9));
   // Planned measures from the assessment (step 2) or catalogue recommendations
-  const mits = cardMitigations(record, locale);
-  if (mits.items.length) {
+  const linked = R.measuresByThreat.get(String(record.id)) || [];
+  for (const mits of cardMitigations(record, locale)) {
     const lines = mits.items.map((item) => wrapText(doc, item, W - 5, 9));
     blocks.push({
       kind: 'list',
@@ -2025,85 +2110,64 @@ function buildCardBlocks4(doc, record, model) {
         });
       },
     });
-  } else {
-    blocks.push({
-      kind: 'list-empty',
-      h: 4.8 + 4.5,
-      draw: (x, y) => {
-        drawLines(doc, [L('plannedLabel', locale)], x, y, 8, 'bold', MUTED);
-        drawLines(doc, [L('noMitigations', locale)], x, y + 4.8, 9, 'normal', MUTED);
-      },
-    });
   }
-  // Measures from the register (only when the model carries the register)
-  if (model.measures) {
-    const linked = R.measuresByThreat.get(String(record.id)) || [];
+  // Measures from the register (only when the report has the register)
+  if (linked.length) {
     const idCol = measureIdWidth(doc, 'bold') + 1;
     const statusCol = 32;
     const linkCol = 31;
     const titleW = W - idCol - statusCol - linkCol - 3;
-    if (linked.length) {
-      linked.forEach((measure, k) => {
-        // The card refers to the register, which carries the full title.
-        // Overlong titles end here visibly shortened after three lines.
-        const tl = clampLines(
+    linked.forEach((measure, k) => {
+      // The card refers to the register, which carries the full title.
+      // Overlong titles end here visibly shortened after three lines.
+      const tl = clampLines(
+        doc,
+        wrapText(
           doc,
-          wrapText(
-            doc,
-            localizedMeasureTitle(measure, locale) || L('measureUntitled', locale),
-            titleW,
-            9,
-          ),
-          3,
+          localizedMeasureTitle(measure, locale) || L('measureUntitled', locale),
           titleW,
           9,
-        );
-        const idLines = wrapHyphen(doc, measure.id || '', idCol - 1.5, 8, 'bold');
-        const labelH = k === 0 ? 4.8 : 0;
-        const rh = Math.max(tl.length * 4.5, idLines.length * 4.5, 5) + 1;
-        blocks.push({
-          kind: 'measure',
-          h: labelH + rh,
-          draw: (x, y) => {
-            let yy = y;
-            if (k === 0)
-              yy = drawLines(doc, [L('cardMeasures', locale)], x, y, 8, 'bold', MUTED) + 0.8;
-            font(doc, 8, 'bold', INK);
-            idLines.forEach((line, li) => doc.text(line, x, yy + 4.5 * 0.74 + li * 4.5));
-            drawLines(doc, tl, x + idCol, yy, 9, 'normal', INK);
-            logBox(doc, 'cell', x + idCol, yy, titleW, tl.length * 4.5);
-            drawTag(
-              doc,
-              x + idCol + titleW + 3,
-              yy + 4.5 * 0.74 - 3.3,
-              measureStatusLabel(measure.status),
-              TAG_STATE[MEASURE_STATUS_KIND[measure.status] || 'neutral'],
-            );
-            const lw = inlineLink(
-              doc,
-              L('cardToRegister', locale),
-              x + W,
-              yy + 4.5 * 0.74,
-              `msr:${measure.id}`,
-              {
-                align: 'right',
-                pair: { type: 'r2m', a: `t:${record.id}`, b: `m:${measure.id}`, from: 'card' },
-              },
-            );
-            arrowRight(doc, x + W - lw - 4.6, yy + 2.3, 3.2, R.accent);
-          },
-        });
-      });
-    } else {
+        ),
+        3,
+        titleW,
+        9,
+      );
+      const idLines = wrapHyphen(doc, measure.id || '', idCol - 1.5, 8, 'bold');
+      const labelH = k === 0 ? 4.8 : 0;
+      const rh = Math.max(tl.length * 4.5, idLines.length * 4.5, 5) + 1;
       blocks.push({
-        kind: 'measure-empty',
-        h: 4.8 + 4.5,
+        kind: 'measure',
+        h: labelH + rh,
         draw: (x, y) => {
-          drawLines(doc, [L('cardMeasures', locale)], x, y, 8, 'bold', MUTED);
-          drawLines(doc, [L('cardNoRegisterMeasure', locale)], x, y + 4.8, 9, 'normal', MUTED);
+          let yy = y;
+          if (k === 0)
+            yy = drawLines(doc, [L('cardMeasures', locale)], x, y, 8, 'bold', MUTED) + 0.8;
+          font(doc, 8, 'bold', INK);
+          idLines.forEach((line, li) => doc.text(line, x, yy + 4.5 * 0.74 + li * 4.5));
+          drawLines(doc, tl, x + idCol, yy, 9, 'normal', INK);
+          logBox(doc, 'cell', x + idCol, yy, titleW, tl.length * 4.5);
+          drawTag(
+            doc,
+            x + idCol + titleW + 3,
+            yy + 4.5 * 0.74 - 3.3,
+            measureStatusLabel(measure.status),
+            TAG_STATE[MEASURE_STATUS_KIND[measure.status] || 'neutral'],
+          );
+          const lw = inlineLink(
+            doc,
+            L('cardToRegister', locale),
+            x + W,
+            yy + 4.5 * 0.74,
+            `msr:${measure.id}`,
+            {
+              align: 'right',
+              pair: { type: 'r2m', a: `t:${record.id}`, b: `m:${measure.id}`, from: 'card' },
+            },
+          );
+          arrowRight(doc, x + W - lw - 4.6, yy + 2.3, 3.2, R.accent);
         },
       });
-    }
+    });
   }
   // Compact standards reference and return links
   const hasNorms = record.mappings.length > 0 && R.normAppendixKey;
@@ -2138,18 +2202,19 @@ function buildCardBlocks4(doc, record, model) {
         pair: { type: 'back', a: `card:${record.id}`, b: 'toc' },
       });
       arrowUp(doc, x + W - w1 - 2.6, base + 0.4, 3, R.accent);
-      inlineLink(doc, L('cardToRiskRegister', locale), x + W - w1 - 8, base, `reg:${record.id}`, {
-        align: 'right',
-        pair: { type: 'card2reg', a: `card:${record.id}`, b: `t:${record.id}` },
-      });
+      if (R.registerIds.has(String(record.id)))
+        inlineLink(doc, L('cardToRiskRegister', locale), x + W - w1 - 8, base, `reg:${record.id}`, {
+          align: 'right',
+          pair: { type: 'card2reg', a: `card:${record.id}`, b: `t:${record.id}` },
+        });
     },
   });
   return blocks;
 }
 
-function drawCard4(doc, record, model, y) {
+function drawCard4(doc, record, y) {
   const { locale } = R;
-  const blocks = buildCardBlocks4(doc, record, model);
+  const blocks = buildCardBlocks4(doc, record);
   const x = ML + CARD_PAD;
   const limit = BOTTOM - CARD_PAD;
   const second = blocks[1];
@@ -2242,13 +2307,13 @@ function drawCard4(doc, record, model, y) {
 /** Total height of a card (test seam; page breaks count the blocks). */
 function measureCard(doc, record, locale) {
   void locale;
-  const blocks = buildCardBlocks4(doc, record, R?.model || { measures: null });
+  const blocks = buildCardBlocks4(doc, record);
   return (
     CARD_PAD * 2 + blocks.reduce((acc, block) => acc + block.h, 0) + CARD_GAP * (blocks.length - 1)
   );
 }
 
-function drawCards4(doc, model, number) {
+function drawCards4(doc, number) {
   const { locale } = R;
   R.chapter = 'ch-cards';
   let y = chapterHeading(doc, newContentPage(doc), {
@@ -2256,10 +2321,9 @@ function drawCards4(doc, model, number) {
     number,
     title: L('secThreats', locale),
   });
-  if (!R.ranked.length) return paragraph(doc, y, L('cardsEmpty', locale), { color: MUTED });
-  y = paragraph(doc, y, L('threatsIntro', locale), { after: 4 });
+  y = paragraph(doc, y, `${orderSentence(locale)} ${B('cardTexts', locale)}`, { after: 4 });
   R.ranked.forEach((record) => {
-    y = drawCard4(doc, record, model, y);
+    y = drawCard4(doc, record, y);
   });
   return y;
 }
@@ -2275,28 +2339,29 @@ function drawMeasures4(doc, model, number) {
     number,
     title: L('secMeasures', locale),
   });
-  y = paragraph(doc, y, sanitizePdfText(tFor3('pdf.v3.measures.intro.threat', locale)), {
-    size: 8,
-    color: MUTED,
-    after: 2,
-  });
+  const linked = model.measures?.items?.length || model.measures?.availability?.complete === false;
+  if (linked)
+    y = paragraph(doc, y, sanitizePdfText(tFor3('pdf.v3.measures.intro.threat', locale)), {
+      size: 8,
+      color: MUTED,
+      after: 2,
+    });
   y = drawMeasureRegisterBody(doc, y, {
     locale,
     projection: model.measures,
-    module: 'threat',
     accent: R.accent,
     refs: {
       label: L('msrColThreat', locale),
       of: (measure) =>
         (R.threatsByMeasure.get(String(measure.id)) || []).map((threatId) => ({
           text: `#${threatId}`,
-          key: R.cardIds.has(String(threatId)) ? `card:${threatId}` : `reg:${threatId}`,
+          key: threatKey(threatId),
           pair: { type: 'm2r', a: `m:${measure.id}`, b: `t:${threatId}` },
         })),
     },
   });
   if (!model.unlinkedMeasures?.items?.length) return y;
-  y = subHeading(doc, y + 3, sanitizePdfText(tFor3('export.measures.unlinked', locale)), {
+  y = subHeading(doc, linked ? y + 3 : y, sanitizePdfText(tFor3('export.measures.unlinked', locale)), {
     key: 'measures-unlinked',
     minAfter: 44,
   });
@@ -2312,6 +2377,26 @@ function drawMeasures4(doc, model, number) {
   });
 }
 
+// ── Chapters: decisions, evidence, threat chains, release, reviews ───────────
+
+/** "#10 Name" or "MSR-010 Title": the identifier leads to the entry, if this report has it. */
+function entryLink(text) {
+  const id = text.split(' ', 1)[0];
+  const key = id.startsWith('#') ? threatKey(id.slice(1)) : R.measureIds.has(id) && `msr:${id}`;
+  return key ? { text: id, key } : null;
+}
+
+function drawReportChapter(doc, chapter) {
+  const key = `ch-${chapter.id}`;
+  R.chapter = key;
+  const y = chapterHeading(doc, sectionStart(doc), {
+    key,
+    number: R.numbers[chapter.id],
+    title: sanitizePdfText(chapter.title),
+  });
+  return drawChapterBody(doc, R, y, chapter, { accent: R.accent, linkOf: entryLink });
+}
+
 // ── Annexes ──────────────────────────────────────────────────────────────────
 
 function drawNotRelevant4(doc, model, letter) {
@@ -2324,15 +2409,21 @@ function drawNotRelevant4(doc, model, letter) {
     appendix: true,
   });
   const rows = model.stats.notRelevant;
+  const reasons = rows.map((record) =>
+    sanitizePdfText(record.nonRelevanceJustification || record.justification || ''),
+  );
+  const withReasons = reasons.some(Boolean);
   return table(doc, y, {
-    head: [L('colNo', locale), L('colThreat', locale), L('colJustification', locale)],
-    widths: [12, 58, CW - 70],
-    body: rows.map((record) => [
+    head: [
+      L('colNo', locale),
+      L('colThreat', locale),
+      ...(withReasons ? [L('colJustification', locale)] : []),
+    ],
+    widths: withReasons ? [12, 58, CW - 70] : [12, CW - 12],
+    body: rows.map((record, i) => [
       `#${record.id}`,
       sanitizePdfText(record.custom ? `${record.name} (${L('customBadge', locale)})` : record.name),
-      sanitizePdfText(
-        record.nonRelevanceJustification || record.justification || L('noJustification', locale),
-      ),
+      ...(withReasons ? [reasons[i]] : []),
     ]),
     parse: (data) => {
       if (data.section !== 'body') return;
@@ -2563,7 +2654,9 @@ function drawDocInfo4(doc, model, letter, context) {
   const profileText = profile?.profiles
     ? `${profile.profiles} (${profile.included} + ${profile.optional})`
     : model.systemProfile
-      ? L('docInfoSystemProfile', locale)
+      ? R.numbers.scope
+        ? B('systemProfileChapter', locale, R.numbers.scope)
+        : B('systemProfile', locale)
       : '';
   const rows = [
     [L('metaVersion', locale), `${R.versionLabel}, ${L('revisionWord', locale)} ${R.revision}`],
@@ -2574,6 +2667,7 @@ function drawDocInfo4(doc, model, letter, context) {
     [L('metaTemplate', locale), REPORT_V3_TEMPLATE_VERSION],
     [L('docInfoLanguage', locale), locale === 'de' ? 'Deutsch' : 'English'],
     [L('metaExportDate', locale), R.asOf],
+    [sanitizePdfText(tFor3('v2.berichte.included', locale)), context.included],
     ...docInfoIdentifierRows(locale, context.identifiers),
   ];
   const glyphRow = docInfoGlyphRow(locale, context.glyphStats);
@@ -2720,6 +2814,7 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
       .map((link) => String(link.threatId));
     linksById.set(String(measure.id), threatIds);
   });
+  const written = extra.sections || new Set(REPORT_SECTIONS.analysis);
   const relevantIds = new Set(stats.relevant.map((record) => String(record.id)));
   const allIds = new Set(model.records.map((record) => String(record.id)));
   const measuresByThreat = new Map();
@@ -2774,12 +2869,20 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
     basisValue,
     modelLabel: sanitizePdfText([modelName, formula].filter(Boolean).join(': ')),
     ranked,
-    cardIds: new Set(ranked.map((record) => String(record.id))),
+    // Entries that have a place in this report: targets of links and page numbers.
+    cardIds: written.has('cards') ? relevantIds : new Set(),
+    registerIds: written.has('register') ? relevantIds : new Set(),
+    measureIds: new Set(
+      [model.measures, model.unlinkedMeasures].flatMap((list) =>
+        (list?.items || []).map((measure) => String(measure.id)),
+      ),
+    ),
     measuresByThreat,
     threatsByMeasure,
     heads: [],
     chapter: null,
     numbers: {},
+    letters: {},
     normAppendixKey: null,
     normAppendixLetter: '',
     referenceUrls: sources.urls,
@@ -2794,6 +2897,34 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
     catalogTotal: stats.catalogTotal,
     customCount: stats.customCount,
   };
+}
+
+/** Chapters of the report with content (export/report-sections.js), from the model of the report. */
+function presentSections(model, chapters, { compare = false } = {}) {
+  const { stats } = model;
+  return [
+    'summary',
+    'scope',
+    compare && 'compare',
+    stats.relevant.length && 'register',
+    stats.relevant.length && 'cards',
+    (hasMeasureRegister(model) || model.measures?.availability?.complete === false) && 'measures',
+    ...chapters.map((chapter) => chapter.id),
+    stats.notRelevant.length && 'notRelevant',
+    // In an untouched catalog every entry is open: that is no content.
+    stats.open.length && stats.processedCount && 'open',
+    stats.relevant.some((record) => record.mappings.length) && 'norms',
+    'approval',
+  ].filter(Boolean);
+}
+/** The same for the choice of the contents, before a report is made. */
+export function presentAnalysisSections(locale, options = {}) {
+  setPdfLangCtx(locale);
+  try {
+    return presentSections(buildAnalysisV3Model(locale, options), reportChapters(locale), options);
+  } finally {
+    setPdfLangCtx(null);
+  }
 }
 
 // ============================================================================
@@ -2811,9 +2942,10 @@ function buildRenderContext(doc, autoTable, model, config, locale, options, extr
  * `measureSnapshot` freezes the measure population so all artifacts use the
  * same module-scoped IDs. `layoutLog` and `onProtocol` are test hooks: the
  * protocol (navigation, layout boxes, text runs) is only recorded on request.
+ * `sections`: chapters to write (export/report-sections.js), without it every chapter with content.
  *
  * @param {string} [lang='de'] - target language 'de' | 'en'
- * @param {{ compare?: boolean, returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, layoutLog?: boolean, onProtocol?: Function }} [options]
+ * @param {{ compare?: boolean, returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, sections?: string[]|null, layoutLog?: boolean, onProtocol?: Function }} [options]
  * @returns {Promise<void|Uint8Array>}
  */
 export async function generateAnalysisReportV3(lang = 'de', options = {}) {
@@ -2842,11 +2974,19 @@ export async function generateAnalysisReportV3(lang = 'de', options = {}) {
     const sysData = getSystemData();
     const assessmentId = resolveExportAssessmentId({ now: pdfNow() });
     const model = buildAnalysisV3Model(locale, options);
+    const allChapters = reportChapters(locale);
+    const present = presentSections(model, allChapters, { compare });
+    const sections = new Set(writtenSections('analysis', present, options.sections));
+    const chapters = allChapters.filter((chapter) => sections.has(chapter.id));
+    applySections(model, sections);
     const glyphStats = countPdfTextReplacements(
       sysData,
       assessmentId,
       model,
-      compare ? givenCompare?.results || getState('compare')?.comparisonResults : null,
+      chapters,
+      sections.has('compare')
+        ? givenCompare?.results || getState('compare')?.comparisonResults
+        : null,
     );
     applyReportMetadata(doc, config, {
       title: reportTitle(locale),
@@ -2862,48 +3002,43 @@ export async function generateAnalysisReportV3(lang = 'de', options = {}) {
       logoImage = null;
     }
 
-    R = buildRenderContext(doc, autoTable, model, config, locale, options, { assessmentId });
-    const { stats } = model;
+    R = buildRenderContext(doc, autoTable, model, config, locale, options, {
+      assessmentId,
+      sections,
+    });
 
-    // Chapter numbers and annex letters are fixed before drawing, so cards can
-    // refer to the standards reference.
-    let chapter = 0;
-    const next = () => String((chapter += 1));
-    R.numbers.summary = next();
-    R.numbers.scope = next();
-    if (compare) R.numbers.compare = next();
-    R.numbers.register = next();
-    R.numbers.cards = next();
-    if (model.measures) R.numbers.measures = next();
-    let appendix = 0;
-    const nextLetter = () => String.fromCharCode(65 + appendix++);
-    const letters = {};
-    if (stats.notRelevant.length) letters.notRelevant = nextLetter();
-    if (stats.open.length) letters.open = nextLetter();
-    if (stats.relevant.some((record) => record.mappings.length)) {
-      letters.norms = nextLetter();
+    // Chapter numbers and annex letters are fixed before drawing, so that every
+    // chapter can refer to the others.
+    const appendices = ['notRelevant', 'open', 'norms', 'docInfo', 'approval'];
+    [...sections]
+      .filter((id) => !appendices.includes(id))
+      .forEach((id, i) => {
+        R.numbers[id] = String(i + 1);
+      });
+    // Closing annexes identical in all reports: document information,
+    // legal notice, finally the form for statement and signature.
+    appendices
+      .filter((id) => id === 'docInfo' || sections.has(id))
+      .forEach((id, i) => {
+        R.letters[id] = String.fromCharCode(65 + i);
+      });
+    const { numbers, letters } = R;
+    if (letters.norms) {
       R.normAppendixKey = 'app-norms';
       R.normAppendixLetter = letters.norms;
     }
-    // Closing annexes identical in all reports: document information,
-    // legal notice, finally approval and statement.
-    letters.docInfo = nextLetter();
-    letters.approval = nextLetter();
 
     drawCover4(doc, model, logoImage);
     doc.addPage();
     const tocPage = doc.getNumberOfPages();
-    drawSummary4(doc, model, R.numbers.summary);
-    drawScope4(doc, model, R.numbers.scope);
-    if (compare)
-      drawCompare4(
-        doc,
-        buildCompareV2Model(locale, model.records, givenCompare),
-        R.numbers.compare,
-      );
-    drawRegister4(doc, model, R.numbers.register);
-    drawCards4(doc, model, R.numbers.cards);
-    if (model.measures) drawMeasures4(doc, model, R.numbers.measures);
+    if (numbers.summary) drawSummary4(doc, model, numbers.summary);
+    if (numbers.scope) drawScope4(doc, model, numbers.scope);
+    if (numbers.compare)
+      drawCompare4(doc, buildCompareV2Model(locale, model.records, givenCompare), numbers.compare);
+    if (numbers.register) drawRegister4(doc, numbers.register);
+    if (numbers.cards) drawCards4(doc, numbers.cards);
+    if (numbers.measures) drawMeasures4(doc, model, numbers.measures);
+    chapters.forEach((chapter) => drawReportChapter(doc, chapter));
     if (letters.notRelevant) drawNotRelevant4(doc, model, letters.notRelevant);
     if (letters.open) drawOpen4(doc, model, letters.open);
     if (letters.norms) drawNorms4(doc, model, letters.norms);
@@ -2911,9 +3046,10 @@ export async function generateAnalysisReportV3(lang = 'de', options = {}) {
       identifiers: { assessmentId, appId: sysData.appId, grcRefId: sysData.grcRefId },
       glyphStats,
       measures: model.measures || null,
+      included: chosenSectionsText('analysis', present, options.sections, locale),
     });
     drawLegal4(doc);
-    drawApproval4(doc, letters.approval);
+    if (letters.approval) drawApproval4(doc, letters.approval);
 
     drawTocPage(doc, model, tocPage);
     drawChrome4(doc);
@@ -2959,6 +3095,7 @@ export async function generateAnalysisReportV3(lang = 'de', options = {}) {
  */
 export const __ANALYSIS_V3_TEST__ = Object.freeze({
   systemSectionRows,
+  cardMitigations,
   cardPlausibilityText,
   coverChips,
   avgQualText,
@@ -2980,7 +3117,7 @@ export const __ANALYSIS_V3_TEST__ = Object.freeze({
     R = buildRenderContext(doc, autoTable, model, config, locale, options, { assessmentId: '' });
     try {
       return callback({
-        drawCard: (record, y) => drawCard4(doc, record, model, y),
+        drawCard: (record, y) => drawCard4(doc, record, y),
         measureCard: (record) => measureCard(doc, record, locale),
       });
     } finally {

@@ -152,7 +152,7 @@ const DE = {
   // Dialog: delete
   'portfolio.dlg.delete.title': 'Assessment löschen?',
   'portfolio.dlg.delete.body':
-    'Das Assessment „{name}“ und alle zugehörigen Daten werden unwiderruflich entfernt. Ein 30-Tage-Backup ist nicht vorgesehen.',
+    'Das Assessment „{name}“ und alle zugehörigen Daten werden aus diesem Browser entfernt. Rückgängig machen lässt sich das nur direkt danach. Eine verknüpfte Arbeitsdatei bleibt erhalten.',
   'portfolio.dlg.delete.confirm': 'Endgültig löschen',
 
   // Dialog: import preview
@@ -311,7 +311,7 @@ const EN = {
 
   'portfolio.dlg.delete.title': 'Delete assessment?',
   'portfolio.dlg.delete.body':
-    'The assessment "{name}" and all associated data will be permanently removed. No 30-day backup is kept.',
+    'The assessment "{name}" and all associated data are removed from this browser. You can undo this only right afterwards. A linked working file is kept.',
   'portfolio.dlg.delete.confirm': 'Delete permanently',
 
   'portfolio.dlg.import.title': 'Import classic assessment export',

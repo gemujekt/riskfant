@@ -12,12 +12,28 @@
 // The caller names all of this before anything is written.
 import { readThreatEntry, readPlannedItems } from '../../../data/threats/state-shape.js';
 import { isSameThreat } from '../../../data/threats/threat-identity.js';
+import { customizationValidationIdentityContextForCatalog } from '../../../controls/customization-validation-identities.js';
 import { moveProposals } from '../vorschlaege/doc.js';
 
 const FIRST_OWN_NUMBER = 101;
 const numberOf = (threat) => Number(threat?.number ?? threat?.id);
 const list = (value) => (Array.isArray(value) ? value : []);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+
+/**
+ * Measures of the assigned profile that are linked to a threat the new catalogue lacks. They stay in the
+ * profile; for these threats they are no longer offered.
+ * @returns {{ title: object, threats: string[] }[]} title in both languages, IDs of the missing threats
+ */
+export function profileMeasuresWithoutThreat(profile, next) {
+  const { knownThreatIds } = customizationValidationIdentityContextForCatalog(next);
+  return list(profile?.controls)
+    .map(({ title, sourceThreatIds }) => ({
+      title,
+      threats: list(sourceThreatIds).filter((id) => !knownThreatIds.has(id)),
+    }))
+    .filter(({ threats }) => threats.length);
+}
 
 /**
  * @param {object} state { assessments, customThreats, measures: item[], massnTrack, customIdCounter,
@@ -28,8 +44,9 @@ const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stri
  *   renumbered: { from: number, to: number, name: string }[],
  *   released: { id: string, title: string, threats: number[] }[],
  *   setAside: number[] numbers of the threats whose proposals are set aside,
- *   resets: boolean, keepsOwn: boolean, state: object }}
- *   `resets`: evaluations of catalogue threats go; `state`: the same fields as they are afterwards
+ *   resets: boolean, keepsOwn: boolean, numberAfter: (number: number) => number|null, state: object }}
+ *   `resets`: evaluations of catalogue threats go; `numberAfter`: number of a threat afterwards, null
+ *   when the new catalogue lacks it; `state`: the same fields as they are afterwards
  */
 export function planCatalogReplacement(state, current, next) {
   const customs = list(state.customThreats);
@@ -73,7 +90,7 @@ export function planCatalogReplacement(state, current, next) {
   );
 
   // Links: number before → number after, null when the new catalogue has no such threat.
-  const linkTarget = (number) => {
+  const numberAfter = (number) => {
     if (ownNumber.has(number)) return ownNumber.get(number);
     const threat = before.find((item) => numberOf(item) === number);
     const same = threat && after.find((item) => isSameThreat(threat, item));
@@ -85,7 +102,7 @@ export function planCatalogReplacement(state, current, next) {
     const lost = [];
     const kept = [];
     for (const number of numbers) {
-      const to = linkTarget(number);
+      const to = numberAfter(number);
       if (to === null) lost.push(number);
       else if (!kept.includes(to)) kept.push(to);
     }
@@ -126,6 +143,7 @@ export function planCatalogReplacement(state, current, next) {
     setAside: proposals.setAside,
     resets,
     keepsOwn: customs.length > 0,
+    numberAfter,
     state: {
       assessments,
       customThreats: customs.map((threat) => {

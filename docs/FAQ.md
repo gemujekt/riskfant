@@ -22,7 +22,7 @@ An application for structured threat and risk assessments of AI systems. You des
 For people who are responsible for an AI system and have to show what can go wrong, which rules apply and what has been done about it: product owners, security and data protection officers, compliance and risk functions, and the teams that build the system.
 
 **How do I start?**
-Open one of the online copies, [www.riskfant.com/riskfant/](https://www.riskfant.com/riskfant/) or [gemujekt.github.io/riskfant/](https://gemujekt.github.io/riskfant/), or download `index.html` from the [latest release](https://github.com/gemujekt/riskfant/releases/latest) and open it in your browser. Each address and the downloaded file have their own browser storage; assessments are not carried over automatically. An empty assessment is ready on first start. See [GETTING-STARTED.md](GETTING-STARTED.md).
+Open one of the online copies, [www.riskfant.com/riskfant/](https://www.riskfant.com/riskfant/) or [gemujekt.github.io/riskfant/](https://gemujekt.github.io/riskfant/), or download `index.html` from the [latest release](https://github.com/gemujekt/riskfant/releases/latest) and open it in your browser. Each address and the downloaded file have their own browser storage; assessments are not carried over automatically. On first start, a start view asks how you would like to begin. See [GETTING-STARTED.md](GETTING-STARTED.md).
 
 **Do I need to install anything or create an account?**
 No. The application is a single HTML file. There is no installation, no account and no licence confirmation.
@@ -55,6 +55,9 @@ Export a project file, save a version, download a full backup of all assessments
 
 **How do I move an assessment to another device or browser?**
 Export the project file, transfer it and choose **Project > Import project file** on the other side. The application checks the file, shows what it contains and asks whether it replaces the open assessment or is added as a new one.
+
+**Can I use one working file on two devices?**
+Yes, one after the other. If the file was continued on another device and nothing was changed here, riskfant takes over the newer state when you open the assessment. If both were changed, it writes nothing until you choose which state to keep. Use version 1.1.0 or later on both devices, because earlier versions overwrite the file without comparing. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 **How do I delete my data?**
 **Project > Data inventory & deletion** lists the data of the application in this browser and deletes it after confirmation, including local backup copies. This cannot be undone. Downloaded files and working files stay on your drive; you delete those yourself.
@@ -89,7 +92,25 @@ The system profile decides. Its answers on architecture, purpose, users and role
 Yes. Record the reason. The justification is part of the assessment, and the command line check treats a missing justification as a finding.
 
 **What happens when I lower a residual risk without a measure?**
-The application does not prevent it. The results view counts reductions that no measure supports separately, so they do not go unnoticed.
+The application does not prevent it. The results view counts reductions that no measure supports separately, so they do not go unnoticed. As long as an implemented measure is missing, the system can only be released with conditions.
+
+**Who decides on high residual risks, and for how long?**
+A person who is responsible for the risk, under **Decision & release**. The decision names that person and ends on its date, after twelve months at most. It is a record, not a signature: the application has no accounts and does not check who enters it.
+
+**Why can I not release the system?**
+A required condition is open: missing required details, threats without a decision or rating, a high residual risk without a decision, a residual risk that rests on an ineffective measure, a legal check that is not completed or a running review. Each open condition leads to its place. Missing evidence and open obligations allow a release with conditions. A system classified as a prohibited practice can only be refused.
+
+**What do I do after an incident or a change of model?**
+Report it under **Review**. Fixed rules name the ratings, justifications, evidence and legal points that need another look; no risk value changes on its own. After completing the review, you renew the release.
+
+**Where are decisions, evidence and the release documented?**
+The PDF, Word and Excel reports of the AI Risk Check contain chapters on them as soon as something is recorded. The reports of the other two checks state the status of the release. The release note holds the decisions and the release on their own, and the CSV file of the Measures register states the latest evidence for each measure. The project file, the full export, the assessment package and the full backup contain everything.
+
+**Can I choose what a report contains?**
+Yes. **Select contents** lists the chapters that exist in the assessment, for PDF, Word and Excel reports and for the evidence package. The download buttons always create the complete report. After a selection, the document information names the chapters included.
+
+**Why does a report not mention an area?**
+Reports contain what is recorded in the assessment. An area that was not used, for example the release or a review, is left out without a note. If you made a selection, chapters you took out are missing as well.
 
 **Can I use my own catalogue or my own risk model?**
 Yes. You can add custom threats and import a structured catalogue of your own. A portfolio profile can carry additional measures, assessment notes and a different approved risk model. Changing the model after the assessment has begun is prevented.
@@ -113,6 +134,12 @@ It covers the processing of personal data in ten sections and includes the scree
 
 **How current is the legal content?**
 Both checks state the legal status they are based on. After changes in the law and after importing older states, the application asks for a new review. The catalogue JSON also names the legal status it reflects and the date on which it was verified.
+
+**Why does a result differ although I changed no answer?**
+A new version can contain changed rules. If the class or the obligation groups are different, the EU AI Act Check names the difference and asks you to confirm it once. The GDPR Check names the traffic light level at completion and the present one if they differ. The [changelog](../CHANGELOG.md) says which rules changed.
+
+**Why is a result provisional or a review open?**
+An answer it depends on is missing or unclear. "Clarify open answers" in the EU AI Act Check and the next step in the GDPR Check lead to the place. See [REGULATION.md](REGULATION.md).
 
 **Does the Annex IV report replace the technical documentation?**
 No. It lists the items of Annex IV with their state and gaps. Gaps are marked, never filled in. The technical documentation remains the task of the provider.
@@ -168,6 +195,9 @@ The browser keeps data separately for each address an application is opened from
 **My assessments are gone after clearing browser data.**
 Clearing the site data removes the stored assessments. Restore them from a project file, a full backup or a working file. The storage status dialog shows whether the browser protects the storage from being cleared.
 
+**Version 1.0.x no longer started or showed an error in a view. Is my data lost?**
+No. In 1.0.x, a date that does not exist, for example 2026-31-12, or a catalogue of your own together with a portfolio profile could keep the application from starting. The data stayed in the browser. Do not clear the browser data; open version 1.1.0 or later in the same browser profile and at the same address. If you use the downloaded file, put the new `index.html` in the place of the old one.
+
 **The application says the assessment is open in another tab.**
 Only one tab may save changes at a time, so that two tabs cannot overwrite each other. Close the other tab or window and select **Check again**.
 
@@ -187,7 +217,7 @@ Do not use the file. Download the release files again from the [releases page](h
 Check the versions first: Node.js 24.22.1 or later within version 24 and npm 11.19.1 or later within version 11. Install with `npm ci`, not `npm install`. See [ARCHITECTURE.md](ARCHITECTURE.md#build-and-test-commands).
 
 **`riskfant assess` ends with exit code 2.**
-The system description has an error: a syntax error, an unknown field, or an unknown threat, mitigation or profile option. `riskfant validate` lists the errors, and `riskfant profile` lists the valid option ids.
+The system description has an error: a syntax error, a YAML tag such as `!!map`, an unknown field, or an unknown threat, mitigation or profile option. An empty value for an option, for example `--unassessed ""` from a variable that is not set, ends with `2` as well; leave the option out instead. `riskfant validate` lists the errors, and `riskfant profile` lists the valid option ids.
 
 **The tools of the MCP server do not appear in my assistant.**
 Use an absolute path in the configuration, Node.js 22.12 or later, and run `npm ci` in `open-core`. Start the server by hand and read the message on standard error.

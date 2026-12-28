@@ -103,16 +103,19 @@ export const ACTIONS = [
     dKey: 'act17d',
   },
   {
-    cond: (answers, _flags) => answers['rolle-3'] === 'no',
+    cond: (answers, flags) =>
+      answers['rolle-3'] === 'no' && !flags.has('dpo-appointment-duty-review'),
     p: 'medium',
     t: 'DSB einbinden',
-    d: 'Bei KI mit Personenbezug stets empfohlen.',
+    d: 'Bei KI mit Personenbezug empfohlen. Prüfen Sie außerdem, ob nationales Recht die Benennung verlangt, zum Beispiel wegen der Zahl der Beschäftigten.',
     r: 'Art. 37–39',
     tKey: 'act5t',
     dKey: 'act5d',
   },
   {
-    cond: (answers, flags) => flags.has('dpo-appointment-duty-review'),
+    // One recommendation per gap: the national rules below name the stricter ground.
+    cond: (answers, flags) =>
+      flags.has('dpo-appointment-duty-review') && !flags.has('dpo-duty-national'),
     p: 'high',
     t: 'DSB-Benennungspflicht prüfen',
     d: 'Art. 37 kann eine Benennung verlangen, insbesondere bei öffentlichen Stellen, umfangreicher systematischer Überwachung oder umfangreicher Verarbeitung besonderer Kategorien/Art.-10-Daten.',
@@ -465,7 +468,7 @@ export const ACTIONS = [
       answers['rolle-1'] === 'processor' &&
       (flags.has('dsfa-required') ||
         flags.has('dsfa-presumed-required') ||
-        flags.has('high-residual-risk')),
+        flags.has('dsfa-recommended')),
     p: 'high',
     t: 'Verantwortlichen bei der DSFA unterstützen',
     d: 'Die DSFA führt der Verantwortliche durch. Der Auftragsverarbeiter stellt ihm die nötigen Informationen bereit und unterstützt ihn auch bei der Überprüfung der DSFA und einer vorherigen Konsultation nach Art. 36.',
@@ -544,6 +547,50 @@ export const ACTIONS = [
     r: 'Art. 6 Abs. 1 lit. f, EDSA-Stellungnahme 28/2024',
     tKey: 'act53t',
     dKey: 'act53d',
+  },
+  {
+    // Says that no mandatory trigger was found: only once every fact is stated. Beside a documented
+    // DPIA the rule gives way to "keep the DPIA up to date" (gdpr-findings.js), whatever is open.
+    duty: ['dpia'],
+    cond: (answers, flags) =>
+      flags.has('dsfa-recommended') &&
+      (!flags.has('dsfa-facts-open') ||
+        ['a', 'b', 'c', 'd'].every((id) => answers[`dsfa-content-${id}`] === 'yes')),
+    p: 'medium',
+    t: 'DSFA durchführen oder Verzicht begründen',
+    d: 'Ein Pflichttatbestand ist nicht festgestellt, die Antworten sprechen aber für eine DSFA. Wird darauf verzichtet, sind die Risikobewertung und die Gründe nach Art. 35 Abs. 1 nachvollziehbar zu dokumentieren.',
+    r: 'Art. 35 Abs. 1, WP248 rev.01',
+    tKey: 'act54t',
+    dKey: 'act54d',
+  },
+  {
+    // National duty beside Art. 37 (national-dpo-duty.js), DPIA obligation established.
+    cond: (answers, flags) => flags.has('dpo-duty-national') && flags.has('dsfa-required'),
+    p: 'high',
+    t: 'Datenschutzbeauftragten benennen',
+    d: 'Unterliegt die Verarbeitung einer DSFA, verlangt § 38 Abs. 1 BDSG die Benennung unabhängig von der Zahl der Beschäftigten. Das gilt für Verantwortliche und Auftragsverarbeiter.',
+    r: '§ 38 BDSG, Art. 37 Abs. 4',
+    tKey: 'act55t',
+    dKey: 'act55d',
+  },
+  {
+    // The same duty while the DPIA is only presumed to be required.
+    cond: (answers, flags) => flags.has('dpo-duty-national') && !flags.has('dsfa-required'),
+    p: 'high',
+    t: 'Benennungspflicht nach § 38 BDSG prüfen',
+    d: 'Unterliegt die Verarbeitung einer DSFA, verlangt § 38 Abs. 1 BDSG einen Datenschutzbeauftragten unabhängig von der Zahl der Beschäftigten. Ab zwei WP248-Kriterien ist das in den meisten Fällen so. Prüfen Sie die Pflicht zusammen mit der Entscheidung über die DSFA; auch Art. 37 Abs. 1 kann die Benennung verlangen.',
+    r: '§ 38 BDSG, Art. 37',
+    tKey: 'act56t',
+    dKey: 'act56d',
+  },
+  {
+    cond: (answers, flags) => flags.has('dsfa-facts-open'),
+    p: 'high',
+    t: 'Angaben zur DSFA-Pflicht ergänzen',
+    d: 'Beantworten Sie die offenen Fragen, von denen die DSFA-Pflicht abhängt: zu Branche, Datenarten, Umfang, automatisierten Entscheidungen, den WP248-Kriterien und dem verbleibenden Risiko. Solange eine dieser Angaben fehlt, lässt sich eine DSFA-Pflicht nicht ausschließen.',
+    r: 'Art. 35 Abs. 1 und 3',
+    tKey: 'act57t',
+    dKey: 'act57d',
   },
 ];
 

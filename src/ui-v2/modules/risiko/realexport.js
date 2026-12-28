@@ -4,7 +4,11 @@
 // The generators read the shared application state; lib/app-state-bridge.js installs store.doc there right
 // before each run (no business logic is touched).
 import { store } from '../../lib/store.js';
-import { installAppState, releaseFileName } from '../../lib/app-state-bridge.js';
+import {
+  exclusiveExport,
+  installAppState,
+  releaseFileName,
+} from '../../lib/app-state-bridge.js';
 import { isContextModulesLabEnabled } from '../../../core/context-modules-flag.js';
 import {
   buildThreatExportMatrix,
@@ -23,8 +27,11 @@ import {
   collectMeasureExportSnapshot,
   requireCompleteMeasureSnapshot,
 } from '../../../export/measure-export-snapshot.js';
+import { chapterRows } from '../../../export/report-chapters.js';
+import { normalizeTableRows } from '../../../export/tabular-text.js';
 import * as M from './model.js';
 import { lang } from '../../lib/lang.js';
+import '../../lib/report-chapters.js';
 import { exportFileLabel } from '../../../export/export-file-names.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -42,11 +49,13 @@ export function download(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-/** The open document goes into the shared application state through the central bridge (validated restore). */
-async function install() {
-  // Awaited: the restore is asynchronous in the IndexedDB working window.
-  await installAppState();
-}
+/** One export at a time, with the open document in the shared application state (validated restore). */
+const installed = (job) =>
+  exclusiveExport(async () => {
+    // Awaited: the restore is asynchronous in the IndexedDB working window.
+    await installAppState();
+    return job();
+  });
 /** Mirrors core/system-data.js readSystemData(): modern project fields first, the system fields as fallback.
  *  Context modules only where the context-module gate is on. */
 const systemData = () => {
@@ -87,9 +96,10 @@ async function measureSnapshot() {
   );
 }
 
-/** Threat CSV: block 1 risk matrix, block 2 (with measure management) measure projection + register. */
-export async function exportCsv() {
-  await install();
+/** Threat CSV: the risk matrix, then the measures and the decisions on residual risks, if there are any. */
+export const exportCsv = () => installed(threatCsv);
+async function threatCsv() {
+  const snap = await measureSnapshot();
   const matrix = buildThreatExportMatrix({
     project: {
       ...(store.doc.project || {}),
@@ -103,9 +113,9 @@ export async function exportCsv() {
     // The guided system profile only recommends: no threat is ever left out of the export.
     profileSelection: null,
     language: lang(),
+    measureSnapshot: snap,
   });
   let csv = threatMatrixToDelimitedText(matrix);
-  const snap = await measureSnapshot();
   const report = buildModuleMeasureReport('threat', { measureSnapshot: snap });
   const rows = buildMeasureCsvRows(report, {
     module: 'threat',
@@ -113,21 +123,21 @@ export async function exportCsv() {
     measureSnapshot: snap,
     public: false,
   });
-  csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers: rows[0], rows: rows.slice(1) })}`;
   const further = buildUnlinkedMeasureCsvRows(
     buildUnlinkedMeasureReport({ measureSnapshot: snap }),
     { lang: lang() },
   );
-  if (further.length)
-    csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers: further[0], rows: further.slice(1) })}`;
+  const decisions = normalizeTableRows(chapterRows('decisions', lang()), lang());
+  for (const [headers, ...rest] of [rows, further, decisions].filter((table) => table.length))
+    csv += `\r\n\r\n${threatMatrixToDelimitedText({ headers, rows: rest })}`;
   const name = fileName(exportFileLabel('threat', 'table', lang()), 'csv');
   download(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), name);
   return { name, rows: matrix.rows.length, cols: matrix.headers.length };
 }
 
-export async function exportXlsx() {
-  await install();
-  const opts = { now: new Date() };
+export const exportXlsx = (sections = null) => installed(() => threatXlsx(sections));
+async function threatXlsx(sections) {
+  const opts = { now: new Date(), sections };
   const snap = await measureSnapshot();
   opts.measureItems = snap.items;
   opts.measureSnapshot = snap;
@@ -145,14 +155,14 @@ export async function exportXlsx() {
 export function matrixSvg() {
   return matrixExportSvg();
 }
-export async function exportSvg() {
-  await install();
+export const exportSvg = () => installed(matrixSvgFile);
+async function matrixSvgFile() {
   const name = fileName(exportFileLabel('threat', 'riskMatrix', lang()), 'svg');
   download(new Blob([matrixSvg()], { type: 'image/svg+xml' }), name);
   return { name };
 }
-export async function exportPng() {
-  await install();
+export const exportPng = () => installed(matrixPngFile);
+async function matrixPngFile() {
   const svg = matrixSvg();
   return new Promise((resolve, reject) => {
     const img = new Image();

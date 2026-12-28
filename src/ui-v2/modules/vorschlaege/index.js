@@ -20,7 +20,8 @@ import { aiProposalsImportDialog as openProposalsDialog } from './import-dialog.
 import { aiMcpGuideDialog as guideDialog } from './guide-dialog.js';
 
 /** Guide for setting up and using the MCP server, with the way on to opening a proposal file. */
-export const aiMcpGuide = () => guideDialog({ openProposals: () => openProposalsDialog() });
+export const aiMcpGuide = () =>
+  guideDialog({ openProposals: aiProposalsAvailable() ? () => openProposalsDialog() : null });
 export { aiBanner, aiDetailSection, aiOverviewLine } from './view.js';
 
 /** Project file import: a proposal file chosen there gets a pointer to the right entry. */
@@ -28,8 +29,8 @@ export const aiProjectFileHint = (file) =>
   looksLikeProposalFile(file?.name) ? t('v2.ai.projectHint') : null;
 
 /**
- * The menu entry is offered only where a proposal file can be opened: the build has the threat
- * analysis and the assessment uses the standard risk model (files fit only that model).
+ * Whether a proposal file can be opened: files fit the standard risk model only. With another model the
+ * menu entry stays and says so.
  */
 export const aiProposalsAvailable = () =>
   M.model()?.id === SUPPORTED_RISK_MODEL;

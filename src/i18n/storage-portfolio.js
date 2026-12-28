@@ -26,6 +26,10 @@ export const STORAGE_PORTFOLIO_COPY = Object.freeze({
       'Im Browserspeicher wurden noch Hinweise auf den Namen gefunden, etwa aus der Zeit vor der Speicherumstellung. Für eine vollständige Entfernung nutzen Sie „Datenbestand & Löschen“.',
     deleteLocalStorageScanUnavailable:
       'Ob noch Reste im Browserspeicher liegen, ließ sich nicht prüfen. Bei Bedarf entfernen Sie alles über „Datenbestand & Löschen“.',
+    fileTooLarge:
+      'Das Assessment ist für diese Datei zu groß: Die Datei hätte mehr als {maxMb} MB und ließe sich nicht wieder einlesen. Es wurde nichts geschrieben.',
+    fileTooLargeBackup:
+      'Ihre Eingaben sind in diesem Browser gespeichert. Sichern Sie sie mit der Vollsicherung.',
     noExportAck:
       'Mir ist bewusst, dass ich in dieser Sitzung keine vollständige Sicherung exportiert habe und die gelöschten Daten nicht wiederhergestellt werden können.',
     writerLost:
@@ -82,8 +86,6 @@ export const STORAGE_PORTFOLIO_COPY = Object.freeze({
     restartLockFileHint:
       'Startet die Anwendung nicht neu, laden Sie die lokale HTML-Datei manuell neu.',
     restartLockCode: 'Fehlercode',
-    activePointerResolved:
-      'Das zuletzt geöffnete Assessment konnte beim Start nicht geladen werden. Die Übersicht wird angezeigt. Seine gespeicherten Daten bleiben unverändert; öffnen Sie es aus der Übersicht erneut.',
   }),
   en: Object.freeze({
     deleteDoneLead: 'The assessment was deleted.',
@@ -104,6 +106,10 @@ export const STORAGE_PORTFOLIO_COPY = Object.freeze({
       'References to the name were still found in browser storage, for example from before the storage change. To remove everything, use “Data Inventory & Deletion”.',
     deleteLocalStorageScanUnavailable:
       'It could not be checked whether traces remain in browser storage. If needed, remove everything under “Data Inventory & Deletion”.',
+    fileTooLarge:
+      'The assessment is too large for this file: the file would exceed {maxMb} MB and could not be read again. Nothing was written.',
+    fileTooLargeBackup:
+      'Your entries are saved in this browser. Back them up with the full backup.',
     noExportAck:
       'I understand that I have not exported a complete backup in this session and that the deleted data cannot be restored.',
     writerLost:
@@ -160,8 +166,6 @@ export const STORAGE_PORTFOLIO_COPY = Object.freeze({
     restartLockFileHint:
       'If the application does not restart, reload the local HTML file manually.',
     restartLockCode: 'Error code',
-    activePointerResolved:
-      'The assessment opened last could not be loaded at startup. The overview is shown. Its stored data remains unchanged; open it again from the overview.',
   }),
 });
 
@@ -181,6 +185,13 @@ export function storagePortfolioText(key, params = {}, lang) {
   return template.replace(/\{(\w+)\}/gu, (match, name) =>
     Object.hasOwn(params, name) ? String(params[name]) : match,
   );
+}
+
+/** Why a package or working file was not written, and the way out for an assessment of this browser. */
+export function fileTooLargeText(details, lang) {
+  return ['fileTooLarge', 'fileTooLargeBackup']
+    .map((key) => storagePortfolioText(key, details, lang))
+    .join(' ');
 }
 
 /**

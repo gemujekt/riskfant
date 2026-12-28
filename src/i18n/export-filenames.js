@@ -35,7 +35,7 @@ export const EXPORT_FILENAME_WORDS = Object.freeze({
     'kind.annexIv': 'Anhang-IV',
     'kind.oscalBundle': 'OSCAL-Buendel',
     'kind.oscalFiles': 'OSCAL-Einzeldateien',
-    'kind.operatorDossier': 'Betreiber-Dossier',
+    'kind.operatorDossier': 'Betreiberdossier',
     'kind.notApplicable': 'nicht-einschlaegig',
     'kind.mapping': 'Feldgenauer-Export',
     'kind.measuresMapping': 'Massnahmen-Feldgenauer-Export',
@@ -46,6 +46,7 @@ export const EXPORT_FILENAME_WORDS = Object.freeze({
     'kind.portfolioProject': 'Portfolio-Projekt',
     'kind.fullBackup': 'Vollsicherung',
     'kind.rawBackup': 'Rohsicherung',
+    part: 'Teil-{n}-von-{total}',
     'system.unnamed': 'Neues-Assessment',
   }),
   en: Object.freeze({
@@ -85,6 +86,7 @@ export const EXPORT_FILENAME_WORDS = Object.freeze({
     'kind.portfolioProject': 'Portfolio-Project',
     'kind.fullBackup': 'Full-Backup',
     'kind.rawBackup': 'Raw-Backup',
+    part: 'Part-{n}-of-{total}',
     'system.unnamed': 'New-Assessment',
   }),
 });

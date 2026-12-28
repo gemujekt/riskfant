@@ -109,4 +109,44 @@ test('Consistency invariant: Step-5-form-visible predicate === Step-6-note-possi
   }
 });
 
+test('naming Annex III 5(b)/5(c) in R5 counts although HR4 does not contain the area', () => {
+  const deployer = (answers, facts = {}) => ({
+    answers: { E1: 'deployer', HR4: ['employment'], HR5: ['yes'], ...answers },
+    highRisk: true,
+    ...facts,
+  });
+  const sectionBOnly = {
+    annexISectionBLimited: true,
+    productLawContext: { selectedLawIds: ['eu:regulation:2018/858'] },
+    highRiskBasis: ['Annex I, Section B (third-party conformity assessment required)'],
+  };
+  const exception = [
+    'narrowProceduralTask',
+    'noSignificantRisk',
+    'noProfiling',
+    'documentedAssessment',
+  ];
+  for (const [trigger, area] of [
+    ['annexIII5bCredit', 'essentialCredit'],
+    ['annexIII5cInsurance', 'essentialInsurance'],
+  ]) {
+    const R5 = [trigger];
+    for (const [expected, slice, name] of [
+      [true, deployer({ R5 }), 'another Annex III area'],
+      [true, deployer({ R5, HR4: ['criticalInfrastructure'] }), 'point 2 only'],
+      [true, deployer({ R5, HR4: ['none'], HR2: ['lifts'] }), 'high-risk under Annex I, Section A'],
+      [false, deployer({ R5, E1: 'provider' }), 'no deployer'],
+      [false, deployer({ R5 }, { prohibited: true }), 'prohibited practice'],
+      [false, deployer({ R5, HR4: [area], HR5: exception }), 'exception under Art. 6(3) for the area'],
+      [true, deployer({ R5, HR5: exception }), 'exception under Art. 6(3) for another area only'],
+      [false, deployer({ R5, HR4: ['none'] }, sectionBOnly), 'only Annex I, Section B'],
+      [true, deployer({ R5 }, { ...sectionBOnly, highRiskBasis: ['Annex III'] }), 'also Annex III'],
+    ]) {
+      const breakdown = bridgeBreakdown(slice);
+      assert.equal(breakdown.aiActFriaApplicable, expected, `${trigger}: ${name}`);
+      assert.equal(renderFriaBridgeNote(breakdown) !== '', expected);
+    }
+  }
+});
+
 console.log(`\n${pass} FRIA bridge assertions passed.`);

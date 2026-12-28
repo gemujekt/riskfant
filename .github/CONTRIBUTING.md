@@ -46,8 +46,10 @@ The same checks run in the continuous integration for every pull request.
 | `npm run build` | The single file builds with its Content Security Policy, SBOM and VEX. |
 | `npm run test:smoke` | Opens the built file in headless Chromium. |
 | `npm run test:dev-smoke` | Starts the development server and opens it in headless Chromium. |
+| `npm run test:browser` | Input safety of the built file in headless Chromium. |
+| `npm run test:e2e` | The paths through the built file in German and English, with Playwright. |
 
-The two smoke tests need the Chromium of Playwright once: `npx playwright install chromium`.
+The smoke tests and the browser tests need the Chromium of Playwright once: `npx playwright install chromium`.
 
 **Adding a test.** The Node test set runs the files listed in `tests/open-source-tests.json`. A new test file in `tests/` runs only after you add its path to that list.
 

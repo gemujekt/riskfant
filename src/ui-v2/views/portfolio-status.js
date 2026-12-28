@@ -11,7 +11,8 @@ import {
   computeRiskClass,
   isStoredCheckOpen,
 } from '../../portfolio/progress-extract.js';
-import { gpaiModelClass } from '../../services/flowchart-engine.js';
+import { gpaiModelClass, openFacts } from '../../services/flowchart-engine.js';
+import { storedAnswers } from '../../core/eu-ai-act-questionnaire-revision.js';
 import { gdprFlatAnswersOf } from '../../core/gdpr-completion.js';
 import { docFinalState, flatAnswers, overallProgress } from '../modules/dsgvo/engine.js';
 import { generateScoreBreakdown } from '../../services/scoring.js';
@@ -28,17 +29,16 @@ export function threatProgressOf(doc) {
 }
 
 /**
- * Whether the threat analysis is complete: every threat decided and every relevant one with an
- * assessed inherent risk. The same rule as its navigation entry and the overview card.
+ * Whether the threat analysis is complete: every threat decided and both risks of every relevant one
+ * assessed. The same rule as its navigation entry and the overview card.
  * @param {object} [riskModel] model of the assessment; without one the installed model applies
  */
 function threatStateOf(doc, riskModel) {
   const p = threatProgressOf(doc);
   if (!p.reviewed) return NOT_STARTED;
   if (p.reviewed < p.total) return PARTIAL;
-  return summarizeThreatAssessments(activeThreatEntries(doc), riskModel).completionOpen
-    ? PARTIAL
-    : COMPLETE;
+  const { inherentOpen, residualOpen } = summarizeThreatAssessments(activeThreatEntries(doc), riskModel);
+  return inherentOpen || residualOpen ? PARTIAL : COMPLETE;
 }
 
 /** State of each bundled module: { threatAnalysis, euAiAct, dsgvo } → not_started | partial | complete. */
@@ -128,6 +128,9 @@ export function gdprPercentOf(doc) {
   return Number.isFinite(Number(n)) ? Number(n) : 0;
 }
 
+/** Number of answers of the EU AI Act Check that leave a fact open; its class is provisional then. */
+export const euOpenFactsOf = (doc) => openFacts(storedAnswers(doc?.euAiAct ?? {})).length;
+
 /**
  * EU AI Act class of one assessment: { cls, started }. The stored result comes first. A document
  * that carries answers only (state after a project file import: the class is derived when the check
@@ -183,3 +186,6 @@ export function hasEnteredWork(doc) {
     sys.appId,
   ].some(filled);
 }
+/** Whether no assessment of the workspace holds work; one that cannot be read may hold some. */
+export const nothingEntered = (assessments) =>
+  assessments.every((a) => !a.unreadable && !hasEnteredWork(a.doc));

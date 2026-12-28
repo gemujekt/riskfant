@@ -50,7 +50,7 @@ const PUBLIC_COPY = Object.freeze({
 
 // Reader-facing wording. The content approval is named without release-process terms, and the
 // machine token `confirmed` of the classification review only means "no open review finding": the
-// assessment holds no confirmation by a person, so the report calls the classification preliminary.
+// assessment holds no confirmation by a person. "Provisional" is the word for open answers.
 const PUBLIC_STATUS = Object.freeze({
   de: Object.freeze({
     'in-force': 'In Kraft',
@@ -62,7 +62,7 @@ const PUBLIC_STATUS = Object.freeze({
     approved: 'Freigegeben',
     'approved-for-product-release': 'Freigegeben',
     'approved-by-external-manifest': 'Freigegeben',
-    confirmed: 'Vorläufig, nicht bestätigt',
+    confirmed: 'Noch nicht bestätigt',
     'review-required': 'Prüfung erforderlich',
     verified: 'Verifiziert',
     pending: 'Ausstehend',
@@ -77,7 +77,7 @@ const PUBLIC_STATUS = Object.freeze({
     approved: 'Approved',
     'approved-for-product-release': 'Approved',
     'approved-by-external-manifest': 'Approved',
-    confirmed: 'Preliminary, not confirmed',
+    confirmed: 'Not confirmed yet',
     'review-required': 'Review required',
     verified: 'Verified',
     pending: 'Pending',
@@ -92,7 +92,7 @@ const PUBLIC_STATUS = Object.freeze({
     approved: 'Approuvé',
     'approved-for-product-release': 'Approuvé',
     'approved-by-external-manifest': 'Approuvé',
-    confirmed: 'Provisoire, non confirmé',
+    confirmed: 'Pas encore confirmé',
     'review-required': 'Révision requise',
     verified: 'Vérifié',
     pending: 'En attente',

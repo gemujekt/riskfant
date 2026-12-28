@@ -36,7 +36,7 @@
  *     divergent values travel in each finding's `observed` block so an auditor
  *     sees what specifically tripped the rule.
  *   - Never fabricates: a contradiction is reported, never silently "repaired".
- *     Resolving it remains an explicit step in the EU AI Act assessment, in line
+ *     Resolving it remains an explicit step in the EU AI Act Check, in line
  *     with the engine's no-fabrication contract.
  */
 
@@ -66,6 +66,7 @@ export const ANNEX_INVARIANTS = Object.freeze({
   ANNEX_IV_NOT_HIGH_RISK: 'AIAC-C7',
   PRODUCTION_CONFORMITY_INCOMPLETE: 'AIAC-C8',
   PRODUCTION_SUBSTANCE_UNEVIDENCED: 'AIAC-C9',
+  ANNEX_IV_SECTION_B_ONLY: 'AIAC-C10',
 });
 
 /**
@@ -77,6 +78,7 @@ export const DEPLOYER_INVARIANTS = Object.freeze({
   DOSSIER_CORE_NOT_HIGH_RISK: 'AIAC-D1',
   DOSSIER_ROLE_MISMATCH: 'AIAC-D2',
   DOSSIER_PROHIBITED: 'AIAC-D3',
+  DOSSIER_SECTION_B_ONLY: 'AIAC-D4',
 });
 
 /**
@@ -92,33 +94,28 @@ const C9_SUBSTANTIVE_POINTS = Object.freeze([2, 4]);
  * Roles that legitimately bear (or hold) the Annex IV technical documentation:
  * the provider (Art. 11), the product manufacturer that places a high-risk AI
  * system on the market under its own name (Art. 25(3)), and the authorised
- * representative that keeps the documentation available (Art. 22). Any OTHER
- * explicit role producing Annex IV is a role/document mismatch (C3).
+ * representative that keeps the documentation available (Art. 22). An assessment
+ * whose recorded roles include none of them is a role/document mismatch (C3).
  */
-export const ANNEX_IV_PROVIDER_EQUIVALENT_ROLES = new Set([
+const ANNEX_IV_PROVIDER_EQUIVALENT_ROLES = new Set([
   'provider',
   'productManufacturer',
   'authorisedRepresentative',
 ]);
 
 /**
- * Roles the Art. 26 deployer dossier is FOR (deployer-side). An empty role cannot be
- * judged. Single source of truth, also imported by the export engine so the dossier's
- * role note and the D2 invariant never diverge.
- */
-export const DEPLOYER_TARGET_ROLES = new Set(['deployer', 'distributor', 'importer']);
-
-/**
  * Finalized risk classes for which Annex IV technical documentation does NOT
  * apply: Annex IV is an Art. 11 duty for HIGH-RISK systems only. An empty class
  * is not in this set (that is C5's scope); 'prohibited' is not in this set (that
- * is C6's scope); 'manufacturerOnly'/'authorisedRepresentative' are role-derived
- * classes that can still carry the duty under Art. 25(3)/Art. 22.
+ * is C6's scope); 'authorisedRepresentative' is a role-derived class that can still
+ * carry the duty under Art. 22. 'manufacturerOnly' is assigned without high risk only,
+ * so Art. 25(3), which concerns high-risk systems, never applies to it.
  */
 const ANNEX_IV_INAPPLICABLE_CLASSES = new Set([
   'limited',
   'gpaiModel',
   'gpaiModelSystemicRisk',
+  'manufacturerOnly',
   'minimal',
   'outOfScope',
   'excluded',
@@ -157,6 +154,50 @@ function str(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** The recorded roles, or the primary role for facts without them; empty when no role is known. */
+function rolesOf(f) {
+  const roles = (Array.isArray(f.entityRoles) ? f.entityRoles : []).map(str).filter(Boolean);
+  return roles.length > 0 ? roles : [str(f.entityType)].filter(Boolean);
+}
+
+/** Whether one of the roles bears the Annex IV documentation. An unknown role is not judged. */
+function bearsProviderRole(f) {
+  return (
+    f.entityRoles.length === 0 ||
+    f.entityRoles.some((role) => ANNEX_IV_PROVIDER_EQUIVALENT_ROLES.has(role))
+  );
+}
+
+/**
+ * Classification facts of an export model (buildAiActModel): the one input of the picker preview,
+ * of both documents and of the non-applicability record, so that they cannot disagree.
+ * `entityRoles` holds every role the assessment establishes; without them the primary role counts.
+ * @param {object} model
+ */
+export function classificationFacts(model) {
+  const m = model && typeof model === 'object' ? model : {};
+  return {
+    riskClass: str(m.riskClass),
+    highRisk: m.highRisk === true,
+    prohibited: m.prohibited === true,
+    entityType: str(m.entityType),
+    entityRoles: rolesOf(m),
+    sectionBOnlyHighRisk: m.sectionBOnlyHighRisk === true,
+  };
+}
+
+/**
+ * Whether the provider obligations for high-risk systems (Art. 9 to 15, 43, 47) are owed: high-risk
+ * class, a provider role and not only Annex I, Section B, for which Art. 2(2) leaves Chapter III
+ * inapplicable. Prohibited is a class of its own (C6). Also decides the section notes of the
+ * document, so that they and the integrity block never disagree.
+ * @param {object} facts see classificationFacts()
+ */
+export function owesHighRiskProviderDuties(facts) {
+  const highRisk = facts.highRisk || facts.riskClass === 'high';
+  return highRisk && !facts.sectionBOnlyHighRisk && bearsProviderRole(facts);
+}
+
 /**
  * Normalize the loosely-typed facts a caller passes in. Defensive against
  * partial or older input shapes: unknown shapes degrade to the "absent" reading
@@ -166,11 +207,8 @@ function str(value) {
 function normalizeFacts(facts) {
   const f = facts && typeof facts === 'object' ? facts : {};
   return {
+    ...classificationFacts(f),
     documentType: str(f.documentType),
-    riskClass: str(f.riskClass),
-    highRisk: f.highRisk === true,
-    prohibited: f.prohibited === true,
-    entityType: str(f.entityType),
     deploymentPhase: str(f.deploymentPhase).toLowerCase(),
     intendedPurpose: str(f.intendedPurpose),
     hasArt9: f.hasArt9 === true,
@@ -221,10 +259,10 @@ function normalizeFacts(facts) {
  *     a faithful proxy for the bundle and the report names the full missing set.
  *
  * @param {object} facts {
- *   documentType, riskClass, highRisk, prohibited, entityType, deploymentPhase,
- *   intendedPurpose, hasArt9, hasArt10, hasArt12, hasArt13, hasArt14, hasArt15,
- *   conformityAssessed, declarationOfConformity, conformityScheduled,
- *   classificationFinalized }
+ *   documentType, riskClass, highRisk, prohibited, entityType, entityRoles,
+ *   sectionBOnlyHighRisk, deploymentPhase, intendedPurpose, hasArt9, hasArt10,
+ *   hasArt12, hasArt13, hasArt14, hasArt15, conformityAssessed,
+ *   declarationOfConformity, conformityScheduled, classificationFinalized }
  * @returns {{ status:string, findingCount:number, findings:AnnexConsistencyFinding[] }}
  */
 export function evaluateAnnexConsistency(facts = {}) {
@@ -235,20 +273,16 @@ export function evaluateAnnexConsistency(facts = {}) {
   const classResolvesHigh = f.riskClass === 'high' || f.riskClass === 'prohibited';
   // High-risk and prohibited are kept SEPARATE: prohibited is its own contradiction
   // class (C6), and a prohibited system has no Art. 9/14 market-placement duties, so
-  // it must not trip C2. This split must mirror buildSection3/buildSection5's note
-  // escalation predicate (model.highRisk || model.riskClass === 'high') exactly, or
-  // the integrity block and the section notes drift apart.
-  const isHighRisk = f.highRisk || f.riskClass === 'high';
+  // it must not trip C2.
   const isProhibited = f.prohibited || f.riskClass === 'prohibited';
   const isProviderDocument = f.documentType === ANNEX_IV_DOCUMENT_TYPE;
   const inProduction = f.deploymentPhase === 'production';
-  // Art. 9/14 are PROVIDER duties (Art. 16). They are only OWED when the role is
-  // provider-equivalent or not yet captured (Annex IV implies provider context).
-  // For an explicit non-provider role (deployer/distributor/importer) their
+  // Art. 9/14 are PROVIDER duties (Art. 16). They are only OWED when a recorded role is
+  // provider-equivalent or no role is captured yet (Annex IV implies provider context).
+  // Without a provider role (only deployer/distributor/importer) their
   // absence is expected - the deployer's own duties live under Art. 26 - and the
   // structural finding is the role mismatch (C3), not a missing-obligation gap.
-  const bearsProviderDuties =
-    f.entityType === '' || ANNEX_IV_PROVIDER_EQUIVALENT_ROLES.has(f.entityType);
+  const owesProviderDuties = owesHighRiskProviderDuties(f);
 
   // C1 - the high-risk/prohibited flag and the risk class contradict each other.
   // Such a determination logically IMPLIES a high (or prohibited) class; an
@@ -260,7 +294,7 @@ export function evaluateAnnexConsistency(facts = {}) {
       title: tr('export.annex.integrity.c1.title', 'Risk class contradicts the high-risk flag'),
       detail: tr(
         'export.annex.integrity.c1.detail',
-        'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act assessment so the flag and the risk class agree.',
+        'The system is flagged as high-risk but no matching finalized risk class is present. Complete the classification in the EU AI Act Check so the flag and the risk class agree.',
       ),
       fields: ['highRisk', 'riskClass'],
       regulatoryReference: 'Art. 6 · Art. 11',
@@ -282,7 +316,7 @@ export function evaluateAnnexConsistency(facts = {}) {
   // An obligation that applies only from a later date counts as captured.
   // Prohibited systems are excluded (they have no such duties; see C6); explicit
   // non-provider roles are excluded too (they owe Art. 26, not Art. 9/14; see C3).
-  if (isHighRisk && bearsProviderDuties && (!f.hasArt9 || !f.hasArt14)) {
+  if (owesProviderDuties && (!f.hasArt9 || !f.hasArt14)) {
     const core = [
       [9, f.hasArt9],
       [10, f.hasArt10],
@@ -298,32 +332,37 @@ export function evaluateAnnexConsistency(facts = {}) {
       title: tr('export.annex.integrity.c2.title', 'High-risk system without its core obligations'),
       detail: tr(
         'export.annex.integrity.c2.detail',
-        'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act assessment.',
+        'For a high-risk system the core obligations risk management (Art. 9) and/or human oversight (Art. 14) are missing from the assessment model. Capture them in the EU AI Act Check.',
       ),
       fields: ['highRisk', 'requirementRows'],
       regulatoryReference: 'Art. 9 · Art. 14',
-      observed: { highRisk: isHighRisk, missingArticles: missing },
+      observed: { highRisk: true, missingArticles: missing },
     });
   }
 
   // C3 - role / document-type mismatch. Annex IV technical documentation is borne
   // by the provider (Art. 11) and, by extension, the product manufacturer
-  // (Art. 25(3)) and the authorised representative (Art. 22). Any OTHER explicit
-  // role (deployer, distributor, importer) producing Annex IV is a structural
-  // role error: the deployer's duty picture under Art. 26 differs entirely from
-  // the provider's, so the document would falsely claim provider status.
-  if (isProviderDocument && f.entityType && !ANNEX_IV_PROVIDER_EQUIVALENT_ROLES.has(f.entityType)) {
+  // (Art. 25(3)) and the authorised representative (Art. 22). When none of the
+  // recorded roles is one of them (deployer, distributor, importer), Annex IV is a
+  // structural role error: the deployer's duty picture under Art. 26 differs entirely
+  // from the provider's, so the document would falsely claim provider status. Under
+  // Annex I, Section B the document applies to no role (C10).
+  if (isProviderDocument && !f.sectionBOnlyHighRisk && !bearsProviderRole(f)) {
     findings.push({
       id: ANNEX_INVARIANTS.ROLE_DOCTYPE_MISMATCH,
       severity: 'critical',
       title: tr('export.annex.integrity.c3.title', 'Role and document type do not match'),
       detail: tr(
         'export.annex.integrity.c3.detail',
-        'Annex IV technical documentation is borne by the provider (Art. 11) and, by extension, the product manufacturer (Art. 25(3)) and the authorised representative (Art. 22). The system is classified in a role that does not carry this duty. Confirm the role under Art. 25; a deployer bears it only under a qualifying handover condition (operating under its own name, a substantial modification, or a change of intended purpose).',
+        'Annex IV technical documentation is borne by the provider (Art. 11) and, by extension, the product manufacturer (Art. 25(3)) and the authorised representative (Art. 22). None of the recorded roles carries this duty. Distributors, importers and deployers are considered providers only under the conditions of Art. 25(1) (own name or trademark, substantial modification or changed intended purpose).',
       ),
       fields: ['entityType', 'documentType'],
       regulatoryReference: 'Art. 11 · Art. 25 · Art. 22',
-      observed: { entityType: f.entityType, documentType: f.documentType },
+      observed: {
+        entityType: f.entityType,
+        entityRoles: f.entityRoles,
+        documentType: f.documentType,
+      },
     });
   }
 
@@ -362,7 +401,7 @@ export function evaluateAnnexConsistency(facts = {}) {
       ),
       detail: tr(
         'export.annex.integrity.c5.detail',
-        'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act assessment.',
+        'The system is in production but its EU risk class is not finalized. Complete the classification in the EU AI Act Check.',
       ),
       fields: ['deploymentPhase', 'riskClass'],
       regulatoryReference: 'Art. 6',
@@ -426,8 +465,7 @@ export function evaluateAnnexConsistency(facts = {}) {
   // conformity duties apply.
   if (
     inProduction &&
-    isHighRisk &&
-    bearsProviderDuties &&
+    owesProviderDuties &&
     !f.conformityScheduled &&
     (!f.conformityAssessed || !f.declarationOfConformity)
   ) {
@@ -457,7 +495,7 @@ export function evaluateAnnexConsistency(facts = {}) {
   // assessment itself - only an evidence reference can substantiate them. In
   // production they should be linked; a missing reference is a readiness gap that
   // an attached test report / datasheet (the evidence layer) clears.
-  if (inProduction && isHighRisk && bearsProviderDuties) {
+  if (inProduction && owesProviderDuties) {
     const missingEvidence = C9_SUBSTANTIVE_POINTS.filter((p) => !f.evidencePoints.has(p));
     if (missingEvidence.length > 0) {
       findings.push({
@@ -476,6 +514,27 @@ export function evaluateAnnexConsistency(facts = {}) {
         observed: { deploymentPhase: f.deploymentPhase, missingEvidencePoints: missingEvidence },
       });
     }
+  }
+
+  // C10 - an Annex IV document for a system that is high-risk only under Annex I,
+  // Section B. Art. 2(2) does not list Art. 11 among the provisions that apply; the
+  // requirements come through the sectoral legislation.
+  if (isProviderDocument && f.sectionBOnlyHighRisk) {
+    findings.push({
+      id: ANNEX_INVARIANTS.ANNEX_IV_SECTION_B_ONLY,
+      severity: 'high',
+      title: tr(
+        'export.annex.integrity.c10.title',
+        'Annex IV does not apply to systems under Annex I, Section B',
+      ),
+      detail: tr(
+        'export.annex.integrity.c10.detail',
+        'The system is high-risk only under Annex I, Section B. Art. 11 and Annex IV are not among the provisions that apply to it under Art. 2(2). The requirements for the system come through the sectoral legislation.',
+      ),
+      fields: ['highRiskBasis', 'documentType'],
+      regulatoryReference: 'Art. 2(2) · Art. 11',
+      observed: { sectionBOnlyHighRisk: true },
+    });
   }
 
   return { status: statusFromFindings(findings), findingCount: findings.length, findings };
@@ -500,13 +559,14 @@ function statusFromFindings(findings) {
  * Whether a risk class is a FINALIZED non-high-risk determination. Annex IV (C7)
  * does not apply to these at all; for the deployer dossier (D1) only the Art. 26/27
  * high-risk CORE falls away here, while Art. 4 (literacy) and Art. 50 (transparency)
- * remain owed by a deployer. Exported so the engine's section-level scope notes key
- * off the same membership the D1 invariant uses.
+ * remain owed by a deployer. Exported so the engine's section-level scope notes
+ * key off the same membership the D1 invariant uses.
  * @param {string} riskClass
  * @returns {boolean}
  */
 export function isFinalizedNonHighRiskClass(riskClass) {
-  return ANNEX_IV_INAPPLICABLE_CLASSES.has(str(riskClass));
+  const cls = str(riskClass);
+  return ANNEX_IV_INAPPLICABLE_CLASSES.has(cls);
 }
 
 /**
@@ -514,7 +574,7 @@ export function isFinalizedNonHighRiskClass(riskClass) {
  * evaluateAnnexConsistency for the provider Annex IV document, sharing the same
  * normalization, class sets and status logic.
  *
- * The three invariants are intentionally few and orthogonal:
+ * The invariants are intentionally few and orthogonal:
  *   - D1 (high): the dossier's Art. 26/27 HIGH-RISK core does not apply at a finalized
  *     non-high-risk class. This is NOT a "wrong document": Art. 4 literacy and Art. 50
  *     transparency are owed by a deployer at any risk class, so the dossier stays
@@ -522,15 +582,17 @@ export function isFinalizedNonHighRiskClass(riskClass) {
  *     (it is excluded from EXPORT_CONFIRMATION_INVARIANTS). This asymmetry to the
  *     provider C7 (which IS a confirmation trigger) is intended: Annex IV is wholly
  *     high-risk-only, the deployer dossier is not.
- *   - D2 (high): a non-deployer role (provider / product manufacturer / authorised
- *     representative) produced the deployer dossier. Kept at 'high', not 'critical'
- *     like the symmetric Annex IV C3: a provider that ALSO operates its system is
- *     genuinely its deployer too (a dual role under Art. 25), and the dossier is an
- *     explicitly-labelled supporting artifact, not a hard provider-status claim.
+ *   - D2 (high): none of the recorded roles is the deployer role (Art. 3(4)), to which
+ *     alone Art. 26 is addressed; importers fall under Art. 23, distributors under
+ *     Art. 24. Kept at 'high', not 'critical' like the symmetric Annex IV C3: the
+ *     dossier is an explicitly-labelled supporting artifact, not a hard claim about the
+ *     role. A provider that also uses its system holds both roles and passes.
  *   - D3 (critical): a prohibited practice (Art. 5) cannot be lawfully put into
  *     service, so a deployer dossier for it is contradictory (mirrors C6).
+ *   - D4 (high): high-risk only under Annex I, Section B, for which Art. 2(2) leaves
+ *     Art. 26 and 27 inapplicable to every role (mirrors C10).
  *
- * @param {object} facts { riskClass, highRisk, prohibited, entityType }
+ * @param {object} facts see classificationFacts()
  * @returns {{ status:string, findingCount:number, findings:AnnexConsistencyFinding[] }}
  */
 export function evaluateDeployerConsistency(facts = {}) {
@@ -559,9 +621,8 @@ export function evaluateDeployerConsistency(facts = {}) {
     });
   }
 
-  // D2 - a non-deployer role produced the deployer dossier (high; see header note on
-  // the deliberate C3 asymmetry and the Art. 25 dual-role reading).
-  if (f.entityType && !DEPLOYER_TARGET_ROLES.has(f.entityType)) {
+  // D2 - no deployer role recorded (high; see header note on the deliberate C3 asymmetry).
+  if (!f.sectionBOnlyHighRisk && f.entityRoles.length > 0 && !f.entityRoles.includes('deployer')) {
     findings.push({
       id: DEPLOYER_INVARIANTS.DOSSIER_ROLE_MISMATCH,
       severity: 'high',
@@ -571,11 +632,11 @@ export function evaluateDeployerConsistency(facts = {}) {
       ),
       detail: tr(
         'export.annex.integrity.d2.detail',
-        'The deployer dossier carries the deployer duties (Art. 26 ff.). The assessment is classified in a role that is not deployer-side. If you also operate this system you act as its deployer and may confirm the deployer role under Art. 25; if you are the provider, use the Annex IV readiness report instead.',
+        'The deployer dossier carries the deployer duties (Art. 26 ff.). None of the recorded roles is the deployer role. A deployer is whoever uses the system under its own authority (Art. 3(4)). If this also applies to you, record the additional deployer role in the EU AI Act Check.',
       ),
       fields: ['entityType', 'documentType'],
-      regulatoryReference: 'Art. 26 · Art. 25',
-      observed: { entityType: f.entityType },
+      regulatoryReference: 'Art. 3(4) · Art. 26',
+      observed: { entityType: f.entityType, entityRoles: f.entityRoles },
     });
   }
 
@@ -595,6 +656,25 @@ export function evaluateDeployerConsistency(facts = {}) {
     });
   }
 
+  // D4 - deployer dossier for a system under Annex I, Section B only (mirrors C10).
+  if (f.sectionBOnlyHighRisk) {
+    findings.push({
+      id: DEPLOYER_INVARIANTS.DOSSIER_SECTION_B_ONLY,
+      severity: 'high',
+      title: tr(
+        'export.annex.integrity.d4.title',
+        'Deployer obligations (Art. 26 and 27) do not apply to systems under Annex I, Section B',
+      ),
+      detail: tr(
+        'export.annex.integrity.d4.detail',
+        'The system is high-risk only under Annex I, Section B. Art. 26 and Art. 27 are not among the provisions that apply to it under Art. 2(2). The requirements for the system come through the sectoral legislation.',
+      ),
+      fields: ['highRiskBasis', 'documentType'],
+      regulatoryReference: 'Art. 2(2) · Art. 26 · Art. 27',
+      observed: { sectionBOnlyHighRisk: true },
+    });
+  }
+
   return { status: statusFromFindings(findings), findingCount: findings.length, findings };
 }
 
@@ -608,8 +688,10 @@ export const EXPORT_CONFIRMATION_INVARIANTS = new Set([
   ANNEX_INVARIANTS.ROLE_DOCTYPE_MISMATCH, // C3
   ANNEX_INVARIANTS.PROHIBITED_DOCUMENTED, // C6
   ANNEX_INVARIANTS.ANNEX_IV_NOT_HIGH_RISK, // C7
+  ANNEX_INVARIANTS.ANNEX_IV_SECTION_B_ONLY, // C10
   DEPLOYER_INVARIANTS.DOSSIER_ROLE_MISMATCH, // D2
   DEPLOYER_INVARIANTS.DOSSIER_PROHIBITED, // D3
+  DEPLOYER_INVARIANTS.DOSSIER_SECTION_B_ONLY, // D4
 ]);
 
 /**
@@ -629,22 +711,16 @@ export function exportConfirmationFinding(integrity) {
 /**
  * Per-format applicability for the export picker, derived from the SAME invariant
  * evaluators that gate the export, so the picker annotation and the confirmation step
- * can never disagree. Only the classification facts are consulted
- * ({ riskClass, highRisk, prohibited, entityType }); readiness gaps and missing duties
- * never mark a format inapplicable here. OSCAL is a neutral mapping and always applies.
+ * can never disagree. Only the classification facts are consulted (classificationFacts());
+ * readiness gaps and missing duties never mark a format inapplicable here. OSCAL is a
+ * neutral mapping and always applies.
  * @param {object} facts
  * @returns {{ [format:string]: { applies:boolean, finding:(AnnexConsistencyFinding|null) } }}
  */
 export function formatApplicability(facts = {}) {
   const base = facts && typeof facts === 'object' ? facts : {};
   const annexFinding = exportConfirmationFinding(
-    evaluateAnnexConsistency({
-      documentType: ANNEX_IV_DOCUMENT_TYPE,
-      riskClass: base.riskClass,
-      highRisk: base.highRisk,
-      prohibited: base.prohibited,
-      entityType: base.entityType,
-    }),
+    evaluateAnnexConsistency({ ...base, documentType: ANNEX_IV_DOCUMENT_TYPE }),
   );
   const dossierFinding = exportConfirmationFinding(evaluateDeployerConsistency(base));
   return {

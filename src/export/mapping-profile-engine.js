@@ -11,13 +11,16 @@
  *
  * SECURITY / PURITY:
  *   - No DOM, no window, no I/O, no Date.now() - deterministic, identical in Node
- *     and the browser. Only the CSV cell helpers of utils.js are imported.
+ *     and the browser; only the day of a point in time depends on the time zone.
+ *     Only the CSV cell helpers and the calendar helpers are imported.
  *   - Transforms are a FROZEN registry; `applyPipeline` does only registry lookup
  *     (no eval / Function / dynamic dispatch). A throwing transform is caught.
  *   - `source` paths must be in SOURCE_PATHS (a profile can never read arbitrary
  *     object paths); validation rejects anything else at author/import time.
  */
 
+import { localDay } from '../core/calendar.js';
+import { isCalendarDay } from '../utils/calendar-day.js';
 import { escapeCSV, neutralizeCsvFormula } from './utils.js';
 
 export const MAPPING_PROFILE_SCHEMA_VERSION = '1.0';
@@ -324,6 +327,20 @@ function expectNoArg(arg) {
 function asString(v) {
   return v == null ? '' : String(v);
 }
+/** Number of a value, null for a missing one: Number('') would turn an empty field into 0. */
+function numberOrNull(v) {
+  const n = asString(v).trim() === '' ? NaN : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+/**
+ * Day of a date: a point in time gives the local day like every report, anything else its text, also a
+ * date the calendar does not have.
+ */
+function dayOf(v) {
+  const text = asString(v);
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})T/.exec(text) || [];
+  return (day && isCalendarDay(+year, +month, +day) && localDay(text)) || text.slice(0, 10);
+}
 
 // Transform definitions. `validateArg` here returns a REASON CODE (or null);
 // the exported TRANSFORMS wrap it into `checkArg` (code) + `validateArg`
@@ -339,13 +356,7 @@ const TRANSFORM_DEFS = Object.freeze({
       return Number.isFinite(n) ? n : null;
     },
   },
-  toNumber: {
-    validateArg: expectNoArg,
-    apply: (v) => {
-      const n = Number(v);
-      return Number.isFinite(n) ? n : null;
-    },
-  },
+  toNumber: { validateArg: expectNoArg, apply: numberOrNull },
   toBoolean: {
     validateArg: expectNoArg,
     apply: (v) =>
@@ -371,7 +382,7 @@ const TRANSFORM_DEFS = Object.freeze({
     validateArg: expectNoArg,
     apply: (v) => (Array.isArray(v) ? v.length : v == null || v === '' ? 0 : 1),
   },
-  dateOnly: { validateArg: expectNoArg, apply: (v) => asString(v).slice(0, 10) },
+  dateOnly: { validateArg: expectNoArg, apply: dayOf },
   truncate: {
     validateArg: (arg) =>
       Number.isInteger(Number(arg)) && Number(arg) > 0 ? null : 'positiveInteger',
@@ -731,11 +742,9 @@ function coerceCell(raw, col, rowIndex, opts, warn) {
       v = Number.isFinite(n) ? n : null;
       break;
     }
-    case 'number': {
-      const n = Number(v);
-      v = Number.isFinite(n) ? n : null;
+    case 'number':
+      v = numberOrNull(v);
       break;
-    }
     case 'boolean':
       v = v === true || ['true', '1', 'yes', 'ja'].includes(asString(v).trim().toLowerCase());
       break;

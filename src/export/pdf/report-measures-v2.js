@@ -78,7 +78,8 @@ export function measureReportsEnabled() {
   return true;
 }
 
-function snapshotItems(options = {}) {
+/** Measures of the report run with all fields; the public projection carries no links. */
+export function snapshotItems(options = {}) {
   if (Array.isArray(options.measureItems)) return options.measureItems;
   const snapshot = options.measureSnapshot;
   if (Array.isArray(snapshot)) return snapshot;

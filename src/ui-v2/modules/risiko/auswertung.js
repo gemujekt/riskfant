@@ -13,10 +13,11 @@ import { pill, riskPill, phaseChip, preserve, emptyState, scrollWithin, kpiTile 
 import { renderMatrix, bandLegend, matrixAxes, cellNote } from './matrix.js';
 import { registerColumnState } from './measure-counts.js';
 import { resultState, residualAboveInherent } from './result-rules.js';
-import {
-  matrixExcludedCount,
-  matrixExcludedNoteText,
-} from '../../../services/threat-assessment-status.js';
+import { currentStep } from '../../lib/next-step.js';
+import { facts, oversight } from '../../lib/oversight.js';
+import { decisionProgress } from '../../../oversight/decisions.js';
+import { byRisk } from '../../../oversight/risk-order.js';
+import { matrixExcludedCount } from '../../../services/threat-assessment-status.js';
 
 const ui = () => store.ui('risiko.aw', () => ({ cell: null, open: {}, band: null }));
 
@@ -32,8 +33,8 @@ function reductionNote(evs, kind, key, ctx) {
       'div',
       {},
       text,
-      ' ',
-      evs.map((e) =>
+      evs.flatMap((e) => [
+        ' ',
         h(
           'button',
           {
@@ -46,7 +47,7 @@ function reductionNote(evs, kind, key, ctx) {
           },
           '#' + e.th.number,
         ),
-      ),
+      ]),
     ),
   );
 }
@@ -67,20 +68,6 @@ export function renderAuswertung(el, ctx) {
     if (e.type === 'doc') afterPress(draw);
   });
   draw();
-}
-
-/** Sort order: assessed residual first desc, then by assessed inherent desc, then id asc. Missing score never counts as 0. */
-function releaseSort(a, b) {
-  const ra = a.residual.status === 'assessed' ? a.residual.score : null;
-  const rb = b.residual.status === 'assessed' ? b.residual.score : null;
-  if ((ra != null) !== (rb != null)) return ra != null ? -1 : 1;
-  if (ra != null && rb != null && ra !== rb) return rb - ra;
-  // Equal residual risk: higher inherent risk first, exactly like the PDF report (one order everywhere).
-  const ia = a.inherent.status === 'assessed' ? a.inherent.score : null;
-  const ib = b.inherent.status === 'assessed' ? b.inherent.score : null;
-  if ((ia != null) !== (ib != null)) return ia != null ? -1 : 1;
-  if (ia != null && ib != null && ia !== ib) return ib - ia;
-  return a.th.number - b.th.number;
 }
 
 const REGISTER_TONE = {
@@ -152,11 +139,15 @@ function build(ctx, draw) {
   const avg = (p) => (both.length ? both.reduce((s, e) => s + e[p].score, 0) / both.length : null);
   const ai = avg('inherent');
   const ar = avg('residual');
-  const residualN = rel.filter((e) => e.residual.status === 'assessed').length;
+  const inherentN = rel.length - exclI;
+  const residualN = rel.length - exclR;
+  // Without a single rating there is no result: neither figures nor matrices, only the way to them.
+  const rated = inherentN + residualN > 0;
 
   // The primary button is the sensible next step: while threats still need a decision or a
   // residual risk, that is the threat list; only a finished assessment leads on to the comparison.
-  const workOpen = sm.wq.missing.length + sm.wq.blocking.length + sm.wq.residualOpen.length > 0;
+  // Without a rating the message below the header has this button.
+  const workOpen = sm.wq.open.length > 0;
   const header = h(
     'div',
     { class: 'page-h' },
@@ -173,9 +164,9 @@ function build(ctx, draw) {
       h(
         'button',
         {
-          class: workOpen ? 'btn pri' : 'btn',
+          class: workOpen && rated ? 'btn pri' : 'btn',
           type: 'button',
-          'data-primary-next': workOpen ? '' : null,
+          'data-primary-next': workOpen && rated ? '' : null,
           onclick: () => ctx.go('risiko/bedrohungen'),
         },
         icon('chevron', 12, 'flip'),
@@ -187,18 +178,19 @@ function build(ctx, draw) {
           class: workOpen ? 'btn' : 'btn pri',
           type: 'button',
           'data-primary-next': workOpen ? null : '',
-          onclick: () => ctx.go('risiko/vergleich'),
+          onclick: () => ctx.go('risiko/wirkungsketten'),
         },
-        M.tt('comparison.title', {}, 'Vergleich'),
+        t('v2.wirkungsketten.title'),
         icon('chevron', 12),
       ),
     ),
   );
 
+  // The tiles show the residual risk; as long as only the inherent risk is rated, they show that one
+  // instead of zeros. Average and reductions compare both and appear once a threat has both.
+  const panel = residualN ? 'residual' : 'inherent';
   const kpi = (label, value, opts = {}) => kpiTile({ value, label, ...opts });
-  const kpis = h(
-    'div',
-    { class: 'rk-kpis', role: 'group', 'aria-label': t('v2.risiko.aw.kpis') },
+  const figures = [
     kpi(M.tt('summary.relevantThreats', {}, 'Relevante Bedrohungen'), rel.length, {
       sub: sm.mergedRel.length
         ? t('v2.risiko.aw.ofActiveCatalogMerged', {
@@ -207,37 +199,60 @@ function build(ctx, draw) {
           })
         : t('v2.risiko.aw.ofActiveCatalog', { n: sm.evs.length }),
     }),
-    bands.map((b) =>
-      kpi(t('v2.risiko.aw.bandResidual', { band: M.bandLabel(b) }), sm.res[b.id] || 0, {
-        cls: sm.res[b.id] ? 'band-' + M.bandClass(b) : '',
-        sub: t('v2.risiko.aw.bandFlow', { inh: sm.inh[b.id] || 0, res: sm.res[b.id] || 0 }),
+    // The population is part of the label: the comparison averages fewer threats (only those
+    // assessed on both sides), so the two figures never read as a contradiction.
+    both.length
+      ? kpi(
+          t(both.length === 1 ? 'v2.risiko.aw.averageOfOne' : 'v2.risiko.aw.averageOf', {
+            n: both.length,
+          }),
+          `${fmtNum(ai, 1)} → ${fmtNum(ar, 1)}`,
+          {
+            cls: 'rk-kpi-wide',
+            sub: t('v2.risiko.aw.averageSub'),
+            hint: t('v2.risiko.aw.averageHint'),
+          },
+        )
+      : null,
+    rel.some((e) => e.inherent.status === 'assessed' && e.residual.status === 'assessed')
+      ? kpi(t('v2.risiko.aw.reductionNoMeasure'), plausN, {
+          cls: plausN ? 'tone-bad' : 'tone-ok',
+          hint: t('v2.risiko.aw.reductionNoMeasureHint'),
+        })
+      : null,
+  ].filter(Boolean);
+  const bandTiles = bands.map((b) => {
+    const n = (panel === 'residual' ? sm.res : sm.inh)[b.id] || 0;
+    return kpi(
+      t(panel === 'residual' ? 'v2.risiko.aw.bandResidual' : 'v2.risiko.aw.bandInherent', {
+        band: M.bandLabel(b),
+      }),
+      n,
+      {
+        cls: n ? 'band-' + M.bandClass(b) : '',
+        sub:
+          panel === 'residual' && inherentN
+            ? t('v2.risiko.aw.bandInherentCount', { n: sm.inh[b.id] || 0 })
+            : null,
         onclick: () => {
           u.band = u.band === b.id ? null : b.id;
           u.cell = null;
           draw();
         },
         pressed: u.band === b.id,
-      }),
-    ),
-    // The population is part of the label: the comparison averages fewer threats (only those
-    // assessed on both sides), so the two figures never read as a contradiction.
-    kpi(
-      both.length
-        ? t(both.length === 1 ? 'v2.risiko.aw.averageOfOne' : 'v2.risiko.aw.averageOf', {
-            n: both.length,
-          })
-        : t('v2.risiko.aw.averageNone'),
-      ai == null ? null : `${fmtNum(ai, 1)} → ${fmtNum(ar, 1)}`,
-      {
-        sub: t('v2.risiko.aw.averageSub'),
-        hint: t('v2.risiko.aw.averageHint'),
       },
-    ),
-    kpi(t('v2.risiko.aw.reductionNoMeasure'), residualN ? plausN : null, {
-      cls: plausN ? 'tone-bad' : residualN ? 'tone-ok' : '',
-      sub: residualN ? null : t('v2.risiko.aw.noResidualYet'),
-      hint: t('v2.risiko.aw.reductionNoMeasureHint'),
-    }),
+    );
+  });
+  const kpis = h(
+    'div',
+    {
+      class: `rk-kpis rk-figures${figures.length > 1 ? ' is-split' : ''}`,
+      role: 'group',
+      'aria-label': t('v2.risiko.aw.kpis'),
+      css: { '--bands': bandTiles.length, '--tiles': figures.length + bandTiles.length },
+    },
+    figures,
+    bandTiles,
   );
 
   // Result in one sentence and the next step, as in the PDF report (high and critical residual
@@ -259,139 +274,220 @@ function build(ctx, draw) {
     undecided: undecidedN,
     unassessed: unassessedN,
   });
+  // Named decisions on these risks (view "Decision & release"). Ratings stored on merged threats are
+  // no part of them: they are taken over at the successor first.
+  const decisions = decisionProgress(oversight(), facts());
+  const allDecided = decide.length > 0 && decisions.decided === decide.length;
+  // Open ratings are named by the note below the result (rk-partial).
+  const openParts = undecidedN ? [t('v2.risiko.aw.openUndecided', { n: undecidedN })] : [];
+  const showList = () => {
+    u.band = u.band === 'decide' ? null : 'decide';
+    u.cell = null;
+    draw();
+    setTimeout(
+      () =>
+        scrollWithin(document.getElementById('aw-list'), { block: 'start', behavior: 'smooth' }),
+      30,
+    );
+  };
+  const listButton = () =>
+    h(
+      'button',
+      {
+        class: 'btn',
+        type: 'button',
+        'data-fk': 'aw-decide-list',
+        'aria-pressed': String(u.band === 'decide'),
+        onclick: showList,
+      },
+      t('v2.freigabe.results.filter'),
+    );
+  // The same step as in the overview. It leads somewhere else, or it is this view.
+  const step = currentStep(ctx);
+  const next =
+    step.stage === 'decision'
+      ? t('v2.freigabe.results.next')
+      : `${t('v2.views.overview.nextStep')}: ${step.text}`;
+  const goButton = (key, route, label, primary) =>
+    h(
+      'button',
+      {
+        class: primary ? 'btn pri' : 'btn',
+        type: 'button',
+        'data-fk': `aw-${key}`,
+        onclick: () => ctx.go(route),
+      },
+      label,
+      icon('chevron', 12),
+    );
+  const stepButton = () =>
+    step.route === 'risiko/auswertung'
+      ? null
+      : goButton('next', step.route, step.label || t('v2.views.common.open'), true);
+  const outcome = allDecided
+    ? {
+        tone: undecidedN || unassessedN ? 'neutral' : 'ok',
+        title: t(
+          decide.length === 1 ? 'v2.freigabe.results.decidedOne' : 'v2.freigabe.results.decided',
+          { n: decide.length },
+        ),
+        text: [...openParts, next],
+        actions: [listButton(), stepButton()],
+      }
+    : {
+        decide: {
+          tone: 'warn',
+          title: t(
+            decide.length === 1
+              ? 'v2.risiko.aw.resultDecideOne'
+              : crit
+                ? 'v2.risiko.aw.resultDecideOther'
+                : 'v2.risiko.aw.resultDecideHigh',
+            { n: decide.length, crit },
+          ),
+          text: [
+            decisions.decided
+              ? t('v2.freigabe.results.progress', {
+                  decided: decisions.decided,
+                  total: decide.length,
+                })
+              : null,
+            // They stay named: a high residual risk does not make the rest complete.
+            ...openParts,
+            next,
+          ],
+          actions: [
+            listButton(),
+            decisions.open.length
+              ? goButton(
+                  'decide',
+                  `freigabe?t=${decisions.open[0].threat.number}`,
+                  t('v2.freigabe.results.decide'),
+                  step.stage === 'decision',
+                )
+              : null,
+            step.stage === 'decision' ? null : stepButton(),
+          ],
+        },
+        preliminary: {
+          tone: 'neutral',
+          title: t('v2.risiko.aw.resultPreliminary'),
+          text: [...openParts, next],
+          actions: [stepButton()],
+        },
+        clear: {
+          tone: 'ok',
+          title: t('v2.risiko.aw.resultNone'),
+          text: [next],
+          actions: [
+            step.route === 'export'
+              ? null
+              : goButton('export', 'export', t('v2.risiko.aw.allExports'), false),
+            stepButton(),
+          ],
+        },
+      }[state];
   const result = residualN
     ? h(
         'div',
         {
-          class: `callout ${state === 'decide' ? 'warn' : state === 'clear' ? 'ok' : 'neutral'} rk-result`,
+          class: `callout ${outcome.tone} rk-result`,
           role: 'status',
-          'data-result-state': state,
+          'data-result-state': allDecided ? 'decided' : state,
         },
-        icon(state === 'decide' ? 'warn' : state === 'clear' ? 'check' : 'info', 14),
+        icon({ warn: 'warn', ok: 'check', neutral: 'info' }[outcome.tone], 14),
         h(
           'div',
           { class: 'stack-s' },
-          h(
-            'b',
-            {},
-            decide.length
-              ? t(
-                  decide.length === 1
-                    ? 'v2.risiko.aw.resultDecideOne'
-                    : 'v2.risiko.aw.resultDecideOther',
-                  {
-                    n: decide.length,
-                    crit,
-                  },
-                )
-              : t(state === 'clear' ? 'v2.risiko.aw.resultNone' : 'v2.risiko.aw.resultPreliminary'),
-          ),
-          h(
-            'span',
-            {},
-            decide.length
-              ? t('v2.risiko.aw.nextDecide')
-              : state === 'preliminary'
-                ? [
-                    undecidedN ? t('v2.risiko.aw.openUndecided', { n: undecidedN }) : null,
-                    unassessedN ? t('v2.risiko.aw.openUnassessed', { n: unassessedN }) : null,
-                    t('v2.risiko.aw.nextComplete'),
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                : t('v2.risiko.aw.nextExport'),
-          ),
+          h('b', {}, outcome.title),
+          h('span', {}, outcome.text.filter(Boolean).join(' ')),
         ),
-        decide.length
-          ? h(
-              'button',
-              {
-                class: 'btn pri',
-                type: 'button',
-                'aria-pressed': String(u.band === 'decide'),
-                onclick: () => {
-                  u.band = u.band === 'decide' ? null : 'decide';
-                  u.cell = null;
-                  draw();
-                  setTimeout(
-                    () =>
-                      scrollWithin(document.getElementById('aw-list'), {
-                        block: 'start',
-                        behavior: 'smooth',
-                      }),
-                    30,
-                  );
-                },
-              },
-              t('v2.risiko.aw.decideAction'),
-            )
-          : state === 'preliminary'
-            ? null
-            : h(
-                'button',
-                { class: 'btn', type: 'button', onclick: () => ctx.go('export') },
-                t('v2.risiko.aw.allExports'),
-                icon('chevron', 12),
-              ),
+        h('div', { class: 'row fg-actions' }, outcome.actions),
       )
     : null;
 
-  const parts = [];
-  const pc = (k, n) =>
-    n ? M.tt(n === 1 ? k + 'One' : k, { count: n }, '').replace('{count}', n) : null;
-  const p1 = pc('summary.statusNotice.residualOpen', exclR);
-  const p2 = pc('summary.statusNotice.inherentOpen', exclI);
-  [p1, p2].forEach((x) => x && parts.push(x));
+  // Ratings that are still open: how many threats, and what is missing in the figures.
   const mergedOpen = sm.mergedRel.filter(
     (e) => e.inherent.status !== 'assessed' || e.residual.status !== 'assessed',
-  ).length;
-  const notices = h(
-    'div',
-    { class: 'stack-s' },
-    parts.length
+  );
+  const openRatings = () => {
+    const { inherentOpen, residualOpen } = sm.wq;
+    if (inherentOpen.length || residualOpen.length) {
+      store.ui('risiko.wb', {}).queue = inherentOpen.length ? 'inherentOpen' : 'residualOpen';
+      ctx.go('risiko/bedrohungen');
+      // Ratings of a merged threat are completed at the threat it became part of.
+    } else ctx.go(`risiko/bedrohungen?t=${M.openNo(mergedOpen[0].th)}`);
+  };
+  const openButton = (cls) =>
+    h(
+      'button',
+      { class: cls, type: 'button', 'data-fk': 'aw-open-ratings', onclick: openRatings },
+      t('v2.risiko.aw.showOpenRatings'),
+      icon('chevron', 12),
+    );
+  const partial =
+    rated && unassessedN
       ? h(
           'div',
-          { class: 'callout warn' },
-          icon('warn', 14),
+          { class: 'callout neutral rk-partial', 'data-open-ratings': unassessedN },
+          icon('info', 14),
           h(
             'div',
-            {},
+            { class: 'stack-s' },
             h(
               'b',
               {},
-              M.tt('summary.statusNotice.lead', {}, 'Nicht vollständig ausgewertet:') + ' ',
+              t(
+                rel.length === 1
+                  ? 'v2.risiko.aw.partialOnly'
+                  : unassessedN === 1
+                    ? 'v2.risiko.aw.partialOne'
+                    : 'v2.risiko.aw.partial',
+                { open: unassessedN, n: rel.length },
+              ),
             ),
-            parts.join('; ') + '. ',
-            // Open ratings on merged threats are completed at their successor (adopt or remove there).
-            mergedOpen
-              ? t(mergedOpen === 1 ? 'v2.risiko.aw.mergedOpenOne' : 'v2.risiko.aw.mergedOpen', {
-                  count: mergedOpen,
-                }) + ' '
-              : null,
-            M.tt('summary.statusNotice.action', {}, ''),
-            ' ',
             h(
-              'button',
-              {
-                class: 'linkbtn',
-                type: 'button',
-                onclick: () => {
-                  store.ui('risiko.wb', {}).queue = exclI ? 'inherentOpen' : 'residualOpen';
-                  ctx.go('risiko/bedrohungen');
-                },
-              },
-              t('v2.risiko.aw.showOpenInWorkbench'),
+              'span',
+              {},
+              [
+                t(
+                  exclI && exclR
+                    ? 'v2.risiko.aw.partialBoth'
+                    : `v2.risiko.aw.partial${exclR ? 'Residual' : 'Inherent'}${(exclI || exclR) === rel.length ? 'All' : ''}`,
+                  { inherent: exclI, residual: exclR },
+                ),
+                mergedOpen.length
+                  ? t(
+                      mergedOpen.length === 1
+                        ? 'v2.risiko.aw.mergedOpenOne'
+                        : 'v2.risiko.aw.mergedOpen',
+                      { count: mergedOpen.length },
+                    )
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' '),
             ),
           ),
+          openButton('btn'),
         )
-      : null,
+      : null;
+  const reductions = [
     reductionNote(sm.plaus, 'warn', 'summary.plausibilityNotice', ctx),
     reductionNote(sm.plannedOnly, 'info', 'summary.plannedOnlyNotice', ctx),
-  );
+  ].filter(Boolean);
+  const notices = reductions.length ? h('div', { class: 'stack-s' }, reductions) : null;
 
-  const { type } = matrixAxes(m);
-  const mapCard = (panel, title, excl) =>
-    h(
+  const mapCard = (panel, title) => {
+    // Without a rating of this kind there is nothing to draw: the card says so, once.
+    if (!rel.some((e) => e[panel].status === 'assessed'))
+      return h(
+        'div',
+        { class: 'panel rk-map rk-map-none' },
+        h('h2', { class: 'rk-h3' }, title),
+        h('p', { class: 'muted' }, t(`v2.risiko.aw.mapNone.${panel}`)),
+      );
+    return h(
       'div',
       { class: 'panel rk-map' },
       // Title on its own line, the formula below it (a formula never breaks, so it gets the full width).
@@ -429,17 +525,12 @@ function build(ctx, draw) {
         },
       }),
       bandLegend(),
-      type === 'matrix'
-        ? h('p', { class: 'faint' }, cellNote(m))
-        : h('p', { class: 'faint' }, cellNote(m)),
-      excl ? h('p', { class: 'faint' }, matrixExcludedNoteText(panel, excl, M.t)) : null,
-      !rel.some((e) => e[panel].status === 'assessed')
-        ? h('p', { class: 'muted' }, t('v2.risiko.aw.matrixEmpty'))
-        : null,
+      h('p', { class: 'faint' }, cellNote(m)),
     );
+  };
 
   // list
-  let list = [...rel].sort(releaseSort);
+  let list = [...rel].sort(byRisk);
   let filterNote = null;
   if (u.cell) {
     const { x, y } = matrixAxes(m);
@@ -463,8 +554,8 @@ function build(ctx, draw) {
     list = list.filter((e) => decide.includes(e));
     filterNote = t('v2.risiko.aw.filterDecide');
   } else if (u.band) {
-    list = list.filter((e) => e.residual.status === 'assessed' && e.residual.band?.id === u.band);
-    filterNote = t('v2.risiko.aw.filterBand', {
+    list = list.filter((e) => e[panel].status === 'assessed' && e[panel].band?.id === u.band);
+    filterNote = t(`v2.risiko.aw.filterBand${panel === 'residual' ? '' : 'Inherent'}`, {
       band: M.bandLabel((m.bands || []).find((b) => b.id === u.band)) || u.band,
     });
   }
@@ -687,17 +778,7 @@ function build(ctx, draw) {
     : h(
         'div',
         { class: 'panel' },
-        emptyState(
-          rel.length ? t('v2.risiko.aw.emptySelection') : t('v2.risiko.aw.emptyNone'),
-          rel.length
-            ? t('v2.risiko.aw.emptySelectionText')
-            : M.tt('summary.noRelevantThreats', {}, ''),
-          h(
-            'button',
-            { class: 'btn pri', type: 'button', onclick: () => ctx.go('risiko/bedrohungen') },
-            t('v2.risiko.aw.toWorkbench'),
-          ),
-        ),
+        emptyState(t('v2.risiko.aw.emptySelection'), t('v2.risiko.aw.emptySelectionText')),
       );
 
   const exportsList = registry.exports.filter(
@@ -725,24 +806,73 @@ function build(ctx, draw) {
     ),
   );
 
+  if (!rel.length)
+    return [
+      header,
+      h(
+        'div',
+        { class: 'panel', 'data-aw-state': undecidedN ? 'undecided' : 'none' },
+        emptyState(
+          t(undecidedN ? 'v2.risiko.aw.emptyNone' : 'v2.risiko.nav.allNotRelevant'),
+          undecidedN
+            ? M.tt('summary.noRelevantThreats', {}, '')
+            : t('v2.risiko.aw.allNotRelevantText'),
+          h(
+            'button',
+            {
+              class: undecidedN ? 'btn pri' : 'btn',
+              type: 'button',
+              'data-primary-next': undecidedN ? '' : null,
+              onclick: () => ctx.go('risiko/bedrohungen'),
+            },
+            t('v2.risiko.aw.toWorkbench'),
+          ),
+        ),
+      ),
+      exportsPanel,
+    ];
+
   return [
     header,
-    result,
-    kpis,
-    notices,
-    h(
-      'div',
-      { class: 'rk-maps' },
-      mapCard('inherent', M.tt('summary.inherentMatrix', {}, 'Inhärentes-Risiko-Matrix'), exclI),
-      mapCard('residual', M.tt('summary.residualMatrix', {}, 'Restrisiko-Matrix'), exclR),
-    ),
+    ...(rated
+      ? [
+          result,
+          partial,
+          kpis,
+          notices,
+          h(
+            'div',
+            { class: 'rk-maps' },
+            mapCard('inherent', M.tt('summary.inherentMatrix', {}, 'Inhärentes-Risiko-Matrix')),
+            mapCard('residual', M.tt('summary.residualMatrix', {}, 'Restrisiko-Matrix')),
+          ),
+        ]
+      : [
+          h(
+            'div',
+            { class: 'panel', 'data-aw-state': 'unrated' },
+            emptyState(
+              t('v2.risiko.aw.unratedTitle'),
+              t(rel.length === 1 ? 'v2.risiko.aw.unratedTextOne' : 'v2.risiko.aw.unratedText', {
+                n: rel.length,
+              }),
+              openButton('btn pri'),
+            ),
+          ),
+        ]),
     h(
       'div',
       { class: 'stack-s', id: 'aw-list' },
       h(
         'div',
         { class: 'spread' },
-        h('h2', { class: 'rk-h3' }, t('v2.risiko.aw.listTitle')),
+        h(
+          'h2',
+          { class: 'rk-h3' },
+          rated
+            ? t('v2.risiko.aw.listTitle')
+            : M.tt('summary.relevantThreats', {}, 'Relevante Bedrohungen'),
+        ),
         filterNote
           ? h(
               'span',

@@ -4,6 +4,7 @@
 // boundary the page reloads, the only safe successor (nothing in memory may write the deleted data back).
 import { clearKnownStorageDataSafely } from '../../portfolio/storage-registry.js';
 import { beginLocalWorkingDataReset } from '../../core/analysis-state-adapter.js';
+import { leaveWithoutQuestion } from '../shell/unsaved.js';
 import { store } from './store.js';
 
 export const RELOAD_DELAY_MS = 8000;
@@ -31,6 +32,8 @@ export async function deleteAllLocalData({ includeSettings = false } = {}) {
   } catch {
     /* nothing to keep */
   }
+  // The reload below must not be held up by input the deletion made pointless.
+  leaveWithoutQuestion();
   // Controlled reload in every outcome (success or failure after the quiesce): long enough to read
   // the result dialog; its button reloads at once.
   setTimeout(() => location.reload(), RELOAD_DELAY_MS);

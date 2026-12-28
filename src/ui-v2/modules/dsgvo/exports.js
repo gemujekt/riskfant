@@ -13,8 +13,8 @@ import {
   IMPORT_ERROR_CODES,
 } from '../../../core/import/import-error-taxonomy.js';
 import { t } from '../../lib/rkf.js';
-import { tr, flatAnswers, normalizeGdprComplianceState, pdfExtras } from './engine.js';
-import { setGdprReportV2Extras } from '../../../export/pdf/gdpr-report-v2-extras.js';
+import { tr, flatAnswers, normalizeGdprComplianceState } from './engine.js';
+import { contentsDialog } from '../../lib/contents-dialog.js';
 import { backups, restoreBackup, createBackup, applyImport, BACKUP_MAX } from './actions.js';
 
 // PDF, XLSX and CSV come from the shared generators (lib/real-exports.js via lib/app-state-bridge.js).
@@ -26,6 +26,10 @@ const go = (ctx, name, ...args) =>
       console.warn('[dsgvo export]', e);
       ctx.toast(t('v2.dsgvo.exports.actionFailed'), { kind: 'error' });
     });
+const pdf = (ctx, lang, sections) => {
+  ctx.toast(tr('gdpr.exp.pdfCreating', 'PDF wird erstellt …'));
+  return go(ctx, 'gdprPdf', lang, sections);
+};
 
 export function registerDsgvoExports() {
   registerExport({
@@ -43,7 +47,6 @@ export function registerDsgvoExports() {
       t('v2.dsgvo.exports.pdf.contents2'),
       t('v2.dsgvo.exports.pdf.contents3'),
       t('v2.dsgvo.exports.pdf.contents4'),
-      // Handed over to the generator by the interface (gdpr-report-v2-extras.js).
       t('v2.dsgvo.exports.pdf.contents5'),
     ],
     actions: [
@@ -52,23 +55,29 @@ export function registerDsgvoExports() {
         primary: true,
         feature: 'pdfExport',
         icon: 'download',
-        run: (ctx) => {
-          ctx.toast(tr('gdpr.exp.pdfCreating', 'PDF wird erstellt …'), {});
-          // Obligations status and dual regulation (or "no verdict" without answers) go into the PDF.
-          setGdprReportV2Extras(pdfExtras(ctx.store.doc, 'de'));
-          go(ctx, 'gdprPdf', 'de');
-        },
+        run: (ctx) => pdf(ctx, 'de'),
       },
       {
         label: t('v2.gdpr.exportPdfEn'),
         feature: 'pdfExport',
         icon: 'download',
-        run: (ctx) => {
-          ctx.toast(tr('gdpr.exp.pdfCreating', 'PDF wird erstellt …'));
-          // Obligations status and dual regulation (or "no verdict" without answers) go into the PDF.
-          setGdprReportV2Extras(pdfExtras(ctx.store.doc, 'en'));
-          go(ctx, 'gdprPdf', 'en');
-        },
+        run: (ctx) => pdf(ctx, 'en'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'pdfExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'gdpr-pdf',
+            title: t('v2.views.exports.cardTitle', {
+              title: t('v2.copy.dsgvoPdf.title'),
+              module: t('v2.copy.module.dsgvo'),
+            }),
+            load: async () => (await RE()).reportContents(['gdpr']),
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ lang, chosen }) => pdf(ctx, lang, chosen.gdpr),
+          }),
       },
     ],
   });
@@ -94,6 +103,21 @@ export function registerDsgvoExports() {
         feature: 'xlsxExport',
         icon: 'download',
         run: (ctx) => go(ctx, 'gdprXlsx'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'xlsxExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'gdpr-xlsx',
+            title: t('v2.copy.dsgvoXlsx.title'),
+            sub: t('v2.berichte.dialog.subXlsx'),
+            load: async () => (await RE()).workbookContents('gdpr'),
+            languages: false,
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ chosen }) => go(ctx, 'gdprXlsx', chosen.gdpr),
+          }),
       },
     ],
   });
@@ -229,7 +253,9 @@ function describeWarnings(errors) {
     const m = s.match(/(?:Unbekannte Sektion|unknown section) '([^']*)'/);
     if (m) {
       if (!secs.includes(m[1])) secs.push(m[1]);
-    } else if (/riskLevel/.test(s)) kinds.add('unknownRisk');
+    } else if (/Unbekannte Fragen|unknown questions/.test(s)) kinds.add('unknownQuestions');
+    else if (/Unbekannte Antwortwerte|unknown answer values/.test(s)) kinds.add('unknownValues');
+    else if (/riskLevel/.test(s)) kinds.add('unknownRisk');
     else if (/Zu viele Einträge|too many entries/.test(s)) kinds.add('tooMany');
     else if (/gültige (?:Zahl|Abschnittsnummer)|valid (?:number|section number)/.test(s))
       kinds.add('invalidNumber');
@@ -251,7 +277,15 @@ function describeWarnings(errors) {
           .join(', '),
       ),
     );
-  for (const k of ['unknownRisk', 'invalidNumber', 'tooMany', 'invalidStructure', 'other'])
+  for (const k of [
+    'unknownQuestions',
+    'unknownValues',
+    'unknownRisk',
+    'invalidNumber',
+    'tooMany',
+    'invalidStructure',
+    'other',
+  ])
     if (kinds.has(k)) items.push(tr(`gdpr.importWarnings.${k}`, k));
   return tr('gdpr.importWarningsBody', '').replace('{items}', items.join(', '));
 }

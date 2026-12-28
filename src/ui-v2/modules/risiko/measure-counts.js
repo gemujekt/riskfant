@@ -55,6 +55,30 @@ export function countMeasures(list, nowMs = Date.now()) {
   return c;
 }
 
+/**
+ * Evidence figures of the register from [{ state, unrecorded }], one entry per measure (state: evidenceStates
+ * in modules/nachweise/rules.js, unrecorded: confirmed without a record of the check):
+ *  - checkable  measures with something to prove, whatever their evidence says
+ *  - gaps       checked as partly effective or ineffective
+ *  - due        evidence expired or to be renewed after a change
+ *  - unproven   everything checkable without valid evidence of effectiveness
+ */
+export function countEvidence(list) {
+  const n = (...states) => list.filter((x) => states.includes(x.state)).length;
+  const c = {
+    checkable: 0,
+    effective: n('effective'),
+    unrecorded: list.filter((x) => x.unrecorded && x.state === 'effective').length,
+    open: n('open'),
+    gaps: n('partial', 'ineffective'),
+    due: n('expired', 'renew'),
+    unproven: 0,
+  };
+  c.unproven = c.open + c.gaps + c.due;
+  c.checkable = c.effective + c.unproven;
+  return c;
+}
+
 /** Colour of a state, identical everywhere: an overdue measure is "bad", an overdue review "warn". */
 export const OVERDUE_TONE = Object.freeze({ open: 'bad', review: 'warn' });
 

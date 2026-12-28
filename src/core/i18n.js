@@ -166,6 +166,25 @@ export function setLanguage(lang) {
 }
 
 /**
+ * Runs a synchronous function with another language and returns its result: for reports in the other
+ * language that use the texts of the interface. No event, no change of the document.
+ * @template T
+ * @param {'de'|'en'} lang
+ * @param {() => T} fn  synchronous; a promise would continue in the language of the interface
+ * @returns {T}
+ */
+export function withLanguage(lang, fn) {
+  if (!SUPPORTED_LANGUAGES.has(lang) || lang === currentLanguage) return fn();
+  const before = currentLanguage;
+  currentLanguage = lang;
+  try {
+    return fn();
+  } finally {
+    currentLanguage = before;
+  }
+}
+
+/**
  * Get the currently active UI language.
  * @returns {string}
  */

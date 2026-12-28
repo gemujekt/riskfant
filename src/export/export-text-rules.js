@@ -32,7 +32,8 @@
  *  8. Numeric calendar dates in German notation ("12.07.2024", two-digit day
  *     and month, e.g. in the
  *     bibliographic citations of the content packages) read in words as well,
- *     so a document uses one date style.
+ *     so a document uses one date style. The same for the dates of the English
+ *     interface ("Dec 27, 2026").
  *  9. Percentages follow the document language: "100 %" in German (with a
  *     space), "100%" in English.
  * 10. English follows US spelling like the interface (utils/us-spelling.js).
@@ -47,6 +48,7 @@
 
 import { getCurrentLanguage, tFor } from '../core/i18n.js';
 import { createVerbatimGuard } from '../core/verbatim-text.js';
+import { isCalendarDay } from '../utils/calendar-day.js';
 import {
   MIDDLE_DOT_SEPARATOR,
   PUNCTUATION_DASH,
@@ -215,6 +217,9 @@ export function formatSignedNumber(value, { plus = true } = {}) {
 // Two-digit day and month only: "1.2.2026" may be a version number.
 const DE_DATE =
   /(?<![\d.,/])(0[1-9]|[12]\d|3[01])\.(0[1-9]|1[0-2])\.((?:19|20)\d\d)(?!\d)(?!\.\d)/g;
+// With the protected space the interface writes (ui-v2/lib/dom.js), so never a date somebody typed.
+const EN_DATE =
+  /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[ \u00a0]([12]?\d|3[01]),\u00a0((?:19|20)\d\d)\b/g;
 const PERCENT_DE = /(\d)%(?![0-9A-Fa-f]{2})/g;
 const PERCENT_EN = /(\d) %/g;
 const VALUE_DASH = /(:\s|\s)[\u2013\u2014-](?=[,;)]|\s*$)/g;
@@ -273,7 +278,7 @@ const MINUS_DASH = /(^|[\s(=:/])[\u2013-](?=\d)/g;
 // Ranges are replaced first, so every spaced hyphen that is left is punctuation.
 const PUNCT_DASH = PUNCTUATION_DASH;
 const ONLY_DASH = /^\s*[\u2013\u2014-]\s*$/;
-const CANDIDATE = /[\u00b7\u2012-\u2015%-]|\d\.\d/;
+const CANDIDATE = /[\u00b7\u2012-\u2015%-]|\d\.\d|,\u00a0(?:19|20)\d\d/;
 const isCandidate = (text) => CANDIDATE.test(text) || hasBritishSpelling(text);
 
 function punctuationDash(s) {
@@ -304,12 +309,21 @@ function punctuationDash(s) {
 function applyRules(value, l) {
   let s = value;
   if (ONLY_DASH.test(s)) return exportEmptyValue(l);
+  // A day or time the calendar does not have stays as written.
   s = s.replace(ISO_DATE, (m, y, mo, d, hh, mm, zulu) => {
-    if (zulu && !UTC_MIDNIGHT.test(m)) return formatExportDateTime(m.replace(' ', 'T'), l);
+    if (!isCalendarDay(+y, +mo, +d)) return m;
+    if (zulu && !UTC_MIDNIGHT.test(m)) return formatExportDateTime(m.replace(' ', 'T'), l) || m;
     const text = formatExportDate(Number(y), Number(mo), Number(d), l);
     return hh ? `${text}, ${hh}:${mm}` : text;
   });
-  s = s.replace(DE_DATE, (m, d, mo, y) => formatExportDate(Number(y), Number(mo), Number(d), l));
+  s = s.replace(DE_DATE, (m, d, mo, y) =>
+    isCalendarDay(+y, +mo, +d) ? formatExportDate(Number(y), Number(mo), Number(d), l) : m,
+  );
+  if (l === 'en')
+    s = s.replace(EN_DATE, (m, mo, d, y) => {
+      const month = MONTHS.en.findIndex((name) => name.startsWith(mo)) + 1;
+      return isCalendarDay(+y, month, +d) ? formatExportDate(Number(y), month, Number(d), l) : m;
+    });
   if (s.includes('%'))
     s = l === 'de' ? s.replace(PERCENT_DE, '$1 %') : s.replace(PERCENT_EN, '$1%');
   if (s.includes(MIDDLE_DOT)) {

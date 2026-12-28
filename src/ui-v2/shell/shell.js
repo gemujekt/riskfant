@@ -12,7 +12,9 @@ import { t } from '../lib/rkf.js';
 import { getBuildInfo } from '../../core/build-info.js';
 import {
   toast,
+  closeDialogsWithoutInput,
   dismissToasts,
+  dismissUndo,
   dialog,
   popover,
   closePopover,
@@ -31,6 +33,8 @@ import {
 import { errorLogDialog } from './flows.js';
 import { errLog, installErrorCapture, logError, onErrorLogChange } from './error-log.js';
 import { displayAssessmentName } from '../lib/assessment-name.js';
+import { documentProjectName } from '../../portfolio/project-name.js';
+import { defaultRoute } from '../modules/start/default-route.js';
 
 
 const GROUPS = ['Systemakte', 'KI-Risiko-Check', 'EU-KI-VO-Check', 'DSGVO-Check', 'Steuerung'];
@@ -119,7 +123,10 @@ export function createShell(root) {
       const r = store.kv.get(resumeKey());
       if (r) history.replaceState(null, '', '#/' + r);
     }
-    let raw = location.hash.replace(/^#\/?/, '') || 'uebersicht';
+    let raw = location.hash.replace(/^#\/?/, '') || defaultRoute();
+    // Without an open assessment only the portfolio has something to show. The address keeps the view
+    // that was asked for; it appears with the next assessment.
+    if (store.activeId === null) raw = 'portfolio';
     const [path, query] = raw.split('?');
     let view =
       registry.views.get(path) ||
@@ -182,8 +189,17 @@ export function createShell(root) {
   };
   ctx.rerender = route;
   const drawRail = () => renderRail(rail, ctx);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => {
+    // A dialog belongs to the view it was opened in: going back or forward leaves both.
+    if (popNav) closeDialogsWithoutInput();
+    route();
+  });
+  let openId = store.activeId;
   store.subscribe((e) => {
+    if (store.activeId !== openId) {
+      openId = store.activeId;
+      dismissUndo();
+    }
     if (e.type === 'save') {
       renderStatusDot(top);
       return;
@@ -234,6 +250,8 @@ function brandMark(productName) {
 function renderTop(el, ctx) {
 
   const productName = 'riskfant';
+  // Name, search, save status and measures belong to the open assessment.
+  const open = store.activeId !== null;
   fill(
     el,
     h(
@@ -250,7 +268,7 @@ function renderTop(el, ctx) {
       h('span', { class: 'sr-only' }, navToggleLabel()),
     ),
     h('div', { class: 'brand' }, ...brandMark(productName)),
-    h(
+    open && h(
       'button',
       {
         class: 'syschip',
@@ -260,7 +278,7 @@ function renderTop(el, ctx) {
       },
       ...sysChipContent(),
     ),
-    h(
+    open && h(
       'button',
       {
         class: 'search-btn',
@@ -277,7 +295,7 @@ function renderTop(el, ctx) {
     h('span', { class: 'grow' }),
     h('span', { class: 'error-slot' }),
     h('span', { class: 'status-slot' }),
-    h(
+    open && h(
           'button',
           {
             class: 'btn ghost top-measures',
@@ -434,8 +452,7 @@ function watchTopbar(top) {
 
 // Name of the open assessment as the system information shows it (project first, then the system
 // record for files without a project name); one source for the header chip on every render and input.
-const assessmentName = (doc) =>
-  doc.project?.name || doc.system?.name || t('v2.shell.common.newAssessment');
+const assessmentName = (doc) => documentProjectName(doc) || t('v2.shell.common.newAssessment');
 function sysChipContent() {
   const doc = store.doc;
   return [
@@ -487,7 +504,7 @@ function renderErrorButton(top) {
 
 function renderStatusDot(top) {
   const slot = top.querySelector('.status-slot');
-  if (!slot) return;
+  if (!slot || store.activeId === null) return;
   const s = store.saveState;
   const label =
     s === 'saving'
@@ -551,7 +568,9 @@ const shortName = (s) => displayAssessmentName(s).slice(0, 60);
 
 // ── Rail ───────────────────────────────────────────────────────────────────
 function renderRail(el, ctx) {
-  const views = [...registry.views.values()].filter((v) => v.nav);
+  const views = [...registry.views.values()].filter(
+    (v) => v.nav && (store.activeId !== null || v.route === 'portfolio'),
+  );
   const groups = GROUPS.map((g) => ({
     g,
     items: views
@@ -570,6 +589,7 @@ function renderRail(el, ctx) {
           h('div', { class: 'rail-g' }, navGroupLabel(g)),
           items.map((v) => {
             const st = safeStatus(v, ctx);
+            const railIcon = safeRailIcon(v);
             return h(
               'a',
               {
@@ -579,11 +599,11 @@ function renderRail(el, ctx) {
               },
               // Views without a progress of their own (overview, exports, portfolio) carry an icon,
               // never a status circle that could not turn green.
-              v.nav.railIcon
+              railIcon
                 ? h(
                     'span',
                     { class: 'sti sti-icon', 'aria-hidden': 'true' },
-                    icon(v.nav.railIcon, 14),
+                    icon(railIcon, 14),
                   )
                 : h(
                     'span',
@@ -600,7 +620,7 @@ function renderRail(el, ctx) {
                 h('span', { class: 'ri-l' }, v.nav.label),
                 st.text ? h('span', { class: 'ri-s' }, st.text) : null,
               ),
-              v.nav.railIcon
+              railIcon
                 ? null
                 : h(
                     'span',
@@ -646,6 +666,14 @@ function renderRail(el, ctx) {
   );
 }
 
+/** The icon of an entry may depend on its state; a failure there never stops the navigation. */
+function safeRailIcon(v) {
+  try {
+    return v.nav.railIcon;
+  } catch {
+    return null;
+  }
+}
 function safeStatus(v, ctx) {
   try {
     return v.nav.status ? v.nav.status(ctx) || { state: 'none' } : { state: 'none' };
@@ -715,12 +743,12 @@ export const shortcutPrefs = { singleKey: false };
 
 function installShortcuts(ctx, main) {
   document.addEventListener('keydown', (e) => {
-    const inField =
-      /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    // In an opened selection list the entry has the focus, not the field.
+    const inField = e.target.closest?.('input, textarea, select') || e.target.isContentEditable;
     const modalOpen = document.querySelector('dialog[open]');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      openCommandPalette(ctx);
+      if (!modalOpen) openCommandPalette(ctx);
       return;
     }
     if (
@@ -737,10 +765,10 @@ function installShortcuts(ctx, main) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       // The shortcut opens the save-version dialog of the project menu.
-      openProjectMenu(null, ctx, 'version');
+      if (!modalOpen) openProjectMenu(null, ctx, 'version');
       return;
     }
-    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !modalOpen) {
+    if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !modalOpen && !inField) {
       const order = [...registry.views.values()]
         .filter((v) => v.nav)
         .sort(

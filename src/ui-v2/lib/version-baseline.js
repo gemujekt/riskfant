@@ -42,6 +42,10 @@ export const versionBaselineLabel = (num, dateText) =>
 export const isBaselineOfVersion = (baselineData, num) =>
   Boolean(num) && String(baselineData?.version || '').startsWith(`${num}, `);
 
+/** Version of the baseline without the date that the label of a saved version carries. */
+export const baselineNumber = (baselineData) =>
+  String(baselineData?.version || '').replace(/^(v\d+(?:\.\d+)*), .+$/, '$1').trim();
+
 /** Name of the stored baseline for the notice "replaces the previous baseline". */
 export const baselineName = (baselineData) =>
   String(baselineData?.version || baselineData?.__fileName || '').trim();

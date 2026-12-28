@@ -60,7 +60,7 @@ function guideBlocks(list = []) {
   });
 }
 // Same order in every group: reports first, then data files, images and packages.
-const FORMAT_ORDER = ['PDF', 'DOCX', 'XLSX', 'CSV', 'JSON', 'SVG', 'PNG', 'ZIP', 'OSCAL'];
+const FORMAT_ORDER = ['PDF', 'DOCX', 'HTML', 'TXT', 'XLSX', 'CSV', 'JSON', 'SVG', 'PNG', 'ZIP', 'OSCAL'];
 const formatRank = (c) => {
   const first = String(c.badge || '').split(/\s*\/\s*/)[0];
   const i = FORMAT_ORDER.indexOf(first);
@@ -124,17 +124,6 @@ function exportList() {
 // workflows per module, saving and exports, FAQ, glossary and keyboard shortcuts are sections of
 // one document, so there is one navigation and one scroll position. Esc closes (dialog), focus
 // returns to the opener (services.dialog).
-
-// Groups of the navigation, by section id of i18n/ui-v2/guide.js; unknown ids join the first group.
-const HELP_GROUPS = [
-  ['start', ['leistung', 'oberflaeche', 'ablauf']],
-  [
-    'workflow',
-    ['ablauf-risiko', 'ablauf-kivo', 'ablauf-dsgvo', 'ablauf-massnahmen', 'ablauf-portfolio'],
-  ],
-  ['data', ['speichern', 'versionen', 'exportieren']],
-];
-const groupOf = (id) => (HELP_GROUPS.find(([, ids]) => ids.includes(id)) || HELP_GROUPS[0])[0];
 
 // FAQ entries of one category as disclosure blocks (answers start with a one-sentence short answer).
 function faqEntries(list) {
@@ -219,7 +208,7 @@ export function helpCenter({ start = 'guide', prefsToggle = null } = {}) {
   const q = pick(GUIDE);
   const secs = q.sections.map((s) => ({
     id: s.id,
-    group: groupOf(s.id),
+    group: s.group,
     heading: fillIn(s.heading),
     body: () => [guideBlocks(s.blocks), s.id === 'exportieren' ? exportList() : null],
   }));
@@ -381,7 +370,9 @@ export function helpCenter({ start = 'guide', prefsToggle = null } = {}) {
       g.hidden = ![...g.querySelectorAll('a')].some((a) => !a.hidden);
     });
     empty.hidden = shown > 0;
-    hits.textContent = term ? t('v2.shell.help.hits', { n: shown }) : '';
+    hits.textContent = term
+      ? t(shown === 1 ? 'v2.shell.help.hitsOne' : 'v2.shell.help.hits', { n: shown })
+      : '';
     main.scrollTo({ top: 0 });
     spy();
   }

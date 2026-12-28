@@ -1,11 +1,11 @@
 {
   "schemaVersion": "2026.05-content-approval.1",
   "manifestId": "content-assurance-baseline-2026-05",
-  "manifestVersion": "2026-12-23-content-approval.1",
+  "manifestVersion": "2026-12-27-content-approval.1",
   "status": "approved-for-customer-release",
   "decision": "approved-for-current-baseline-only",
   "createdAt": "2026-05-25",
-  "validForContentSourcesVersion": "2026.12.23.1",
+  "validForContentSourcesVersion": "2026.12.27.1",
   "releaseLanes": [
     "ci",
     "internal-review",
@@ -25,12 +25,12 @@
       "frameworkTrack": "threat-mappings",
       "status": "approved",
       "decision": "approved-for-customer-release",
-      "coverageFingerprint": "fnv1a64:a4d906d6b591ec97",
+      "coverageFingerprint": "fnv1a64:84ddf3009455d4b1",
       "coverageFingerprints": [
-        "fnv1a64:a4d906d6b591ec97"
+        "fnv1a64:84ddf3009455d4b1"
       ],
-      "validForContentSourcesVersion": "2026.12.23.1",
-      "approvedAt": "2026-12-23",
+      "validForContentSourcesVersion": "2026.12.27.1",
+      "approvedAt": "2026-12-27",
       "approvedBy": {
         "domain-author": "internal-record:sha256:4615535855bb588d650673562062d6e3d31edafcd88787975a32a1ac21d2bc03",
         "adversarial-reviewer": "internal-record:sha256:29c2bca5703ce1025f7d3b24a3d97d31aaea359d5f401b764f84f8389e4075e8",
@@ -147,8 +147,8 @@
         "iasr-2026",
         "iso-iec-27001-2022",
         "iso-iec-42001-2023",
-        "mit-ai-risk-repository-v4",
-        "mitre-atlas-2026.10",
+        "mit-ai-risk-repository-v5",
+        "mitre-atlas-2026.12",
         "nist-ai-100-2e2025",
         "nist-ai-600-1",
         "nist-ai-rmf-1.0",
@@ -168,12 +168,12 @@
       "frameworkTrack": "eu-ai-act",
       "status": "approved",
       "decision": "approved-for-customer-release",
-      "coverageFingerprint": "fnv1a64:a7744e0ed9eb8270",
+      "coverageFingerprint": "fnv1a64:3c5c2e2a37f7c9c7",
       "coverageFingerprints": [
-        "fnv1a64:a7744e0ed9eb8270"
+        "fnv1a64:3c5c2e2a37f7c9c7"
       ],
       "validForContentSourcesVersion": "2026.12.22.6",
-      "approvedAt": "2026-12-23",
+      "approvedAt": "2026-12-27",
       "approvedBy": {
         "domain-author": "internal-record:sha256:c85feeb67a585fe3a9eca94a056f27c44b7d032e217d60f2004a4bc7a131ba76",
         "adversarial-reviewer": "internal-record:sha256:2452fbc902511b627e717b52ed066d1d355ce665e4994e983c59a131a3098c25",
@@ -244,12 +244,12 @@
       "frameworkTrack": "gdpr-edpb",
       "status": "approved",
       "decision": "approved-for-customer-release",
-      "coverageFingerprint": "fnv1a64:c3e9395b8cff01a6",
+      "coverageFingerprint": "fnv1a64:0bbd9a197e4ef0c5",
       "coverageFingerprints": [
-        "fnv1a64:c3e9395b8cff01a6"
+        "fnv1a64:0bbd9a197e4ef0c5"
       ],
       "validForContentSourcesVersion": "2026.12.22.6",
-      "approvedAt": "2026-12-23",
+      "approvedAt": "2026-12-27",
       "approvedBy": {
         "domain-author": "internal-record:sha256:5018dd443399d74b92f1cac29281049fb9583a31ed36ed58d514de12404334ce",
         "adversarial-reviewer": "internal-record:sha256:d9b32253267b9b97b29cee304eaf9e259897fee560c97f39667b4a7a84eab263",

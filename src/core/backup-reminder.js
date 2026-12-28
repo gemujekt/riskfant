@@ -11,7 +11,8 @@
  *   reminder that appears too often is clicked away.
  *
  * RULES (evaluateBackupReminder)
- *   - No reminder without changes since the last backup file.
+ *   - No reminder without changes since the last backup file, and none before
+ *     the first entry (an untouched workspace has nothing to back up).
  *   - Never backed up: the first reminder follows one hour after the first
  *     change (FIRST_REMINDER_DELAY_MS).
  *   - Backed up before: a reminder once the last backup is at least a day old
@@ -368,6 +369,15 @@ function onlyOwnChanges(state) {
     state.changedBy.length > 0 &&
     state.changedBy.every((id) => id === own)
   );
+}
+
+/** Forget the recorded changes while nothing has been entered yet (the empty assessment of the first
+ * start is no change to back up). Only changes this page recorded, and only before the first backup. */
+export function forgetOwnChanges({ scopeKey, now = Date.now() } = {}) {
+  const state = readBackupReminderState(scopeKey);
+  if (state.dirtySince === null || state.lastBackupAt !== null || !onlyOwnChanges(state))
+    return { ok: false, state };
+  return persistScope(scopeKey, { dirtySince: null, lastChangeAt: null, changedBy: [] }, now);
 }
 
 // Working revision each scope's last counted backup holds (this page only:

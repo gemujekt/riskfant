@@ -17,6 +17,7 @@ import {
   emptyState,
   revealHeading,
   scrollWithin,
+  unknownTarget,
 } from './ui.js';
 import { renderDetail, profileBadge } from './detail.js';
 import { openLegend, openCatalogMenu } from './catalog.js';
@@ -52,7 +53,7 @@ function haystack(th) {
     M.typeText(th.riskType),
     th.riskType,
     M.groupText(th.groupId),
-    ...Object.entries(th.mappings || {}).flatMap(([k, v]) => [k, ...(Array.isArray(v) ? v : [v])]),
+    M.referenceText(th),
     ...th.mitigations.map((x) => x.label),
   ]
     .join(' \u0001 ');
@@ -201,7 +202,10 @@ export function renderWerkbank(el, ctx) {
     s.f = {};
     s.show = 'all';
     s.queue = null;
-  } // deep link
+  } else if (target) {
+    // Another threat is shown instead: say so, nobody rates the wrong one by a link.
+    unknownTarget(ctx, 'risiko/bedrohungen', 't', 'v2.risiko.wb.unknownThreat');
+  }
   const root = h('div', { class: 'page rk-wb' });
   el.append(root);
   // List and detail scroll on their own: the list always keeps its position, the detail only while the
@@ -250,13 +254,17 @@ function build(ctx, draw) {
   const show = ps.hasProfile && M.SHOW_FILTERS.includes(s.show) ? s.show : 'all';
   if (show !== 'all') evs = evs.filter((e) => M.matchesShow(e.th, show, ps));
   const scoreOf = (e, p) => (isRated(e, p) ? (e[p].score ?? 0) : -1);
+  const open = new Set(wq.open);
   const sorters = {
     id: (a, b) => a.th.number - b.th.number,
     name: (a, b) => a.th.name.localeCompare(b.th.name, lang()),
-    res: (a, b) => scoreOf(b, 'residual') - scoreOf(a, 'residual') || a.th.number - b.th.number,
+    res: (a, b) =>
+      scoreOf(b, 'residual') - scoreOf(a, 'residual') ||
+      scoreOf(b, 'inherent') - scoreOf(a, 'inherent') ||
+      a.th.number - b.th.number,
     inh: (a, b) => scoreOf(b, 'inherent') - scoreOf(a, 'inherent') || a.th.number - b.th.number,
     todo: (a, b) =>
-      Number(!(a.relevant === null || a.blocks)) - Number(!(b.relevant === null || b.blocks)) ||
+      Number(open.has(b)) - Number(open.has(a)) ||
       a.th.number - b.th.number,
   };
   evs.sort(sorters[s.sort] || sorters.id);
@@ -312,7 +320,7 @@ function build(ctx, draw) {
       h(
         'span',
         {
-          class: `pill ${wq.missing.length || wq.blocking.length ? 'warn' : 'ok'}`,
+          class: `pill ${wq.open.length ? 'warn' : 'ok'}`,
           title: M.tt('status.threatsTitle', { n: prog.decided, m: prog.total }, '')
             .replace('{n}', prog.decided)
             .replace('{m}', prog.total),
@@ -554,12 +562,7 @@ function profileStrip(ps, s, draw, ctx) {
 }
 
 function queueBar(wq, prog, s, draw) {
-  const done = !wq.missing.length && !wq.blocking.length;
-  const doneText = !done
-    ? null
-    : wq.residualOpen.length
-      ? M.tt('threat.review.completeResidualOpen', {}, '')
-      : M.tt('threat.review.allEvaluated', {}, '');
+  const done = !wq.open.length;
   return h(
     'div',
     {
@@ -575,7 +578,7 @@ function queueBar(wq, prog, s, draw) {
       return h(
         'button',
         {
-          class: `qchip${s.queue === k ? ' on' : ''}${n ? '' : ' zero'}${k === 'residualOpen' ? ' soft' : ''}`,
+          class: `qchip${s.queue === k ? ' on' : ''}${n ? '' : ' zero'}`,
           type: 'button',
           'aria-pressed': String(s.queue === k),
           disabled: !n && s.queue !== k ? true : null,
@@ -599,14 +602,14 @@ function queueBar(wq, prog, s, draw) {
     done
       ? h(
           'span',
-          { class: 'pill ok', title: M.tt('threat.review.completeHint', {}, '') },
+          { class: 'pill ok' },
           icon('check', 12),
-          doneText,
+          M.tt('threat.review.allEvaluated', {}, ''),
         )
       : h(
           'span',
           { class: 'muted' },
-          t('v2.risiko.wb.openUntilDone', { n: wq.blocking.length + wq.missing.length }),
+          t('v2.risiko.wb.openUntilDone', { n: wq.open.length }),
         ),
     h(
       'span',
@@ -945,16 +948,13 @@ function bulkBar(s, evs, draw) {
   return bar;
 }
 function bulkWrite(keys, fn, msg) {
-  const before = M.snapshot('assessments');
-  store.update('assessments', (a) => {
-    a = a || {};
+  const undo = M.updateAssessments((a) => {
     for (const k of keys) {
       const cur = M.TH.normalizeEntry(M.TH.readThreatEntry(a, k) || M.TH.blankEntry());
       a[k] = fn(cur);
     }
-    return a;
   });
-  toast(msg, { undo: M.undoAssessments(before), kind: 'success' });
+  toast(msg, { undo, kind: 'success' });
 }
 function bulkNotRelevant(keys) {
   let note = '';

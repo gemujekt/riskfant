@@ -6,9 +6,10 @@
  * as key statement, key figures and obligation groups; contents with reading
  * guide; chapter 1 summary, 2 scope, method and limitations with legal status,
  * 3 classification and decision path, 4 obligation check per group; fundamental
- * rights impact assessment (all states), DORA evidence in the financial context,
- * measures; annexes on legal sources, document information and integrity, legal
- * notice, approval and statement.
+ * rights impact assessment, DORA evidence in the financial context, measures;
+ * annexes on legal sources, document information and integrity, legal notice,
+ * approval and statement. presentSections() names the chapters with content,
+ * the choice of the user (`options.sections`) can leave some of them out.
  *
  * Data model: buildAiActV2Model (imported, not copied); captured text (system
  * description, evidence notes, FRIA details) is printed unchanged and in full.
@@ -23,15 +24,19 @@
 import { verificationCode, contentVersionLabel } from '../../provenance-labels.js';
 import { exportEmptyValue } from '../../export-text-rules.js';
 import { legalSourceVersionLabel } from '../../legal-source-text.js';
+import { tFor } from '../../../core/i18n.js';
 import { getState } from '../../../core/state.js';
 import { START_DATE_OPEN_STATUS } from '../../../data/eu-ai-act/annex-iii-exception-start.js';
 import { FRIA_OBLIGATION_ID } from '../../../data/eu-ai-act/fria.js';
 import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
+import { SCOPE_OPEN_STATUS, scopeOpenNote } from '../../../data/eu-ai-act/section-b-scope.js';
+import { DESIGN_CHANGE_STATUS, transitionNotes } from '../../../data/eu-ai-act/transition-rule.js';
 import {
   DORA_PANEL_I18N,
   DORA_TOPIC_DE,
   DORA_EVIDENCE_LABEL_DE,
   pickDoraLang,
+  reportedDoraTopics,
 } from '../../../data/crosswalk/aiact-dora.js';
 import {
   buildFilename,
@@ -59,7 +64,6 @@ import {
 } from '../report-shared.js';
 import { createReportDoc, applyOutlineTree } from './layout.js';
 import {
-  INK,
   MUTED,
   TAG_STYLES,
   sanitizePdfText,
@@ -68,7 +72,6 @@ import {
   makeDictChain,
   newPage,
   sectionStart,
-  sectionLabel,
   applyReportMetadata,
   downloadPdfDocument,
   drawRunningChrome,
@@ -105,11 +108,18 @@ import {
   cellText,
   cellTag,
   cellPage,
+  certificationNames,
   drawDocInfoBody,
   drawLegalBody,
   drawApprovalBody,
 } from './shared.js';
-import { buildAiActV2Model, highRiskBody } from '../report-aiact-v2.js';
+import { isArt63ExceptionFullyDocumented } from '../../../data/eu-ai-act/classification-context.js';
+import {
+  buildAiActV2Model,
+  highRiskBody,
+  obligationStartDate,
+} from '../report-aiact-v2.js';
+import { releaseRows } from '../../release-summary.js';
 import { countPdfTextReplacements } from '../pdf-text-safety.js';
 import { assertPdfExportSize } from '../pdf-size-policy.js';
 import { drawMeasureRegisterBody, measureTraceRows } from './measures.js';
@@ -122,13 +132,17 @@ import {
   summarizeAiActPdfClassificationReview,
 } from '../report-aiact-public-details.js';
 import { localizeArticleRef, localizeLegalSource, localizeArtifactTitle } from './lexicon.js';
+import { sectionLabel } from '../../report-sections.js';
+import { annexStartDates, localizeAiActArticleRef } from '../../xlsx/eu-ai-act-labels.js';
+import { openFactLabels } from '../../xlsx/eu-ai-act-workbook.js';
+import { chapterPlan, joinList, readingGuide } from './chapters.js';
 
 /** Template version of this report (document information). */
-export const AIACT_REPORT_V3_TEMPLATE_VERSION = '3.1.0';
+export const AIACT_REPORT_V3_TEMPLATE_VERSION = '3.2.0';
 
 const L = makeDict('pdf.v3');
 const LA = makeDict('pdf.v3.aiact');
-const T = makeDictChain('pdf.v3.ai', 'pdf.v3.cm');
+const T = makeDictChain('pdf.v3.ai', 'pdf.v3.cm', 'v2.berichte.aiact');
 const TA = (key, locale) => T(key, locale).split('|');
 
 const ML = 18;
@@ -145,6 +159,15 @@ const CLASS_TAG = {
   gpaiModel: TAG_STYLES.neutral,
   minimal: TAG_STYLES.ok,
 };
+/** Results of the classification that are no risk class. */
+const RESULTS_WITHOUT_CLASS = new Set([
+  'outOfScope',
+  'excluded',
+  'authorisedRepresentative',
+  'manufacturerOnly',
+  'gpaiModel',
+  'gpaiModelSystemicRisk',
+]);
 const STATUS_TAG = {
   done: TAG_STYLES.ok,
   open: TAG_STYLES.warn,
@@ -153,7 +176,21 @@ const STATUS_TAG = {
 };
 const DORA_TAG = { covered: TAG_STYLES.ok, partial: TAG_STYLES.warn, gap: TAG_STYLES.neutral };
 
-/** Runtime context of an export (set only while drawing). */
+/** Jump target of each chapter and annex. */
+const CHAPTER_KEYS = {
+  summary: 'ch-summary',
+  scope: 'ch-scope',
+  path: 'ch-path',
+  obligations: 'ch-obligations',
+  fria: 'ch-fria',
+  dora: 'ch-dora',
+  measures: 'ch-measures',
+  sources: 'app-sources',
+  docInfo: 'app-docinfo',
+  approval: 'app-approval',
+};
+
+/** Runtime context of an export (set only while drawing); `plan`: the chapters it writes. */
 let R = null;
 
 // ============================================================================
@@ -171,9 +208,38 @@ function evidenceIdOf(note) {
   return m ? m[1] : '';
 }
 
-function joinList(list, and) {
-  if (list.length <= 1) return list.join('');
-  return `${list.slice(0, -1).join(', ')} ${and} ${list[list.length - 1]}`;
+/**
+ * Key of the sentence that explains the result. It never rules out an obligation the report lists.
+ * @param {{ riskClass: string, groups: string[], exception: boolean }} facts ids of the obligation
+ *   groups; `exception`: the exception of Art. 6(3) is documented
+ */
+export function resultBodyKey({ riskClass, groups, exception }) {
+  if (riskClass === 'minimal') {
+    if (!groups.length) return 'verdictBodyNoGroups';
+    if (exception) return 'verdictBodyArt63Exception';
+    return groups.every((id) => id === 'aiLiteracy') ? 'verdictBodyMinimal' : 'verdictBodyMinimalGroups';
+  }
+  if (riskClass === 'limited' && exception) return 'verdictBodyLimitedArt63Exception';
+  return (
+    {
+      prohibited: 'verdictBodyProhibited',
+      limited: 'verdictBodyLimited',
+      gpaiModel: 'verdictBodyGpaiModel',
+      gpaiModelSystemicRisk: 'verdictBodyGpaiModelSystemicRisk',
+      outOfScope: 'verdictBodyOutOfScope',
+      excluded: 'verdictBodyOutOfScope',
+    }[riskClass] || 'verdictBodyGeneric'
+  );
+}
+
+/** Who confirmed a requirement as met, and when; '' without a named person. */
+function confirmedText(attestation, locale) {
+  const actor = String(attestation?.actor || '').trim();
+  if (!actor) return '';
+  const date = attestation.attestedAt ? pdfDay(attestation.attestedAt, locale) : '';
+  return sanitizePdfText(
+    date ? T('confirmedOn', locale, actor, date) : T('confirmedBy', locale, actor),
+  );
 }
 
 /**
@@ -187,19 +253,16 @@ function buildData(model, locale) {
   const art = (value) => sanitizePdfText(localizeArticleRef(value, locale));
   const iso = (value) => (value ? pdfDay(value, locale) : '');
   const classified = !!(base.riskClass || String(base.riskClassRaw || '').trim());
-  const role = clean(base.entityTypeLabel);
-  const bodyKey =
-    {
-      prohibited: 'verdictBodyProhibited',
-      limited: 'verdictBodyLimited',
-      gpaiModel: 'verdictBodyGpaiModel',
-      gpaiModelSystemicRisk: 'verdictBodyGpaiModelSystemicRisk',
-      minimal: (base.obligations || []).some((o) => o.id === 'notifyNCA')
-        ? 'verdictBodyArt63Exception'
-        : 'verdictBodyMinimal',
-      outOfScope: 'verdictBodyOutOfScope',
-      excluded: 'verdictBodyOutOfScope',
-    }[base.riskClass] || 'verdictBodyGeneric';
+  // '' while the role is not asked for, for example outside the scope of the regulation.
+  const role = base.entityRoleLabels?.length
+    ? joinList(base.entityRoleLabels, T('and', locale))
+    : base.entityTypeRaw
+      ? clean(base.entityTypeLabel)
+      : '';
+  const groups = (base.obligations || []).map((o) => o.id);
+  const answers = base.aiact?.answers ?? base.aiact?.flowchart?.answers;
+  const exception = isArt63ExceptionFullyDocumented(answers?.HR5);
+  const bodyKey = resultBodyKey({ riskClass: base.riskClass, groups, exception });
   const classBody = !classified
     ? LA('verdictUnclassifiedBody', locale)
     : base.riskClass === 'high'
@@ -207,11 +270,9 @@ function buildData(model, locale) {
       : LA(bodyKey, locale, role || exportEmptyValue(locale));
   const items = [];
   const obligations = (base.obligations || []).map((o, gi) => {
+    const { transition, scopeOpen } = o.deadlineInfo || {};
     const its = (o.items || []).map((it, ii) => {
       const note = String(formatAiActPdfEvidenceNote(it, locale) || '').trim();
-      const hasField = Boolean(
-        String(it.evidenceKey || it.evidence?.key || it.evidence?.label || '').trim() || note,
-      );
       const recheck = isAiActPdfRevalidationRequired(it);
       const status = recheck
         ? 'recheck'
@@ -228,10 +289,14 @@ function buildData(model, locale) {
         status,
         complete: it.complete === true,
         layer: it.completionLayer,
-        from: iso(it.provisionApplicableFrom),
+        from: it.designChangeOnly
+          ? T('transitionItem', locale)
+          : it.scopeOpen
+            ? T('scopeOpenItem', locale)
+            : iso(it.provisionApplicableFrom),
         note,
+        confirmed: confirmedText(it.attestation, locale),
         evId: evidenceIdOf(note),
-        hasField,
         group: o.id,
       };
       items.push(entry);
@@ -242,8 +307,14 @@ function buildData(model, locale) {
       num: String(gi + 1),
       title: sanitizePdfText(o.title),
       article: art(o.article),
-      from: iso(o.operativeDeadlineDate || o.deadlineDate),
-      startOpen: o.deadlineStatus === START_DATE_OPEN_STATUS,
+      start: obligationStartDate(o),
+      from: iso(obligationStartDate(o)),
+      annexDates: annexStartDates(o.deadlineInfo).map((baseline) => iso(baseline.date)),
+      transition,
+      scopeOpen,
+      startOpen: [START_DATE_OPEN_STATUS, DESIGN_CHANGE_STATUS, SCOPE_OPEN_STATUS].includes(
+        o.deadlineStatus,
+      ),
       voluntaryOnly: its.length > 0 && its.every((it) => it.status === 'voluntary'),
       opDeadline: sanitizePdfText(o.operativeDeadline || o.deadline || ''),
       futureDeadline: sanitizePdfText(o.futureReadinessDeadline || ''),
@@ -255,9 +326,12 @@ function buildData(model, locale) {
     };
   });
   const fria = model.fria || { applicability: {}, section: { fields: [] } };
+  const friaFilled = (fria.section.fields || []).filter((f) => String(f.value || '').trim()).length;
   const friaState = fria.applicability.applicable
     ? fria.section.hasContent
-      ? 'documented'
+      ? friaFilled === fria.section.fields.length
+        ? 'documented'
+        : 'partial'
       : 'missing'
     : fria.applicability.pending
       ? 'pending'
@@ -269,7 +343,7 @@ function buildData(model, locale) {
     return {
       letter: f.letter,
       label: sanitizePdfText(label && label !== f.labelKey ? label : f.fallback),
-      article: art(f.article),
+      article: sanitizePdfText(localizeAiActArticleRef(f.article, locale)),
       value: String(f.value || '').trim(),
     };
   });
@@ -277,11 +351,7 @@ function buildData(model, locale) {
   const groupsByMeasure = new Map(
     measureItems.map((m) => [
       String(m.id),
-      [
-        ...new Set(
-          (m.links || []).filter((l) => l.type === 'euAiActObligation').map((l) => l.obligationId),
-        ),
-      ].filter((id) => obligations.some((o) => o.id === id)),
+      (model.obligationsByMeasure[m.id] || []).filter((id) => obligations.some((o) => o.id === id)),
     ]),
   );
   const sources = (prv.sourceSnapshot?.sources || []).map((s) => {
@@ -315,14 +385,13 @@ function buildData(model, locale) {
       comment: '',
     };
   });
+  const open = openFactLabels(base).map(art);
+  const openNote = open.length ? T('openFactsNote', locale, open.join(', ')) : '';
+  const doraTopics = model.dora?.financial
+    ? reportedDoraTopics(model.dora.report, getState('threats'))
+    : [];
   const project = getState('project') || {};
-  const certs = [
-    project.iso27001 && 'ISO 27001 (Information Security)',
-    project.iso42001 && 'ISO 42001 (AI Management System)',
-    project.iso27701 && 'ISO/IEC 27701:2025 (Privacy Management)',
-    project.iec62443 && 'ISA/IEC 62443 (Industrial Security)',
-  ].filter(Boolean);
-  const friaStart = resolveFriaStart(prv.legalAsOf || undefined);
+  const friaStart = resolveFriaStart(prv.legalAsOf || undefined, base.aiact);
   const nd = model.nextDeadline;
   const ndGroup = nd ? obligations.find((o) => o.id === nd.id) : null;
   const prvStatus = [prv.legalStatus?.status, prv.legalStatus?.operativeLayer].filter(Boolean);
@@ -338,9 +407,10 @@ function buildData(model, locale) {
       desc: String(sys.description || ''),
       appId: clean(sys.appId),
       grc: clean(sys.grcRefId),
-      certs: certs.join(', '),
+      certs: certificationNames(project, locale),
     },
     classified,
+    begun: classified || path.length > 0,
     riskClass: base.riskClass,
     riskClassLabel: sanitizePdfText(base.riskClassLabel || base.riskClassRaw || ''),
     role: sanitizePdfText(role),
@@ -349,15 +419,24 @@ function buildData(model, locale) {
     classStatus: sanitizePdfText(
       formatAiActPdfPublicStatus(prv.classificationReview?.status || 'confirmed', locale),
     ),
-    reviewSummary: sanitizePdfText(
-      summarizeAiActPdfClassificationReview(
-        {
-          reasons: prv.classificationReview?.reasons,
-          migrationDefaultQuestionIds: prv.classificationReview?.migrationDefaultQuestionIds,
-        },
-        locale,
-      ),
-    ),
+    openCount: open.length,
+    openNote,
+    reviewSummary: [
+      openNote && !prv.classificationReview?.reviewRequired
+        ? ''
+        : sanitizePdfText(
+            summarizeAiActPdfClassificationReview(
+              {
+                reasons: prv.classificationReview?.reasons,
+                migrationDefaultQuestionIds: prv.classificationReview?.migrationDefaultQuestionIds,
+              },
+              locale,
+            ),
+          ),
+      openNote,
+    ]
+      .filter(Boolean)
+      .join(' '),
     highRiskBasis: (base.highRiskBasis || []).map(art),
     statusNotes: (base.statusNotes || []).map((n) => sanitizePdfText(n)),
     obligations,
@@ -376,18 +455,22 @@ function buildData(model, locale) {
           article: art(nd.article),
           id: nd.id,
           fut: ndGroup ? ndGroup.fut : [0, 0],
+          annexDates: ndGroup ? ndGroup.annexDates : [],
         }
       : null,
     path,
     fria: {
       state: friaState,
+      hasContent: !!fria.section.hasContent,
       from: iso(friaStart.date),
       applies: friaStart.applies,
+      transition: friaStart.designChangeOnly,
+      filled: friaFilled,
       fields: friaFields,
       dsfaComplement: !!fria.section.dsfaComplement,
       dpia: fria.section.dataProtectionImpactAssessment || {},
     },
-    dora: model.dora?.financial && model.dora?.report ? model.dora.report : null,
+    dora: doraTopics,
     measures: model.measures || null,
     groupsByMeasure,
     sources,
@@ -419,7 +502,7 @@ function buildData(model, locale) {
 // TEXT LOGIC
 // ============================================================================
 
-/** Wording of the later requirements; names the open start date when a group has one. */
+/** Wording of the later requirements; names the open start when a group has no fixed start date. */
 const laterKey = (D, key) => (D.obligations.some((o) => o.startOpen) ? `${key}OrOpen` : key);
 
 function groupOpen(o) {
@@ -430,57 +513,150 @@ function friaTag(D, locale) {
   return (
     {
       documented: { label: T('chipFriaDocumented', locale), style: TAG_STYLES.ok },
-      missing: D.fria.applies
-        ? { label: T('chipFriaRequired', locale), style: TAG_STYLES.warn }
-        : {
-            label: T('chipFriaRequiredLater', locale, D.fria.from),
-            style: TAG_STYLES.neutral,
-          },
+      partial: { label: T('chipFriaPartial', locale), style: TAG_STYLES.warn },
+      missing: D.fria.transition
+        ? { label: T('chipFriaPending', locale), style: TAG_STYLES.neutral }
+        : D.fria.applies
+          ? { label: T('chipFriaRequired', locale), style: TAG_STYLES.warn }
+          : {
+              label: T('chipFriaRequiredLater', locale, D.fria.from),
+              style: TAG_STYLES.neutral,
+            },
       pending: { label: T('chipFriaPending', locale), style: TAG_STYLES.warn },
       stale: { label: T('chipFriaStale', locale), style: TAG_STYLES.neutral },
     }[D.fria.state] || null
   );
 }
 
-/** Key statement: role, risk class and the obligation groups by the day they apply from. */
-export function keySentence(D, locale) {
-  if (!D.classified) return T('keyUnclassified', locale);
-  const role = D.role || exportEmptyValue(locale);
-  if (!D.obligations.length) return T('keySentenceNone', locale, role, D.riskClassLabel);
-  const and = T('and', locale);
+const friaPartialText = (D, locale) =>
+  D.fria.transition
+    ? tPdf('fria.transition')
+    : T(
+        D.fria.applies ? 'friaPartial' : 'friaPartialLater',
+        locale,
+        D.fria.from,
+        D.fria.filled,
+        D.fria.fields.length,
+      );
+
+/**
+ * Sentences of the key statement: role, risk class and the obligation groups by the day they apply
+ * from. `counted`: several groups are counted instead of named, open answers mentioned instead of listed.
+ * @returns {{ result: string[], groups: string[], review: string[] }} `review`: groups whose start
+ *   depends on a legal question, with the notes on it
+ */
+function keySentences(D, locale, { counted = false } = {}) {
+  if (!D.classified) {
+    const key = D.obligations.length ? 'keyUnclassifiedSome' : 'keyUnclassified';
+    return { result: [T(key, locale)], groups: [], review: [] };
+  }
+  const result = RESULTS_WITHOUT_CLASS.has(D.riskClass);
+  const none = D.obligations.length ? '' : 'None';
+  // Without a role the sentence names the result alone.
+  const sentence = D.role
+    ? T(`${result ? 'keyResult' : 'keySentence'}${none}`, locale, D.role, D.riskClassLabel)
+    : T(`keyAlone${none}`, locale, D.riskClassLabel);
+  /** One group by its name; several with their number and, unless counted, their names. */
+  const about = (key, titles, ...args) =>
+    titles.length === 1
+      ? T(`${key}One`, locale, ...args, titles[0])
+      : counted
+        ? T(`${key}Count`, locale, ...args, titles.length)
+        : T(key, locale, ...args, titles.length, joinList(titles, T('and', locale)));
   const now = [];
   const undated = [];
   const voluntary = [];
+  const bothAnnexes = [];
   const later = new Map();
+  const transition = D.obligations.filter((o) => o.transition);
+  const scopeOpen = D.obligations.filter((o) => o.scopeOpen);
   for (const o of D.obligations) {
+    if (o.transition || o.scopeOpen) continue;
     if (o.voluntaryOnly) voluntary.push(o.title);
     else if (o.op[1] || (!o.fut[1] && o.from)) now.push(o.title);
+    else if (o.annexDates?.length) bothAnnexes.push(o);
     else if (!o.from) undated.push(o.title);
-    else later.set(o.from, [...(later.get(o.from) || []), o.title]);
+    else {
+      const day = o.start || o.from;
+      later.set(day, { from: o.from, titles: [...(later.get(day)?.titles || []), o.title] });
+    }
   }
-  const parts = [T('keySentence', locale, role, D.riskClassLabel)];
-  if (now.length === 1) parts.push(T('keyNowOne', locale, now[0]));
-  else if (now.length) parts.push(T('keyNow', locale, now.length, joinList(now, and)));
-  for (const [from, titles] of later) {
-    parts.push(
-      titles.length === 1
-        ? T('keyLaterOne', locale, from, titles[0])
-        : T('keyLater', locale, from, titles.length, joinList(titles, and)),
-    );
-  }
-  if (undated.length) parts.push(T('keyUndated', locale, joinList(undated, and)));
-  if (voluntary.length) parts.push(T('keyVoluntary', locale, joinList(voluntary, and)));
-  return parts.join(' ');
+  const titlesOf = (list) => list.map((o) => o.title);
+  const openNote = D.openNote && counted ? T('openFactsCount', locale) : D.openNote;
+  return {
+    // An open fact makes a risk class provisional; the note names what is missing.
+    result: [
+      D.openNote && D.role && !result
+        ? T('keySentenceOpen', locale, D.role, D.riskClassLabel)
+        : sentence,
+      openNote,
+    ].filter(Boolean),
+    groups: [
+      now.length && about('keyNow', now),
+      ...[...later.keys()]
+        .sort()
+        .map((day) => about('keyLater', later.get(day).titles, later.get(day).from)),
+      undated.length && about('keyUndated', undated),
+      voluntary.length && about('keyVoluntary', voluntary),
+    ].filter(Boolean),
+    review: [
+      ...(bothAnnexes.length
+        ? [
+            about('keyBothAnnexes', titlesOf(bothAnnexes), ...bothAnnexes[0].annexDates),
+            T('keyBothAnnexesReview', locale),
+          ]
+        : []),
+      ...(transition.length
+        ? [
+            about(
+              'keyTransition',
+              titlesOf(transition),
+              pdfDay(transition[0].transition.startDate, locale),
+            ),
+            transitionNotes(locale, transition[0].transition),
+          ]
+        : []),
+      ...(scopeOpen.length
+        ? [about('keyScopeOpen', titlesOf(scopeOpen)), scopeOpenNote(locale)]
+        : []),
+    ],
+  };
+}
+
+const joined = ({ result, groups, review }) => [...result, ...groups, ...review].join(' ');
+
+/** The key statement in full, as the summary and the cover state it. */
+export const keySentence = (D, locale) => joined(keySentences(D, locale));
+
+/**
+ * The key statement of the cover, the fullest version first: with the names of the groups, with their
+ * number, and the result with what needs legal review. Each consists of complete sentences.
+ */
+function coverSentences(D, locale) {
+  const counted = keySentences(D, locale, { counted: true });
+  return [keySentence(D, locale), joined(counted), joined({ ...counted, groups: [] })];
 }
 
 /** Open points and pending decisions with a reference. */
 function decisions(D, locale) {
   const out = [];
-  const chRef = (key) => ({ ref: sectionLabel(R.numbers[key]), refKey: R.keys[key] });
+  if (!D.begun) return out;
+  const chRef = (key) => ({ ref: R.plan.ref(key), refKey: CHAPTER_KEYS[key] });
   if (!D.classified) {
-    out.push({ title: T('decClassT', locale), body: T('decClassB', locale), ...chRef('path') });
+    // Obligations that hold for every risk class are known before the classification is complete.
+    const known = joinList(
+      D.obligations.map((o) => o.title),
+      T('and', locale),
+    );
+    out.push({
+      title: T('decClassT', locale),
+      body: known ? T('decClassSomeB', locale, known) : T('decClassB', locale),
+      ...chRef('path'),
+    });
     return out;
   }
+  if (D.openNote)
+    out.push({ title: T('decOpenFactsT', locale), body: D.openNote, ...chRef('path') });
   const openNow = D.nowTotal - D.nowDone;
   if (D.nowTotal) {
     if (openNow > 0) {
@@ -502,9 +678,11 @@ function decisions(D, locale) {
   if (nd && !nd.past && nd.date) {
     out.push({
       title: T('decDeadlineT', locale, nd.date),
-      body: T('decDeadlineB', locale, nd.date, nd.title, nd.article, nd.fut[0], nd.fut[1]),
-      ref: sectionLabel(R.numbers.obligations),
-      refKey: D.obligations.some((o) => o.id === nd.id) ? `og:${nd.id}` : R.keys.obligations,
+      body: nd.annexDates.length
+        ? `${T('keyBothAnnexesOne', locale, ...nd.annexDates, nd.title)} ${T('keyBothAnnexesReview', locale)}`
+        : T('decDeadlineB', locale, nd.date, nd.title, nd.article, nd.fut[0], nd.fut[1]),
+      ...chRef('obligations'),
+      ...(D.obligations.some((o) => o.id === nd.id) && { refKey: `og:${nd.id}` }),
     });
   }
   const futOpen = D.futTotal - D.futDone;
@@ -523,7 +701,11 @@ function decisions(D, locale) {
       ...chRef('obligations'),
     });
   }
-  const noNote = D.items.filter((i) => i.complete && !i.note);
+  // Only next to other notes, and named by the numbers of the chapter on obligations.
+  const noNote =
+    R.plan.has('obligations') && D.items.some((i) => i.note)
+      ? D.items.filter((i) => i.complete && !i.note)
+      : [];
   if (noNote.length) {
     out.push({
       title: T('decNoNoteT', locale),
@@ -539,22 +721,25 @@ function decisions(D, locale) {
       ...chRef('obligations'),
     });
   }
-  if (D.fria.state === 'missing' || D.fria.state === 'pending') {
+  if (['missing', 'partial', 'pending'].includes(D.fria.state)) {
+    const pending = D.fria.state === 'pending';
+    // How much is documented belongs to the chapter that shows it.
+    const partial = D.fria.state === 'partial' && R.plan.has('fria');
+    const missing = D.fria.applies ? 'decFriaMissingB' : 'decFriaMissingLaterB';
     out.push({
       title: T('decFriaT', locale),
-      body:
-        D.fria.state === 'pending'
+      body: partial
+        ? friaPartialText(D, locale)
+        : pending
           ? T('decFriaPendingB', locale)
-          : T(D.fria.applies ? 'decFriaMissingB' : 'decFriaMissingLaterB', locale, D.fria.from),
-      ...chRef('fria'),
+          : D.fria.transition
+            ? tPdf('fria.transition')
+            : T(missing, locale, D.fria.from),
+      ...chRef(partial ? 'fria' : pending ? 'path' : 'obligations'),
     });
   }
-  out.push({
-    title: T('decApprovalT', locale),
-    body: T('decApprovalB', locale),
-    ref: L('appendixLabel', locale, R.letters.approval),
-    refKey: 'app-approval',
-  });
+  const [release] = R.plan.has('release') ? releaseRows(locale) : [];
+  if (release) out.push({ title: release[0], body: release[1], ...chRef('approval') });
   return out;
 }
 
@@ -570,38 +755,40 @@ function drawCover(doc, D, logoImage) {
       ? { label: D.riskClassLabel, style: CLASS_TAG[D.riskClass] || TAG_STYLES.neutral }
       : { label: T('chipUnclassified', locale), style: TAG_STYLES.warn },
   );
+  if (D.classified && D.openCount)
+    tags.push({ label: T('chipProvisional', locale, D.openCount), style: TAG_STYLES.warn });
   if (D.classified && D.role)
     tags.push({ label: T('chipRole', locale, D.role), style: TAG_STYLES.neutral });
-  const ft = friaTag(D, locale);
+  // A state of the entries belongs to the chapter that shows them.
+  const ft = !D.fria.hasContent || R.plan.has('fria') ? friaTag(D, locale) : null;
   if (ft) tags.push(ft);
   const blocks = [
     coverTagsBlock(doc, L('coverStatus', locale), tags, R.config),
-    coverTextBlock(doc, T('coverKey', locale), keySentence(D, locale)),
+    coverTextBlock(doc, T('coverKey', locale), coverSentences(D, locale), { maxLines: 8 }),
   ];
-  if (D.classified) {
-    const pct = D.nowTotal ? Math.round((D.nowDone / D.nowTotal) * 100) : 0;
-    const nd = D.nextDeadline;
-    blocks.push(
-      coverKpiBlock(doc, L('coverKpis', locale), [
-        {
-          value: D.nowTotal ? T('kpiOf', locale, D.nowDone, D.nowTotal) : '0',
-          label: T('kpiNow', locale),
-          qual: D.nowTotal ? T('kpiNowQual', locale, pct) : T('kpiNone', locale),
-          hot: D.nowTotal > D.nowDone,
-        },
-        {
-          value: D.futTotal ? T('kpiOf', locale, D.futDone, D.futTotal) : '0',
-          label: T(laterKey(D, 'kpiFuture'), locale),
-          qual: D.futTotal ? T(laterKey(D, 'kpiFutureQual'), locale) : T('kpiNone', locale),
-        },
-        {
-          value: nd && nd.date ? nd.date : '0',
-          label: nd?.past ? T('kpiDeadlinePast', locale) : T('kpiDeadline', locale),
-          qual: nd ? nd.title : T('kpiDeadlineNone', locale),
-        },
-      ]),
-    );
-  }
+  const nd = D.nextDeadline;
+  const kpis =
+    D.classified && (R.plan.has('summary') || R.plan.has('obligations'))
+      ? [
+          D.nowTotal && {
+            value: T('kpiOf', locale, D.nowDone, D.nowTotal),
+            label: T('kpiNow', locale),
+            qual: T('kpiNowQual', locale, Math.round((D.nowDone / D.nowTotal) * 100)),
+            hot: D.nowTotal > D.nowDone,
+          },
+          D.futTotal && {
+            value: T('kpiOf', locale, D.futDone, D.futTotal),
+            label: T(laterKey(D, 'kpiFuture'), locale),
+            qual: T(laterKey(D, 'kpiFutureQual'), locale),
+          },
+          nd?.date && {
+            value: nd.date,
+            label: T(nd.past ? 'kpiDeadlinePast' : 'kpiDeadline', locale),
+            qual: nd.title,
+          },
+        ].filter(Boolean)
+      : [];
+  if (kpis.length) blocks.push(coverKpiBlock(doc, L('coverKpis', locale), kpis));
   const idInMargin = fitsCoverMargin(doc, R.assessmentId);
   blocks.push(
     coverRowsBlock(doc, L('coverDocument', locale), [
@@ -617,9 +804,10 @@ function drawCover(doc, D, logoImage) {
       D.legal.verified
         ? [T('dcLegalAsOf', locale), D.legal.verified]
         : [T('lsAsOf', locale), D.legal.asOf],
+      ...(R.plan.has('release') ? releaseRows(locale) : []),
     ]),
   );
-  if (D.obligations.length) {
+  if (R.plan.has('obligations')) {
     blocks.push(
       coverLinkListBlock(
         doc,
@@ -656,26 +844,31 @@ function drawCover(doc, D, logoImage) {
 // CHAPTERS
 // ============================================================================
 
-function chapter(doc, y, key, numberKey, title, { first = false } = {}) {
-  const number = R.numbers[numberKey];
-  const top = chapterTop(doc, y, { first, flow: R.flow });
-  return navChapterHead(doc, R, top, { key, number, label: sectionLabel(number), title });
+function chapter(doc, y, id, title) {
+  return navChapterHead(doc, R, chapterTop(doc, y, { flow: R.flow }), {
+    key: CHAPTER_KEYS[id],
+    number: R.plan.numbers[id],
+    label: R.plan.ref(id),
+    title,
+  });
 }
 
 function drawSummary(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-summary', 'summary', T('ch1', locale), { first: true });
+  y = chapter(doc, y, 'summary', T('ch1', locale));
   y = navSubHead(doc, R, y, T('ch1a', locale), { key: 'ch-summary-result', minAfter: 14 });
   const status = D.classified ? T('classStatus', locale, D.classStatus) : '';
   y = drawParagraph(doc, y, [keySentence(D, locale), status].filter(Boolean).join(' '), {
     after: 4,
   });
-  y = navSubHead(doc, R, y, T('ch1b', locale), { key: 'ch-summary-groups', minAfter: 20 });
   if (D.obligations.length) {
-    const w = [46, 22, 34, 34, 26, 12];
+    y = navSubHead(doc, R, y, T('ch1b', locale), { key: 'ch-summary-groups', minAfter: 20 });
+    // The last column leads to the group in the chapter on obligations.
+    const paged = R.plan.has('obligations');
+    const w = paged ? [46, 22, 34, 34, 26, 12] : [52, 24, 36, 36, 26];
     y = drawBlockTable(doc, y, {
       cols: w.map((x, i) => ({ w: x, align: i === 5 ? 'right' : 'left' })),
-      head: TA(laterKey(D, 'groupsCols'), locale),
+      head: TA(laterKey(D, 'groupsCols'), locale).slice(0, w.length),
       accent: R.accent,
       rows: D.obligations.map((o) => ({
         cells: [
@@ -697,23 +890,35 @@ function drawSummary(doc, D, y) {
                 )
               : cellText(doc, T('groupsNone', locale), w[3], { color: MUTED }),
           ],
-          [cellText(doc, o.opDeadline, w[4])],
-          [
-            cellPage(`og:${o.id}`, {
-              locale,
-              pair: { type: 'nav', a: 'ch-summary', b: `og:${o.id}` },
-            }),
-          ],
+          // The two dates of a group under both annexes stand one below the other.
+          (o.annexDates.length ? o.opDeadline.split(', ') : [o.opDeadline]).map((line, i) =>
+            cellText(doc, line, w[4], { gap: i ? 0.8 : 0 }),
+          ),
+          ...(paged
+            ? [
+                [
+                  cellPage(`og:${o.id}`, {
+                    locale,
+                    pair: { type: 'nav', a: 'ch-summary', b: `og:${o.id}` },
+                  }),
+                ],
+              ]
+            : []),
         ],
       })),
     });
-  } else y = drawParagraph(doc, y, T('groupsEmpty', locale), { after: 0 });
-  y += 5;
-  y = navSubHead(doc, R, y, T('ch1c', locale), { key: 'ch-summary-open', minAfter: 18 });
-  y = drawDecisionList(doc, y, decisions(D, locale), { accent: R.accent, from: 'ch-summary' });
-  y += 3;
+    y += 5;
+  }
+  const open = decisions(D, locale);
+  if (open.length) {
+    y = navSubHead(doc, R, y, T('ch1c', locale), { key: 'ch-summary-open', minAfter: 18 });
+    y = drawDecisionList(doc, y, open, { accent: R.accent, from: 'ch-summary' });
+    y += 3;
+  }
+  if (!D.begun) return y;
   y = navSubHead(doc, R, y, T('ch1d', locale), { key: 'ch-summary-limits', minAfter: 10 });
-  return drawParagraph(doc, y, T('limitsBody', locale), { after: 0 });
+  const notes = R.plan.has('obligations') && D.items.some((i) => i.note);
+  return drawParagraph(doc, y, T(notes ? 'limitsBody' : 'limits', locale), { after: 0 });
 }
 
 function systemRows(D, locale) {
@@ -731,13 +936,12 @@ function systemRows(D, locale) {
 
 function drawScope(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-scope', 'scope', T('ch2', locale));
-  y = navSubHead(doc, R, y, T('ch2a', locale), { key: 'ch-scope-system', minAfter: 24 });
+  y = chapter(doc, y, 'scope', T('ch2', locale));
   const rows = systemRows(D, locale);
-  y = rows.length
-    ? drawKvTable(doc, y, rows, { labelW: 44 })
-    : drawParagraph(doc, y, T('sysEmpty', locale), { after: 0 });
-  y += 5;
+  if (rows.length) {
+    y = navSubHead(doc, R, y, T('ch2a', locale), { key: 'ch-scope-system', minAfter: 24 });
+    y = drawKvTable(doc, y, rows, { labelW: 44 }) + 5;
+  }
   y = navSubHead(doc, R, y, T('ch2b', locale), { key: 'ch-scope-legal', minAfter: 24 });
   const lg = D.legal;
   y = drawKvTable(
@@ -764,15 +968,17 @@ function drawScope(doc, D, y) {
     { labelW: 44 },
   );
   y += 5;
-  y = navSubHead(doc, R, y, T('ch2c', locale), { key: 'ch-scope-basis', minAfter: 14 });
-  y = drawParagraph(
-    doc,
-    y,
-    D.path.length
-      ? T('basisBody', locale, D.path.length, D.items.length, R.asOfDate)
-      : T('basisBodyEmpty', locale, R.asOfDate),
-    { after: 4 },
-  );
+  if (D.path.length) {
+    y = navSubHead(doc, R, y, T('ch2c', locale), { key: 'ch-scope-basis', minAfter: 14 });
+    y = drawParagraph(
+      doc,
+      y,
+      D.items.length
+        ? T('basisBody', locale, D.path.length, D.items.length, R.asOfDate)
+        : T('basisPath', locale, D.path.length, R.asOfDate),
+      { after: 4 },
+    );
+  }
   y = navSubHead(doc, R, y, T('ch2d', locale), { key: 'ch-scope-limits', minAfter: 20 });
   y = drawParagraph(doc, y, `${T('notStatedIntro', locale)}:`, { after: 1 });
   return drawBullets(doc, y, TA('notStated', locale), { after: 0 });
@@ -780,7 +986,7 @@ function drawScope(doc, D, y) {
 
 function drawPath(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-path', 'path', T('ch3', locale));
+  y = chapter(doc, y, 'path', T('ch3', locale));
   y = navSubHead(doc, R, y, T('ch3a', locale), { key: 'ch-path-result', minAfter: 16 });
   if (D.classified) {
     let x = ML;
@@ -789,6 +995,7 @@ function drawPath(doc, D, y) {
     if (D.role) drawTag(doc, x, y, T('chipRole', locale, D.role), TAG_STYLES.neutral, XR - x);
     y += 7.5;
   }
+  if (D.openNote) y = drawParagraph(doc, y, D.openNote, { after: 2 });
   y = drawParagraph(doc, y, D.classBody, { after: 3 });
   if (D.highRiskBasis.length) {
     y = drawMinorHead(doc, y, T('hrBasis', locale), 8);
@@ -798,12 +1005,9 @@ function drawPath(doc, D, y) {
     y = drawMinorHead(doc, y, T('statusNotes', locale), 8);
     y = drawBullets(doc, y, D.statusNotes, { size: 8 });
   }
+  if (!D.path.length) return y;
   y += 2;
-  y = navSubHead(doc, R, y, T('ch3b', locale), {
-    key: 'ch-path-path',
-    minAfter: D.path.length ? 44 : 10,
-  });
-  if (!D.path.length) return drawParagraph(doc, y, T('pathEmpty', locale), { after: 0 });
+  y = navSubHead(doc, R, y, T('ch3b', locale), { key: 'ch-path-path', minAfter: 44 });
   const withComments = D.path.some((p) => p.comment);
   y = drawParagraph(doc, y, T(withComments ? 'pathIntroComments' : 'pathIntro', locale), {
     size: 8,
@@ -832,19 +1036,15 @@ function drawPath(doc, D, y) {
 
 function drawObligations(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-obligations', 'obligations', T('ch4', locale));
-  if (!D.obligations.length) return drawParagraph(doc, y, T('obEmpty', locale), { after: 0 });
-  y = drawParagraph(doc, y, T(laterKey(D, 'obIntro'), locale, D.nowDone, D.nowTotal, D.futDone, D.futTotal), {
-    size: 8,
-    color: MUTED,
-    after: D.optTotal ? 1.5 : 4,
-  });
-  if (D.optTotal)
-    y = drawParagraph(doc, y, T('obOptional', locale, D.optDone, D.optTotal), {
-      size: 8,
-      color: MUTED,
-      after: 4,
-    });
+  y = chapter(doc, y, 'obligations', T('ch4', locale));
+  const intro = [
+    T(D.items.some((i) => i.note) ? 'obLeadNotes' : 'obLead', locale),
+    D.nowTotal && T('obNow', locale, D.nowDone, D.nowTotal),
+    D.futTotal && T(laterKey(D, 'obLater'), locale, D.futDone, D.futTotal),
+    D.optTotal && T('obOptional', locale, D.optDone, D.optTotal),
+    T('obNote', locale),
+  ];
+  y = drawParagraph(doc, y, intro.filter(Boolean).join(' '), { size: 8, color: MUTED, after: 4 });
   const w = [9, 93, 24, 26, 22];
   const noteW = CW - w[0];
   D.obligations.forEach((o) => {
@@ -865,13 +1065,16 @@ function drawObligations(doc, D, y) {
             o.statusLabel,
           ).replace(/,\s*$/, '')
         : T('obMetaUndated', locale, o.article, o.opDeadline || exportEmptyValue(locale)),
+      o.annexDates.length ? o.statusLabel : '',
       o.futureDeadline ? T('obMetaFuture', locale, o.futureDeadline) : '',
     ]
       .filter(Boolean)
       .join(', ');
-    const linked = (D.measures?.items || []).filter((m) =>
-      (D.groupsByMeasure.get(String(m.id)) || []).includes(o.id),
-    );
+    const linked = R.plan.has('measures')
+      ? (D.measures.items || []).filter((m) =>
+          (D.groupsByMeasure.get(String(m.id)) || []).includes(o.id),
+        )
+      : [];
     // Group header: title with tag, article and applicability, summary
     const titleLines = v2Wrap(doc, o.title, CW - pw - 6, 10.5, 'bold').length || 1;
     if (y + titleLines * 5.2 + 2 + 40 > BOTTOM) y = newPage(doc);
@@ -902,10 +1105,9 @@ function drawObligations(doc, D, y) {
     y += 2.5;
     const rows = [];
     o.items.forEach((it) => {
-      const hasNoteRow = Boolean(it.note) || it.hasField;
       rows.push({
         anchor: `pp:${it.key}`,
-        sep: hasNoteRow ? 'none' : undefined,
+        sep: it.note || it.confirmed ? 'none' : undefined,
         cells: [
           [cellText(doc, it.num, w[0], { color: MUTED })],
           [cellText(doc, it.text, w[1])],
@@ -914,28 +1116,33 @@ function drawObligations(doc, D, y) {
           [cellText(doc, it.from, w[4])],
         ],
       });
-      if (hasNoteRow) {
-        // Evidence note in full as a second line across the full width
-        const blocks = it.note
-          ? [
-              cellText(doc, T('evLabel', locale), noteW, {
-                size: 7.5,
-                color: MUTED,
-                weight: 'bold',
-              }),
-              cellText(doc, it.note, noteW, { gap: 0.3 }),
-              ...(it.evId
-                ? [
-                    cellText(doc, it.evId, noteW, {
-                      size: 7.5,
-                      color: MUTED,
-                      gap: 0.4,
-                      plainBreak: true,
-                    }),
-                  ]
-                : []),
-            ]
-          : [cellText(doc, T('evMissing', locale), noteW, { color: MUTED })];
+      if (it.note || it.confirmed) {
+        // Evidence note in full as a second line across the full width, then who confirmed it
+        const blocks = [
+          ...(it.note
+            ? [
+                cellText(doc, T('evLabel', locale), noteW, {
+                  size: 7.5,
+                  color: MUTED,
+                  weight: 'bold',
+                }),
+                cellText(doc, it.note, noteW, { gap: 0.3 }),
+              ]
+            : []),
+          ...(it.evId
+            ? [
+                cellText(doc, it.evId, noteW, {
+                  size: 7.5,
+                  color: MUTED,
+                  gap: 0.4,
+                  plainBreak: true,
+                }),
+              ]
+            : []),
+          ...(it.confirmed
+            ? [cellText(doc, it.confirmed, noteW, { size: 7.5, color: MUTED, gap: 0.4 })]
+            : []),
+        ];
         rows.push({ span: 1, cells: [[], blocks] });
       }
     });
@@ -947,22 +1154,12 @@ function drawObligations(doc, D, y) {
     });
     y += 7;
   });
-  if (
-    D.measures &&
-    D.measures.availability?.complete !== false &&
-    !(D.measures.items || []).length
-  ) {
-    y = drawParagraph(doc, y + 1, T('measuresFlowB', locale, D.measures.sourceCount ?? 0), {
-      size: 8,
-      after: 0,
-    });
-  }
   return y;
 }
 
 function drawFria(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-fria', 'fria', T('chFria', locale));
+  y = chapter(doc, y, 'fria', T('chFria', locale));
   const ft = friaTag(D, locale);
   if (ft) {
     drawTag(doc, ML, y, ft.label, ft.style, CW);
@@ -970,14 +1167,17 @@ function drawFria(doc, D, y) {
   }
   const body = {
     documented: D.fria.applies ? 'friaApplicableDoc' : 'friaApplicableDocLater',
-    missing: D.fria.applies ? 'friaApplicableEmpty' : 'friaApplicableEmptyLater',
     pending: 'friaPending',
     stale: 'friaStale',
   }[D.fria.state];
-  y = drawParagraph(doc, y, T(body, locale, D.fria.from), { after: 2 });
+  const text = !body
+    ? friaPartialText(D, locale)
+    : D.fria.state === 'documented' && D.fria.transition
+      ? tPdf('fria.transition')
+      : T(body, locale, D.fria.from);
+  y = drawParagraph(doc, y, text, { after: 2 });
   if (D.fria.dsfaComplement)
     y = drawParagraph(doc, y, T('friaDsfa', locale), { size: 8, color: MUTED, after: 3 });
-  if (D.fria.state === 'pending' && !D.fria.fields.some((f) => f.value)) return y;
   y = drawParagraph(doc, y, T('friaIntro', locale), { size: 8, color: MUTED, after: 2.5 });
   const w = [52, 122];
   y = drawBlockTable(doc, y, {
@@ -1057,7 +1257,7 @@ function doraTopicText(topic, locale) {
 function drawDora(doc, D, y) {
   const { locale } = R;
   const P = DORA_PANEL_I18N;
-  y = chapter(doc, y, 'ch-dora', 'dora', pickDoraLang(P.title, locale));
+  y = chapter(doc, y, 'dora', sectionLabel('aiact', 'dora', locale));
   y = drawParagraph(doc, y, pickDoraLang(P.intro, locale), { size: 8, color: MUTED, after: 2 });
   // No conformity statement: the note is always shown, worded as in the panel.
   y = drawParagraph(doc, y, pickDoraLang(P.disclaimer, locale), { weight: 'bold', after: 3 });
@@ -1070,17 +1270,20 @@ function drawDora(doc, D, y) {
       pickDoraLang(P.colEvidence, locale),
       T('doraColStatus', locale),
     ],
-    rows: D.dora.topics.map((topic) => {
+    rows: D.dora.map((topic) => {
       const { title, note } = doraTopicText(topic, locale);
       return {
         cells: [
           [cellText(doc, topic.doraArticle, w[0], { color: MUTED })],
           [cellText(doc, title, w[1]), cellText(doc, note, w[1], { color: MUTED, gap: 0.4 })],
-          (topic.evidence || []).map((ev, i) => {
-            const label = (locale === 'de' && DORA_EVIDENCE_LABEL_DE[ev.id]) || ev.labelFallback;
-            const text = ev.present ? label : `${label} (${pickDoraLang(P.notInApp, locale)})`;
-            return cellText(doc, text, w[2], { color: ev.present ? INK : MUTED, gap: i ? 0.6 : 0 });
-          }),
+          topic.evidence.map((ev, i) =>
+            cellText(
+              doc,
+              (locale === 'de' && DORA_EVIDENCE_LABEL_DE[ev.id]) || ev.labelFallback,
+              w[2],
+              { gap: i ? 0.6 : 0 },
+            ),
+          ),
           [
             cellTag(
               pickDoraLang(P.status[topic.status], locale) || topic.status,
@@ -1095,14 +1298,23 @@ function drawDora(doc, D, y) {
 
 function drawMeasures(doc, D, y) {
   const { locale } = R;
-  y = chapter(doc, y, 'ch-measures', 'measures', T('chMeasures', locale));
+  y = chapter(doc, y, 'measures', T('chMeasures', locale));
   const items = D.measures.items || [];
+  // The last column leads back to the group in the chapter on obligations.
+  const back =
+    R.plan.has('obligations') && [...D.groupsByMeasure.values()].some((groups) => groups.length);
   if (items.length)
-    y = drawParagraph(doc, y, T('measuresIntro', locale, items.length, R.asOfDate), {
-      size: 8,
-      color: MUTED,
-      after: 2,
-    });
+    y = drawParagraph(
+      doc,
+      y,
+      [
+        T('measuresIntro', locale, R.asOfDate),
+        back && T('measuresBack', locale, T('measuresBackCol', locale)),
+      ]
+        .filter(Boolean)
+        .join(' '),
+      { size: 8, color: MUTED, after: 2 },
+    );
   const groupOf = new Map(D.obligations.map((o) => [o.id, o]));
   // Reference: articles of the obligation group, linked to its header in chapter 4
   const refText = (g) => groupOf.get(g)?.article || groupOf.get(g)?.title || '';
@@ -1118,7 +1330,7 @@ function drawMeasures(doc, D, y) {
     projection: D.measures,
     module: 'euAiAct',
     accent: R.accent,
-    refs: {
+    refs: back && {
       label: T('measuresBackCol', locale),
       width: Math.min(44, widest / 0.97 + 3.6),
       of: (m) =>
@@ -1133,13 +1345,12 @@ function drawMeasures(doc, D, y) {
 
 // ── Annexes ──────────────────────────────────────────────────────────────────
 
-function appendix(doc, y, key, letterKey, title, { fresh = false } = {}) {
-  const letter = R.letters[letterKey];
+function appendix(doc, y, id, title, { fresh = false } = {}) {
   const top = fresh ? newPage(doc) : chapterTop(doc, y, { flow: R.flow });
   return navChapterHead(doc, R, top, {
-    key,
-    number: letter,
-    label: L('appendixLabel', R.locale, letter),
+    key: CHAPTER_KEYS[id],
+    number: R.plan.letters[id],
+    label: R.plan.ref(id),
     title,
     appendix: true,
   });
@@ -1147,9 +1358,8 @@ function appendix(doc, y, key, letterKey, title, { fresh = false } = {}) {
 
 function drawSources(doc, D, y) {
   const { locale } = R;
-  y = appendix(doc, y, 'app-sources', 'sources', T('appSources', locale));
+  y = appendix(doc, y, 'sources', T('appSources', locale));
   y = drawParagraph(doc, y, T('srcIntro', locale), { size: 8, color: MUTED, after: 3 });
-  if (!D.sources.length) return drawParagraph(doc, y, T('srcNone', locale), { after: 0 });
   const w = [58, 56, 22, 22, 16];
   y = drawBlockTable(doc, y, {
     cols: w.map((x) => ({ w: x })),
@@ -1205,23 +1415,30 @@ function drawSources(doc, D, y) {
 
 function drawDocInfo(doc, D, y, context) {
   const { locale } = R;
-  y = appendix(doc, y, 'app-docinfo', 'docInfo', L('secDocInfo', locale));
+  y = appendix(doc, y, 'docInfo', L('secDocInfo', locale));
   const lg = D.legal;
   const rows = [
+    [tFor('v2.berichte.included', locale), R.plan.included],
     [L('metaVersion', locale), `${R.versionLabel}, ${L('revisionWord', locale)} ${R.revision}`],
     [T('infoPack', locale), lg.fingerprint],
     [T('infoLegalAsOf', locale), lg.asOf],
     [T('infoLegalStatus', locale), lg.status],
     [T('infoApproval', locale), lg.approval],
-    [T('infoClass', locale), D.classStatus],
-    [T('infoFindings', locale), D.reviewSummary],
-    [T('infoAsOf', locale), lg.assessAsOf],
+    ...(D.classified
+      ? [
+          [T('infoClass', locale), D.classStatus],
+          [T('infoFindings', locale), D.reviewSummary],
+        ]
+      : []),
+    [T('infoAsOf', locale), D.begun ? lg.assessAsOf : ''],
     [T('infoCalendar', locale), lg.calendar ? T('lsCalendarVal', locale, lg.calendar) : ''],
     [L('metaTemplate', locale), AIACT_REPORT_V3_TEMPLATE_VERSION],
     [L('docInfoLanguage', locale), locale === 'de' ? 'Deutsch' : 'English'],
     [L('metaExportDate', locale), R.asOf],
     ...docInfoIdentifierRows(locale, context.identifiers),
-    ...measureTraceRows(D.measures, locale, L('docInfoMeasureTrace', locale)),
+    ...(R.plan.has('measures')
+      ? measureTraceRows(D.measures, locale, L('docInfoMeasureTrace', locale))
+      : []),
   ];
   const glyphRow = docInfoGlyphRow(locale, context.glyphStats);
   if (glyphRow) rows.push(glyphRow);
@@ -1239,10 +1456,35 @@ function drawLegal(doc) {
 }
 
 function drawApproval(doc) {
-  const y = appendix(doc, 0, 'app-approval', 'approval', L('secApproval', R.locale), {
+  const y = appendix(doc, 0, 'approval', L('secApproval', R.locale), {
     fresh: true,
   });
   return drawApprovalBody(doc, y, { locale: R.locale, variant: 'aiact' });
+}
+
+/** Chapters of the report with content (export/report-sections.js), from the data of the report. */
+function presentSections(D, locale) {
+  return [
+    'summary',
+    'scope',
+    (D.path.length || D.classified) && 'path',
+    D.obligations.length && 'obligations',
+    D.fria.hasContent && 'fria',
+    D.dora.length && 'dora',
+    (D.measures?.items?.length || D.measures?.availability?.complete === false) && 'measures',
+    releaseRows(locale).length && 'release',
+    D.sources.length && 'sources',
+    'approval',
+  ].filter(Boolean);
+}
+/** The same for the choice of the contents, before a report is made. */
+export function presentAiActSections(locale, options = {}) {
+  setPdfLangCtx(locale);
+  try {
+    return presentSections(buildData(buildAiActV2Model(locale, options), locale), locale);
+  } finally {
+    setPdfLangCtx(null);
+  }
 }
 
 // ============================================================================
@@ -1255,7 +1497,8 @@ function drawApproval(doc) {
  * pinned, all time values via pdfNow().
  *
  * @param {string} [lang='de'] - target language 'de' | 'en'
- * @param {{ returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, layoutLog?: boolean, onProtocol?: Function, v2Copy?: object }} [options]
+ * @param {{ returnBytes?: boolean, now?: Date, fileId?: string, measureItems?: object[], measureSnapshot?: object, layoutLog?: boolean, onProtocol?: Function, v2Copy?: object, sections?: string[]|null }} [options]
+ *   `sections`: chosen chapters (export/report-sections.js), without a choice every one with content
  * @returns {Promise<void|Uint8Array>}
  */
 export async function generateAiActReportV3(lang = 'de', options = {}) {
@@ -1287,6 +1530,8 @@ export async function generateAiActReportV3(lang = 'de', options = {}) {
       logoImage = null;
     }
     const D = buildData(model, locale);
+    const plan = chapterPlan('aiact', presentSections(D, locale), options.sections, locale);
+    const { has } = plan;
     R = {
       ...createReportNav(),
       doc,
@@ -1299,80 +1544,39 @@ export async function generateAiActReportV3(lang = 'de', options = {}) {
       asOf: fmtLongDateTime(locale),
       asOfDate: pdfDay(pdfNow(), locale),
       classification: sanitizePdfText(confidentialityLabel(locale) || ''),
-      flow: !D.path.length && !D.obligations.length,
-      numbers: {},
-      letters: {},
-      keys: {
-        summary: 'ch-summary',
-        scope: 'ch-scope',
-        path: 'ch-path',
-        obligations: 'ch-obligations',
-        fria: 'ch-fria',
-      },
+      flow: !has('path') && !has('obligations'),
+      plan,
     };
-    let n = 0;
-    const next = () => String((n += 1));
-    R.numbers.summary = next();
-    R.numbers.scope = next();
-    R.numbers.path = next();
-    R.numbers.obligations = next();
-    if (D.fria.state) R.numbers.fria = next();
-    if (D.dora) R.numbers.dora = next();
-    if ((D.measures?.items || []).length || D.measures?.availability?.complete === false)
-      R.numbers.measures = next();
-    let a = 0;
-    const nextLetter = () => String.fromCharCode(65 + a++);
-    R.letters.sources = nextLetter();
-    R.letters.docInfo = nextLetter();
-    R.letters.approval = nextLetter();
 
     drawCover(doc, D, logoImage);
     doc.addPage();
     const tocPage = doc.getNumberOfPages();
-    let y = drawSummary(doc, D, 0);
-    y = drawScope(doc, D, y);
-    y = drawPath(doc, D, y);
-    y = drawObligations(doc, D, y);
-    if (R.numbers.fria) y = drawFria(doc, D, y);
-    if (R.numbers.dora) y = drawDora(doc, D, y);
-    if (R.numbers.measures) y = drawMeasures(doc, D, y);
-    y = drawSources(doc, D, y);
+    let y = 0;
+    if (has('summary')) y = drawSummary(doc, D, y);
+    if (has('scope')) y = drawScope(doc, D, y);
+    if (has('path')) y = drawPath(doc, D, y);
+    if (has('obligations')) y = drawObligations(doc, D, y);
+    if (has('fria')) y = drawFria(doc, D, y);
+    if (has('dora')) y = drawDora(doc, D, y);
+    if (has('measures')) y = drawMeasures(doc, D, y);
+    if (has('sources')) y = drawSources(doc, D, y);
     drawDocInfo(doc, D, y, {
       identifiers: { assessmentId, appId: sysData.appId, grcRefId: sysData.grcRefId },
       glyphStats,
     });
     drawLegal(doc);
-    drawApproval(doc);
+    if (has('approval')) drawApproval(doc);
 
-    const has = (key) => R.heads.some((head) => head.key === key);
     drawTocPage(doc, R, tocPage, {
       locale,
       accent: R.accent,
-      groups: [
-        [
-          L('guideMgmt', locale),
-          T('guideMgmtWhat', locale),
-          [['ch-summary', sectionLabel(R.numbers.summary)]],
-        ],
-        [
-          L('guideExpert', locale),
-          T('guideExpertWhat', locale),
-          [
-            ['ch-scope', sectionLabel(R.numbers.scope)],
-            ['ch-path', sectionLabel(R.numbers.path)],
-            ['ch-obligations', sectionLabel(R.numbers.obligations)],
-          ].filter(([key]) => has(key)),
-        ],
-        [
-          L('guideAudit', locale),
-          T('guideAuditWhat', locale),
-          [
-            ['app-sources', L('appendixLabel', locale, R.letters.sources)],
-            ['app-docinfo', L('appendixLabel', locale, R.letters.docInfo)],
-            ['app-approval', L('appendixLabel', locale, R.letters.approval)],
-          ],
-        ],
-      ],
+      groups: readingGuide(
+        plan,
+        R.heads,
+        CHAPTER_KEYS,
+        (id) => T(id === 'summary' && !D.obligations.length ? 'guide.status' : `guide.${id}`, locale),
+        locale,
+      ),
     });
     const docLine = [
       R.assessmentId,

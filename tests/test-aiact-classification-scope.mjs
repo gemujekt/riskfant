@@ -22,7 +22,10 @@ import {
   buildEuAiActComplianceViewState,
   toggleEuAiActComplianceRequirement,
 } from '../src/core/eu-ai-act-compliance-state.js';
-import { openQuestionOfStoredCheck } from '../src/core/eu-ai-act-questionnaire-revision.js';
+import {
+  EU_AI_ACT_QUESTIONNAIRE_REVISION,
+  openQuestionOfStoredCheck,
+} from '../src/core/eu-ai-act-questionnaire-revision.js';
 import { buildRkfProjectFile, validateRkfProjectFile } from '../src/core/project-file.js';
 import { readEuAiActExportState } from '../src/core/eu-ai-act-state.js';
 import { resolveFriaApplicabilityFromSlice } from '../src/data/eu-ai-act/fria.js';
@@ -719,7 +722,7 @@ test('a project file carries kept answers and does not reopen confirmed ones', a
 
   const { state } = classify({ ...MANUFACTURER, HR4: ['employment'] });
   const written = await projectFileCheck(clone(state));
-  assert.equal(written.questionnaireRevision, 2);
+  assert.equal(written.questionnaireRevision, EU_AI_ACT_QUESTIONNAIRE_REVISION);
   const restored = restoreModernAiActRuntime(clone(written), { imported: true });
   assert.equal(restored.completed, true);
   assert.equal(restored.aiActRiskClass, 'high');

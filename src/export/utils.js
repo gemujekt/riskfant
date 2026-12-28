@@ -286,7 +286,7 @@ function readProjectAssessmentUid() {
 }
 
 // Export identity of the open assessment. An interface that keeps its own
-// document (src/ui-v2) registers a provider returning { system, assessmentUid }:
+// document (src/ui-v2) registers a provider returning { system, assessmentUid, documentVersion }:
 // every file name and report header then reads the identity of that document
 // instead of the shared runtime state, which is only filled once an export has
 // installed the document there. Without the provider the first export after
@@ -453,6 +453,17 @@ function brandFilenamePrefix() {
   }
 }
 
+/** System name in a file name. A name without Latin letters keeps its own ones. */
+function systemFileSegment(name) {
+  const own = String(name)
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  if (!own || /[a-zA-Z]/.test(stripDiacritics(name)))
+    return sanitizeFilenameSegment(name, unnamedSystemFileSegment(), 72);
+  return [...own].slice(0, 72).join('');
+}
+
 export function buildAssessmentFilename(options = {}, extArg) {
   const opts =
     typeof options === 'string' ? { module: options, ext: extArg } : { ...(options || {}) };
@@ -462,11 +473,7 @@ export function buildAssessmentFilename(options = {}, extArg) {
     'riskfant',
     32,
   );
-  const systemName = sanitizeFilenameSegment(
-    resolveExportSystemName(opts.systemName || opts.system),
-    unnamedSystemFileSegment(),
-    72,
-  );
+  const systemName = systemFileSegment(resolveExportSystemName(opts.systemName || opts.system));
   const moduleName = sanitizeFilenameSegment(
     opts.module || opts.reportType || opts.prefixLabel,
     'Export',
@@ -520,20 +527,12 @@ function stringValue(value) {
   return String(value).trim();
 }
 
-function domText(id) {
-  try {
-    if (typeof document === 'undefined') return '';
-    return stringValue(document.getElementById(id)?.textContent);
-  } catch {
-    return '';
-  }
-}
-
 /**
  * Resolve the current assessment document version from the state surfaces.
  *
- * This intentionally avoids the window global `window._verLabel`. Export modules
- * read the flushed snapshot, project metadata, or the visible version labels.
+ * An empty source means the open assessment, whose version the interface provides
+ * (registerExportIdentityProvider). Any other assessment names its version itself: the
+ * version of the open one never stands in for it.
  *
  * @param {object} [source={}] Autosave snapshot, project metadata, or export model
  * @param {string} [fallback=''] Value used when no version is known
@@ -553,9 +552,7 @@ export function resolveDocumentVersionLabel(source = {}, fallback = '') {
     versioning?.current,
     versioning?.num,
     versioning?.label,
-    domText('cur-ver-inline'),
-    domText('cur-ver-badge'),
-    domText('rkf-ver-label'),
+    Object.keys(source || {}).length ? '' : providedExportIdentity()?.documentVersion,
     fallback,
   ];
 

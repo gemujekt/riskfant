@@ -204,14 +204,14 @@ test('G7 prohibited: highRisk AND prohibited flags together never throw and surf
 });
 
 // ── Group 8 · C7 class variants ─────────────────────────────────────────────────
-for (const cls of ['limited', 'minimal', 'outOfScope', 'excluded']) {
+for (const cls of ['limited', 'minimal', 'manufacturerOnly', 'outOfScope', 'excluded']) {
   test(`G8 c7: finalized "${cls}" + Annex IV -> C7 (high)`, () => {
     const r = evaluateAnnexConsistency({ documentType: ANNEX_IV_DOCUMENT_TYPE, riskClass: cls, entityType: 'provider', deploymentPhase: 'pilot', intendedPurpose: 'x', classificationFinalized: true });
     const c7 = r.findings.find(f => f.id === I.ANNEX_IV_NOT_HIGH_RISK);
     assert.ok(c7 && c7.severity === 'high', `expected C7 for ${cls}`);
   });
 }
-for (const cls of ['high', 'prohibited', 'manufacturerOnly', 'authorisedRepresentative', '']) {
+for (const cls of ['high', 'prohibited', 'authorisedRepresentative', '']) {
   test(`G8 c7: "${cls || '(empty)'}" does NOT trigger C7`, () => {
     const r = evaluateAnnexConsistency({ documentType: ANNEX_IV_DOCUMENT_TYPE, riskClass: cls, entityType: 'provider', deploymentPhase: 'pilot', intendedPurpose: 'x', classificationFinalized: true, hasArt9: true, hasArt14: true });
     assert.ok(!has(r, I.ANNEX_IV_NOT_HIGH_RISK), `${cls} must not trigger C7`);

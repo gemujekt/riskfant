@@ -4,7 +4,8 @@
  * src/ui-v2/shell/content.js.
  *
  * Structure per language: { meta, sections: [...], faq: [...], glossary: [...] }; same ids in DE and EN.
- *   section:  { id, heading, blocks: [...] }
+ *   section:  { id, group: 'start' | 'workflow' | 'data', heading, blocks: [...] }; the group is its place
+ *             in the navigation of the help
  *   faq:      { id, category, q, a: [...blocks] }
  *   glossary: { id, term, definition }
  * Blocks:
@@ -26,6 +27,7 @@ export default {
     sections: [
       {
         id: 'leistung',
+        group: 'start',
         heading: 'Was {product} leistet',
         blocks: [
           {
@@ -47,7 +49,7 @@ export default {
               {
                 lead: 'EU-KI-VO-Check:',
                 text:
-                  'ordnet Ihr System mit einem geführten Fragebaum nach dem EU AI Act ein und leitet die ' +
+                  'ordnet Ihr System mit einem geführten Fragebaum nach der EU-KI-VO ein und leitet die ' +
                   'Pflichten mit Artikelbezug ab.',
               },
               {
@@ -73,6 +75,7 @@ export default {
       },
       {
         id: 'oberflaeche',
+        group: 'start',
         heading: 'Aufbau der Oberfläche',
         blocks: [
           {
@@ -87,13 +90,13 @@ export default {
               { lead: 'Je Modul eine Gruppe:', text: 'die Ansichten des jeweiligen Moduls.' },
               {
                 lead: 'Steuerung:',
-                text: 'übergreifende Arbeitsbereiche wie „Exporte & Berichte“.',
+                text: '„Entscheidung & Freigabe“, „Maßnahmen-Register“, „Überprüfung“, „Exporte & Berichte“ und „Portfolio“.',
               },
             ],
           },
           {
             type: 'p',
-            text: 'Jeder Eintrag zeigt seinen Stand: abgeschlossen, in Bearbeitung, Prüfung nötig oder offen.',
+            text: 'Die Einträge der Arbeitsschritte zeigen ihren Stand: abgeschlossen, in Bearbeitung, Prüfung nötig oder offen.',
           },
           { type: 'h4', text: 'Kopfzeile' },
           {
@@ -113,7 +116,7 @@ export default {
               ],
               {
                 term: 'Maßnahmen',
-                text: 'öffnet das Maßnahmen-Register und zeigt die Zahl der offenen und der umgesetzten Maßnahmen mit offener Wirksamkeit.',
+                text: 'öffnet das Maßnahmen-Register und zeigt die Zahl der offenen Maßnahmen; ist keine offen, die der umgesetzten, deren Wirksamkeit noch offen ist.',
               },
               ['Projekt', 'Arbeitsstand, Import, Sicherung und Datenschutz.'],
               ['Sprache und Hell/Dunkel', 'Sprache und Farbschema der Oberfläche.'],
@@ -144,18 +147,20 @@ export default {
             type: 'note',
             lead: 'Tipp:',
             text:
-              'Die „Systemübersicht“ nennt unter „Nächster Schritt“, was als Nächstes zu tun ist, ' +
-              'zum Beispiel fehlende Pflichtangaben. Ein Klick führt direkt an die betreffende Stelle.',
+              'Die „Systemübersicht“ nennt unter „Nächster Schritt“ den dringendsten Schritt über alle ' +
+              'Bereiche und führt mit einem Klick dorthin. Darunter zeigen drei Karten, was bis zur ' +
+              'Freigabe zu entscheiden, zu belegen und zu überprüfen ist.',
           },
         ],
       },
       {
         id: 'ablauf',
+        group: 'start',
         heading: 'Ablauf',
         blocks: [
           {
             type: 'p',
-            text: 'Ein Assessment folgt immer derselben Reihenfolge.',
+            text: 'Wählen Sie „Projekt“, „Neues Assessment“. Dort bewerten Sie Ihr eigenes System, öffnen ein Beispiel oder eine vorhandene Datei. Ein Assessment folgt immer derselben Reihenfolge.',
           },
           {
             type: 'steps',
@@ -163,7 +168,7 @@ export default {
               {
                 lead: 'Systeminfo ausfüllen:',
                 text:
-                  'Name, Systemtyp, Phase, Nutzerkreis und Verantwortung sind die fünf Pflichtangaben; sie ' +
+                  'Name, Systemtyp, Phase, Nutzergruppe und Verantwortung sind die fünf Pflichtangaben; sie ' +
                   'erscheinen in jedem Bericht.',
               },
               {
@@ -172,11 +177,19 @@ export default {
               },
               {
                 lead: 'Maßnahmen steuern:',
-                text: 'Verfolgen Sie Status und Fristen im „Maßnahmen-Register“.',
+                text: 'Verfolgen Sie Status, Fristen und Nachweise im „Maßnahmen-Register“.',
+              },
+              {
+                lead: 'Entscheiden:',
+                text: 'Entscheiden Sie unter „Entscheidung & Freigabe“ über hohe und kritische Restrisiken und über die Freigabe.',
               },
               {
                 lead: 'Exportieren:',
                 text: 'Erstellen Sie unter „Exporte & Berichte“ Berichte und Datenexporte.',
+              },
+              {
+                lead: 'Aktuell halten:',
+                text: 'Melden Sie Änderungen am System unter „Überprüfung“.',
               },
             ],
           },
@@ -211,11 +224,12 @@ export default {
       },
       {
         id: 'ablauf-risiko',
+        group: 'workflow',
         heading: 'KI-Risiko-Check',
         blocks: [
           {
             type: 'p',
-            text: 'Der KI-Risiko-Check führt Sie in drei Ansichten von den Bedrohungen bis zum Vergleich.',
+            text: 'Der KI-Risiko-Check führt Sie in vier Ansichten von den Bedrohungen bis zum Vergleich.',
           },
           {
             type: 'steps',
@@ -229,6 +243,10 @@ export default {
                 text: 'Kennzahlen und Risikomatrix für inhärentes Risiko und Restrisiko über alle relevanten Bedrohungen.',
               },
               {
+                lead: 'Wirkungsketten:',
+                text: 'Zusammenhänge zwischen den relevanten Bedrohungen und Ansatzpunkte, an denen eine Maßnahme mehreren Bedrohungen entgegenwirken kann.',
+              },
+              {
                 lead: 'Vergleich:',
                 text: 'Veränderungen gegenüber einer Vergleichsbasis.',
               },
@@ -240,7 +258,7 @@ export default {
             items: [
               {
                 lead: 'Vorauswahl:',
-                text: 'Der Systemtyp aus der Systeminfo bestimmt, welche Bedrohungen empfohlen sind.',
+                text: 'Das Systemprofil in der Systeminfo bestimmt, welche Bedrohungen empfohlen sind.',
               },
               {
                 lead: 'Nicht relevant:',
@@ -252,7 +270,7 @@ export default {
               },
               {
                 lead: 'Maßnahmen:',
-                text: 'Planen Sie Maßnahmen, auf Wunsch aus den Empfehlungen des Katalogs.',
+                text: 'Ein Klick merkt eine Empfehlung des Katalogs für die Bedrohung vor. „Als Maßnahme anlegen“ übernimmt sie ins Maßnahmen-Register.',
               },
             ],
           },
@@ -275,11 +293,12 @@ export default {
       },
       {
         id: 'ablauf-kivo',
+        group: 'workflow',
         heading: 'EU-KI-VO-Check',
         blocks: [
           {
             type: 'p',
-            text: 'Der EU-KI-VO-Check ordnet Ihr System in zwei Ansichten nach dem EU AI Act ein.',
+            text: 'Der EU-KI-VO-Check ordnet Ihr System in zwei Ansichten nach der EU-KI-VO ein.',
           },
           {
             type: 'steps',
@@ -323,6 +342,7 @@ export default {
       },
       {
         id: 'ablauf-dsgvo',
+        group: 'workflow',
         heading: 'DSGVO-Check',
         blocks: [
           {
@@ -355,7 +375,7 @@ export default {
               'Datenkategorien & Sensibilität',
               'Rechtsgrundlagen',
               'Betroffenenrechte',
-              'Schutzmaßnahmen & TOMs',
+              'Technische und organisatorische Maßnahmen',
               'Auftragsverarbeitung & Transfer',
               'DSFA-Pflicht & Schwellwertbewertung',
               'Meldepflichten',
@@ -380,6 +400,7 @@ export default {
       },
       {
         id: 'ablauf-massnahmen',
+        group: 'workflow',
         heading: 'Maßnahmen-Register',
         blocks: [
           {
@@ -391,7 +412,11 @@ export default {
             items: [
               {
                 lead: 'Status:',
-                text: 'geplant, in Umsetzung, umgesetzt, geprüft wirksam, verworfen oder Risiko akzeptiert.',
+                text: 'geplant, in Umsetzung, umgesetzt, Wirksamkeit bestätigt, zurückgestellt, verworfen oder Risiko akzeptiert.',
+              },
+              {
+                lead: 'Nachweise:',
+                text: 'Eine Maßnahme gilt als belegt, solange ihre letzte Prüfung wirksam ausfiel und der Nachweis gültig ist. Die Sortierung „Größte Absenkung zuerst“ zeigt, welche Prüfungen am wichtigsten sind.',
               },
               { lead: 'Fristen:', text: 'Überfällige Maßnahmen werden hervorgehoben.' },
               {
@@ -403,7 +428,90 @@ export default {
         ],
       },
       {
+        id: 'ablauf-freigabe',
+        group: 'workflow',
+        heading: 'Entscheidung & Freigabe',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Hohe und kritische Restrisiken brauchen eine Entscheidung mit Name und Datum. Danach entscheiden Sie über die Freigabe des Systems.',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Entscheiden:',
+                text: 'Risiko akzeptieren, eine weitere Maßnahme einplanen oder den Einsatz begrenzen, höchstens für zwölf Monate.',
+              },
+              {
+                lead: 'Freigeben:',
+                text: 'Der Reiter „Freigabe“ nennt die Voraussetzungen und führt zu jeder offenen.',
+              },
+              {
+                lead: 'Freigabevermerk:',
+                text: 'Er hält fest, wer wann entschieden hat, und lässt sich als HTML oder Text herunterladen, auch unter „Exporte & Berichte“. Er ist keine Unterschrift.',
+              },
+              {
+                lead: 'Erneuern:',
+                text: 'Ändert sich danach etwas, nennt der Hinweis die geänderten Bereiche, und Sie erneuern die Freigabe. Eine Änderung am Systemprofil gehört dazu.',
+              },
+            ],
+          },
+          { type: 'h4', text: 'Was die Freigabe verlangt' },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Immer nötig:',
+                text: 'vollständige Pflichtangaben, alle Bedrohungen entschieden und bewertet, hohe und kritische Restrisiken entschieden, EU-KI-VO-Check und DSGVO-Check abgeschlossen. Ein abgesenktes Restrisiko auf Grundlage einer unwirksamen Maßnahme, eine verbotene Praxis oder eine laufende Überprüfung sperrt die Freigabe.',
+              },
+              {
+                lead: 'Mit Auflagen:',
+                text: 'Eine Freigabe ist auch möglich, solange umgesetzte Maßnahmen zu abgesenkten Restrisiken, Nachweise ihrer Wirksamkeit oder die Erfüllung bereits geltender Pflichten der EU-KI-VO fehlen oder der DSGVO-Check offene Nachweise, eine offene DSFA-Prüfung oder eine Lücke hoher Priorität nennt.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ablauf-ueberpruefung',
+        group: 'workflow',
+        heading: 'Überprüfung',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Unter „Überprüfung“ melden Sie, was sich am System geändert hat. riskfant nennt nach festen Regeln, was dadurch erneut zu prüfen ist.',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Anlässe:',
+                text: 'Modell oder Anbieter gewechselt, neues Werkzeug, neue Datenquelle, erweiterter Aufbau, neue Nutzergruppe, neuer Einsatzzweck, Sicherheitsvorfall oder neuer Bedrohungskatalog. Ist nur der Termin erreicht, starten Sie eine regelmäßige Überprüfung.',
+              },
+              {
+                lead: 'Umfang:',
+                text: 'Nehmen Sie heraus, was nicht betroffen ist, und halten Sie den Grund fest.',
+              },
+              {
+                lead: 'Prüfen:',
+                text: 'Öffnen Sie jede Stelle, prüfen Sie Ihre Angaben und haken Sie den Punkt ab. Risikowerte ändern sich nicht von selbst.',
+              },
+              {
+                lead: 'Abschluss:',
+                text: 'Bis zum Abschluss ist keine Freigabe möglich, und betroffene Nachweise gelten als zu erneuern.',
+              },
+              {
+                lead: 'Weitere Änderung:',
+                text: 'Sie lässt sich auch während einer laufenden Überprüfung melden, ihre Punkte kommen dazu. Eine Überprüfung, die nicht nötig war, verwerfen Sie mit Begründung.',
+              },
+            ],
+          },
+        ],
+      },
+      {
         id: 'ablauf-portfolio',
+        group: 'workflow',
         heading: 'Portfolio',
         blocks: [
           {
@@ -443,7 +551,7 @@ export default {
           { type: 'h4', text: 'Je Assessment' },
           {
             type: 'p',
-            text: 'Das Menü einer Zeile bietet Umbenennen, Projektdatei exportieren, Assessment-Paket exportieren, Arbeitsdatei speichern unter oder die Verknüpfung lösen sowie Löschen.',
+            text: 'Das Menü einer Zeile bietet Öffnen, Umbenennen, Duplizieren, Projektdatei exportieren, Assessment-Paket exportieren, Arbeitsdatei speichern unter oder die Verknüpfung lösen sowie Löschen.',
           },
           {
             type: 'ul',
@@ -454,7 +562,7 @@ export default {
               },
               {
                 lead: 'Individualisierung:',
-                text: 'legt Portfolio-Profile mit zusätzlichen Maßnahmen, Bewertungshinweisen und einem Risikomodell-Preset an und weist sie Assessments zu.',
+                text: 'legt Portfolio-Profile mit zusätzlichen Maßnahmen, Bewertungshinweisen und einem Risikomodell an und weist sie Assessments zu.',
               },
             ],
           },
@@ -462,6 +570,7 @@ export default {
       },
       {
         id: 'speichern',
+        group: 'data',
         heading: 'Speichern und Sichern',
         blocks: [
           {
@@ -477,6 +586,10 @@ export default {
               '{product} speichert jede Änderung automatisch im Browser; die Kopfzeile zeigt den ' +
               'Speicherstand. Dieser Stand ist an Browserprofil und Gerät gebunden und weder portable Datei ' +
               'noch benannte Version.',
+          },
+          {
+            type: 'p',
+            text: 'Eingaben in einem Formular unter „Steuerung“ zählen erst, wenn Sie sie festhalten oder speichern. Sind noch welche offen, fragt der Browser nach, bevor die Seite geschlossen oder neu geladen wird.',
           },
           { type: 'h4', text: 'Dauerhaft sichern' },
           {
@@ -534,6 +647,7 @@ export default {
       },
       {
         id: 'versionen',
+        group: 'data',
         heading: 'Versionen speichern',
         blocks: [
           {
@@ -561,6 +675,7 @@ export default {
       },
       {
         id: 'exportieren',
+        group: 'data',
         heading: 'Exportieren',
         blocks: [
           {
@@ -572,11 +687,15 @@ export default {
             items: [
               {
                 lead: 'Berichte:',
-                text: 'dokumentieren den Stand Ihres Assessments für Review, Freigabe und Nachweis.',
+                text: 'geben wieder, was im Assessment vorhanden ist. Nicht verwendete Bereiche kommen darin nicht vor.',
+              },
+              {
+                lead: 'Inhalte auswählen:',
+                text: 'zeigt die Kapitel, die es in diesem Assessment gibt; Sie nehmen heraus, was nicht in den Bericht soll. Deckblatt, Inhaltsverzeichnis und Angaben zum Dokument gehören immer dazu. Die Schaltflächen zum Herunterladen erzeugen immer den vollständigen Bericht.',
               },
               {
                 lead: 'Maschinenlesbare Exporte:',
-                text: 'dienen der Sicherung, dem Wiederimport oder der Übergabe an andere Systeme.',
+                text: 'dienen der Sicherung, dem Wiederimport oder der Übergabe an andere Systeme. Projektdatei, Gesamtexport und Vollsicherung sind immer vollständig.',
               },
             ],
           },
@@ -658,21 +777,26 @@ export default {
         a: [
           {
             type: 'p',
-            text: 'Indem Sie die Website-Daten des Browsers für die Anwendung löschen.',
+            text: 'Mit „Datenbestand & Löschen“ im Menü „Projekt“.',
           },
           {
             type: 'ul',
             items: [
               {
-                lead: 'Automatisch gespeicherten Stand löschen:',
-                text: 'entfernt im Menü „Projekt“ den aktuellen Arbeitsstand aus dem Browser.',
+                lead: 'Datenbestand & Löschen:',
+                text: 'zeigt die Daten dieser Anwendung in diesem Browser und löscht sie nach Bestätigung, einschließlich der lokalen Sicherungskopien.',
               },
-              { lead: 'Datenbestand & Löschen:', text: 'zeigt, was gespeichert ist.' },
               {
-                lead: 'Alle lokalen Daten:',
-                text:
-                  'Löschen Sie die Website-Daten des Browsers für die Anwendungsdatei oder deren Herkunft. ' +
-                  'Danach startet {product} ohne den bisherigen Arbeitsstand.',
+                lead: 'Automatisch gespeicherten Stand löschen:',
+                text: 'ersetzt nur das geöffnete Assessment durch ein leeres.',
+              },
+              {
+                lead: 'Website-Daten des Browsers:',
+                text: 'Auch wer sie löscht, entfernt den gesamten Stand aus dem Browser.',
+              },
+              {
+                lead: 'Dateien:',
+                text: 'Heruntergeladene Dateien und Arbeitsdateien bleiben erhalten; diese löschen Sie selbst.',
               },
             ],
           },
@@ -746,17 +870,17 @@ export default {
       {
         id: 'risikomodell-projekt',
         category: 'KI-Risiko-Check',
-        q: 'Kann ein Projekt ein anderes Risikomodell verwenden?',
+        q: 'Kann ein Assessment ein anderes Risikomodell verwenden?',
         a: [
           {
             type: 'p',
             text:
-              'Ja, über ein geprüftes Beraterprofil, zum Beispiel mit einer 3×3-Matrix aus ' +
+              'Ja, über ein Portfolio-Profil, zum Beispiel mit der Matrix 3 × 3 aus ' +
               'Eintrittswahrscheinlichkeit und Auswirkung.',
           },
           {
             type: 'p',
-            text: 'Bewertung, Auswertung und Hilfe richten sich dann nach dem Modell des aktiven Projekts.',
+            text: 'Bewertung, Auswertung und Hilfe richten sich dann nach dem Modell des geöffneten Assessments. Profile legen Sie im „Portfolio“ unter „Individualisierung“ an.',
           },
         ],
       },
@@ -784,7 +908,69 @@ export default {
               },
               {
                 lead: 'Aktiver Katalog:',
-                text: 'zeigt in der Systeminfo, ob eine Obergrenze gilt und wie eigene Kataloge gespeichert werden.',
+                text: 'zeigt in der Systeminfo den Stand des Katalogs, die Zahl eigener Bedrohungen und wie eigene Kataloge gespeichert werden.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'entscheidung-wieder-offen',
+        category: 'Entscheidung & Freigabe',
+        q: 'Warum ist ein entschiedenes Risiko wieder offen?',
+        a: [
+          {
+            type: 'p',
+            text: 'Eine Entscheidung gilt bis zu ihrem Datum und für den Risikowert, zu dem sie getroffen wurde. Ist die Frist abgelaufen, hat sich der Wert oder das Risikomodell geändert oder ist die gewählte weitere Maßnahme verworfen oder zurückgestellt, entscheiden Sie erneut. Die frühere Entscheidung bleibt im Verlauf.',
+          },
+        ],
+      },
+      {
+        id: 'freigabe-gesperrt',
+        category: 'Entscheidung & Freigabe',
+        q: 'Warum kann ich das System nicht freigeben?',
+        a: [
+          {
+            type: 'p',
+            text: 'Unter „Voraussetzungen“ steht, was noch offen ist, mit dem Weg zur Stelle. Einige Voraussetzungen sind immer nötig, andere erlauben eine Freigabe mit Auflagen; welche das sind, steht im Abschnitt „Entscheidung & Freigabe“ dieser Hilfe.',
+          },
+        ],
+      },
+      {
+        id: 'aenderung-melden',
+        category: 'Entscheidung & Freigabe',
+        q: 'Was ist nach einem Vorfall oder einem Modellwechsel zu tun?',
+        a: [
+          {
+            type: 'p',
+            text: 'Melden Sie die Änderung unter „Überprüfung“. {product} nennt die Bewertungen, Nachweise und rechtlichen Punkte, die erneut zu prüfen sind. Nach dem Abschluss erneuern Sie die Freigabe.',
+          },
+        ],
+      },
+      {
+        id: 'freigabe-in-berichten',
+        category: 'Entscheidung & Freigabe',
+        q: 'Wo stehen Entscheidungen, Nachweise und Freigabe?',
+        a: [
+          {
+            type: 'p',
+            text: 'Sobald etwas erfasst ist, an diesen Stellen:',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Berichte des KI-Risiko-Checks:',
+                text: 'eigene Kapitel zu Entscheidungen, Nachweisen, Freigabe und Überprüfungen als PDF, Word und Excel. Die Berichte der beiden anderen Checks nennen den Stand der Freigabe.',
+              },
+              { lead: 'Freigabevermerk:', text: 'Entscheidungen über Restrisiken und die Freigabe.' },
+              {
+                lead: 'Maßnahmen-Register:',
+                text: 'Nachweise der Wirksamkeit, auch in seiner CSV-Datei.',
+              },
+              {
+                lead: 'Projektdatei, Gesamtexport, Assessment-Paket und Vollsicherung:',
+                text: 'alle Angaben zum Wiedereinlesen.',
               },
             ],
           },
@@ -805,6 +991,7 @@ export default {
               'Eine frühere Projektdatei laden.',
               { text: 'Einen Gesamtexport laden.' },
               'Den aktuellen Stand als Basis festhalten.',
+              'Eine Version speichern; ihr Stand wird dabei als Basis festgehalten.',
             ],
           },
           {
@@ -817,11 +1004,11 @@ export default {
       {
         id: 'hochrisiko',
         category: 'EU-KI-VO-Check',
-        q: 'Was ist ein Hochrisiko-KI-System nach dem EU AI Act?',
+        q: 'Was ist ein Hochrisiko-KI-System nach der EU-KI-VO?',
         a: [
           {
             type: 'p',
-            text: 'Ein KI-System, das nach Art. 6 EU AI Act unter Anhang I oder Anhang III fällt.',
+            text: 'Ein KI-System, das nach Art. 6 EU-KI-VO unter Anhang I oder Anhang III fällt.',
           },
           {
             type: 'kv',
@@ -852,7 +1039,7 @@ export default {
         a: [
           {
             type: 'p',
-            text: 'Praktiken im KI-Bereich, die Art. 5 EU AI Act verbietet, zum Beispiel:',
+            text: 'Praktiken im KI-Bereich, die Art. 5 EU-KI-VO verbietet, zum Beispiel:',
           },
           {
             type: 'ul',
@@ -876,7 +1063,7 @@ export default {
       {
         id: 'rechtsstand-ki-vo',
         category: 'EU-KI-VO-Check',
-        q: 'Welcher Rechtsstand des EU AI Act gilt?',
+        q: 'Welcher Rechtsstand der EU-KI-VO gilt?',
         a: [
           {
             type: 'p',
@@ -915,7 +1102,7 @@ export default {
           },
           {
             type: 'note',
-            text: 'Pflichten, die noch nicht anwendbar sind, führt „Ergebnis & Pflichten“ als Vorbereitung.',
+            text: 'Pflichten, die noch nicht anwendbar sind, führt „Ergebnis & Pflichten“ als Vorbereitung. Bei Bestandssystemen steht statt eines Termins die Übergangsregel nach Art. 111 Abs. 2.',
           },
         ],
       },
@@ -1041,6 +1228,17 @@ export default {
         ],
       },
       {
+        id: 'bereich-fehlt-im-bericht',
+        category: 'Exporte',
+        q: 'Warum fehlt ein Bereich im Bericht?',
+        a: [
+          {
+            type: 'p',
+            text: 'Ein Bericht enthält nur, was im Assessment erfasst ist. Einen Bereich, den Sie nicht verwendet haben, nennt er nicht. Haben Sie Inhalte ausgewählt, fehlen auch die herausgenommenen Kapitel; die Angaben zum Dokument nennen dann die enthaltenen.',
+          },
+        ],
+      },
+      {
         id: 'nachweispaket-word',
         category: 'Exporte',
         q: 'Was ist das Nachweispaket, und wann nutze ich den Word-Bericht statt PDF?',
@@ -1057,8 +1255,12 @@ export default {
               {
                 lead: 'Inhalt des Nachweispakets:',
                 text:
-                  'PDF- und Excel-Berichte, der maschinenlesbare Stand des Assessments, ein ' +
+                  'PDF- und Excel-Bericht zu jedem verwendeten Check, der maschinenlesbare Stand des Assessments, ein ' +
                   'Prüfsummenverzeichnis und Herkunftsangaben (Anwendungs- und Katalogversion).',
+              },
+              {
+                lead: 'Auswahl:',
+                text: 'Berichte und Kapitel lassen sich herausnehmen. Der maschinenlesbare Stand enthält immer das ganze Assessment; bedenken Sie das vor der Weitergabe.',
               },
               {
                 lead: 'Ein Stand für alles:',
@@ -1068,7 +1270,7 @@ export default {
               },
               {
                 lead: 'Word-Bericht:',
-                text: 'eignet sich, wenn eine Prüfstelle Kommentare direkt im Dokument erwartet.',
+                text: 'enthält dieselben Kapitel wie die PDF-Berichte und eignet sich, wenn eine Prüfstelle Kommentare direkt im Dokument erwartet.',
               },
             ],
           },
@@ -1097,6 +1299,48 @@ export default {
 
     glossary: [
       {
+        id: 'auflage',
+        term: 'Auflage',
+        definition:
+          'Bedingung, unter der ein System trotz fehlender Nachweise oder offener Pflichten eingesetzt werden darf. Sie steht im Freigabevermerk.',
+      },
+      {
+        id: 'eu-ki-vo',
+        term: 'EU-KI-Verordnung (EU-KI-VO)',
+        definition:
+          'Verordnung (EU) 2024/1689 über künstliche Intelligenz, auch EU AI Act genannt.',
+      },
+      {
+        id: 'entscheidung',
+        term: 'Entscheidung über ein Restrisiko',
+        definition:
+          'Namentliche, befristete Festlegung zu einem hohen oder kritischen Restrisiko: Risiko akzeptieren, weitere Maßnahme oder Einsatz begrenzen.',
+      },
+      {
+        id: 'freigabevermerk',
+        term: 'Freigabe und Freigabevermerk',
+        definition:
+          'Die Freigabe ist die Entscheidung über den Einsatz des Systems: freigegeben, mit Auflagen freigegeben oder nicht freigegeben. Der Freigabevermerk hält sie mit Person, Datum und Grundlage fest. Er ist keine Unterschrift.',
+      },
+      {
+        id: 'nachweis',
+        term: 'Nachweis der Wirksamkeit',
+        definition:
+          'Festgehaltene Prüfung einer umgesetzten Maßnahme: wer sie wann und wie geprüft hat, mit welchem Ergebnis, wo der Beleg liegt und wie lange er gilt.',
+      },
+      {
+        id: 'ueberpruefung',
+        term: 'Überprüfung',
+        definition:
+          'Gezielte Nachprüfung nach einer Änderung am System oder zum vorgesehenen Termin.',
+      },
+      {
+        id: 'wirkungskette',
+        term: 'Wirkungskette',
+        definition:
+          'Zusammenhang zwischen Bedrohungen, bei dem eine die nächste begünstigt. Welche es gibt und wie stark sie sind, ist eine Einschätzung des Bedrohungskatalogs. Mittelbar begünstigt eine Bedrohung eine andere, wenn der Weg über eine oder mehrere weitere führt.',
+      },
+      {
         id: 'abweichung',
         term: 'Abweichung',
         definition:
@@ -1105,7 +1349,7 @@ export default {
       },
       {
         id: 'anbieter',
-        term: 'Anbieter (EU AI Act)',
+        term: 'Anbieter (EU-KI-VO)',
         definition:
           'Wer ein KI-System oder ein KI-Modell mit allgemeinem Verwendungszweck entwickelt oder entwickeln ' +
           'lässt und es unter eigenem Namen oder eigener Handelsmarke in Verkehr bringt oder in Betrieb ' +
@@ -1113,7 +1357,7 @@ export default {
       },
       {
         id: 'anhang-i-iii',
-        term: 'Anhang I und Anhang III (EU AI Act)',
+        term: 'Anhang I und Anhang III (EU-KI-VO)',
         definition:
           'Anhänge für die Einordnung als Hochrisiko-KI-System. Anhang I verweist auf regulierte ' +
           'Produktbereiche und die Harmonisierungsrechtsvorschriften der Union; Anhang III nennt sensible ' +
@@ -1125,8 +1369,8 @@ export default {
         id: 'anhang-iv-bericht',
         term: 'Anhang-IV-Bericht',
         definition:
-          'Export der technischen Dokumentation nach Anhang IV des EU AI Act, wahlweise als ' +
-          'Anhang-IV-Dokument, als OSCAL-Komponentendefinition (auch aufgeteilt) oder als Betreiber-Dossier.',
+          'Export der technischen Dokumentation nach Anhang IV der EU-KI-VO, wahlweise als ' +
+          'Anhang-IV-Dokument, als OSCAL-Komponentendefinition (auch aufgeteilt) oder als Betreiberdossier.',
       },
       {
         id: 'assessment-paket',
@@ -1152,7 +1396,7 @@ export default {
       },
       {
         id: 'betreiber',
-        term: 'Betreiber (EU AI Act)',
+        term: 'Betreiber (EU-KI-VO)',
         definition:
           'Wer ein KI-System in eigener Verantwortung verwendet, ausgenommen die Verwendung im Rahmen einer ' +
           'persönlichen und nicht beruflichen Tätigkeit (Art. 3 Nr. 4). Betreiber sind nicht ' +
@@ -1238,7 +1482,7 @@ export default {
         id: 'hochrisiko',
         term: 'Hochrisiko-KI-System',
         definition:
-          'KI-System nach Art. 6 in Verbindung mit Anhang I oder Anhang III des EU AI Act. Für ' +
+          'KI-System nach Art. 6 in Verbindung mit Anhang I oder Anhang III der EU-KI-VO. Für ' +
           'Hochrisiko-KI-Systeme gelten besonders strenge Anforderungen.',
       },
       {
@@ -1257,7 +1501,7 @@ export default {
         id: 'ki-kompetenz',
         term: 'KI-Kompetenz',
         definition:
-          'Pflicht der Anbieter und Betreiber nach Art. 4 EU AI Act, durch Maßnahmen die Entwicklung der ' +
+          'Pflicht der Anbieter und Betreiber nach Art. 4 EU-KI-VO, durch Maßnahmen die Entwicklung der ' +
           'KI-Kompetenz der Personen zu unterstützen, die in ihrem Auftrag mit dem Betrieb und der ' +
           'Nutzung von KI-Systemen befasst sind. Ein bestimmtes Kompetenzniveau einzelner Personen muss ' +
           'nicht garantiert werden. Gilt seit 2. Februar 2025, in dieser Fassung seit 27. Juli 2026.',
@@ -1266,7 +1510,7 @@ export default {
         id: 'ki-modell-allgemein',
         term: 'KI-Modell mit allgemeinem Verwendungszweck',
         definition:
-          'Der EU AI Act enthält besondere Pflichten für Anbieter von KI-Modellen mit allgemeinem ' +
+          'Die EU-KI-VO enthält besondere Pflichten für Anbieter von KI-Modellen mit allgemeinem ' +
           'Verwendungszweck. Diese Pflichten gelten seit 2. August 2025.',
       },
       {
@@ -1280,8 +1524,7 @@ export default {
         id: 'lizenzbedingungen',
         term: 'Lizenz (Apache 2.0)',
         definition:
-          'Nutzungsbedingungen der Anwendung. Sie werden beim ersten Start akzeptiert; die akzeptierte ' +
-          'Fassung finden Sie unter „Rechtliche Informationen“.',
+          'Nutzungsbedingungen der Anwendung. Sie stehen unter „Rechtliche Informationen“.',
       },
       {
         id: 'massnahme',
@@ -1308,7 +1551,7 @@ export default {
         id: 'nachweispaket',
         term: 'Nachweispaket',
         definition:
-          'Prüfbares ZIP-Archiv mit PDF- und Excel-Berichten je Modul, dem maschinenlesbaren Stand des ' +
+          'Prüfbares ZIP-Archiv mit PDF- und Excel-Bericht zu jedem verwendeten Check, dem maschinenlesbaren Stand des ' +
           'Assessments, einem Prüfsummenverzeichnis für jede Datei und Herkunftsangaben (Anwendungs-, ' +
           'Katalogversion).',
       },
@@ -1337,9 +1580,9 @@ export default {
       },
       {
         id: 'projekt-risikomodell',
-        term: 'Projektbezogenes Risikomodell',
+        term: 'Risikomodell eines Assessments',
         definition:
-          'Über ein geprüftes, versioniertes Beraterprofil kann einem Projekt ein freigegebenes ' +
+          'Über ein Portfolio-Profil kann einem Assessment ein freigegebenes ' +
           'Risikomodell zugewiesen werden, das vom Standardmodell abweicht. Ein Modellwechsel nach Beginn ' +
           'der Bewertung wird zum Schutz vor Fehlinterpretationen verhindert.',
       },
@@ -1401,8 +1644,8 @@ export default {
         id: 'systemakte',
         term: 'Systemprofil',
         definition:
-          'Gemeinsame Grundlage aller Module mit „Systemübersicht“ und „Systeminfo“. Die Angaben des ' +
-          'Systemprofils erscheinen in jedem Bericht.',
+          'Gemeinsame Grundlage aller Module mit „Systemübersicht“ und „Systeminfo“. Aus dem ' +
+          'Systemprofil folgen Systemtyp, Nutzergruppe und Bereitstellungsphase, wie sie in den Berichten stehen.',
       },
       {
         id: 'verantwortlicher-auftragsverarbeiter',
@@ -1413,7 +1656,7 @@ export default {
       },
       {
         id: 'verbotene-praktiken',
-        term: 'Verbotene Praktiken (Art. 5 EU AI Act)',
+        term: 'Verbotene Praktiken (Art. 5 EU-KI-VO)',
         definition:
           'Art. 5 nennt Praktiken im KI-Bereich, die verboten sind. Fällt ein System darunter, ersetzen ' +
           'Pflichten das Verbot nicht.',
@@ -1436,14 +1679,14 @@ export default {
         id: 'vorbereitung',
         term: 'Vorbereitung (noch nicht anwendbar)',
         definition:
-          'Kennzeichnung von Pflichten, die nach dem Zeitplan des EU AI Act noch nicht gelten, auf die Sie ' +
+          'Kennzeichnung von Pflichten, die nach dem Zeitplan der EU-KI-VO noch nicht gelten, auf die Sie ' +
           'sich aber bereits vorbereiten können.',
       },
       {
         id: 'word-bericht',
         term: 'Word-Bericht',
         definition:
-          'Bearbeitbares Gegenstück zum PDF-Bericht für Ausarbeitung und Kommentierung; Module und ' +
+          'Bearbeitbares Gegenstück zum PDF-Bericht für Ausarbeitung und Kommentierung; Inhalte und ' +
           'Ausgabesprache sind wählbar.',
       },
       {
@@ -1463,6 +1706,7 @@ export default {
     sections: [
       {
         id: 'leistung',
+        group: 'start',
         heading: 'What {product} does',
         blocks: [
           {
@@ -1508,6 +1752,7 @@ export default {
       },
       {
         id: 'oberflaeche',
+        group: 'start',
         heading: 'Layout of the interface',
         blocks: [
           {
@@ -1520,12 +1765,12 @@ export default {
             items: [
               { lead: 'System profile:', text: '“System overview” and “System info”.' },
               { lead: 'One group per module:', text: 'the views of that module.' },
-              { lead: 'Management:', text: 'cross-module areas such as “Exports & reports”.' },
+              { lead: 'Management:', text: '“Decision & release”, “Measures register”, “Review”, “Exports & reports” and “Portfolio”.' },
             ],
           },
           {
             type: 'p',
-            text: 'Each entry shows its state: completed, in progress, review needed or open.',
+            text: 'The entries for the work steps show their state: completed, in progress, review needed or open.',
           },
           { type: 'h4', text: 'Header' },
           {
@@ -1542,7 +1787,7 @@ export default {
               ],
               {
                 term: 'Measures',
-                text: 'opens the Measures register and shows the number of open measures and of implemented measures whose effectiveness is still open.',
+                text: 'opens the Measures register and shows the number of open measures; with none open, that of implemented measures whose effectiveness is still open.',
               },
               ['Project', 'working state, import, backup and data protection.'],
               ['Language and Light/dark', 'language and color scheme of the interface.'],
@@ -1573,18 +1818,20 @@ export default {
             type: 'note',
             lead: 'Tip:',
             text:
-              'Under “Next step”, the “System overview” tells you what to do next, for example ' +
-              'missing required details. One click takes you straight to the right place.',
+              'Under “Next step”, the “System overview” names the most urgent step across all areas and ' +
+              'takes you there with one click. Below, three cards show what is left to decide, prove and ' +
+              'review on the way to the release.',
           },
         ],
       },
       {
         id: 'ablauf',
+        group: 'start',
         heading: 'Workflow',
         blocks: [
           {
             type: 'p',
-            text: 'Every assessment follows the same order.',
+            text: 'Choose “Project”, “New assessment”. There you assess your own system, open an example or an existing file. Every assessment follows the same order.',
           },
           {
             type: 'steps',
@@ -1601,11 +1848,19 @@ export default {
               },
               {
                 lead: 'Manage measures:',
-                text: 'Track status and deadlines in the “Measures register”.',
+                text: 'Track status, deadlines and evidence in the “Measures register”.',
+              },
+              {
+                lead: 'Decide:',
+                text: 'Under “Decision & release”, decide on high and critical residual risks and on the release.',
               },
               {
                 lead: 'Export:',
                 text: 'Create reports and data exports under “Exports & reports”.',
+              },
+              {
+                lead: 'Keep current:',
+                text: 'Report changes to the system under “Review”.',
               },
             ],
           },
@@ -1640,11 +1895,12 @@ export default {
       },
       {
         id: 'ablauf-risiko',
+        group: 'workflow',
         heading: 'AI Risk Check',
         blocks: [
           {
             type: 'p',
-            text: 'The AI Risk Check takes you through three views, from the threats to the comparison.',
+            text: 'The AI Risk Check takes you through four views, from the threats to the comparison.',
           },
           {
             type: 'steps',
@@ -1658,6 +1914,10 @@ export default {
                 text: 'key figures and the risk matrix for inherent risk and residual risk across all relevant threats.',
               },
               {
+                lead: 'Threat chains:',
+                text: 'links between the relevant threats and starting points where one measure can counter several threats.',
+              },
+              {
                 lead: 'Comparison:',
                 text: 'changes against a comparison baseline.',
               },
@@ -1669,7 +1929,7 @@ export default {
             items: [
               {
                 lead: 'Preselection:',
-                text: 'The system type from System info determines which threats are recommended.',
+                text: 'The system profile in System info determines which threats are recommended.',
               },
               {
                 lead: 'Not relevant:',
@@ -1681,7 +1941,7 @@ export default {
               },
               {
                 lead: 'Measures:',
-                text: 'Plan measures, optionally from the catalog recommendations.',
+                text: 'One click plans a catalog recommendation for the threat. “Create as measure” adds it to the Measures register.',
               },
             ],
           },
@@ -1704,6 +1964,7 @@ export default {
       },
       {
         id: 'ablauf-kivo',
+        group: 'workflow',
         heading: 'EU AI Act Check',
         blocks: [
           {
@@ -1752,6 +2013,7 @@ export default {
       },
       {
         id: 'ablauf-dsgvo',
+        group: 'workflow',
         heading: 'GDPR Check',
         blocks: [
           {
@@ -1784,10 +2046,10 @@ export default {
               'Data categories & sensitivity',
               'Legal bases',
               'Data subject rights',
-              'Safeguards & technical and organizational measures',
-              'Processing & transfers',
+              'Technical and organizational measures',
+              'Processing agreements & transfers',
               'DPIA obligation & threshold assessment',
-              'Notification obligations',
+              'Breach notification',
               'Accountability & documentation',
             ],
           },
@@ -1809,6 +2071,7 @@ export default {
       },
       {
         id: 'ablauf-massnahmen',
+        group: 'workflow',
         heading: 'Measures register',
         blocks: [
           {
@@ -1820,7 +2083,11 @@ export default {
             items: [
               {
                 lead: 'Status:',
-                text: 'planned, in progress, implemented, verified effective, rejected or risk accepted.',
+                text: 'planned, in progress, implemented, verified effective, deferred, rejected or risk accepted.',
+              },
+              {
+                lead: 'Evidence:',
+                text: 'A measure counts as proven as long as its last check was effective and the evidence is valid. The order “Largest reduction first” shows which checks matter most.',
               },
               { lead: 'Deadlines:', text: 'Overdue measures are highlighted.' },
               {
@@ -1832,7 +2099,90 @@ export default {
         ],
       },
       {
+        id: 'ablauf-freigabe',
+        group: 'workflow',
+        heading: 'Decision & release',
+        blocks: [
+          {
+            type: 'p',
+            text: 'High and critical residual risks need a decision with a name and a date. After that, you decide on the release of the system.',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Decide:',
+                text: 'accept the risk, plan a further measure or restrict the use, for twelve months at most.',
+              },
+              {
+                lead: 'Release:',
+                text: 'the “Release” tab lists the conditions and leads to each open one.',
+              },
+              {
+                lead: 'Release note:',
+                text: 'it records who decided and when, and can be downloaded as HTML or text, also under “Exports & reports”. It is not a signature.',
+              },
+              {
+                lead: 'Renew:',
+                text: 'if something changes afterwards, the notice names the areas that changed, and you renew the release. A change to the system profile counts as well.',
+              },
+            ],
+          },
+          { type: 'h4', text: 'What the release requires' },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Always required:',
+                text: 'complete required details, all threats decided and assessed, high and critical residual risks decided, the EU AI Act Check and the GDPR Check completed. A lowered residual risk that rests on an ineffective measure, a prohibited practice or a running review blocks the release.',
+              },
+              {
+                lead: 'With conditions:',
+                text: 'a release is also possible while implemented measures for lowered residual risks, evidence of their effectiveness or fulfilled obligations of the EU AI Act that already apply are missing, or while the GDPR Check names open evidence, an open DPIA review or a gap of high priority.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ablauf-ueberpruefung',
+        group: 'workflow',
+        heading: 'Review',
+        blocks: [
+          {
+            type: 'p',
+            text: 'Under “Review” you report what has changed in the system. Based on fixed rules, riskfant names what needs another look.',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Occasions:',
+                text: 'a change of model or provider, a new tool, a new data source, an extended architecture, a new user group, a new purpose, a security incident or a new threat catalog. If only the date has come, start a regular review.',
+              },
+              {
+                lead: 'Scope:',
+                text: 'take out what is not affected and record the reason.',
+              },
+              {
+                lead: 'Check:',
+                text: 'open each place, check your entries and tick the point off. Risk values never change on their own.',
+              },
+              {
+                lead: 'Completion:',
+                text: 'no release is possible until the review is complete, and affected evidence is due for renewal.',
+              },
+              {
+                lead: 'Further change:',
+                text: 'it can be reported while a review is running, its points are added. A review that was not needed is discarded with a reason.',
+              },
+            ],
+          },
+        ],
+      },
+      {
         id: 'ablauf-portfolio',
+        group: 'workflow',
         heading: 'Portfolio',
         blocks: [
           {
@@ -1872,7 +2222,7 @@ export default {
           { type: 'h4', text: 'Per assessment' },
           {
             type: 'p',
-            text: 'The menu of a row offers rename, export project file, export assessment package, save working file as or unlink the working file, and delete.',
+            text: 'The menu of a row offers open, rename, duplicate, export project file, export assessment package, save working file as or unlink the working file, and delete.',
           },
           {
             type: 'ul',
@@ -1883,7 +2233,7 @@ export default {
               },
               {
                 lead: 'Customization:',
-                text: 'creates portfolio profiles with additional measures, assessment notes and a risk model preset and assigns them to assessments.',
+                text: 'creates portfolio profiles with additional measures, assessment notes and a risk model and assigns them to assessments.',
               },
             ],
           },
@@ -1891,6 +2241,7 @@ export default {
       },
       {
         id: 'speichern',
+        group: 'data',
         heading: 'Saving and backing up',
         blocks: [
           {
@@ -1906,6 +2257,10 @@ export default {
               '{product} saves every change automatically in the browser; the header shows the storage status. ' +
               'This state is tied to the browser profile and device and is neither a portable file nor a ' +
               'named version.',
+          },
+          {
+            type: 'p',
+            text: 'Input in a form under “Management” counts only once you record or save it. If some is still open, the browser asks before the page is closed or reloaded.',
           },
           { type: 'h4', text: 'Backing up permanently' },
           {
@@ -1929,7 +2284,7 @@ export default {
               },
               {
                 lead: "Set up and use the MCP server:",
-                text: "explains step by step what the riskfant MCP server does, how to connect it to an AI tool, how proposals are drafted and how you open, check and adopt them. The guide also opens in the dialog \"Open AI proposals\" under \"How is this file created?\".",
+                text: "explains step by step what the riskfant MCP server does, how to connect it to an AI tool, how proposals are drafted and how you open, check and adopt them. The guide also opens in the dialog “Open AI proposals” under “How is this file created?”.",
               },
               {
                 lead: 'Back up & restore:',
@@ -1961,6 +2316,7 @@ export default {
       },
       {
         id: 'versionen',
+        group: 'data',
         heading: 'Saving versions',
         blocks: [
           {
@@ -1985,6 +2341,7 @@ export default {
       },
       {
         id: 'exportieren',
+        group: 'data',
         heading: 'Exporting',
         blocks: [
           {
@@ -1996,11 +2353,15 @@ export default {
             items: [
               {
                 lead: 'Reports:',
-                text: 'document the state of your assessment for review, approval and evidence.',
+                text: 'reflect what the assessment contains. Areas that were not used are not mentioned.',
+              },
+              {
+                lead: 'Select contents:',
+                text: 'shows the chapters that exist in this assessment; you take out what should not be in the report. Cover, table of contents and document information are always included. The download buttons always create the complete report.',
               },
               {
                 lead: 'Machine-readable exports:',
-                text: 'serve backup, re-import or handover to other systems.',
+                text: 'serve backup, re-import or handover to other systems. Project file, full export and full backup are always complete.',
               },
             ],
           },
@@ -2082,21 +2443,26 @@ export default {
         a: [
           {
             type: 'p',
-            text: 'By deleting the browser site data for the application.',
+            text: 'With “Data inventory & deletion” in the “Project” menu.',
           },
           {
             type: 'ul',
             items: [
               {
-                lead: 'Delete automatically saved state:',
-                text: 'removes the current working state from the browser, in the “Project” menu.',
+                lead: 'Data inventory & deletion:',
+                text: 'shows the data of this application in this browser and deletes it after confirmation, including the local backup copies.',
               },
-              { lead: 'Data Inventory & Deletion:', text: 'shows what is stored.' },
               {
-                lead: 'All local data:',
-                text:
-                  'Delete the browser site data for the application file or its origin. Afterwards ' +
-                  '{product} starts without the previous working state.',
+                lead: 'Delete automatically saved state:',
+                text: 'only replaces the open assessment with an empty one.',
+              },
+              {
+                lead: 'Site data of the browser:',
+                text: 'Deleting it also removes the whole state from the browser.',
+              },
+              {
+                lead: 'Files:',
+                text: 'Downloaded files and working files are kept; you delete those yourself.',
               },
             ],
           },
@@ -2166,17 +2532,17 @@ export default {
       {
         id: 'risikomodell-projekt',
         category: 'AI Risk Check',
-        q: 'Can a project use a different risk model?',
+        q: 'Can an assessment use a different risk model?',
         a: [
           {
             type: 'p',
             text:
-              'Yes, through a reviewed advisor profile, for example with a 3×3 matrix of likelihood to occur ' +
+              'Yes, through a portfolio profile, for example with the 3 × 3 matrix of likelihood to occur ' +
               'and impact.',
           },
           {
             type: 'p',
-            text: 'Assessment, results and help then follow the model of the active project.',
+            text: 'Assessment, results and help then follow the model of the open assessment. You create profiles in the “Portfolio” under “Customization”.',
           },
         ],
       },
@@ -2202,7 +2568,69 @@ export default {
               },
               {
                 lead: 'Active catalog:',
-                text: 'shows in System info whether a limit applies and how own catalogs are stored.',
+                text: 'shows in System info the date of the catalog, the number of custom threats and how your own catalogs are stored.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'entscheidung-wieder-offen',
+        category: 'Decision & release',
+        q: 'Why is a decided risk open again?',
+        a: [
+          {
+            type: 'p',
+            text: 'A decision applies until its date and to the risk value it was made for. When the date has passed, the value or the risk model has changed or the chosen further measure was rejected or deferred, decide again. The earlier decision stays in the history.',
+          },
+        ],
+      },
+      {
+        id: 'freigabe-gesperrt',
+        category: 'Decision & release',
+        q: 'Why can I not release the system?',
+        a: [
+          {
+            type: 'p',
+            text: '“Conditions for the release” shows what is still open and leads you there. Some conditions are always required, others allow a release with conditions; the section “Decision & release” of this help says which.',
+          },
+        ],
+      },
+      {
+        id: 'aenderung-melden',
+        category: 'Decision & release',
+        q: 'What is to be done after an incident or a change of model?',
+        a: [
+          {
+            type: 'p',
+            text: 'Report the change under “Review”. {product} names the ratings, evidence and legal points that need another look. After completing it, you renew the release.',
+          },
+        ],
+      },
+      {
+        id: 'freigabe-in-berichten',
+        category: 'Decision & release',
+        q: 'Where are decisions, evidence and the release?',
+        a: [
+          {
+            type: 'p',
+            text: 'As soon as something is recorded, in these places:',
+          },
+          {
+            type: 'ul',
+            items: [
+              {
+                lead: 'Reports of the AI Risk Check:',
+                text: 'chapters on decisions, evidence, release and reviews as PDF, Word and Excel. The reports of the other two checks state the status of the release.',
+              },
+              { lead: 'Release note:', text: 'decisions on residual risks and the release.' },
+              {
+                lead: 'Measures register:',
+                text: 'evidence of effectiveness, also in its CSV file.',
+              },
+              {
+                lead: 'Project file, full export, assessment package and full backup:',
+                text: 'all details for reading them back in.',
               },
             ],
           },
@@ -2223,6 +2651,7 @@ export default {
               'Load an earlier project file.',
               { text: 'Load a full export.' },
               'Capture the current state as the baseline.',
+              'Save a version; its state is captured as the baseline.',
             ],
           },
           {
@@ -2324,7 +2753,7 @@ export default {
           },
           {
             type: 'note',
-            text: '“Result & obligations” lists obligations that do not apply yet as preparation.',
+            text: '“Result & obligations” lists obligations that do not apply yet as preparation. For legacy systems, the transition rule of Art. 111(2) appears instead of a date.',
           },
         ],
       },
@@ -2449,6 +2878,17 @@ export default {
         ],
       },
       {
+        id: 'bereich-fehlt-im-bericht',
+        category: 'Exports',
+        q: 'Why is an area missing in the report?',
+        a: [
+          {
+            type: 'p',
+            text: 'A report contains only what is recorded in the assessment. It does not mention an area you have not used. If you have selected contents, the chapters you took out are missing as well; the document information then names the ones included.',
+          },
+        ],
+      },
+      {
         id: 'nachweispaket-word',
         category: 'Exports',
         q: 'What is the evidence package, and when do I use the Word report instead of PDF?',
@@ -2465,8 +2905,12 @@ export default {
               {
                 lead: 'Contents of the evidence package:',
                 text:
-                  'PDF and Excel reports, the machine-readable state of the assessment, a checksum manifest ' +
-                  'and provenance details (application and catalog version).',
+                  'PDF and Excel report for every check that was used, the machine-readable state of the assessment, ' +
+                  'a checksum manifest and provenance details (application and catalog version).',
+              },
+              {
+                lead: 'Selection:',
+                text: 'Reports and chapters can be taken out. The machine-readable state always contains the entire assessment; keep this in mind before you pass it on.',
               },
               {
                 lead: 'One state for everything:',
@@ -2476,7 +2920,7 @@ export default {
               },
               {
                 lead: 'Word report:',
-                text: 'suits cases where a reviewer expects comments directly in the document.',
+                text: 'contains the same chapters as the PDF reports and suits cases where a reviewer expects comments directly in the document.',
               },
             ],
           },
@@ -2504,6 +2948,48 @@ export default {
     ],
 
     glossary: [
+      {
+        id: 'auflage',
+        term: 'Condition of a release',
+        definition:
+          'Term under which a system may be used although evidence is missing or obligations are open. It is part of the release note.',
+      },
+      {
+        id: 'eu-ki-vo',
+        term: 'EU AI Act',
+        definition:
+          'Regulation (EU) 2024/1689 on artificial intelligence.',
+      },
+      {
+        id: 'entscheidung',
+        term: 'Decision on a residual risk',
+        definition:
+          'A named, time-limited decision on a high or critical residual risk: accept the risk, plan a further measure or restrict the use.',
+      },
+      {
+        id: 'freigabevermerk',
+        term: 'Release and release note',
+        definition:
+          'The release is the decision on the use of the system: released, released with conditions or not released. The release note records it with person, date and basis. It is not a signature.',
+      },
+      {
+        id: 'nachweis',
+        term: 'Evidence of effectiveness',
+        definition:
+          'Recorded check of an implemented measure: who checked it, when and how, with which result, where the evidence is kept and how long it is valid.',
+      },
+      {
+        id: 'ueberpruefung',
+        term: 'Review',
+        definition:
+          'Targeted check after a change to the system or on the planned date.',
+      },
+      {
+        id: 'wirkungskette',
+        term: 'Threat chain',
+        definition:
+          'Links between threats in which one enables the next. Which links there are and how strong they are is a judgment of the threat catalog. A threat enables another one indirectly if the path runs via one or more others.',
+      },
       {
         id: 'abweichung',
         term: 'Difference',
@@ -2683,8 +3169,7 @@ export default {
         id: 'lizenzbedingungen',
         term: 'License (Apache 2.0)',
         definition:
-          'Terms of use of the application. You accept them on first launch; the accepted version is ' +
-          'available under “Legal information”.',
+          'Terms of use of the application. You find them under “Legal information”.',
       },
       {
         id: 'massnahme',
@@ -2711,7 +3196,7 @@ export default {
         id: 'nachweispaket',
         term: 'Evidence package',
         definition:
-          'Verifiable ZIP archive with a PDF and an Excel report per module, the machine-readable state of ' +
+          'Verifiable ZIP archive with a PDF and an Excel report for every check that was used, the machine-readable state of ' +
           'the assessment, a checksum manifest for every file and provenance details (application, catalog ' +
           'version).',
       },
@@ -2739,9 +3224,9 @@ export default {
       },
       {
         id: 'projekt-risikomodell',
-        term: 'Project-specific risk model',
+        term: 'Risk model of an assessment',
         definition:
-          'A reviewed, versioned advisor profile can assign an approved risk model to a project that ' +
+          'A portfolio profile can assign an approved risk model to an assessment that ' +
           'differs from the standard model. Changing the model after the assessment has started is ' +
           'prevented to avoid misinterpretation.',
       },
@@ -2803,8 +3288,8 @@ export default {
         id: 'systemakte',
         term: 'System profile',
         definition:
-          'Shared basis of all modules with “System overview” and “System info”. The details of the system ' +
-          'profile appear in every report.',
+          'Shared basis of all modules with “System overview” and “System info”. The system type, ' +
+          'user group and deployment phase shown in the reports follow from the system profile.',
       },
       {
         id: 'verantwortlicher-auftragsverarbeiter',
@@ -2845,7 +3330,7 @@ export default {
         id: 'word-bericht',
         term: 'Word report',
         definition:
-          'Editable counterpart to the PDF report for further drafting and comments; modules and output ' +
+          'Editable counterpart to the PDF report for further drafting and comments; contents and output ' +
           'language can be selected.',
       },
       {

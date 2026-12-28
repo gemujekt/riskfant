@@ -72,9 +72,11 @@ function moduleHasData(m, ctx) {
   });
 }
 // Exports of a module without data are marked like the comparison report without a baseline; a
-// cross-module export only when no module has data yet. Backups and imports are never marked.
+// cross-module export only when no module has data yet. Backups and imports are never marked, nor cards
+// that say themselves what is missing.
+const SELF_EXPLAINED = ['tr-compare', 'tr-chain', 'cross-release-note'];
 function emptyNote(c, ctx) {
-  if (c.audience === 'import' || c.audience === 'sicherung' || c.id === 'tr-compare') return null;
+  if (['import', 'sicherung'].includes(c.audience) || SELF_EXPLAINED.includes(c.id)) return null;
   const mods = ['threatAnalysis', 'euAiAct', 'dsgvo'];
   if (c.module === 'cross')
     return mods.some((m) => moduleHasData(m, ctx)) ? null : t('v2.views.exports.noDataAny');

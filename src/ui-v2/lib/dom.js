@@ -1,7 +1,9 @@
 import { css } from './css.js';
 import { locale } from './lang.js';
 import { emptyText } from './empty.js';
+import { localDate } from '../../core/calendar.js';
 import { createVerbatimGuard } from '../../core/verbatim-text.js';
+import { isCalendarDay } from '../../utils/calendar-day.js';
 import {
   INTERFACE_DASH,
   MIDDLE_DOT_SEPARATOR,
@@ -35,6 +37,10 @@ export function h(tag, attrs = {}, ...kids) {
     else el.setAttribute(k, v === true ? '' : TEXT_ATTRS.has(k) ? noDots(String(v)) : String(v));
   }
   append(el, kids);
+  // The closed selection field takes the width of its longest entry (components.css), so it does not
+  // change with the choice.
+  if (tag === 'select')
+    el.dataset.longest = [...el.options].reduce((a, o) => (o.text.length > a.length ? o.text : a), '');
   return el;
 }
 
@@ -115,21 +121,29 @@ const germanText = (s) =>
 const GERMAN_BEFORE_DATE =
   /(?:^|[\s(„"'])(vom|am|bis|seit|ab|zum|zur|Stand:?|ab dem|spätestens)\s+$/i;
 const germanBefore = (str, off) => GERMAN_BEFORE_DATE.test(str.slice(Math.max(0, off - 24), off));
+// One formatter for each language: the rules run over every text of the open assessment, and a
+// formatter for each date in them can use up the memory of the tab. It reads the day in UTC, because
+// a kept formatter also keeps its time zone when the zone of the computer changes.
+const mediumDates = new Map();
+function mediumDate(loc) {
+  if (!mediumDates.has(loc))
+    mediumDates.set(loc, new Intl.DateTimeFormat(loc, { dateStyle: 'medium', timeZone: 'UTC' }));
+  return mediumDates.get(loc);
+}
 function keepUnits(s, appLocale) {
   // A date inside a text reads in the language of that text. German free text (own data,
   // example evidence) keeps the German date format in the English interface.
   const en = appLocale.startsWith('en');
   const textLocale = en && germanText(s) ? 'de-DE' : appLocale;
   const localeAt = (str, off) => (en && germanBefore(str, off) ? 'de-DE' : textLocale);
-  const asDate = (loc, y, mo, d) =>
-    new Intl.DateTimeFormat(loc, { dateStyle: 'medium' }).format(
-      new Date(`${y}-${mo}-${d}T12:00:00`),
-    );
-  let out = s.replace(ISO_DATE, (m, y, mo, d, off, str) => asDate(localeAt(str, off), y, mo, d));
+  // A day the calendar does not have ("2026-31-12") is no date and stays as written.
+  const asDate = (loc, y, mo, d, written) =>
+    isCalendarDay(+y, +mo, +d) ? mediumDate(loc).format(Date.UTC(+y, +mo - 1, +d)) : written;
+  let out = s.replace(ISO_DATE, (m, y, mo, d, off, str) => asDate(localeAt(str, off), y, mo, d, m));
   // German dates in English data (07.10.2026) read in the English date format of the interface.
   if (textLocale.startsWith('en')) {
     out = out.replace(DE_DATE, (m, d, mo, y, off, str) =>
-      germanBefore(str, off) ? m : asDate(textLocale, y, mo, d),
+      germanBefore(str, off) ? m : asDate(textLocale, y, mo, d, m),
     );
     out = out.replace(EN_DAY_FIRST, (m, d, mo, y, off, str) =>
       germanBefore(str, off) ? m : `${mo} ${Number(d)}, ${y}`,
@@ -292,7 +306,7 @@ export function icon(name, size = 16, cls = '') {
 
 export const fmtDate = (iso, opts = { dateStyle: 'medium' }) => {
   if (!iso) return emptyText('date');
-  const d = new Date(iso);
+  const d = localDate(iso);
   return Number.isNaN(d.getTime())
     ? String(iso)
     : // date and time stay on one line ("04.08.2026, 12:00")

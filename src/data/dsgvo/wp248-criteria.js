@@ -201,15 +201,11 @@ export const ART35_HARD_TRIGGERS = [
     descriptionKey: 'gdpr.art35.3c',
     description: 'Systematische umfangreiche Überwachung öffentlich zugänglicher Bereiche.',
     /**
-     * Check: systematic monitoring (C3) AND large scale (C5 or large-scale)
-     * AND a publicly accessible area.
+     * Check: systematic monitoring (C3) of publicly accessible areas on a large scale. The question
+     * behind the flag (dsfa-3b) asks for the large scale itself, so no other answer is needed.
      */
     condition(criteria, flags) {
-      return (
-        criteria.has('C3') &&
-        (criteria.has('C5') || flags.has('large-scale')) &&
-        flags.has('public-area-monitoring')
-      );
+      return criteria.has('C3') && flags.has('public-area-monitoring');
     },
   },
 ];

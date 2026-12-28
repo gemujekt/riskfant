@@ -2,60 +2,29 @@
  * @file export/docx-report-build.js
  * @module export/docx-report-build
  *
- * Browser orchestrator that renders the live assessment into Word
- * (.docx) reports, VISUALLY MATCHING the jsPDF reports in `pdf-report.js`.
+ * Word (.docx) reports of the live assessment: the editable counterpart of the PDF reports.
  *
- * This module is the Word counterpart of `pdf-report.js`: it does NOT
- * recompute risk. It consumes the same authoritative export models the
- * PDF/XLSX consume (`buildThreatExportMatrix` records, `buildAiActModel`,
- * `buildGdprRows` + `buildGdprDsfaModel(...).dpia`) and lays them out over the
- * dependency-free OOXML writer in `docx-lite.js` (which itself stores the ZIP
- * via `zip-store.js`). No new dependency is added to the bundle.
+ * Nothing is rated here. The reports read the same models as PDF and Excel (`buildAnalysisV2Model`,
+ * `buildPublicThreatExportMatrix`, `buildAiActModel`, `buildGdprRows`, `buildGdprDsfaModel`,
+ * `reportChapters`) and lay them out with the dependency-free OOXML writer in `docx-lite.js`.
  *
- * Composability: `buildDocxReports({ modules, mode, lang, now })` returns an
- * array of `{ id, filename, bytes }`. `mode:'combined'` yields ONE document
- * spanning the selected modules (with a real, updatable Word table of contents
- * when more than one module is present); `mode:'per-module'` yields N documents
- * (one per module), mirroring the two separate PDF export buttons.
+ * Contents: every module has the chapters of `report-sections.js`. A chapter is written when the
+ * module holds something for it (`present...Sections()` of the PDF reports, so that all formats and
+ * the selection dialog agree) and the user did not leave it out. What was not used is not mentioned;
+ * tables have no column without a value. Cover, table of contents, document information and legal
+ * notice belong to every document; the document information names the chapters of a selection.
  *
- * Visual parity (taken 1:1 from the PDF reports):
- *   - Cover: the EXECUTIVE masthead (white masthead + hairline + wordmark
- *     + report title + muted date line + system-metadata layout table) - NOT a
- *     solid accent band.
- *   - Headings: H1 = "N. Title" at the PDF 12 pt scale with the section-title
- *     accent rule; H2 sub-headings at 10 pt; using the `docx-lite` Heading1-3
- *     styles (Arial, ink #1A1A18).
- *   - Tables: light accent-tinted header (#F3E2DB) + dark bold ink text (#1A1A18) +
- *     thin grid (#D5DCE8) + zebra (#F8FAFD) - the PDF's `pdfTableHeadStyles`
- *     look, NOT a loud solid-accent header. Header cells are passed as objects
- *     so the writer applies the PDF header fill/ink instead of its own default.
- *   - Risk-cell colouring: the THREE distinct PDF palettes are preserved and
- *     never collapsed - `ANALYSIS_RISK_*` (threat bands), `AI_ACT_RISK_*` (EU
- *     AI Act classification cell), and `riskColor()` (single indicators).
+ * `buildDocxReports({ modules, sections, mode, lang, now })` returns `{ id, filename, bytes }[]`:
+ * one document with all modules (`mode: 'combined'`) or one per module (`mode: 'per-module'`).
  *
- * Report language: every emitted heading, table header, label, value and the
- * DSGVO DSFA verdict are rendered in the REPORT language (`lang`), independent
- * of the current UI language - exactly like the PDF's `tPdf`/`_l` pattern. Each
- * user-facing literal is resolved with `tFor(key, lang)` so it binds to the
- * REPORT language, never the UI language. The DSFA verdict + reason + WP248
- * criteria are resolved locally in the report language (see `dpiaVerdictLabel`
- * / `gdprDsfaVerdictFor` / `wp248CriterionLabel`) because the PDF's own
- * `dpiaStatusLabel` / `localizedDpiaExplanation` bind to the UI locale and
- * would mix languages here. The document `w:lang` is set to the report language
- * too (de-DE / en-US). The substantive table CONTENT is in the report language
- * as well: `buildCtx` threads `lang` into the shared model builders
- * (`buildThreatExportMatrix`/`buildPublicThreatExportMatrix` via `language`,
- * `buildAiActModel` and `buildGdprRows` via `lang`), so threat/EU-AI-Act/DSGVO
- * rows do not fall back to the UI language.
+ * Language: every text is resolved in the report language (`tFor(key, lang)`), never in the language
+ * of the interface. The models shared with the PDF reports read it from `setPdfLangCtx`.
  *
- * Determinism: callers thread `now` (Date) through to `writeDocxBytes`, which
- * flows it into the core-properties timestamp AND the STORED-ZIP DOS time. The
- * production click path is intentionally wall-clock (a fresh `exportDate` per
- * `buildCombinedAssessmentPayload()`); byte-stable output requires an explicit
- * `now` and a fixed TZ. No wall-clock is read inside any block builder here.
+ * Determinism: `now` flows into the core properties and the ZIP time. Without it the export date of
+ * the combined payload applies.
  *
- * @see ./docx-lite.js          writer + builder (createDoc/writeDocxBytes)
- * @see ./pdf-report.js         visual reference (palettes, cover, headings)
+ * @see ./docx-lite.js            writer and builder
+ * @see ./docx-report-blocks.js   notes, tables and shared chapters
  */
 
 import {
@@ -64,8 +33,21 @@ import {
   START_DATE_OPEN_LABELS,
   START_DATE_OPEN_STATUS,
 } from '../data/eu-ai-act/annex-iii-exception-start.js';
+import { SCOPE_OPEN_LABELS, scopeOpenNote } from '../data/eu-ai-act/section-b-scope.js';
+import { transitionStatement } from '../data/eu-ai-act/transition-rule.js';
+import { catalogLicenseTextKey } from './catalog-license.js';
 import { exportFileLabel } from './export-file-names.js';
 import { createDoc, writeDocxBytes, DOCX_MIME_TYPE } from './docx-lite.js';
+import {
+  INK,
+  KEY_FILL,
+  MUTED,
+  headerCells,
+  writeFacts,
+  writeReportChapter,
+  writeTable,
+  writeText,
+} from './docx-report-blocks.js';
 import {
   flushExportState,
   downloadBlob,
@@ -74,28 +56,36 @@ import {
 } from './utils.js';
 import { buildCombinedAssessmentPayload } from '../core/analysis-state-adapter.js';
 import { buildPublicThreatExportMatrix } from './threat-risk-matrix.js';
+import { projectMeasureReportForDisclosure } from './measure-public-projection.js';
 import {
-  projectMeasureReportForDisclosure,
-  resolvePublicMeasureDisclosure,
-} from './measure-public-projection.js';
-import {
-  buildMeasureScopeMetadataRows,
   buildModuleMeasureReport,
   buildUnlinkedMeasureReport,
   measureOriginLabel,
-  measureOwnerRoleLabel,
   measurePriorityLabel,
-  measureReportText,
   measureStatusLabel,
   resolveMeasureExportItems,
   unlinkedMeasuresTitle,
 } from './measure-report-tabular.js';
-import { buildAiActModel } from './xlsx/eu-ai-act-workbook.js';
+import { buildAiActModel, openFactLabels } from './xlsx/eu-ai-act-workbook.js';
 import {
   aiActReviewReasonsLabel,
   aiActTokenLabel,
   localizeAiActArticleRef,
+  requirementEffectText,
 } from './xlsx/eu-ai-act-labels.js';
+import { localizeLegalSource } from './pdf/v3/lexicon.js';
+import {
+  presentAiActSections,
+  presentAnalysisSections,
+  presentGdprSections,
+} from './pdf/v3/index.js';
+import { certificationNames, docInfoIdentifierRows, tFor3 } from './pdf/v3/shared.js';
+import { buildAnalysisV2Model } from './pdf/report-analysis-v2.js';
+import { buildGdprV2Model } from './pdf/report-gdpr-v2.js';
+import { getSystemData, setPdfLangCtx } from './pdf/report-shared.js';
+import { chosenSectionsText, isUsed, sectionLabel, writtenSections } from './report-sections.js';
+import { reportChapters } from './report-chapters.js';
+import { decisionsText, releaseRows, releaseSummary } from './release-summary.js';
 import { resolveNettoPlausibilityFindings } from '../measures/netto-plausibility-notice.js';
 import {
   countReductionOnlyPlanned,
@@ -103,29 +93,50 @@ import {
 } from '../measures/netto-plausibility.js';
 import { getState } from '../core/state.js';
 import { readRuntimeCustomThreats } from '../core/threat-runtime-state.js';
-import { buildFriaReportSection } from '../data/eu-ai-act/fria.js';
-import { buildGdprActionRows, buildGdprDsfaModel, buildGdprRows } from './xlsx/gdpr-workbook.js';
+import { resolveFriaStart } from '../data/eu-ai-act/high-risk-start.js';
+import {
+  DORA_EVIDENCE_LABEL_DE,
+  DORA_PANEL_I18N,
+  DORA_TOPIC_DE,
+  pickDoraLang,
+  reportedDoraTopics,
+} from '../data/crosswalk/aiact-dora.js';
+import {
+  buildGdprActionRows,
+  buildGdprDsfaModel,
+  buildGdprKeyFigureRows,
+  buildGdprRows,
+} from './xlsx/gdpr-workbook.js';
 import { gdprCheckpointLabelKey } from './gdpr-findings.js';
 import { localizeDsgvoArticleRef } from '../data/dsgvo/article-ref-i18n.js';
-import { WP248 } from '../data/dsgvo/wp248-criteria.js';
+import { resolveGdprLegalStatus, toGdprLegalCalendarDate } from '../data/dsgvo/legal-status.js';
+import {
+  WP248,
+  WP248_DSFA_RECOMMEND,
+  WP248_DSFA_THRESHOLD,
+} from '../data/dsgvo/wp248-criteria.js';
+import { localizeRopaField } from '../services/gdpr-ropa.js';
 import { brandName, brandPdfConfig } from '../brand/brand-loader.js';
 import { confidentialityLabel } from './pdf/report-v2-shared.js';
 import { getLogoSvg, svgToPng, parseSvgDimensions } from './pdf-report.js';
 import { gdprDsfaVerdictFor } from './gdpr-dsfa-verdict.js';
+import { gdprRequirementStateLabel, gdprRiskRowLabel } from './gdpr-completion-text.js';
 import { tFor, getCurrentLanguage } from '../core/i18n.js';
-import { verificationCode } from './provenance-labels.js';
-import { getActiveRiskModel } from '../data/risk-model/index.js';
+import { contentVersionText, riskModelDisplayName, verificationCode } from './provenance-labels.js';
+import { getActiveRiskModel, getRiskBands, resolveBandLabel } from '../data/risk-model/index.js';
+import { bandRanges } from '../data/risk-model/evaluation.js';
+import { scoreBreakdownExportText, scoreFormulaExportText } from './risk-axis-text.js';
 import { buildRiskMatrixViewModel, buildRiskLegend } from './diagram-svg.js';
 import {
   getCatalog,
   numberFromStableThreatId,
-  readPlannedItems,
   readRelevant,
   stableThreatIdFromNumber,
 } from '../data/threats/index.js';
 import { buildMatrixItem } from '../services/threat-assessment-status.js';
 import { exportEmptyValue, formatExportDay } from './export-text-rules.js';
 import { readSystemData } from '../core/system-data.js';
+import { systemProfileReportRows } from './system-profile-export.js';
 import { legalSourceVersionLabel, provenanceStateLabel } from './legal-source-text.js';
 import { formatAiActPdfPublicStatus } from './pdf/report-aiact-public-details.js';
 import { localizedMeasureTitle, resolvePlannedMeasureText } from './catalog-measure-text.js';
@@ -137,11 +148,13 @@ import {
 } from './reference-evidence-view.js';
 
 // ---------------------------------------------------------------------------
-// Module identity. The dialog (step5-docx-export-actions.js) imports this list
-// to render the module checkboxes; the order here is the document section order.
+// Module identity; the order here is the order in the document.
 // ---------------------------------------------------------------------------
 /** @type {ReadonlyArray<'analysis'|'aiact'|'dsgvo'>} */
 export const DOCX_MODULES = Object.freeze(['analysis', 'aiact', 'dsgvo']);
+
+/** Name of the module in the shared chapter list (report-sections.js). */
+const REPORT_OF = Object.freeze({ analysis: 'analysis', aiact: 'aiact', dsgvo: 'gdpr' });
 
 // ---------------------------------------------------------------------------
 // Visual-parity palettes (hex, bare RRGGBB for OOXML w:shd / w:color).
@@ -209,17 +222,8 @@ const DPIA_STATUS_COLOR = Object.freeze({
   'in-place': '2E6E46',
 });
 
-// PDF table-header parity: light accent-tinted fill + dark bold ink (pdfTableHeadStyles).
-// The writer's default header already uses this; header cells are still passed as
-// objects so the fill/ink is explicit and stable across writer refactors.
-const TABLE_HEADER_FILL = 'F3E2DB'; // accent mixed 16% into white (as in the PDF)
-const KV_KEY_FILL = 'F1F5F9'; // key column panel (slate-100), matches the writer's key cells
-const INK = '1A1A18'; // PDF headerTextColor [26,26,24]
-const MUTED = '6E6E6E'; // PDF date/secondary grey [110,110,110]
-const REASON_GREY = '505050'; // PDF secondary body grey [80,80,80]
-
-// Provenance line constant - mirrors the PDF REPORT_VERSION (template revision).
-const DOCX_REPORT_VERSION = '2.0.0';
+// Template revision, printed on the cover and next to the legal notice.
+const DOCX_REPORT_VERSION = '2.1.0';
 
 // ---------------------------------------------------------------------------
 // i18n helpers.
@@ -227,11 +231,10 @@ const DOCX_REPORT_VERSION = '2.0.0';
 // Every user-facing literal in this module is an i18n key resolved through
 // `tFor(key, lang)`, which returns the string in the REPORT language (`lang`),
 // independent of the current UI language - exactly like the PDF's `tPdf`/`_l`
-// pattern. The orchestrator owns a family of `export.docx.*` content keys; the
-// five concepts the PDF also prints (`pdf.reportType.analysis`,
-// `pdf.reportType.gdpr`, `pdf.aiact.riskClass`, `gdpr.pdf.dpiaContextExplanation`,
-// `gdpr.pdf.assessmentProgressExplanation`) deliberately reuse the EXISTING PDF
-// keys so the DOCX tracks the PDF wording in both report languages. WP248
+// pattern. The orchestrator owns a family of `export.docx.*` content keys;
+// what the PDF also prints reuses the PDF keys (`pdf.v3.*` through pdfText(),
+// `pdf.reportType.*`, `pdf.aiact.riskClass`, `gdpr.pdf.*`), so the DOCX tracks
+// the PDF wording in both report languages. WP248
 // criterion labels (`gdpr.wp.1..9`) and the Art. 35(3) hard-trigger
 // descriptions (`gdpr.art35.3a/3b/3c`) reuse their data-catalog keys too; both
 // key families exist in both report languages.
@@ -243,13 +246,13 @@ function normalizeLang(lang) {
   return getCurrentLanguage?.() === 'en' ? 'en' : 'de';
 }
 
-const dash = (value) => {
-  const text = value == null ? '' : String(value).trim();
-  return text.length ? text : '-';
-};
-
 function boolLabel(value, lang) {
   return tFor(value ? 'export.docx.common.yes' : 'export.docx.common.no', lang);
+}
+
+/** Yes, no, or open while the classification has not decided it (null). */
+function flagLabel(value, lang) {
+  return value === null ? tFor('export.docx.common.open', lang) : boolLabel(value === true, lang);
 }
 
 /** "Obligation title: requirement" of a requirement row; never the internal obligation key. */
@@ -258,33 +261,6 @@ function requirementText(item) {
     .map((v) => String(v || '').trim())
     .filter(Boolean)
     .join(': ');
-}
-
-/** Legal layer, binding effect and category of a requirement row in words (as the workbook). */
-function requirementLayerText(item, lang) {
-  const labels = [
-    aiActTokenLabel('legalLayer', item.legalLayer, lang),
-    aiActTokenLabel('bindingLevel', item.bindingLevel, lang),
-    aiActTokenLabel(
-      'completionLayer',
-      item.startDateOpen ? 'start-date-open' : item.completionLayer,
-      lang,
-    ),
-  ].filter(Boolean);
-  if (item.completionRequired === false)
-    labels.push(
-      lang === 'de'
-        ? 'freiwillig, nicht im Pflichtfortschritt'
-        : 'voluntary, excluded from mandatory progress',
-    );
-  return [...new Set(labels)]
-    .map((label, idx) => (idx === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1)))
-    .join(', ');
-}
-
-/** Review reasons of a requirement row in words (tokens never reach the report). */
-function requirementReasonsText(item, lang) {
-  return aiActReviewReasonsLabel(item.attestationReviewReasons, lang);
 }
 
 function moduleLabel(id, lang) {
@@ -375,327 +351,459 @@ function wp248StatusLabel(status, lang) {
   return tFor('gdpr.open', lang);
 }
 
-// ---------------------------------------------------------------------------
-// TOC labels in the report language. Passed to createDoc so the writer's TOC
-// heading + update hint are not hard-coded English.
-// ---------------------------------------------------------------------------
-function tocLabels(lang) {
-  return {
-    heading: tFor('export.docx.toc.heading', lang),
-    hint: tFor('export.docx.toc.hint', lang),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Table-header helper. Wraps each header label as a cell descriptor carrying
-// the PDF header fill + ink, so the rendered header matches the PDF's
-// light-tint-with-dark-text style instead of a solid accent header.
-// ---------------------------------------------------------------------------
-function headerCells(labels) {
-  return labels.map((text) => ({ text, fill: TABLE_HEADER_FILL, color: INK, bold: true }));
-}
-
-/**
- * Even column-width split across the printable area, honouring relative
- * weights when supplied. Portrait printable ~9865 twips (18 mm margins),
- * landscape ~14600 (the writer normalises whatever we pass to the page width,
- * so weights are sufficient and exact twip totals are not required).
- *
- * @param {number} count    column count
- * @param {number[]} [weights] optional relative weights (length === count)
- * @param {boolean} [landscape]
- * @returns {number[]}
- */
-function deriveWidths(count, weights, landscape) {
-  const total = landscape ? 14600 : 9865;
-  if (Array.isArray(weights) && weights.length === count) {
-    const sum = weights.reduce((a, b) => a + (Number(b) || 0), 0) || count;
-    return weights.map((w) => Math.max(1, Math.round(((Number(w) || 0) / sum) * total)));
-  }
-  return Array.from({ length: count }, () => Math.round(total / count));
-}
-
-/**
- * Readable scope summary of a module's measures: cut-off date, register
- * population and module count. The machine record (policy ID, scope rule,
- * diagnostics JSON) stays in the tabular exports and the evidence package; a
- * Word report is read by people.
- */
-function measureScopeSummaryRows(metadataRows, report, ctx, lang) {
-  const items = Array.isArray(report?.items) ? report.items : [];
-  const asOf = ctx.measureSnapshot?.asOf || report?.scope?.asOf || '';
-  const asOfDay = formatExportDay(asOf, lang);
-  const sourceCount = Array.isArray(ctx.measureSnapshot?.items)
-    ? ctx.measureSnapshot.items.length
-    : Number(report?.sourceCount) || 0;
-  const rows = [];
-  if (asOfDay) rows.push([tFor('export.docx.measures.asOf', lang), asOfDay]);
-  rows.push([tFor('export.docx.measures.registerCount', lang), String(sourceCount)]);
-  rows.push([tFor('export.docx.measures.moduleCount', lang), String(items.length)]);
-  return rows;
-}
-
 /**
  * Planned measures of one threat row in the export language: catalog texts
  * follow the report language like in the PDF (shared rule in
- * catalog-measure-text.js); own texts stay as entered.
+ * catalog-measure-text.js); own texts stay as entered. The status in brackets
+ * is the one of the PDF (planned-measure-state.js, set by the threat record).
+ * With `details` each measure also names the person responsible and the due date.
  */
-function plannedMeasuresText(record, lang) {
-  let entry = null;
+function plannedMeasuresText(record, lang, { details = false } = {}) {
+  let items = [];
   try {
-    entry = record?.assessmentStateJson ? JSON.parse(record.assessmentStateJson) : null;
+    items = JSON.parse(record?.plannedMitigationDetailsJson || '[]');
   } catch {
-    entry = null;
+    items = [];
   }
-  if (!entry || typeof entry !== 'object') return String(record?.plannedMitigations ?? '');
   const catalogThreats = Array.isArray(getCatalog()?.threats) ? getCatalog().threats : [];
   const keys = referenceIdentityKeys(record);
   const threat = catalogThreats.find((candidate) =>
     [...referenceIdentityKeys(candidate)].some((key) => keys.has(key)),
   );
-  const texts = readPlannedItems(entry)
-    .map((item) => resolvePlannedMeasureText(item, threat, lang))
+  const texts = items
+    .map((item) => {
+      const text = resolvePlannedMeasureText(item, threat, lang);
+      const more = [
+        ['owner', item.owner],
+        ['dueDate', formatExportDay(item.dueDate, lang)],
+      ]
+        .filter(([, value]) => details && value)
+        .map(([field, value]) => `${tFor(`measures.field.${field}`, lang)}: ${value}`);
+      const notes = [item.statusLabel, ...more].filter(Boolean).join(', ');
+      return text && notes ? `${text} (${notes})` : text;
+    })
     .filter(Boolean);
-  return texts.length ? texts.join('; ') : String(record?.plannedMitigations ?? '');
+  return texts.length ? texts.join('\n') : String(record?.plannedMitigations ?? '');
 }
 
-function measureOwnerText(item, lang) {
-  return [
-    item?.owner?.name,
-    measureOwnerRoleLabel(item?.owner?.role, lang),
-    item?.owner?.email,
-    item?.owner?.userId,
-  ]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean)
-    .join(' | ');
+/** Text of the PDF reports with positional values, in the report language. */
+function pdfText(key, lang, ...args) {
+  return tFor3(`pdf.v3.${key}`, lang, Object.fromEntries(args.map((value, i) => [i, String(value)])));
 }
 
-function measureRiskAcceptanceText(item) {
-  const acceptance = item?.riskAcceptance;
-  if (!acceptance) return '';
-  return [acceptance.acceptedBy, acceptance.acceptedAt, acceptance.reason]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean)
-    .join(' | ');
-}
-
-/** Register table and one detail block per measure. */
-function writeMeasureRegister(doc, items, lang, publicMode) {
-  const registerHeaders = [
-    tFor('export.measures.id', lang),
-    tFor('measures.field.title', lang),
-    tFor('measures.field.status', lang),
-    tFor('measures.field.priority', lang),
-    ...(publicMode ? [] : [tFor('measures.field.owner', lang)]),
-    tFor('measures.field.dueDate', lang),
-  ];
-  doc.table({
-    headers: headerCells(registerHeaders),
-    rows: items.map((item) => [
-      dash(item.id),
-      dash(localizedMeasureTitle(item, lang)),
-      measureStatusLabel(item.status, lang),
-      dash(measurePriorityLabel(item.priority, lang)),
-      ...(publicMode ? [] : [dash(item.owner?.name || item.owner?.email || item.owner?.userId)]),
-      item.reportScope?.isOverdue === true
-        ? `${dash(item.dueDate)} (${tFor('export.measures.overdue', lang)})`
-        : dash(item.dueDate),
-    ]),
-    widths: publicMode
-      ? deriveWidths(5, [17, 35, 16, 13, 19], false)
-      : deriveWidths(6, [16, 31, 15, 11, 16, 16], false),
-  });
-
-  for (const item of items) {
-    // Title in the export language like the PDF, identifier in brackets.
-    doc.heading(`${dash(localizedMeasureTitle(item, lang))} (${dash(item.id)})`, 3);
-    if (!publicMode && String(item.description || '').trim()) {
-      doc.paragraph([{ text: String(item.description), color: REASON_GREY, size: 17 }]);
-    }
-    const publicDetails = [
-      [tFor('measures.field.status', lang), measureStatusLabel(item.status, lang)],
-      [tFor('measures.field.priority', lang), dash(measurePriorityLabel(item.priority, lang))],
-      [tFor('measures.field.dueDate', lang), dash(item.dueDate)],
-      [tFor('measures.field.origin', lang), dash(measureOriginLabel(item.origin, lang))],
-    ];
-    const technicalDetails = [
-      [tFor('measures.field.owner', lang), dash(measureOwnerText(item, lang))],
-      [tFor('measures.field.assessment', lang), dash(item.assessmentId)],
-      [tFor('measures.field.system', lang), dash(item.systemId)],
-      [tFor('pdf.measures.riskAcceptance', lang), dash(measureRiskAcceptanceText(item))],
-      [
-        tFor('export.docx.measures.createdUpdated', lang),
-        `${dash(item.createdAt)} | ${dash(item.updatedAt)}`,
-      ],
-    ];
-    doc.keyValue(publicMode ? publicDetails : [...publicDetails, ...technicalDetails]);
+/** Runs a reader of the models shared with the PDF reports in the report language. */
+function inReportLanguage(lang, read) {
+  setPdfLangCtx(lang);
+  try {
+    return read();
+  } finally {
+    setPdfLangCtx(null);
   }
 }
 
-/** Measures without a link to a threat, an obligation or a checkpoint; nothing when there are none. */
-function writeUnlinkedMeasureSection(doc, ctx) {
-  const report = ctx.unlinkedMeasures;
-  if (!report?.items?.length) return;
-  const { lang } = ctx;
-  doc.heading(unlinkedMeasuresTitle(lang), 2);
-  doc.paragraph([{ text: tFor('export.measures.unlinkedIntro', lang), color: MUTED, size: 17 }]);
-  writeMeasureRegister(doc, report.items, lang, ctx.shareablePolicy === true);
-}
+const withoutDash = (value) => String(value ?? '').trim().replace(/^[-–]$/, '');
 
-/** Render one module projection; recommendations/checklists remain separate. */
-function writeModuleMeasureSection(doc, ctx, module) {
-  const { lang } = ctx;
-  const publicMode = ctx.shareablePolicy === true;
-  const report = ctx.measureReports?.[module];
-  if (!report) return;
-  const items = Array.isArray(report.items) ? report.items : [];
-  const summary = report.summary || {};
+/** Cell with the colours of a risk band; without a band the text alone. */
+const bandCell = (text, bandId) =>
+  ANALYSIS_RISK_FILL[bandId]
+    ? { text, fill: ANALYSIS_RISK_FILL[bandId], color: ANALYSIS_RISK_TEXT[bandId], bold: true }
+    : text;
 
-  doc.heading(tFor('export.docx.measures.title', lang), 2);
-  const metadataRows = buildMeasureScopeMetadataRows(report, {
-    module,
-    lang,
-    measureSnapshot: ctx.measureSnapshot,
-    public: publicMode,
-  });
-  doc.keyValue(measureScopeSummaryRows(metadataRows, report, ctx, lang));
-  doc.paragraph([
-    {
-      text: measureReportText(
-        'export.measures.summary',
-        lang,
-        lang === 'en'
-          ? 'Total: {total} | Overdue: {overdue} | Terminal: {terminal}'
-          : 'Gesamt: {total} | Überfällig: {overdue} | Abgeschlossen: {terminal}',
-        {
-          total: Number(summary.total) || 0,
-          overdue: Number(summary.overdue) || 0,
-          terminal: Number(summary.terminal) || 0,
-        },
-      ),
-      bold: true,
-      color: INK,
-      size: 17,
-    },
-  ]);
-
-  if (!items.length) {
-    doc.paragraph([
-      {
-        text: measureReportText(
-          report.availability?.complete === false
-            ? 'export.measures.unavailable'
-            : 'export.measures.emptyModule',
-          lang,
-          report.availability?.complete === false
-            ? lang === 'en'
-              ? 'The measures population could not be loaded completely.'
-              : 'Der Maßnahmenbestand konnte nicht vollständig geladen werden.'
-            : lang === 'en'
-              ? 'No registered measures for this module.'
-              : 'Keine angelegten Maßnahmen für dieses Modul.',
-        ),
-        color: MUTED,
-        size: 17,
-      },
-    ]);
-    return;
-  }
-
-  writeMeasureRegister(doc, items, lang, publicMode);
-}
+/** Whether a chapter of a module is part of this document. */
+const writes = (ctx, module, chapter) => Boolean(ctx.written[module]?.includes(chapter));
 
 // ===========================================================================
-// SECTION: ANALYSE / THREATS
-//
-// Curated audit subset from records[] (NEVER the full flat column dump) + an
-// executive risk-posture line. Residual/inherent band cells are colour-coded
-// with ANALYSIS_RISK_* (mirroring the PDF threat-band palette). The table is
-// fitted to the portrait printable width (see the rationale at the table call).
+// Chapters that several modules have
 // ===========================================================================
-
-// Audit-table columns: ordered, curated keys from the threat record. Each entry
-// is [recordKey, i18n header key, relativeWidth].
-const THREAT_COLUMNS = Object.freeze([
-  ['threatId', 'export.docx.table.threatId', 7],
-  ['threatName', 'export.docx.table.threatName', 20],
-  ['lifecyclePhase', 'export.docx.table.lifecyclePhase', 13],
-  ['relevance', 'export.docx.table.relevance', 9],
-  ['inherentRiskLabel', 'export.docx.table.inherentRisk', 11],
-  ['residualRiskLabel', 'export.docx.table.residualRisk', 11],
-  ['plannedMitigations', 'export.docx.table.plannedMitigations', 18],
-  ['riskJustification', 'export.docx.table.riskJustification', 16],
-]);
-
-const BAND_RANK = Object.freeze({ low: 0, medium: 1, high: 2, critical: 3 });
 
 /**
- * Executive risk-posture sentence: the highest residual band present and how
- * many threats sit above "low". Mirrors the PDF's "Residual Posture" snapshot.
- * While threats are undecided the sentence says so first, like the PDF status.
+ * System information, once per document: a combined report has a chapter "scope" per module.
+ * `profileRows` take the place of type, phase and users, which the guided profile determines.
  */
-function riskPostureLine(records, lang) {
-  const posture = residualPosture(records, lang);
-  const open = records.filter((record) => record?.isRelevant === '').length;
-  if (!open) return posture;
-  const key = open === 1 ? 'analysisOpenOne' : 'analysisOpen';
-  const count = { count: open, total: records.length };
-  return `${tFor(`export.docx.section.${key}`, lang, count)} ${posture}`;
+function writeSystem(doc, ctx, profileRows = null) {
+  if (ctx.systemWritten) return;
+  const { lang, system } = ctx;
+  const rows = [
+    ['cm.sysName', system.name],
+    ...(profileRows || [
+      ['cm.sysType', (system.systemTypes || []).join(', ')],
+      ['cm.sysPhase', system.deploymentPhase],
+      ['cm.sysUsers', system.userGroup],
+    ]),
+    ['cm.sysOwner', system.owner],
+    ['cm.sysDesc', system.description],
+    ['cm.sysCerts', certificationNames(getState('project'), lang)],
+  ]
+    .map(([label, value]) => [label.startsWith('cm.') ? pdfText(label, lang) : label, withoutDash(value)])
+    .filter(([, value]) => value);
+  if (!rows.length) return;
+  ctx.systemWritten = true;
+  doc.heading(pdfText('scopeSystem', lang), 3);
+  writeFacts(doc, rows);
 }
 
-function residualPosture(records, lang) {
-  let topRank = -1;
-  let topBand = '';
-  let aboveLow = 0;
-  for (const record of records) {
-    const band = String(record?.residualRiskBand || '').toLowerCase();
-    const rank = BAND_RANK[band];
-    if (rank === undefined) continue;
-    if (rank > 0) aboveLow += 1;
-    if (rank > topRank) {
-      topRank = rank;
-      topBand = band;
-    }
-  }
-  if (topRank < 0) {
-    return tFor('export.docx.section.analysisPostureNone', lang);
-  }
-  const bandLabel = tFor(
-    `export.docx.band.${BAND_RANK[topBand] === undefined ? 'low' : topBand}`,
-    lang,
+/** What the report does not state, below the method. */
+function writeLimits(doc, lang, [title, intro, items]) {
+  doc.heading(pdfText(title, lang), 3);
+  const list = pdfText(items, lang).split('|').join('; ');
+  writeText(doc, `${pdfText(intro, lang).replace(/:$/, '')}: ${list}.`);
+}
+
+function measureTable(doc, items, lang, refs) {
+  writeTable(
+    doc,
+    [
+      { label: tFor('export.measures.id', lang), width: 14 },
+      { label: tFor('measures.field.title', lang), width: 33 },
+      { label: tFor('measures.field.status', lang), width: 14 },
+      { label: tFor('measures.field.priority', lang), width: 10 },
+      { label: tFor('measures.field.dueDate', lang), width: 13 },
+      { label: tFor('measures.field.origin', lang), width: 14 },
+      { label: refs?.label || '', width: 14 },
+    ],
+    items.map((item) => {
+      const due = formatExportDay(item.dueDate, lang);
+      return [
+        item.id,
+        localizedMeasureTitle(item, lang),
+        measureStatusLabel(item.status, lang),
+        measurePriorityLabel(item.priority, lang),
+        due && item.reportScope?.isOverdue
+          ? `${due} (${tFor('export.measures.overdue', lang)})`
+          : due,
+        measureOriginLabel(item.origin, lang),
+        refs ? refs.of(linksOf(refs.links, item.id)) : '',
+      ];
+    }),
   );
-  return tFor('export.docx.section.analysisPosture', lang, { band: bandLabel, count: aboveLow });
+}
+const linksOf = (links, id) => links.get(String(id)) || [];
+
+/** Measures of the register that belong to the module, with what each of them relates to. */
+function writeMeasures(doc, ctx, module, refs = null) {
+  const { lang } = ctx;
+  const report = ctx.measureReports[module];
+  if (!report.items.length) return;
+  const { byStatus = {}, overdue } = report.summary;
+  const registered = ctx.measureItems.length;
+  const count = (n) => (n ? String(n) : '');
+  writeFacts(doc, [
+    [tFor('export.docx.measures.asOf', lang), formatExportDay(ctx.measuresAsOf, lang)],
+    [tFor('export.docx.measures.registerCount', lang), count(registered)],
+    [
+      tFor('export.docx.measures.moduleCount', lang),
+      count(report.items.length === registered ? 0 : report.items.length),
+    ],
+    [
+      tFor('measures.field.status', lang),
+      Object.entries(byStatus)
+        .filter(([, n]) => n > 0)
+        .map(([status, n]) => `${measureStatusLabel(status, lang)}: ${n}`)
+        .join(', '),
+    ],
+    [tFor('export.measures.overdue', lang), count(overdue)],
+  ]);
+  measureTable(doc, report.items, lang, refs && { ...refs, links: ctx.measureLinks });
 }
 
-/** Build one curated audit row, colouring the inherent/residual cells by band. */
-function threatRow(record, lang) {
-  return THREAT_COLUMNS.map(([key]) => {
-    const value =
-      key === 'plannedMitigations'
-        ? plannedMeasuresText(record, lang)
-        : key === 'riskJustification'
-          ? record?.riskJustification || record?.nonRelevanceJustification
-          : record?.[key];
-    const text = value == null ? '' : String(value);
-    if (key === 'inherentRiskLabel' || key === 'residualRiskLabel') {
-      // A panel that is not assessed has no band; the cell names the
-      // status instead (threat-risk-matrix status label), never a band.
-      const statusKey =
-        key === 'inherentRiskLabel' ? 'inherentAssessmentStatus' : 'residualAssessmentStatus';
-      const statusLabelKey = `${statusKey}Label`;
-      if (record?.[statusKey] && record[statusKey] !== 'assessed') {
-        return String(record?.[statusLabelKey] || '');
-      }
-      const bandKey = key === 'inherentRiskLabel' ? 'inherentRiskBand' : 'residualRiskBand';
-      const band = String(record?.[bandKey] || '').toLowerCase();
-      const fill = ANALYSIS_RISK_FILL[band];
-      if (fill) {
-        return { text, fill, color: ANALYSIS_RISK_TEXT[band] || INK, bold: true };
-      }
-    }
-    return text;
+/** The recorded release as the short statement of the reports. */
+const writeReleaseStatement = (doc, { lang }) => {
+  for (const [, text] of releaseRows(lang)) writeText(doc, text);
+};
+
+function writeLegalSources(doc, sources, lang) {
+  writeTable(
+    doc,
+    [
+      { label: lang === 'de' ? 'Quelle' : 'Source', width: 25 },
+      { label: lang === 'de' ? 'Version und Veröffentlichung' : 'Version and publication', width: 24 },
+      { label: lang === 'de' ? 'Prüfung' : 'Verification', width: 21 },
+      { label: lang === 'de' ? 'Adresse' : 'Address', width: 30 },
+    ],
+    sources.map((source) => {
+      const version = legalSourceVersionLabel(source.version, lang);
+      const localized = localizeLegalSource(source, version, lang);
+      return [
+        localizeLegalSource(source, '', lang).title || version,
+        [
+          localized.version,
+          source.publicationDate || source.decisionDate || source.adoptionDate,
+        ]
+          .filter(Boolean)
+          .join(', '),
+        [
+          source.verification?.verifiedAt || source.verifiedAt,
+          provenanceStateLabel(source.verification?.status, lang),
+        ]
+          .filter(Boolean)
+          .join(', '),
+        source.url,
+      ];
+    }),
+  );
+}
+
+/** Form for the statement, the decision and the signatures, to be filled in by hand or in Word. */
+function writeApproval(doc, lang, title, options) {
+  doc.heading(pdfText('statementTitle', lang), 3);
+  doc.table({ headers: headerCells([pdfText('statementHint', lang)]), rows: [['\n\n\n\n\n']] });
+  doc.heading(pdfText(title, lang), 3);
+  for (const option of pdfText(options, lang).split('|')) writeText(doc, `☐ ${option}`, { after: 2 });
+  doc.keyValue([[pdfText('conditionsLabel', lang), '\n']]);
+  doc.heading(pdfText('signTitle', lang), 3);
+  const date = { text: `\n${pdfText('datePlaceholder', lang)}`, color: MUTED };
+  doc.table({
+    headers: headerCells(pdfText('signCols', lang).split('|')),
+    rows: pdfText('signRoles', lang)
+      .split('|')
+      .map((role) => [{ text: role, bold: true }, '', date, '']),
+    widths: [20, 30, 18, 32],
   });
+}
+
+// ===========================================================================
+// AI Risk Check
+// ===========================================================================
+
+const byScore = (key) => (a, b) => (b[key]?.score ?? -1) - (a[key]?.score ?? -1);
+/** Highest residual risk first, as in the PDF report. */
+const rank = (a, b) =>
+  byScore('residual')(a, b) || byScore('inherent')(a, b) || Number(a.id) - Number(b.id);
+
+/** Threat of the report with its row of the export table, which keeps the input of the user. */
+const recordOf = (ctx, threat) => ctx.threatRecords.get(String(threat.id)) || {};
+const threatName = (ctx, threat) => {
+  const name = recordOf(ctx, threat).threatName || threat.name;
+  return threat.custom ? `${name} (${pdfText('customBadge', ctx.lang)})` : name;
+};
+
+/**
+ * Highest residual risk of the rated threats and how many threats it covers. Undecided threats and
+ * missing ratings are named here, so a part never reads as the result.
+ */
+function riskPostureLine(stats, lang) {
+  const parts = [];
+  const open = stats.open.length;
+  if (open && stats.processedCount)
+    parts.push(
+      tFor(`export.docx.section.${open === 1 ? 'analysisOpenOne' : 'analysisOpen'}`, lang, {
+        count: open,
+        total: stats.total,
+      }),
+    );
+  const { maxBand, population } = stats.residualPanel;
+  if (!stats.relevant.length) parts.push(tFor('v2.berichte.word.noneRelevant', lang));
+  else if (!maxBand) parts.push(tFor('export.docx.section.analysisPostureNone', lang));
+  else {
+    const lowest = getRiskBands()[0]?.id;
+    parts.push(
+      tFor('export.docx.section.analysisPosture', lang, {
+        band: resolveBandLabel(maxBand, (key) => tFor(key, lang), lang),
+        count: stats.relevant.filter((r) => r.residual.band && r.residual.band.id !== lowest).length,
+      }),
+    );
+    if (population < stats.relevant.length)
+      parts.push(
+        tFor('v2.berichte.word.rated', lang, { rated: population, relevant: stats.relevant.length }),
+      );
+  }
+  return parts.join(' ');
+}
+
+function writeAnalysisSummary(doc, ctx) {
+  const { lang, analysis } = ctx;
+  writeText(doc, riskPostureLine(analysis.stats, lang), { bold: true });
+  if (writes(ctx, 'analysis', 'decisions')) writeText(doc, decisionsText(releaseSummary(), lang));
+  // Same rule and count as the PDF. An assessment without any measure is not told that one is missing.
+  for (const [key, count] of ctx.measuresUsed
+    ? [
+        ['analysisPlausibility', ctx.reductionWithoutMeasureCount],
+        ['analysisPlannedOnly', ctx.reductionOnlyPlannedCount],
+      ]
+    : []) {
+    if (count)
+      writeText(doc, tFor(`export.docx.section.${key}${count === 1 ? 'One' : ''}`, lang, { count }));
+  }
+  writeRiskMatrix(doc, [...ctx.threatRecords.values()], lang);
+}
+
+function writeAnalysisScope(doc, ctx) {
+  const { lang, analysis } = ctx;
+  writeSystem(
+    doc,
+    ctx,
+    analysis.systemProfile ? systemProfileReportRows(analysis.systemProfile) : null,
+  );
+  doc.heading(pdfText('scopeModel', lang), 3);
+  writeText(doc, pdfText('modelIntro', lang));
+  const model = getActiveRiskModel();
+  const formula = scoreFormulaExportText(model, lang, { withRanges: true });
+  if (formula) writeText(doc, pdfText('matrixFormula', lang, formula), { bold: true });
+  const { stats } = analysis;
+  const [level, score, inherent, residual] = pdfText('bandsCols', lang).split('|');
+  const threats = (panel, counts, band) =>
+    stats[panel].population ? String(counts[band?.id] || 0) : '';
+  writeTable(
+    doc,
+    [
+      { label: level, width: 22 },
+      { label: score, width: 22 },
+      { label: inherent, width: 28 },
+      { label: residual, width: 28 },
+    ],
+    (bandRanges(model) || []).map(({ min, max, band }) => [
+      bandCell(
+        resolveBandLabel(band, (key) => tFor(key, lang), lang),
+        band?.id,
+      ),
+      min === max ? String(max) : pdfText('rangeWords', lang, min, max),
+      threats('inherentPanel', stats.inherentCounts, band),
+      threats('residualPanel', stats.residualCounts, band),
+    ]),
+  );
+  writeLimits(doc, lang, ['scopeNotStated', 'notStatedIntro', 'notStatedItems']);
+}
+
+/** Relevant threats with both ratings, measures and justification. */
+function writeRegister(doc, ctx) {
+  const { lang } = ctx;
+  const { inherentPanel, residualPanel } = ctx.analysis.stats;
+  if (inherentPanel.population || residualPanel.population)
+    writeText(doc, tFor('export.docx.section.analysisIntro', lang), { muted: true });
+  const T = (key) => tFor(`export.docx.table.${key}`, lang);
+  writeTable(
+    doc,
+    [
+      { label: T('threatId'), width: 5 },
+      { label: T('threatName'), width: 20 },
+      { label: T('lifecyclePhase'), width: 13 },
+      { label: T('inherentRisk'), width: 10 },
+      { label: T('residualRisk'), width: 9 },
+      { label: T('plannedMitigations'), width: 22 },
+      { label: T('riskJustification'), width: 21 },
+    ],
+    ctx.ranked.map((threat) => {
+      const record = recordOf(ctx, threat);
+      return [
+        `#${threat.id}`,
+        threatName(ctx, threat),
+        record.lifecyclePhase,
+        ratingCell(record, 'inherent'),
+        ratingCell(record, 'residual'),
+        plannedMeasuresText(record, lang),
+        record.riskJustification,
+      ];
+    }),
+  );
+}
+
+/** "9 High" in the colours of the band; the status of a rating that is still missing. */
+function ratingCell(record, panel) {
+  const status = record[`${panel}AssessmentStatus`];
+  if (status && status !== 'assessed') return record[`${panel}AssessmentStatusLabel`];
+  const text = [record[`${panel}RiskScore`], record[`${panel}RiskLabel`]]
+    .filter((v) => v !== '' && v != null)
+    .join(' ');
+  return bandCell(text, record[`${panel}RiskBand`]);
+}
+
+/** Every relevant threat with its description, the derivation of both ratings and its measures. */
+function writeCards(doc, ctx) {
+  const { lang } = ctx;
+  const model = getActiveRiskModel();
+  const failed = new Set(releaseSummary()?.failedReductions);
+  const linked = new Map();
+  for (const item of ctx.measureReports.threat.items)
+    for (const { threatId } of linksOf(ctx.measureLinks, item.id))
+      if (threatId != null)
+        linked.set(String(threatId), [...(linked.get(String(threatId)) || []), item]);
+  const note = (threat) => {
+    if (failed.has(String(threat.id))) return pdfText('cardReductionFailed', lang);
+    if (threat.reductionPlannedOnly) return pdfText('cardPlannedOnly', lang);
+    return threat.reductionUnsupported && ctx.measuresUsed ? pdfText('cardPlausibility', lang) : '';
+  };
+  for (const threat of ctx.ranked) {
+    const record = recordOf(ctx, threat);
+    const rating = (panel) => {
+      const cell = ratingCell(record, panel);
+      if (threat[panel].status !== 'assessed') return cell;
+      const text = typeof cell === 'object' ? cell.text : cell;
+      const derivation = scoreBreakdownExportText(model, threat[panel].values, lang);
+      return derivation ? `${text} (${derivation})` : text;
+    };
+    const planned = plannedMeasuresText(record, lang, { details: true });
+    const items = linked.get(String(threat.id)) || [];
+    // Recommendations of the catalog stand in for measures only while the assessment has none for the
+    // threat; those of an own threat are input of the user.
+    const recommended =
+      record.recommendedMitigations && (threat.custom || (!planned && !items.length))
+        ? record.recommendedMitigations.split(LIST_SEPARATOR)
+        : [];
+    doc.heading(`#${threat.id} ${threatName(ctx, threat)}`, 3);
+    writeFacts(doc, [
+      [tFor('export.docx.table.lifecyclePhase', lang), record.lifecyclePhase],
+      [pdfText('factGroup', lang), threat.groupLabel],
+      [pdfText('cardSummary', lang), record.threatDescription || threat.summary],
+      [pdfText('impactLabel', lang), threat.impact],
+      [pdfText('figInherent', lang), rating('inherent')],
+      [pdfText('figResidual', lang), rating('residual')],
+      [pdfText('justificationLabel', lang), record.riskJustification],
+      [tFor('export.docx.table.plannedMitigations', lang), planned],
+      [
+        pdfText('cardMeasures', lang),
+        items
+          .map(
+            (item) =>
+              `${item.id} ${localizedMeasureTitle(item, lang)} (${measureStatusLabel(item.status, lang)})`,
+          )
+          .join('\n'),
+      ],
+      [
+        pdfText(threat.custom ? 'recommendedLabelOwn' : 'recommendedLabelLinked', lang),
+        (threat.custom ? recommended : recommended.slice(0, 4)).join('\n'),
+      ],
+    ]);
+    writeText(doc, note(threat), { before: 4 });
+  }
+}
+// Separator of list cells in the threat table (threat-risk-matrix.js).
+const LIST_SEPARATOR = ' | ';
+
+function writeAnalysisMeasures(doc, ctx) {
+  const { lang } = ctx;
+  writeMeasures(doc, ctx, 'threat', {
+    label: pdfText('msrColThreat', lang),
+    of: (links) =>
+      links
+        .filter((link) => link.type === 'threat' && link.threatId != null)
+        .map((link) => `#${link.threatId}`)
+        .join(', '),
+  });
+  const unlinked = ctx.unlinkedMeasures.items;
+  if (!unlinked.length) return;
+  doc.heading(unlinkedMeasuresTitle(lang), 3);
+  writeText(doc, tFor('export.measures.unlinkedIntro', lang), { muted: true });
+  measureTable(doc, unlinked, lang);
+}
+
+function writeThreatList(doc, ctx, threats, withReason) {
+  const { lang } = ctx;
+  writeTable(
+    doc,
+    [
+      { label: pdfText('colNo', lang), width: 8 },
+      { label: pdfText('colThreat', lang), width: withReason ? 36 : 92 },
+      { label: withReason ? pdfText('colJustification', lang) : '', width: 56 },
+    ],
+    threats.map((threat) => {
+      const record = recordOf(ctx, threat);
+      return [
+        `#${threat.id}`,
+        threatName(ctx, threat),
+        withReason ? record.nonRelevanceJustification || record.riskJustification : '',
+      ];
+    }),
+  );
 }
 
 // Keep the Word reference appendix on the same fail-closed projection used by
@@ -835,52 +943,53 @@ function buildDocxReferenceEvidenceRows(records, lang) {
     const threat = sourceThreatForReferenceRecord(record, catalogThreats, customThreats);
     return buildThreatReferenceEvidenceRows(threat, { language: lang }).map((evidence) => ({
       evidence,
-      threatId:
-        String(record?.stableThreatId || '').trim() || String(record?.threatId || '').trim(),
-      threatName: String(record?.threatName || '').trim(),
+      threat: `#${record.threatId} ${record.threatName}`,
     }));
   });
 }
 
-function threatReferenceEvidenceRow(item, lang) {
-  const row = item.evidence;
-  const publication = [row.publicationLabel, referenceEvidencePublicationTitle(row, lang)]
-    .filter(Boolean)
-    .join(', ');
-  // "Lieferkette: Infrastruktur (T-001)": the name reads like in the
-  // interface, the identifier follows in brackets.
-  const threat = item.threatName
-    ? `${item.threatName}${item.threatId ? ` (${item.threatId})` : ''}`
-    : item.threatId;
-  return [
-    threat,
-    row.framework,
-    publication,
-    row.frameworkVersion,
-    referenceEvidenceDisplayIdentifier(row),
-  ];
+// Legal acts and guidance whose citation exists in both languages.
+const TRANSLATED_VERSIONS = [
+  'eu-ai-act-2024-1689',
+  'gdpr-2016-679',
+  'dora-2022-2554',
+  'bafin-oh-ikt-ki-2025',
+  'edpb-opinion-28-2024',
+  'gpai-cop-safety-security-2025',
+].map((id) => `refVersion.${id}`);
+/** Version of a reference in the report language, others as the source names them. */
+function referenceVersion(version, lang) {
+  const key = TRANSLATED_VERSIONS.find((id) =>
+    ['de', 'en'].some((source) => pdfText(id, source) === version),
+  );
+  return key ? pdfText(key, lang) : version;
 }
 
-function writeThreatReferenceEvidenceAppendix(doc, records, lang) {
-  const evidenceRows = buildDocxReferenceEvidenceRows(records, lang);
+function writeThreatReferences(doc, ctx) {
+  const { lang } = ctx;
   const labels = referenceEvidenceLabels(lang);
-  const headers = [
-    labels.threat,
-    labels.framework,
-    labels.publication,
-    labels.frameworkVersion,
-    labels.officialIdentifier,
-  ];
-
-  doc.heading(tFor('threat.references.title', lang), 2);
-  doc.paragraph([{ text: tFor('threat.references.intro', lang), color: MUTED, size: 17 }]);
-  doc.portraitSection({ continuous: false });
-  doc.table({
-    headers: headerCells(headers),
-    rows: evidenceRows.map((row) => threatReferenceEvidenceRow(row, lang)),
-    widths: deriveWidths(headers.length, [26, 16, 30, 12, 16], false),
-  });
-  doc.landscapeSection({ continuous: false });
+  const relevant = new Set(ctx.ranked.map((threat) => String(threat.id)));
+  const records = [...ctx.threatRecords].filter(([id]) => relevant.has(id)).map(([, r]) => r);
+  writeText(doc, tFor('threat.references.intro', lang), { muted: true });
+  writeTable(
+    doc,
+    [
+      { label: labels.threat, width: 25 },
+      { label: labels.framework, width: 16 },
+      { label: labels.publication, width: 24 },
+      { label: labels.frameworkVersion, width: 20 },
+      { label: labels.officialIdentifier, width: 15 },
+    ],
+    buildDocxReferenceEvidenceRows(records, lang).map(({ evidence, threat }) => [
+      threat,
+      evidence.framework,
+      [evidence.publicationLabel, referenceEvidencePublicationTitle(evidence, lang)]
+        .filter(Boolean)
+        .join(', '),
+      referenceVersion(evidence.frameworkVersion, lang),
+      referenceEvidenceDisplayIdentifier(evidence),
+    ]),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -934,20 +1043,11 @@ function evaluatedThreatsFromRecords(records, model = getActiveRiskModel()) {
   return out;
 }
 
-/**
- * The heatmap statement under a panel that leaves applicable threats out
- * (same text and count as the on-screen heatmap and the SVG export).
- */
-function riskMatrixExcludedParagraph(doc, vm) {
-  if (!vm?.excludedNote) return;
-  doc.paragraph([{ text: vm.excludedNote, color: INK, size: 16 }], { before: 2, after: 2 });
-}
-
 /** One matrix panel (inherent or residual) as a docx-lite DATA table spec. */
 function riskMatrixPanelTable(vm) {
   const headers = ['', ...vm.xLabels];
   const rows = vm.yLabels.map((yLabel, r) => [
-    { text: yLabel, bold: true, color: INK, fill: KV_KEY_FILL },
+    { text: yLabel, bold: true, color: INK, fill: KEY_FILL },
     ...vm.rows[r].map((cell) =>
       cell.empty
         ? { text: '', fill: rgbToHex(cell.fill) }
@@ -960,734 +1060,479 @@ function riskMatrixPanelTable(vm) {
           },
     ),
   ]);
-  const colCount = headers.length;
   // First column (row axis labels) a bit wider than the square-ish cell columns.
-  const weights = [22, ...Array.from({ length: colCount - 1 }, () => 78 / (colCount - 1))];
-  return { headers: headerCells(headers), rows, widths: deriveWidths(colCount, weights, false) };
+  const cells = headers.length - 1;
+  return {
+    headers: headerCells(headers),
+    rows,
+    widths: [22, ...Array.from({ length: cells }, () => 78 / cells)],
+  };
 }
 
-/**
- * Render the inherent + residual risk-matrix panels plus the risk-band legend,
- * positioned at the same point in the report the PDF renders
- * `drawSingleRiskMatrix` (right after the intro paragraph, before the curated
- * threat table). No-ops (prints the "no relevant threats" note instead) when
- * there is nothing to plot, mirroring `drawAnalysisRiskMatrices`.
- */
-function buildRiskMatrixDocxSection(doc, records, lang) {
+/** Matrix of the inherent and of the residual risk, each once a threat is rated, with the legend. */
+function writeRiskMatrix(doc, records, lang) {
   const model = getActiveRiskModel();
   const evaluated = evaluatedThreatsFromRecords(records, model);
-  doc.heading(tFor('export.diagram.matrix.title', lang), 2);
-  if (!evaluated.length) {
-    doc.paragraph([
-      { text: tFor('export.docx.section.analysisPostureNone', lang), color: MUTED, size: 17 },
-    ]);
-    return;
-  }
   const t = (key, params) => tFor(key, lang, params);
-  const inherentVm = buildRiskMatrixViewModel({
-    evaluated,
-    kind: 'inherent',
-    model,
-    t,
-    locale: lang,
-  });
-  const residualVm = buildRiskMatrixViewModel({
-    evaluated,
-    kind: 'residual',
-    model,
-    t,
-    locale: lang,
-  });
-
+  const panels = ['inherent', 'residual']
+    .map((kind) => ({
+      kind,
+      vm: buildRiskMatrixViewModel({ evaluated, kind, model, t, locale: lang }),
+    }))
+    .filter(({ vm }) => vm.rows.some((row) => row.some((cell) => !cell.empty)));
+  if (!panels.length) return;
+  doc.heading(t('export.diagram.matrix.title'), 3);
   // The axes are named in words; the table ticks carry the levels.
+  const [{ vm: axes }] = panels;
+  writeText(doc, t('export.docx.matrix.axes', { rows: axes.yTitle, columns: axes.xTitle }), {
+    muted: true,
+    before: 2,
+    after: 2,
+  });
+  for (const { kind, vm } of panels) {
+    writeText(doc, t(`export.diagram.matrix.${kind}`), {
+      bold: true,
+      before: 6,
+      after: 2,
+      keepNext: true,
+    });
+    doc.table(riskMatrixPanelTable(vm));
+    // Relevant threats without a rating are missing in the panel; for the residual risk the sentence
+    // at the top of the chapter says so.
+    if (kind === 'inherent') writeText(doc, vm.excludedNote, { before: 2, after: 2 });
+  }
+  // Only the swatch carries the (light) band colour; the label stays readable on white.
   doc.paragraph(
+    buildRiskLegend({ t, locale: lang }).flatMap((band, idx) => [
+      { text: `${idx > 0 ? '   ' : ''}■ `, color: rgbToHex(band.fill), bold: true, size: 16 },
+      { text: band.label, color: INK, size: 16 },
+    ]),
+    { before: 4, after: 4 },
+  );
+  writeText(doc, t('export.diagram.matrix.note'), { muted: true, after: 8 });
+}
+
+// ===========================================================================
+// EU AI Act Check
+// ===========================================================================
+
+/** "3 of 5 (60%)" while there is something to fulfil. */
+const progressText = (key, lang, done, total, pct) =>
+  total ? tFor(`export.docx.aiact.${key}`, lang, { done: done || 0, total, pct: pct || 0 }) : '';
+
+function writeAiActSummary(doc, ctx) {
+  const { lang, aiModel: model } = ctx;
+  const { compliance } = model;
+  const T = (key) => tFor(`export.docx.aiact.${key}`, lang);
+  const classCell = (text, id) => ({
+    text,
+    fill: AI_ACT_RISK_FILL[id],
+    color: AI_ACT_RISK_TEXT[id] || INK,
+    bold: true,
+  });
+  const prohibited = flagLabel(model.prohibited, lang);
+  // Answers that leave a fact open make the class provisional.
+  const open = localizeAiActArticleRef(openFactLabels(model).join(', '), lang);
+  writeFacts(doc, [
+    [tFor('pdf.aiact.riskClass', lang), classCell(model.riskClassLabel, model.riskClass)],
+    [pdfText('ai.decOpenFactsT', lang), open && pdfText('ai.openFactsNote', lang, open)],
+    [T('role'), model.entityRoleLabels.join(', ') || model.entityTypeLabel],
+    [T('highRisk'), flagLabel(model.highRisk, lang)],
+    [T('highRiskBasis'), localizeAiActArticleRef(model.highRiskBasis.join('; '), lang)],
     [
-      {
-        text: tFor('export.docx.matrix.axes', lang, {
-          rows: inherentVm.yTitle,
-          columns: inherentVm.xTitle,
-        }),
-        color: MUTED,
-        size: 16,
-      },
+      T('prohibited'),
+      model.prohibited === true ? classCell(prohibited, 'prohibited') : prohibited,
     ],
-    { before: 2, after: 2 },
-  );
-  doc.paragraph(
-    [{ text: tFor('export.diagram.matrix.inherent', lang), bold: true, color: INK, size: 17 }],
-    { before: 2, after: 2 },
-  );
-  doc.table(riskMatrixPanelTable(inherentVm));
-  riskMatrixExcludedParagraph(doc, inherentVm);
-  doc.paragraph(
-    [{ text: tFor('export.diagram.matrix.residual', lang), bold: true, color: INK, size: 17 }],
-    { before: 8, after: 2 },
-  );
-  doc.table(riskMatrixPanelTable(residualVm));
-  riskMatrixExcludedParagraph(doc, residualVm);
-
-  const legend = buildRiskLegend({ t, locale: lang });
-  if (legend.length) {
-    // Only the swatch carries the (light) cell fill; the label stays in ink so
-    // it remains readable on white (a light fill as text colour fell to ~1.2:1).
-    doc.paragraph(
-      legend.flatMap((band, idx) => [
-        { text: `${idx > 0 ? '   ' : ''}■ `, color: rgbToHex(band.fill), bold: true, size: 16 },
-        { text: band.label, color: INK, size: 16 },
-      ]),
-      { before: 2, after: 4 },
-    );
-  }
-  doc.paragraph([{ text: tFor('export.diagram.matrix.note', lang), color: MUTED, size: 15 }], {
-    after: 8,
-  });
-}
-
-async function writeAnalysisSection(doc, ctx) {
-  const { lang } = ctx;
-  const matrix = ctx.threatRecords || { records: [] };
-  const records = Array.isArray(matrix.records) ? matrix.records : [];
-
-  doc.heading(`1. ${moduleLabel('analysis', lang)}`, 1, { bookmark: 'docx-analysis' });
-  doc.paragraph([{ text: riskPostureLine(records, lang), bold: true, color: INK, size: 18 }]);
-  // Same plausibility rule and count as the PDF and step 3.
-  for (const [key, value] of [
-    ['analysisPlausibility', ctx.reductionWithoutMeasureCount],
-    ['analysisPlannedOnly', ctx.reductionOnlyPlannedCount],
-  ]) {
-    const count = Number(value) || 0;
-    if (!count) continue;
-    const text = tFor(`export.docx.section.${key}${count === 1 ? 'One' : ''}`, lang, { count });
-    doc.paragraph([{ text, color: INK, size: 17 }]);
-  }
-  doc.paragraph([
-    {
-      text: tFor('export.docx.section.analysisIntro', lang),
-      color: MUTED,
-      size: 17,
-    },
+    [
+      `${T('requirements')} (${lang === 'de' ? 'operativ' : 'operative'})`,
+      progressText('countOfPct', lang, compliance.checkedCount, compliance.totalCount, compliance.pct),
+    ],
+    [
+      lang === 'de' ? 'Vorbereitung auf künftiges Recht' : 'Readiness for future law',
+      progressText(
+        'countOfPct',
+        lang,
+        compliance.futureReadinessCheckedCount,
+        compliance.futureReadinessTotalCount,
+        compliance.futureReadinessPct,
+      ),
+    ],
+    [
+      lang === 'de' ? 'Freiwillige Anforderungen' : 'Voluntary requirements',
+      progressText(
+        'countOfVoluntary',
+        lang,
+        compliance.optionalCompletedCount,
+        compliance.optionalTotalCount,
+      ),
+    ],
   ]);
-
-  // Visual risk matrix (inherent + residual), positioned exactly where the PDF
-  // renders `drawSingleRiskMatrix`: right after the intro, before the curated
-  // audit table below.
-  buildRiskMatrixDocxSection(doc, records, lang);
-
-  const labels = THREAT_COLUMNS.map(([, header]) => tFor(header, lang));
-  const weights = THREAT_COLUMNS.map(([, , w]) => w);
-  // The threat table is wide (8 curated columns). Render it in its OWN landscape
-  // section - matching the PDF's landscape threat table "for legibility" - so the
-  // columns get room and the headers do not wrap mid-word. The portrait
-  // section break BEFORE keeps the cover/heading/intro portrait; the landscape
-  // section break AFTER returns the following content to portrait. Both are
-  // new-page breaks (an orientation change cannot be a continuous break). The
-  // orchestrator skips its inter-section page break after analysis so the next
-  // section does not land on a blank page (the closing break already turned one).
-  doc.portraitSection({ continuous: false });
-  doc.table({
-    headers: headerCells(labels),
-    rows: records.map((record) => threatRow(record, lang)),
-    widths: deriveWidths(labels.length, weights, true),
-    landscape: true,
-  });
-  doc.landscapeSection({ continuous: false });
-  writeModuleMeasureSection(doc, ctx, 'threat');
-  writeUnlinkedMeasureSection(doc, ctx);
-  writeThreatReferenceEvidenceAppendix(doc, records, lang);
+  const notes = model.statusNotes.filter(Boolean);
+  if (notes.length)
+    writeText(doc, T('statusNotes') + localizeAiActArticleRef(notes.join(' | '), lang), {
+      muted: true,
+      before: 4,
+    });
 }
 
-// ===========================================================================
-// SECTION: EU AI ACT
-//
-// Full model render: classification summary (with the risk-class value cell
-// colour-coded via AI_ACT_RISK_*), Art. 5 prohibited status, high-risk basis,
-// the auditable decision path table, the obligations roadmap table, and the
-// user-input answers table (Article column retained).
-// ===========================================================================
-
-async function writeAiActSection(doc, ctx) {
+function writeAiActScope(doc, ctx) {
   const { lang } = ctx;
-  const model = ctx.aiModel || {};
-  const compliance = model.compliance || { checkedCount: 0, totalCount: 0, pct: 0 };
-
-  doc.heading(`${ctx.sectionNo}. ${moduleLabel('aiact', lang)}`, 1, { bookmark: 'docx-aiact' });
-
-  // --- Classification summary (key/value; risk-class value cell colour-coded).
-  doc.heading(tFor('export.docx.aiact.classification', lang), 2);
-  const classKey = String(model.riskClass || '');
-  const classFill = AI_ACT_RISK_FILL[classKey];
-  doc.table({
-    headers: [],
-    rows: [
+  writeSystem(doc, ctx);
+  const provenance = ctx.aiModel.provenance || {};
+  const { legalStatus = {}, contentAssurance = {}, classificationReview = {} } = provenance;
+  const say = (de, en) => (lang === 'de' ? de : en);
+  doc.heading(tFor('pdf.aiact.provenance.title', lang), 3);
+  writeFacts(doc, [
+    [say('Rechtsstand', 'Legal as of'), provenance.legalAsOf],
+    [
+      say('Rechtsstatus', 'Legal status'),
       [
-        { text: tFor('pdf.aiact.riskClass', lang), bold: true, color: INK, fill: KV_KEY_FILL },
-        classFill
-          ? {
-              text: dash(model.riskClassLabel),
-              fill: classFill,
-              color: AI_ACT_RISK_TEXT[classKey] || INK,
-              bold: true,
-            }
-          : { text: dash(model.riskClassLabel), color: INK },
-      ],
-      [
-        { text: tFor('export.docx.aiact.role', lang), bold: true, color: INK, fill: KV_KEY_FILL },
-        { text: dash(model.entityTypeLabel), color: INK },
-      ],
-      [
-        {
-          text: tFor('export.docx.aiact.highRisk', lang),
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        { text: boolLabel(model.highRisk === true, lang), color: INK },
-      ],
-      [
-        {
-          text: tFor('export.docx.aiact.highRiskBasis', lang),
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        { text: dash((model.highRiskBasis || []).join('; ')), color: INK },
-      ],
-      [
-        {
-          text: tFor('export.docx.aiact.prohibited', lang),
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        model.prohibited === true
-          ? {
-              text: boolLabel(true, lang),
-              fill: AI_ACT_RISK_FILL.prohibited,
-              color: AI_ACT_RISK_TEXT.prohibited,
-              bold: true,
-            }
-          : { text: boolLabel(false, lang), color: INK },
-      ],
-      [
-        {
-          text: `${tFor('export.docx.aiact.requirements', lang)} (${lang === 'de' ? 'operativ' : 'operative'})`,
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        {
-          text: tFor('export.docx.aiact.countOfPct', lang, {
-            done: compliance.checkedCount || 0,
-            total: compliance.totalCount || 0,
-            pct: compliance.pct || 0,
-          }),
-          color: INK,
-        },
-      ],
-      [
-        {
-          text: lang === 'de' ? 'Vorbereitung auf künftiges Recht' : 'Readiness for future law',
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        {
-          text: tFor('export.docx.aiact.countOfPct', lang, {
-            done: compliance.futureReadinessCheckedCount || 0,
-            total: compliance.futureReadinessTotalCount || 0,
-            pct: compliance.futureReadinessPct || 0,
-          }),
-          color: INK,
-        },
-      ],
-      [
-        {
-          text: lang === 'de' ? 'Freiwillige Anforderungen' : 'Voluntary requirements',
-          bold: true,
-          color: INK,
-          fill: KV_KEY_FILL,
-        },
-        {
-          text: tFor('export.docx.aiact.countOfVoluntary', lang, {
-            done: compliance.optionalCompletedCount || 0,
-            total: compliance.optionalTotalCount || 0,
-          }),
-          color: INK,
-        },
-      ],
+        ...new Set(
+          [legalStatus.status, legalStatus.operativeLayer].map((v) => provenanceStateLabel(v, lang)),
+        ),
+      ]
+        .filter(Boolean)
+        .join(', '),
     ],
-    widths: deriveWidths(2, [34, 66], false),
-  });
-
-  // Standalone legal/content provenance shared with JSON/XLSX/PDF. The
-  // approval status is descriptive and may legitimately be approval-blocked
-  // after a fingerprint-changing regulatory update.
-  const provenance = model.provenance || {};
-  const legalStatus = provenance.legalStatus || {};
-  const contentAssurance = provenance.contentAssurance || {};
-  const classificationReview = provenance.classificationReview || {};
-  doc.heading(tFor('pdf.aiact.provenance.title', lang), 2);
-  doc.table({
-    headers: [],
-    rows: [
-      [
-        {
-          text: lang === 'de' ? 'Rechtsstand' : 'Legal as of',
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(provenance.legalAsOf),
-      ],
-      [
-        { text: lang === 'de' ? 'Rechtsstatus' : 'Legal status', bold: true, fill: KV_KEY_FILL },
-        dash(
-          [
-            ...new Set(
-              [legalStatus.status, legalStatus.operativeLayer].map((v) =>
-                provenanceStateLabel(v, lang),
-              ),
-            ),
-          ]
-            .filter(Boolean)
-            .join(', '),
-        ),
-      ],
-      [
-        {
-          text: lang === 'de' ? 'Quellen geprüft am' : 'Sources checked on',
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(provenance.sourceSnapshot?.verifiedAt),
-      ],
-      [
-        {
-          // Verification code without algorithm prefix, no "content pack".
-          text: tFor('pdf.aiact.provenance.packFingerprint', lang),
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(verificationCode(contentAssurance.fingerprint)),
-      ],
-      [
-        {
-          text: lang === 'de' ? 'Freigabestatus' : 'Approval status',
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(provenanceStateLabel(contentAssurance.approvalStatus, lang)),
-      ],
-      [
-        {
-          text: lang === 'de' ? 'Klassifikationsstatus' : 'Classification status',
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(
-          // State in words; the reason codes stay in the structured export. Without an open review
-          // finding the classification is preliminary: no person has confirmed it in the assessment.
-          classificationReview.status === 'review-required'
-            ? provenanceStateLabel('review-required', lang)
-            : formatAiActPdfPublicStatus('confirmed', lang),
-        ),
-      ],
-      [
-        {
-          text:
-            lang === 'de'
-              ? 'Bewertungsstand / aktueller Rechtsstand'
-              : 'Assessment as of / current legal as of',
-          bold: true,
-          fill: KV_KEY_FILL,
-        },
-        dash(
-          [classificationReview.assessmentAsOf, classificationReview.currentLegalAsOf]
-            .filter(Boolean)
-            .join(' · '),
-        ),
-      ],
+    [say('Quellen geprüft am', 'Sources checked on'), provenance.sourceSnapshot?.verifiedAt],
+    [
+      tFor('pdf.aiact.provenance.packFingerprint', lang),
+      verificationCode(contentAssurance.fingerprint),
     ],
-    widths: deriveWidths(2, [34, 66], false),
-  });
-  const legalSources = Array.isArray(provenance.sourceSnapshot?.sources)
-    ? provenance.sourceSnapshot.sources
-    : [];
-  doc.table({
-    headers: headerCells([
-      lang === 'de' ? 'Quelle' : 'Source',
-      lang === 'de' ? 'Version und Veröffentlichung' : 'Version and publication',
-      lang === 'de' ? 'Prüfung' : 'Verification',
-      lang === 'de' ? 'Adresse' : 'Address',
-    ]),
-    rows: legalSources.map((source) => [
-      dash(source.title || legalSourceVersionLabel(source.version, lang)),
-      dash(
-        [legalSourceVersionLabel(source.version, lang), source.publicationDate]
-          .filter(Boolean)
-          .join(', '),
-      ),
-      dash(
-        [source.verification?.verifiedAt, provenanceStateLabel(source.verification?.status, lang)]
-          .filter(Boolean)
-          .join(', '),
-      ),
-      dash(source.url),
-    ]),
-    widths: deriveWidths(4, [25, 24, 21, 30], false),
-  });
-  const sourceFindings = provenance.sourceSnapshot?.releaseGate?.findings || [];
-  if (sourceFindings.length) {
-    doc.paragraph([
+    [
+      say('Freigabestatus', 'Approval status'),
+      provenanceStateLabel(contentAssurance.approvalStatus, lang),
+    ],
+    [
+      say('Klassifikationsstatus', 'Classification status'),
+      // State in words; the reason codes stay in the structured export. Without an open review
+      // finding the classification is preliminary: no person has confirmed it in the assessment.
+      classificationReview.status === 'review-required'
+        ? provenanceStateLabel('review-required', lang)
+        : formatAiActPdfPublicStatus('confirmed', lang),
+    ],
+    [
+      say('Bewertungsstand / aktueller Rechtsstand', 'Assessment as of / current legal as of'),
+      [classificationReview.assessmentAsOf, classificationReview.currentLegalAsOf]
+        .filter(Boolean)
+        .join(', '),
+    ],
+  ]);
+  writeLimits(doc, lang, ['ai.ch2d', 'cm.notStatedIntro', 'ai.notStated']);
+}
+
+function writeAiActPath(doc, ctx) {
+  const { lang, aiModel: model } = ctx;
+  const T = (key) => tFor(`export.docx.aiact.${key}`, lang);
+  const answers = (rows, topicOf) =>
+    writeTable(
+      doc,
+      [
+        { label: tFor('export.docx.aiact.colOblId', lang), width: 6 },
+        { label: T('colStep'), width: 25 },
+        { label: T('colQuestion'), width: 33 },
+        { label: T('colAnswer'), width: 24 },
+        { label: T('colArticle'), width: 12 },
+      ],
+      rows.map((row, idx) => [
+        String(row.number ?? idx + 1),
+        topicOf(row),
+        localizeAiActArticleRef(row.question, lang),
+        row.answerLabel,
+        localizeAiActArticleRef(row.articleRefs, lang),
+      ]),
+    );
+  // A step without a name of its own carries its identifier.
+  answers(model.decisionRows, (row) =>
+    row.stepLabel === row.questionId ? row.section : row.stepLabel,
+  );
+  // Answers that are no step of the path, such as those of an earlier course.
+  const onPath = new Set(model.decisionRows.map((row) => row.questionId));
+  const further = model.inputRows.filter((row) => !onPath.has(row.questionId));
+  if (!further.length) return;
+  doc.heading(T('userInputs'), 3);
+  answers(further, (row) => row.section);
+}
+
+/** "Status: confirmed (3 December 2026, A. Example), review needed: No" with the reasons of a review. */
+function confirmationText(item, lang) {
+  const reasons = aiActReviewReasonsLabel(item.attestationReviewReasons, lang);
+  const confirmed = [formatExportDay(item.attestedAt, lang), item.attestedActor]
+    .filter(Boolean)
+    .join(', ');
+  return [
+    `Status: ${provenanceStateLabel(item.attestationStatus || 'not-attested', lang)}${confirmed && ` (${confirmed})`}`,
+    `${lang === 'de' ? 'erneute Prüfung nötig' : 'review needed'}: ${boolLabel(
+      item.attestationReviewRequired === true,
+      lang,
+    )}`,
+    reasons && `${lang === 'de' ? 'Gründe' : 'Reasons'}: ${reasons}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function writeAiActObligations(doc, ctx) {
+  const { lang, aiModel: model } = ctx;
+  const { obligations, requirementRows } = model;
+  // Earlier requirements matter only where something was recorded for them.
+  const supersededRequirementRows = model.supersededRequirementRows.filter(
+    (item) =>
+      item.checked ||
+      item.complete ||
+      item.evidenceNote ||
+      (item.attestationStatus || 'not-attested') !== 'not-attested',
+  );
+  const T = (key) => tFor(`export.docx.aiact.${key}`, lang);
+  const say = (de, en) => (lang === 'de' ? de : en);
+  writeTable(
+    doc,
+    [
+      { label: T('colOblId'), width: 5 },
+      { label: T('colTitle'), width: 29 },
+      { label: T('colArticle'), width: 13 },
+      { label: say('Frist nach geltendem Recht', 'Deadline under current law'), width: 15 },
       {
-        text:
-          lang === 'de'
-            ? `Quellen mit offener Prüfung: ${sourceFindings.length}. Die technischen Details stehen im strukturierten Auditexport.`
-            : `Sources with an open review: ${sourceFindings.length}. Technical details are in the structured audit export.`,
-        color: MUTED,
-        size: 16,
+        label: say(
+          'Frist zur Vorbereitung (angenommene Änderung)',
+          'Preparation deadline (adopted amendment)',
+        ),
+        width: 15,
       },
-    ]);
-  }
-
-  // --- Status notes (if any), as muted body lines.
-  const statusNotes = Array.isArray(model.statusNotes) ? model.statusNotes.filter(Boolean) : [];
-  if (statusNotes.length) {
-    doc.paragraph([
-      {
-        text: tFor('export.docx.aiact.statusNotes', lang) + statusNotes.join(' | '),
-        color: MUTED,
-        size: 17,
-      },
-    ]);
-  }
-
-  // --- Decision path (auditable classification trace).
-  doc.heading(tFor('export.docx.aiact.decisionPath', lang), 2);
-  const decisionRows = Array.isArray(model.decisionRows) ? model.decisionRows : [];
-  doc.table({
-    headers: headerCells([
-      '#',
-      tFor('export.docx.aiact.colStep', lang),
-      tFor('export.docx.aiact.colQuestion', lang),
-      tFor('export.docx.aiact.colAnswer', lang),
-      tFor('export.docx.aiact.colArticle', lang),
-    ]),
-    rows: decisionRows.map((row, idx) => [
-      String(row?.number ?? idx + 1),
-      dash(row?.stepLabel),
-      dash(row?.question),
-      dash(row?.answerLabel),
-      dash(row?.articleRefs),
-    ]),
-    widths: deriveWidths(5, [5, 24, 38, 22, 11], false),
-  });
-
-  // --- Obligations roadmap (a TABLE, not a count).
-  doc.heading(tFor('export.docx.aiact.obligations', lang), 2);
-  const obligations = Array.isArray(model.obligations) ? model.obligations : [];
-  doc.table({
-    headers: headerCells([
-      tFor('export.docx.aiact.colOblId', lang),
-      tFor('export.docx.aiact.colTitle', lang),
-      tFor('export.docx.aiact.colArticle', lang),
-      lang === 'de' ? 'Frist nach geltendem Recht' : 'Deadline under current law',
-      lang === 'de'
-        ? 'Frist zur Vorbereitung (angenommene Änderung)'
-        : 'Preparation deadline (adopted amendment)',
-      tFor('export.docx.aiact.colNormStatus', lang),
-      tFor('export.docx.aiact.colProgress', lang),
-    ]),
+      { label: T('colNormStatus'), width: 13 },
+      { label: T('colProgress'), width: 10 },
+    ],
     // A running number, never the internal obligation key ("aiLiteracy").
-    rows: obligations.map((obligation, idx) => [
+    obligations.map((obligation, idx) => [
       String(idx + 1),
-      dash(obligation?.title),
-      dash(localizeAiActArticleRef(obligation?.article, lang)),
-      dash(obligation?.operativeDeadline || obligation?.operativeDeadlineDate),
-      dash(obligation?.futureReadinessDeadline || obligation?.futureDeadlineDate),
-      dash(
-        obligation?.deadlineStatusLabel ||
-          aiActTokenLabel('legalLayer', obligation?.deadlineStatus, lang),
-      ),
+      obligation.title,
+      localizeAiActArticleRef(obligation.article, lang),
+      obligation.operativeDeadline || obligation.operativeDeadlineDate,
+      obligation.futureReadinessDeadline || obligation.futureDeadlineDate,
+      obligation.deadlineStatusLabel || aiActTokenLabel('legalLayer', obligation.deadlineStatus, lang),
       {
         // A group of voluntary items has no compliance rate.
         text:
-          obligation?.optionalTotalCount && !obligation?.totalCount
-            ? lang === 'de'
-              ? 'freiwillig'
-              : 'voluntary'
-            : `${Number(obligation?.pct) || 0}%`,
+          obligation.optionalTotalCount && !obligation.totalCount
+            ? say('freiwillig', 'voluntary')
+            : `${Number(obligation.pct) || 0}%`,
         align: 'center',
       },
     ]),
-    widths: deriveWidths(7, [12, 25, 10, 15, 15, 14, 9], false),
-  });
-  if (obligations.some((obligation) => obligation?.deadlineStatus === START_DATE_OPEN_STATUS)) {
-    doc.paragraph([
-      {
-        text: `${START_DATE_OPEN_LABELS[lang === 'de' ? 'labelDe' : 'labelEn']}: ${
-          lang === 'de' ? ANNEX_III_EXCEPTION_START_NOTE_DE : ANNEX_III_EXCEPTION_START_NOTE_EN
-        }`,
-        color: MUTED,
-        size: 17,
-      },
-    ]);
-  }
+  );
+  if (obligations.some((obligation) => obligation.deadlineStatus === START_DATE_OPEN_STATUS))
+    writeText(
+      doc,
+      `${START_DATE_OPEN_LABELS[say('labelDe', 'labelEn')]}: ${say(
+        ANNEX_III_EXCEPTION_START_NOTE_DE,
+        ANNEX_III_EXCEPTION_START_NOTE_EN,
+      )}`,
+      { muted: true, before: 4 },
+    );
+  const transition = obligations.map((obligation) => obligation.deadlineInfo?.transition).find(Boolean);
+  if (transition) writeText(doc, transitionStatement(lang, transition), { muted: true, before: 4 });
+  if (obligations.some((obligation) => obligation.deadlineInfo?.scopeOpen))
+    writeText(doc, `${SCOPE_OPEN_LABELS[say('labelDe', 'labelEn')]}: ${scopeOpenNote(lang)}`, {
+      muted: true,
+      before: 4,
+    });
 
-  // Requirement-level implementation and evidence state. `complete` is the
-  // canonical progress result: a checkbox alone is insufficient where the
+  // `complete` is the canonical progress result: a checkbox alone is insufficient where the
   // catalogue requires a structured Art. 50 evidence note.
-  const requirementRows = Array.isArray(model.requirementRows) ? model.requirementRows : [];
-  doc.heading(lang === 'de' ? 'Anforderungen und Nachweise' : 'Requirements and evidence', 2);
-  // The requirement table reads like the workbook. No control key
-  // with its hash ("aiLiteracy.control.cf51..."), no raw obligation key, no layer tokens
-  // ("in-force, binding-amending-law"), no review-reason tokens and the article annotations in
-  // the report language; the machine-readable formats keep the keys.
-  doc.table({
-    headers: headerCells([
-      lang === 'de' ? 'Anforderung' : 'Requirement',
-      lang === 'de' ? 'Artikel' : 'Article',
-      lang === 'de' ? 'Rechtswirkung und Einordnung' : 'Legal effect and category',
-      lang === 'de' ? 'Abgehakt' : 'Checked',
-      lang === 'de' ? 'Bestätigung und Prüfung' : 'Confirmation and review',
-      lang === 'de' ? 'Nachweis' : 'Evidence',
-      lang === 'de' ? 'Nachweisnotiz' : 'Evidence note',
-      lang === 'de' ? 'Vollständig' : 'Complete',
-    ]),
-    rows: requirementRows.map((item) => [
-      dash(requirementText(item)),
-      dash(localizeAiActArticleRef(item.article, lang)),
-      dash(requirementLayerText(item, lang)),
+  if (requirementRows.length)
+    doc.heading(say('Anforderungen und Nachweise', 'Requirements and evidence'), 3);
+  writeTable(
+    doc,
+    [
+      { label: say('Anforderung', 'Requirement'), width: 27 },
+      { label: say('Artikel', 'Article'), width: 9 },
+      { label: say('Rechtswirkung und Einordnung', 'Legal effect and category'), width: 13 },
+      { label: say('Abgehakt', 'Checked'), width: 7 },
+      { label: say('Bestätigung und Prüfung', 'Confirmation and review'), width: 12 },
+      { label: say('Nachweis', 'Evidence'), width: 10 },
+      { label: say('Nachweisnotiz', 'Evidence note'), width: 13 },
+      { label: say('Vollständig', 'Complete'), width: 9 },
+    ],
+    requirementRows.map((item) => [
+      requirementText(item),
+      localizeAiActArticleRef(item.article, lang),
+      requirementEffectText(item, lang),
       boolLabel(item.checked === true, lang),
-      dash(
-        [
-          `${lang === 'de' ? 'Status' : 'Status'}: ${provenanceStateLabel(item.attestationStatus || 'not-attested', lang)}`,
-          `${lang === 'de' ? 'erneute Prüfung nötig' : 'review needed'}: ${boolLabel(
-            item.attestationReviewRequired === true,
-            lang,
-          )}`,
-          requirementReasonsText(item, lang)
-            ? `${lang === 'de' ? 'Gründe' : 'Reasons'}: ${requirementReasonsText(item, lang)}`
-            : '',
-        ]
-          .filter(Boolean)
-          .join(', '),
-      ),
-      dash(
-        item.evidenceLabel ||
-          (item.evidenceKey ? (lang === 'de' ? 'Nachweis hinterlegt' : 'Evidence recorded') : ''),
-      ),
-      dash(item.evidenceNote),
+      confirmationText(item, lang),
+      item.evidenceLabel ||
+        (item.evidenceKey ? say('Nachweis hinterlegt', 'Evidence recorded') : ''),
+      item.evidenceNote,
       boolLabel(item.complete === true, lang),
     ]),
-    widths: deriveWidths(8, [33, 8, 16, 7, 16, 9, 8, 3], false),
-  });
+  );
+  if (!supersededRequirementRows.length) return;
+  doc.heading(say('Verlauf abgelöster Anforderungen', 'History of superseded requirements'), 3);
+  writeText(
+    doc,
+    say(
+      'Diese früheren Anforderungen zählen in keinem Erfüllungs- und Fortschrittswert.',
+      'These earlier requirements count in no completion or progress value.',
+    ),
+    { muted: true },
+  );
+  writeTable(
+    doc,
+    [
+      { label: say('Frühere Anforderung', 'Earlier requirement'), width: 45 },
+      { label: say('Artikel', 'Article'), width: 13 },
+      { label: say('Bestätigung und Prüfung', 'Confirmation and review'), width: 26 },
+      { label: say('Früherer Zustand', 'Earlier state'), width: 16 },
+    ],
+    supersededRequirementRows.map((item) => [
+      requirementText(item),
+      localizeAiActArticleRef(item.article, lang),
+      confirmationText(item, lang),
+      [
+        `${say('Abgehakt', 'Checked')}: ${boolLabel(item.checked === true, lang)}`,
+        `${say('Vollständig', 'Complete')}: ${boolLabel(item.complete === true, lang)}`,
+      ].join(', '),
+    ]),
+  );
+}
 
-  const supersededRequirementRows = Array.isArray(model.supersededRequirementRows)
-    ? model.supersededRequirementRows
-    : [];
-  if (supersededRequirementRows.length > 0) {
-    doc.heading(
-      lang === 'de' ? 'Verlauf abgelöster Anforderungen' : 'History of superseded requirements',
-      2,
+/** Fundamental rights impact assessment (Art. 27): the state of the duty and what was recorded. */
+function writeFria(doc, ctx) {
+  const { lang } = ctx;
+  const report = ctx.aiModel.friaReport;
+  const start = resolveFriaStart(ctx.aiModel.provenance?.legalAsOf || undefined, ctx.aiModel.aiact);
+  const filled = report.fields.filter((field) => String(field.value || '').trim()).length;
+  if (report.stale) writeText(doc, tFor('export.docx.fria.staleNote', lang), { muted: true });
+  else if (!report.applicable) writeText(doc, pdfText('ai.friaPending', lang));
+  else if (start.designChangeOnly) writeText(doc, tFor('fria.transition', lang));
+  else {
+    const day = formatExportDay(start.date, lang);
+    const later = start.applies ? '' : 'Later';
+    const all = report.fields.length;
+    writeText(
+      doc,
+      filled < all
+        ? tFor(`v2.berichte.aiact.friaPartial${later}`, lang, { 0: day, 1: filled, 2: all })
+        : pdfText(`ai.friaApplicableDoc${later}`, lang, day),
     );
-    doc.paragraph([
-      {
-        text:
-          lang === 'de'
-            ? 'Diese früheren Anforderungen zählen in keinem Erfüllungs- und Fortschrittswert.'
-            : 'These earlier requirements count in no completion or progress value.',
-        color: MUTED,
-        size: 16,
-      },
-    ]);
-    doc.table({
-      headers: headerCells([
-        lang === 'de' ? 'Frühere Anforderung' : 'Earlier requirement',
-        lang === 'de' ? 'Artikel' : 'Article',
-        lang === 'de' ? 'Bestätigung' : 'Confirmation',
-        lang === 'de' ? 'Erneute Prüfung nötig, Gründe' : 'Review needed, reasons',
-        lang === 'de' ? 'Früherer Zustand' : 'Earlier state',
-      ]),
-      rows: supersededRequirementRows.map((item) => [
-        dash(requirementText(item)),
-        dash(localizeAiActArticleRef(item.article, lang)),
-        dash(provenanceStateLabel(item.attestationStatus || 'not-attested', lang)),
-        dash(
-          [
-            boolLabel(item.attestationReviewRequired === true, lang),
-            requirementReasonsText(item, lang),
-          ]
-            .filter(Boolean)
-            .join(', '),
-        ),
-        dash(
-          [
-            `${lang === 'de' ? 'Abgehakt' : 'Checked'}: ${boolLabel(item.checked === true, lang)}`,
-            `${lang === 'de' ? 'Vollständig' : 'Complete'}: ${boolLabel(item.complete === true, lang)}`,
-          ].join(', '),
-        ),
-      ]),
-      widths: deriveWidths(5, [45, 10, 14, 21, 10], false),
-    });
   }
-
-  writeModuleMeasureSection(doc, ctx, 'euAiAct');
-
-  // --- User inputs (answers) with the Article column retained.
-  doc.heading(tFor('export.docx.aiact.userInputs', lang), 2);
-  const inputRows = Array.isArray(model.inputRows) ? model.inputRows : [];
-  doc.table({
-    headers: headerCells([
-      tFor('export.docx.aiact.colQid', lang),
-      tFor('export.docx.aiact.colSection', lang),
-      tFor('export.docx.aiact.colQuestion', lang),
-      tFor('export.docx.aiact.colAnswer', lang),
-      tFor('export.docx.aiact.colArticle', lang),
-    ]),
-    rows: inputRows.map((row) => [
-      dash(row?.questionId),
-      dash(row?.section),
-      dash(row?.question),
-      dash(row?.answerLabel),
-      dash(row?.articleRefs),
-    ]),
-    widths: deriveWidths(5, [10, 16, 40, 22, 12], false),
-  });
-
-  // --- FRIA (Art. 27): the six captured Art. 27(1)(a-f) elements. Present
-  // when a FRIA applies (deployer of an eligible Annex III high-risk system)
-  // OR when content was captured under a classification that does not apply
-  // any more ("stale" state - never hard-deleted, still worth documenting).
-  // Art. 27(4): the FRIA may cross-reference or include relevant DPIA parts.
-  if (ctx.friaReport) {
-    doc.heading(tFor('export.docx.fria.title', lang), 2);
-    if (ctx.friaReport.stale) {
-      doc.paragraph(
-        [
-          {
-            text: tFor('export.docx.fria.staleNote', lang),
-            color: MUTED,
-            size: 17,
-          },
-        ],
-        { styleId: 'RkfFriaNote' },
-      );
-    }
-    // Only asserted when the FRIA is currently applicable - the Art. 27(4)
-    // DPIA-reuse note presupposes an active FRIA duty, so claiming it
-    // alongside the stale note above would be self-contradictory.
-    if (ctx.friaReport.dsfaComplement && !ctx.friaReport.stale) {
-      doc.paragraph(
-        [
-          {
-            text: tFor('export.docx.fria.dsfaNote', lang),
-            color: MUTED,
-            size: 17,
-          },
-        ],
-        { styleId: 'RkfFriaNote' },
-      );
-    }
-    doc.table({
-      headers: headerCells([
-        tFor('export.docx.fria.colElement', lang),
-        tFor('export.docx.fria.colContent', lang),
-      ]),
-      rows: ctx.friaReport.fields.map((field) => [
+  // The note on taking over parts of the DPIA presupposes the duty.
+  if (report.dsfaComplement && !report.stale)
+    writeText(doc, tFor('export.docx.fria.dsfaNote', lang), { muted: true });
+  const labels = new Map(
+    report.fields.map((field) => [field.id, tFor(field.labelKey, lang) || field.fallback]),
+  );
+  if (filled)
+    writeTable(
+      doc,
+      [
+        { label: tFor('export.docx.fria.colElement', lang), width: 40 },
+        { label: tFor('export.docx.fria.colContent', lang), width: 60 },
+      ],
+      report.fields.map((field) => [
         {
-          text: `${field.article} ${tFor(field.labelKey, lang) || field.fallback}`,
+          text: `${localizeAiActArticleRef(field.article, lang)}: ${labels.get(field.id)}`,
           bold: true,
-          color: INK,
         },
-        dash(field.value),
+        field.value || pdfText('ai.friaEmpty', lang),
       ]),
-      widths: deriveWidths(2, [40, 60], false),
-    });
-    const dpia = ctx.friaReport.dataProtectionImpactAssessment || {};
-    const dpiaRows = [
-      ...(dpia.documentId || dpia.title || dpia.version || dpia.uri
-        ? [
-            [
-              lang === 'de' ? 'DSFA/DPIA-Dokument' : 'DPIA document',
-              [dpia.documentId, dpia.title, dpia.version, dpia.uri].filter(Boolean).join(' · '),
-            ],
-          ]
-        : []),
-      ...(dpia.sectionReferences || []).map((reference) => [
-        `${lang === 'de' ? 'Abschnittsreferenz' : 'Section reference'}: ${reference.id || reference.sectionId || '–'}`,
-        [
-          reference.documentId,
-          reference.sectionId,
-          reference.title,
-          reference.version,
-          reference.uri,
-          (reference.friaFieldIds || []).join(', '),
-          (reference.evidenceRefs || []).join(', '),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      ]),
-      ...(dpia.gapMappings || []).map((mapping) => [
-        `${lang === 'de' ? 'Lückenabgleich' : 'Gap mapping'}: ${mapping.friaFieldId || '–'}, ${provenanceStateLabel(mapping.status || 'not-assessed', lang)}`,
-        [
-          (mapping.sectionReferenceIds || []).join(', '),
-          mapping.gap,
-          mapping.action,
-          mapping.owner,
-          mapping.dueDate,
-          (mapping.evidenceRefs || []).join(', '),
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      ]),
-    ];
-    if (dpiaRows.length) {
-      doc.heading(
-        lang === 'de' ? 'DSFA/DPIA-Verknüpfung (Art. 27 Abs. 4)' : 'DPIA linkage (Art. 27(4))',
-        3,
-      );
-      doc.table({
-        headers: headerCells([
-          lang === 'de' ? 'Referenz / Gap' : 'Reference / gap',
-          lang === 'de' ? 'Details' : 'Details',
-        ]),
-        rows: dpiaRows.map(([label, value]) => [dash(label), dash(value)]),
-        widths: deriveWidths(2, [38, 62], false),
-      });
-    }
-  }
+    );
+  const dpia = report.dataProtectionImpactAssessment || {};
+  const list = (...values) => values.flat().filter(Boolean).join(', ');
+  const say = (de, en) => (lang === 'de' ? de : en);
+  const rows = [
+    [say('DSFA/DPIA-Dokument', 'DPIA document'), list(dpia.documentId, dpia.title, dpia.version, dpia.uri)],
+    ...(dpia.sectionReferences || []).map((reference) => [
+      `${say('Abschnittsreferenz', 'Section reference')}: ${reference.id || reference.sectionId}`,
+      list(
+        reference.documentId,
+        reference.sectionId,
+        reference.title,
+        reference.version,
+        reference.uri,
+        (reference.friaFieldIds || []).map((id) => labels.get(id) || id),
+        reference.evidenceRefs || [],
+      ),
+    ]),
+    ...(dpia.gapMappings || []).map((mapping) => [
+      `${say('Lückenabgleich', 'Gap mapping')}: ${list(
+        labels.get(mapping.friaFieldId) || mapping.friaFieldId,
+        provenanceStateLabel(mapping.status || 'not-assessed', lang),
+      )}`,
+      list(
+        mapping.sectionReferenceIds || [],
+        mapping.gap,
+        mapping.action,
+        mapping.owner,
+        mapping.dueDate,
+        mapping.evidenceRefs || [],
+      ),
+    ]),
+  ].filter(([, value]) => value);
+  if (!rows.length) return;
+  doc.heading(
+    say('DSFA/DPIA-Verknüpfung (Art. 27 Abs. 4)', 'DPIA linkage (Art. 27(4))'),
+    3,
+  );
+  writeFacts(doc, rows);
+}
+
+/** Relation of the assessment to DORA: the topics for which the application holds evidence. */
+function writeDora(doc, ctx) {
+  const { lang } = ctx;
+  const P = DORA_PANEL_I18N;
+  const pick = (text) => pickDoraLang(text, lang);
+  writeText(doc, pick(P.intro), { muted: true });
+  // No conformity statement: the note is always shown.
+  writeText(doc, pick(P.disclaimer), { bold: true });
+  writeTable(
+    doc,
+    [
+      { label: pdfText('ai.doraColArticle', lang), width: 14 },
+      { label: pick(P.colTopic), width: 44 },
+      { label: pick(P.colEvidence), width: 28 },
+      { label: pdfText('ai.doraColStatus', lang), width: 14 },
+    ],
+    reportedDoraTopics(ctx.aiModel.doraReport, getState('threats')).map((topic) => {
+      const de = lang === 'de' ? DORA_TOPIC_DE[topic.key] : null;
+      return [
+        topic.doraArticle,
+        [de?.title || topic.titleFallback, de?.note || topic.noteFallback].join('\n'),
+        topic.evidence
+          .map((ev) => (lang === 'de' && DORA_EVIDENCE_LABEL_DE[ev.id]) || ev.labelFallback)
+          .join('\n'),
+        pick(P.status[topic.status]) || topic.status,
+      ];
+    }),
+  );
+}
+
+function writeAiActMeasures(doc, ctx) {
+  const titles = new Map(ctx.aiModel.obligations.map((o) => [o.id, o.title]));
+  writeMeasures(doc, ctx, 'euAiAct', {
+    label: pdfText('ai.measuresBackCol', ctx.lang),
+    of: (links) =>
+      [...new Set(links.map((link) => titles.get(link.obligationId)).filter(Boolean))].join('\n'),
+  });
+}
+
+function writeAiActSources(doc, ctx) {
+  const { lang } = ctx;
+  const { sources = [], releaseGate } = ctx.aiModel.provenance?.sourceSnapshot || {};
+  writeLegalSources(doc, sources, lang);
+  const open = releaseGate?.findings?.length;
+  if (open)
+    writeText(
+      doc,
+      lang === 'de'
+        ? `Quellen mit offener Prüfung: ${open}. Die technischen Details stehen im strukturierten Auditexport.`
+        : `Sources with an open review: ${open}. Technical details are in the structured audit export.`,
+      { muted: true, before: 4 },
+    );
 }
 
 // ===========================================================================
-// SECTION: DSGVO / GDPR
-//
-// DSFA (Art. 35) determination HEADLINE first (status / WP248 score / trigger /
-// legal basis / reason), then a scope note, then the flat applicable-question
-// Q&A as the evidence appendix. Mirrors the PDF's GDPR DPIA block + detail Q&A.
+// GDPR Check
 // ===========================================================================
-
-/**
- * The Word answer table of the GDPR Check. The rows come from the shared
- * table projection (buildGdprRows), which already carries a running number
- * instead of the internal question key ("scope-1", "tom-1b") and no area short
- * code ("Scope", "TOM", "AVV"), like the PDF.
- * Column order of the projection: no., section, question, article, source,
- * answer, comment; Word shows the columns of the PDF (without the number).
- * @param {unknown[][]} gdprRows header row plus data rows
- * @returns {{headers: string[], rows: string[][]}}
- */
-export function gdprWordAnswerTable(gdprRows) {
-  // Same columns as the Excel workbook and the CSV table, including the
-  // running number "Nr." / "No.".
-  const KEEP = [0, 1, 2, 3, 4, 5, 6];
-  const all = Array.isArray(gdprRows) ? gdprRows : [];
-  const header = Array.isArray(all[0]) ? all[0] : [];
-  const pick = (row) => KEEP.map((idx) => dash(Array.isArray(row) ? row[idx] : ''));
-  return {
-    headers: header.length ? KEEP.map((idx) => String(header[idx] ?? '')) : [],
-    rows: all.slice(1).filter(Array.isArray).map(pick),
-  };
-}
 
 const GDPR_RISK_LABEL_KEYS = Object.freeze({
   low: 'risk.low',
@@ -1696,140 +1541,288 @@ const GDPR_RISK_LABEL_KEYS = Object.freeze({
   'not-evaluated': 'risk.notEvaluated',
 });
 
-/** Risk level, checkpoints and recommendations of the GDPR Check: the same set as PDF and Excel. */
-function writeGdprFindings(doc, ctx) {
+/** Result of the DPIA determination, risk level, checkpoints and recommendations. */
+function writeGdprSummary(doc, ctx) {
   const { lang } = ctx;
-  const model = ctx.dsfa || {};
-  if (!Object.keys(model.answers || {}).length) return;
+  const { dpia, answers, riskLevel, riskNoteKeys, checkpoints, breakdown } = ctx.dsfa;
   const L = (key) => tFor(key, lang);
-  const level = L(GDPR_RISK_LABEL_KEYS[model.riskLevel] || GDPR_RISK_LABEL_KEYS['not-evaluated']);
-  doc.keyValue([[L('export.docx.dsgvo.risk'), level]]);
-  for (const key of model.riskNoteKeys || [])
-    doc.paragraph([{ text: L(key), color: MUTED, size: 16 }]);
-
-  doc.heading(L('export.docx.dsgvo.checkpoints'), 2);
-  const labels = (model.checkpoints || []).map((id) => L(gdprCheckpointLabelKey(id)));
-  if (labels.length)
-    doc.table({
-      headers: headerCells([L('export.docx.dsgvo.colCheckpoint')]),
-      rows: labels.map((label) => [label]),
-      widths: deriveWidths(1, [100], false),
-    });
-  else doc.paragraph(L('export.docx.dsgvo.noCheckpoints'));
-
-  const [headers = [], ...actions] = ctx.gdprActions || [];
-  doc.heading(L('gdpr.pdf.actionRecs'), 2);
-  if (actions.length)
-    doc.table({
-      headers: headerCells(headers),
-      rows: actions.map((row) => row.map(dash)),
-      widths: deriveWidths(4, [16, 26, 40, 18], false),
-    });
-  else doc.paragraph(L('export.docx.dsgvo.noActions'));
-}
-
-async function writeDsgvoSection(doc, ctx) {
-  const { lang } = ctx;
-  const dpia = (ctx.dsfa && ctx.dsfa.dpia) || {};
-  const gdprRows = ctx.gdpr && Array.isArray(ctx.gdpr.rows) ? ctx.gdpr.rows : [[]];
-
-  doc.heading(`${ctx.sectionNo}. ${moduleLabel('dsgvo', lang)}`, 1, { bookmark: 'docx-dsgvo' });
-
-  // --- DSFA / Art. 35 headline (the verdict the flat Q&A does NOT carry).
-  doc.heading(tFor('export.docx.dsgvo.dsfaHeadline', lang), 2);
-
   const status = dpia.status || 'not-required';
-  // Shared verdict (export/gdpr-dsfa-verdict.js); once the DPIA is in place it reads
-  // "erforderlich und vorhanden" with the legal basis as reasoning, as in PDF and both interfaces.
-  const verdict = gdprDsfaVerdictFor(dpia, (ctx.dsfa && ctx.dsfa.answers) || {}, lang, {
-    statusLabel: dpiaVerdictLabel,
+  // Shared verdict (export/gdpr-dsfa-verdict.js): with the DPIA in place it reads "required and in
+  // place" with the legal basis as reasoning, as in the PDF and the interface.
+  const verdict = gdprDsfaVerdictFor(dpia, answers, lang, { statusLabel: dpiaVerdictLabel });
+  // Muted colour of the PDF, no traffic light.
+  writeText(doc, verdict.label, {
+    bold: true,
+    color: verdict.inPlace
+      ? DPIA_STATUS_COLOR['in-place']
+      : DPIA_STATUS_COLOR[status] || DPIA_STATUS_COLOR['not-required'],
   });
-  const statusColor = verdict.inPlace
-    ? DPIA_STATUS_COLOR['in-place']
-    : DPIA_STATUS_COLOR[status] || DPIA_STATUS_COLOR['not-required'];
-  // Status label in the muted DPIA colour - same professional, non-alarming
-  // signal as the PDF (avoids a red/green traffic light for the verdict). The
-  // label is in the REPORT language (not the UI language).
-  doc.paragraph([{ text: verdict.label, bold: true, color: statusColor, size: 19 }]);
-
-  const articleRef = dpia.article ? localizeDsgvoArticleRef(dpia.article, lang) : '';
-  doc.keyValue([
-    [tFor('export.docx.dsgvo.wp248Score', lang), String(dpia.wpScore ?? 0)],
-    [tFor('export.docx.dsgvo.legalBasis', lang), dash(articleRef)],
+  if (verdict.explanation) writeText(doc, L('export.docx.dsgvo.reason') + verdict.explanation);
+  writeFacts(doc, [
+    [
+      gdprRiskRowLabel(breakdown, lang),
+      L(GDPR_RISK_LABEL_KEYS[riskLevel] || GDPR_RISK_LABEL_KEYS['not-evaluated']),
+    ],
+    ...ctx.gdprCompletion,
   ]);
-
-  const explanation = verdict.explanation;
-  if (explanation) {
-    doc.paragraph([
-      {
-        text: tFor('export.docx.dsgvo.reason', lang) + explanation,
-        color: REASON_GREY,
-        size: 17,
-      },
-    ]);
+  for (const key of riskNoteKeys) writeText(doc, L(key), { muted: true, before: 4 });
+  if (checkpoints.length) {
+    doc.heading(L('export.docx.dsgvo.checkpoints'), 3);
+    writeTable(
+      doc,
+      [{ label: L('export.docx.dsgvo.colCheckpoint'), width: 100 }],
+      checkpoints.map((id) => [L(gdprCheckpointLabelKey(id))]),
+    );
   }
-
-  // ALL nine WP248 criteria with their answer status (yes/no/na/open), matching
-  // the PDF - not just the triggered subset. Same canonical derivation
-  // (`buildWp248Rows` via `buildGdprDsfaModel`), same wording per status.
-  const wp248 = Array.isArray(ctx.dsfa && ctx.dsfa.wp248) ? ctx.dsfa.wp248 : [];
-  if (wp248.length) {
-    doc.paragraph([
-      {
-        text: tFor('export.docx.dsgvo.wp248Table', lang),
-        bold: true,
-        color: INK,
-        size: 18,
-      },
-    ]);
-    doc.table({
-      headers: headerCells([
-        tFor('export.docx.dsgvo.colCriterion', lang),
-        tFor('export.docx.dsgvo.colStatus', lang),
-      ]),
-      rows: wp248.map((row) => [
-        wp248CriterionLabel(row.id, lang),
-        wp248StatusLabel(row.status, lang),
-      ]),
-      widths: deriveWidths(2, [80, 20], false),
-    });
-  }
-
-  doc.paragraph([
-    {
-      text: tFor('export.docx.dsgvo.contextNote', lang),
-      color: MUTED,
-      size: 16,
-    },
-  ]);
-
-  writeGdprFindings(doc, ctx);
-  writeModuleMeasureSection(doc, ctx, 'gdpr');
-
-  // --- Evidence appendix: the flat applicable-question Q&A.
-  doc.heading(tFor('export.docx.dsgvo.answers', lang), 2);
-  doc.paragraph([
-    {
-      text: tFor('export.docx.dsgvo.scopeNote', lang),
-      color: MUTED,
-      size: 16,
-    },
-  ]);
-  const { headers, rows } = gdprWordAnswerTable(gdprRows);
-  doc.table({
-    headers: headerCells(headers),
-    rows,
-    // No. / Section / Question / Article / Source / Answer / Comment
-    widths: deriveWidths(Math.max(headers.length, 1), [6, 15, 28, 12, 8, 11, 20], false),
-  });
+  const [headers, ...actions] = ctx.gdprActions;
+  if (!actions.length) return;
+  doc.heading(L('gdpr.pdf.actionRecs'), 3);
+  const widths = [16, 26, 40, 18];
+  writeTable(
+    doc,
+    headers.map((label, i) => ({ label, width: widths[i] })),
+    actions,
+  );
 }
 
-/** @type {Record<string, (doc:any, ctx:any)=>Promise<void>>} */
-const SECTION_WRITERS = Object.freeze({
-  analysis: writeAnalysisSection,
-  aiact: writeAiActSection,
-  dsgvo: writeDsgvoSection,
+function writeGdprScope(doc, ctx) {
+  const { lang } = ctx;
+  writeSystem(doc, ctx);
+  doc.heading(pdfText('dp.ch2b', lang), 3);
+  writeFacts(doc, [
+    [pdfText('dp.frBasis', lang), pdfText('dp.frBasisVal', lang)],
+    [
+      pdfText('dp.frWp', lang),
+      pdfText('dp.frWpVal', lang, WP248_DSFA_THRESHOLD, WP248_DSFA_RECOMMEND),
+    ],
+  ]);
+  writeLimits(doc, lang, ['dp.ch2d', 'cm.notStatedIntro', 'dp.notStated']);
+}
+
+/** DPIA determination: value, legal basis and all nine WP 248 criteria with their answer. */
+function writeGdprDpia(doc, ctx) {
+  const { lang } = ctx;
+  const { dpia, wp248 } = ctx.dsfa;
+  const T = (key) => tFor(`export.docx.dsgvo.${key}`, lang);
+  // Outside the scope of the GDPR the criteria are not asked: the result stands alone, as in the PDF.
+  if (dpia.status === 'not-applicable') {
+    const { label, explanation } = gdprDsfaVerdictFor(dpia, ctx.dsfa.answers, lang, {
+      statusLabel: dpiaVerdictLabel,
+    });
+    writeText(doc, label, { bold: true });
+    writeText(doc, explanation);
+    return;
+  }
+  writeFacts(doc, [
+    [T('wp248Score'), String(dpia.wpScore ?? 0)],
+    [T('legalBasis'), dpia.article ? localizeDsgvoArticleRef(dpia.article, lang) : ''],
+  ]);
+  writeText(doc, T('contextNote'), { muted: true, before: 4 });
+  doc.heading(T('wp248Table'), 3);
+  writeTable(
+    doc,
+    [
+      { label: T('colCriterion'), width: 80 },
+      { label: T('colStatus'), width: 20 },
+    ],
+    wp248.map((row) => [wp248CriterionLabel(row.id, lang), wp248StatusLabel(row.status, lang)]),
+  );
+}
+
+const ROPA_STATUS_KEYS = Object.freeze({
+  documented: 'gdpr.ropa.status.documented',
+  partial: 'gdpr.ropa.status.partial',
+  gap: 'gdpr.ropa.status.gap',
+  'not-applicable': 'gdpr.ropa.status.notApplicable',
 });
+
+/** Mandatory details of the record of processing activities (Art. 30) from the answers. */
+function writeRopa(doc, ctx) {
+  const { lang, ropa } = ctx;
+  const { counts, relevant } = ropa.summary;
+  // Only an answer states whether the processing is entered in the record.
+  const registerDeclared = ctx.dsfa.answers['nachweis-1'] ? ropa.summary.registerDeclared : null;
+  writeText(doc, `${pdfText('dp.ropaIntro', lang)} ${pdfText('dp.ropaNotRegister', lang)}`, {
+    muted: true,
+  });
+  writeText(
+    doc,
+    [
+      pdfText(`dp.ropaRegime.${ropa.regime === 'art30-2' ? 'processor' : 'controller'}`, lang),
+      registerDeclared === true && pdfText('dp.ropaDeclared', lang),
+      registerDeclared === false && pdfText('dp.ropaNotDeclared', lang),
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+  writeText(doc, pdfText('dp.ropaCount', lang, counts.documented || 0, relevant), { bold: true });
+  const [entry, details, missing] = pdfText('dp.ropaCols', lang).split('|');
+  writeTable(
+    doc,
+    [
+      { label: entry, width: 26 },
+      { label: details, width: 37 },
+      { label: missing, width: 37 },
+    ],
+    ropa.fields.map((field) => {
+      const { label, values, note } = localizeRopaField(field, (key, params) =>
+        tFor(key, lang, params),
+      );
+      const status = tFor(ROPA_STATUS_KEYS[field.status] || ROPA_STATUS_KEYS.gap, lang);
+      return [
+        [label, localizeDsgvoArticleRef(field.article || '', lang), status].filter(Boolean).join('\n'),
+        values.join('\n') || pdfText('dp.ropaNothing', lang),
+        field.status === 'documented' ? pdfText('dp.ropaDocumented', lang) : note || status,
+      ];
+    }),
+  );
+}
+
+/** Every applicable question with its answer and comment, as in the workbook. */
+function writeGdprAnswers(doc, ctx) {
+  const { lang } = ctx;
+  writeText(doc, tFor('export.docx.dsgvo.scopeNote', lang), { muted: true });
+  const [headers, ...rows] = ctx.gdprRows;
+  // No., section, question, article, source, answer, comment
+  const widths = [5, 13, 30, 11, 9, 12, 20];
+  const ANSWER = 5;
+  writeTable(
+    doc,
+    headers.map((label, i) => ({ label, width: widths[i] })),
+    rows.map((row) =>
+      row.map((value, i) =>
+        withoutDash(value) || i !== ANSWER ? withoutDash(value) : pdfText('dp.ansOpen', lang),
+      ),
+    ),
+  );
+}
+
+// The next three chapters come from the interface in the report language (modules/dsgvo/engine.js).
+function writeGdprPlausibility(doc, { gdprExtras: { plausibility } }) {
+  writeText(doc, plausibility.intro, { muted: true });
+  for (const item of plausibility.items) writeText(doc, item);
+}
+
+/** State of a requirement in words, below it the evidence. */
+const requirementState = (req, lang) =>
+  [gdprRequirementStateLabel(req.state, lang), req.evidence].filter(Boolean).join('\n');
+
+function writeGdprRoles(doc, { lang, gdprExtras: { obligations } }) {
+  writeText(doc, obligations.intro, { muted: true });
+  writeText(doc, obligations.roleLine, { bold: true });
+  const [requirement, reference, state] = pdfText('dp.rolesCols', lang).split('|');
+  for (const block of obligations.blocks) {
+    doc.heading(`${block.title}${block.article ? ` (${block.article})` : ''}`, 3);
+    writeText(doc, block.state, { muted: true });
+    writeTable(
+      doc,
+      [
+        { label: requirement, width: 55 },
+        { label: reference, width: 20 },
+        { label: state, width: 25 },
+      ],
+      (block.reqs || []).map((req) => [req.text, req.anchor, requirementState(req, lang)]),
+    );
+  }
+}
+
+function writeGdprCrosswalk(doc, { lang, gdprExtras: { crosswalk } }) {
+  writeText(doc, crosswalk.intro, { muted: true });
+  writeText(doc, crosswalk.summary);
+  const [topic, aiAct, gdpr] = pdfText('dp.crossCols', lang).split('|');
+  writeTable(
+    doc,
+    [
+      { label: topic, width: 26 },
+      { label: aiAct, width: 37 },
+      { label: gdpr, width: 37 },
+    ],
+    crosswalk.rows.map((row) => [
+      { text: row.label, bold: true },
+      row.aiLine,
+      [row.gdprLine, row.note].filter(Boolean).join('\n'),
+    ]),
+  );
+}
+
+function writeGdprSources(doc, { lang, now }) {
+  writeLegalSources(doc, resolveGdprLegalStatus(toGdprLegalCalendarDate(now)).sources, lang);
+}
+
+// ===========================================================================
+// Chapters of the modules
+// ===========================================================================
+
+const oversight = (id) => (doc, ctx) => writeReportChapter(doc, ctx.chapters.get(id));
+
+/** One writer per chapter of report-sections.js; the version comparison has a report of its own. */
+export const DOCX_CHAPTERS = Object.freeze({
+  analysis: {
+    summary: writeAnalysisSummary,
+    scope: writeAnalysisScope,
+    register: writeRegister,
+    cards: writeCards,
+    measures: writeAnalysisMeasures,
+    decisions: oversight('decisions'),
+    evidence: oversight('evidence'),
+    chains: oversight('chains'),
+    release: oversight('release'),
+    review: oversight('review'),
+    notRelevant: (doc, ctx) => writeThreatList(doc, ctx, ctx.analysis.stats.notRelevant, true),
+    open: (doc, ctx) => writeThreatList(doc, ctx, ctx.analysis.stats.open, false),
+    norms: writeThreatReferences,
+    approval: (doc, { lang }) => writeApproval(doc, lang, 'decisionTitle', 'decisionOptions'),
+  },
+  aiact: {
+    summary: writeAiActSummary,
+    scope: writeAiActScope,
+    path: writeAiActPath,
+    obligations: writeAiActObligations,
+    fria: writeFria,
+    dora: writeDora,
+    measures: writeAiActMeasures,
+    release: writeReleaseStatement,
+    sources: writeAiActSources,
+    approval: (doc, { lang }) =>
+      writeApproval(doc, lang, 'decisionTitleAiact', 'decisionOptionsResult'),
+  },
+  dsgvo: {
+    summary: writeGdprSummary,
+    scope: writeGdprScope,
+    dpia: writeGdprDpia,
+    ropa: writeRopa,
+    answers: writeGdprAnswers,
+    plausibility: writeGdprPlausibility,
+    roles: writeGdprRoles,
+    crosswalk: writeGdprCrosswalk,
+    measures: (doc, ctx) => writeMeasures(doc, ctx, 'gdpr'),
+    release: writeReleaseStatement,
+    sources: writeGdprSources,
+    approval: (doc, { lang }) =>
+      writeApproval(doc, lang, 'decisionTitleResult', 'decisionOptionsResult'),
+  },
+});
+
+/** Chapters with wide tables, written on pages in landscape format. */
+const LANDSCAPE = Object.freeze({
+  analysis: ['register', 'decisions', 'evidence', 'chains', 'release', 'review'],
+  aiact: ['obligations'],
+  dsgvo: ['answers'],
+});
+
+/** One module: its heading and the chapters of this document, numbered as "2.3". */
+function writeModule(doc, ctx, id, number) {
+  const chapters = ctx.written[id];
+  const isLandscape = (chapter) => LANDSCAPE[id].includes(chapter);
+  doc.startPage({ landscape: isLandscape(chapters[0]) });
+  doc.heading(`${number}. ${moduleLabel(id, ctx.lang)}`, 1, { bookmark: `docx-${id}` });
+  chapters.forEach((chapter, i) => {
+    const landscape = isLandscape(chapter);
+    if (landscape !== doc.landscape) doc.startPage({ landscape });
+    doc.heading(`${number}.${i + 1} ${sectionLabel(REPORT_OF[id], chapter, ctx.lang)}`, 2);
+    DOCX_CHAPTERS[id][chapter](doc, ctx);
+  });
+}
 
 // ===========================================================================
 // Cover + legal notice
@@ -1876,39 +1869,31 @@ async function getCoverLogo() {
   }
 }
 
+/** Name of the system: the system information of the assessment, else the snapshot of the payload. */
+function systemNameOf(combined) {
+  const name = String(combined?.system?.name || '').trim();
+  if (name) return name;
+  try {
+    return String(readSystemData()?.name || '').trim();
+  } catch {
+    return '';
+  }
+}
+
 /**
- * Cover descriptor identical to the PDF EXECUTIVE cover masthead:
- * wordmark (title), subtitle, report title, a muted date line, and a
- * system-metadata layout table.
+ * Cover descriptor of the executive masthead: wordmark (title), subtitle, report title, a muted date
+ * line and the table with the system and document details.
  */
-function coverDescriptor(combined, modules, lang) {
-  const system = (combined && combined.system) || {};
-  const versioning = (combined && combined.versioning) || {};
+function coverDescriptor(ctx, modules) {
+  const { lang, combined } = ctx;
+  const versioning = combined?.versioning || {};
   const pdf = brandPdfConfig() || {};
   const title = brandName();
-  // The product name stands once on the cover: a subtitle equal to the title is
-  // left out.
+  // The product name stands once on the cover: a subtitle equal to the title is left out.
   const subtitleText = String(
     pdf.subtitle || tFor('export.docx.cover.subtitle', lang) || '',
   ).trim();
   const subtitle = subtitleText && subtitleText !== String(title || '').trim() ? subtitleText : '';
-  // System name as on the PDF cover: the project state of the assessment,
-  // the payload snapshot only as a fallback (the payload reads form fields
-  // that the src/ui-v2 interface does not render).
-  let systemName = String(system.name || '').trim();
-  if (!systemName) {
-    try {
-      systemName = String(readSystemData()?.name || '').trim();
-    } catch {
-      systemName = '';
-    }
-  }
-
-  const versionLabel =
-    versioning.major != null || versioning.minor != null
-      ? `v${Number(versioning.major) || 1}.${Number(versioning.minor) || 0}`
-      : exportEmptyValue(lang);
-
   const createdLabel = tFor('export.docx.cover.created', lang);
   const createdValue = formatExportDay(combined?.exportDate, lang) || exportEmptyValue(lang);
 
@@ -1919,138 +1904,185 @@ function coverDescriptor(combined, modules, lang) {
       modules.length === 1
         ? reportTitle(modules[0], lang)
         : tFor('export.docx.cover.combinedTitle', lang),
-    // Executive cover date line, mirroring the PDF cover's "{label}: {date}" row.
     dateLine: `${createdLabel}: ${createdValue}`,
     meta: [
-      [tFor('export.docx.cover.system', lang), dash(systemName)],
-      [tFor('export.docx.cover.version', lang), versionLabel],
+      [tFor('export.docx.cover.system', lang), systemNameOf(combined)],
+      [
+        tFor('export.docx.cover.version', lang),
+        versioning.major != null || versioning.minor != null
+          ? `v${Number(versioning.major) || 1}.${Number(versioning.minor) || 0}`
+          : '',
+      ],
       [
         tFor('export.docx.cover.modules', lang),
         modules.map((id) => moduleLabel(id, lang)).join(', '),
       ],
       [createdLabel, createdValue],
       [tFor('export.docx.cover.template', lang), DOCX_REPORT_VERSION],
-      // Confidentiality label as in the PDF footer: configurable in
-      // brand.config.js (pdf.confidentialityLabel; '' = no label).
-      ...(() => {
-        const confidential = confidentialityLabel(lang, tFor('pdf.v2.confidential', lang));
-        return confidential
-          ? [[tFor('export.docx.cover.confidentiality', lang), confidential]]
-          : [];
-      })(),
-    ],
+      // Confidentiality label as in the PDF footer (brand.config.js, '' = no label).
+      [
+        tFor('export.docx.cover.confidentiality', lang),
+        confidentialityLabel(lang, tFor('pdf.v2.confidential', lang)),
+      ],
+      ...(modules.some((id) => writes(ctx, id, 'release')) ? releaseRows(lang) : []),
+    ].filter(([, value]) => value),
   };
 }
 
-/**
- * Legal-notice block, reusing the same disclaimer substance the PDF prints, so
- * every emitted document carries the "this is an aid, not legal advice" notice.
- * The DPIA-context and progress notes reuse the existing PDF/GDPR keys so the
- * DOCX disclaimer tracks the PDF wording in both report languages.
- */
-function appendLegalNotice(doc, lang) {
+/** Document information, with the chapters of a report made from a selection, and legal notice. */
+function writeDocumentInfo(doc, ctx, modules) {
+  const { lang } = ctx;
+  const included = tFor('v2.berichte.included', lang);
+  const provenance = modules.includes('analysis') ? ctx.analysis.provenance : null;
+  const catalog = contentVersionText(provenance?.catalogVersion, lang);
+  doc.startPage();
+  doc.heading(pdfText('secDocInfo', lang), 1, { bookmark: 'docx-info' });
+  writeFacts(doc, [
+    ...docInfoIdentifierRows(lang, {
+      assessmentId: ctx.assessmentId,
+      appId: ctx.system.appId,
+      grcRefId: ctx.system.grcRefId,
+    }),
+    ...modules.map((id) => [
+      modules.length > 1 ? `${included} (${moduleLabel(id, lang)})` : included,
+      chosenSectionsText(REPORT_OF[id], ctx.present[id], ctx.sections[id], lang),
+    ]),
+    [pdfText('metaRiskModel', lang), provenance && riskModelDisplayName(provenance.riskModelId, lang)],
+    [
+      pdfText('metaBasis', lang),
+      catalog.text &&
+        pdfText(catalog.dated ? 'metaBasisValue' : 'metaBasisVersionValue', lang, catalog.text),
+    ],
+    [pdfText('metaFingerprint', lang), verificationCode(provenance?.fingerprint)],
+    [pdfText('docInfoLanguage', lang), lang === 'de' ? 'Deutsch' : 'English'],
+  ]);
+  const catalogTexts =
+    modules.includes('analysis') || modules.some((id) => writes(ctx, id, 'measures'));
   doc.heading(tFor('export.docx.legal.title', lang), 2);
+  // Only a report with texts of the riskfant catalogue names their license.
+  const catalogLicense = catalogTexts ? catalogLicenseTextKey() : '';
   doc.legalNotice([
     tFor('export.docx.legal.tool', lang),
-    tFor('gdpr.pdf.dpiaContextExplanation', lang),
-    tFor('gdpr.pdf.assessmentProgressExplanation', lang),
-    tFor('pdf.shared.legalSection5Text', lang),
+    modules.includes('dsgvo') ? tFor('gdpr.pdf.dpiaContextExplanation', lang) : '',
+    catalogLicense ? tFor(catalogLicense, lang) : '',
   ]);
-  doc.paragraph([
-    {
-      text: provenanceLine(lang),
-      color: MUTED,
-      size: 15,
-    },
-  ]);
-}
-
-/** Provenance / version footer line. */
-function provenanceLine(lang) {
-  return tFor('export.docx.legal.provenance', lang, {
-    brand: brandName(),
-    version: DOCX_REPORT_VERSION,
-  });
+  writeText(
+    doc,
+    tFor('export.docx.legal.provenance', lang, {
+      brand: brandName(),
+      version: DOCX_REPORT_VERSION,
+    }),
+    { muted: true },
+  );
 }
 
 // ===========================================================================
 // Context assembly + composable build
 // ===========================================================================
 
+/** Which chapters of a module hold something: the same functions the selection dialog reads. */
+const PRESENT = Object.freeze({
+  analysis: presentAnalysisSections,
+  aiact: presentAiActSections,
+  dsgvo: presentGdprSections,
+});
+
 /**
- * Build the render context once, fetching only the models the selection needs.
- * Each model builder is the SAME authoritative source the PDF/XLSX consume, and
- * each is given the REPORT language (`lang`) so the substantive table CONTENT
- * (threat names/phases/bands, EU-AI-Act risk-class/entity/obligation/decision
- * labels, DSGVO question/answer/article text) is emitted in the report language
- * - not the live UI language. Omitting `lang` makes every builder fall back to
- * the UI language.
+ * Chapters to write per requested module, and the models they read. A check that was not used and a
+ * module without a chosen chapter are left out.
  */
-function buildCtx(selection, lang, measureOptions = {}) {
-  const shareablePolicy = resolvePublicMeasureDisclosure(measureOptions);
-  const ctx = { lang, shareablePolicy };
+function buildCtx(requested, sections, lang, measures) {
+  const { gdprExtras } = measures;
+  const measureItems = resolveMeasureExportItems(measures);
+  const shared = { ...measures, measureItems, v2Extras: gdprExtras };
+  const present = {};
+  const written = {};
+  for (const id of DOCX_MODULES.filter((module) => requested.includes(module))) {
+    present[id] = PRESENT[id](lang, shared);
+    const chapters = isUsed(present[id])
+      ? writtenSections(REPORT_OF[id], present[id], sections[id]).filter(
+          (chapter) => DOCX_CHAPTERS[id][chapter],
+        )
+      : [];
+    if (chapters.length) written[id] = chapters;
+  }
+  const selection = DOCX_MODULES.filter((id) => written[id]);
+  const ctx = { lang, present, written, selection, sections, gdprExtras, measureItems };
+  const report = (build) => projectMeasureReportForDisclosure(build(shared), shared);
+  const moduleReport = (module) => report((options) => buildModuleMeasureReport(module, options));
+
+  ctx.system = inReportLanguage(lang, getSystemData);
+  ctx.measuresAsOf = measures.measureSnapshot?.asOf || measures.asOf;
+  ctx.measureLinks = new Map(measureItems.map((item) => [String(item.id), item.links || []]));
+  ctx.measureReports = {};
   if (selection.includes('analysis')) {
-    ctx.threatRecords = buildPublicThreatExportMatrix({ language: lang });
-    // Reductions without measure evidence. Register measures only with a module
-    // (frozen population before the store); the check always runs.
-    const findings = resolveNettoPlausibilityFindings(resolveMeasureExportItems(measureOptions));
+    ctx.analysis = inReportLanguage(lang, () => buildAnalysisV2Model(lang, shared));
+    ctx.ranked = [...ctx.analysis.stats.relevant].sort(rank);
+    ctx.threatRecords = new Map(
+      buildPublicThreatExportMatrix({ language: lang, measureItems }).records.map((record) => [
+        String(record.threatId),
+        record,
+      ]),
+    );
+    ctx.chapters = new Map(reportChapters(lang).map((chapter) => [chapter.id, chapter]));
+    const findings = resolveNettoPlausibilityFindings(measureItems);
     ctx.reductionWithoutMeasureCount = countReductionWithoutMeasure(findings);
     ctx.reductionOnlyPlannedCount = countReductionOnlyPlanned(findings);
+    ctx.measuresUsed = measureItems.length > 0 || ctx.analysis.stats.mitigationCount > 0;
+    ctx.measureReports.threat = moduleReport('threat');
+    ctx.unlinkedMeasures = report(buildUnlinkedMeasureReport);
   }
   if (selection.includes('aiact')) {
     ctx.aiModel = buildAiActModel({ lang });
-    // FRIA (Art. 27) rides in the AI Act section, not as a separate module, so
-    // the three-module contract (DOCX_MODULES) stays intact. Include it when a
-    // FRIA actually applies (deployer of an eligible Annex III high-risk
-    // system) OR when content was captured under a classification that does not
-    // apply any more (stale state - never hard-deleted, still worth
-    // documenting; see buildFriaReportSection()'s `stale` derivation). No
-    // section at all when neither applicable nor content exists.
-    const friaReport = buildFriaReportSection(getState('fria'), getState('aiact'));
-    if (friaReport.applicable || friaReport.hasContent) {
-      ctx.friaReport = friaReport;
-    }
+    ctx.measureReports.euAiAct = moduleReport('euAiAct');
   }
   if (selection.includes('dsgvo')) {
-    ctx.gdpr = buildGdprRows({ lang });
+    ctx.gdprRows = buildGdprRows({ lang }).rows;
     ctx.dsfa = buildGdprDsfaModel();
     ctx.gdprActions = buildGdprActionRows({ lang }).rows;
-  }
-  const measureItems = resolveMeasureExportItems(measureOptions);
-  const shared = { ...measureOptions, measureItems };
-  ctx.measureSnapshot = measureOptions.measureSnapshot || null;
-  ctx.measureReports = {};
-  if (selection.includes('analysis')) {
-    ctx.unlinkedMeasures = projectMeasureReportForDisclosure(buildUnlinkedMeasureReport(shared), {
-      public: shareablePolicy,
-    });
-    ctx.measureReports.threat = projectMeasureReportForDisclosure(
-      buildModuleMeasureReport('threat', shared),
-      { public: shareablePolicy },
-    );
-  }
-  if (selection.includes('aiact')) {
-    ctx.measureReports.euAiAct = projectMeasureReportForDisclosure(
-      buildModuleMeasureReport('euAiAct', shared),
-      { public: shareablePolicy },
-    );
-  }
-  if (selection.includes('dsgvo')) {
-    ctx.measureReports.gdpr = projectMeasureReportForDisclosure(
-      buildModuleMeasureReport('gdpr', shared),
-      { public: shareablePolicy },
-    );
+    ctx.gdprCompletion = buildGdprKeyFigureRows({ lang, v2Extras: gdprExtras }).completion;
+    ctx.ropa = inReportLanguage(lang, () => buildGdprV2Model(lang, shared)).ropa;
+    ctx.measureReports.gdpr = moduleReport('gdpr');
   }
   return ctx;
+}
+
+/** One document: cover, table of contents, the modules, document information and legal notice. */
+function writeDocument(ctx, modules, logo) {
+  const cover = coverDescriptor(ctx, modules);
+  const doc = createDoc({
+    lang: ctx.lang,
+    tocLabels: { heading: tFor('export.docx.toc.heading', ctx.lang) },
+    // The Assessment-ID in footer and core metadata ties the printed evidence to the assessment.
+    footerText: ctx.assessmentId,
+    coreProps: {
+      title: cover.reportTitle,
+      subject: cover.subtitle,
+      keywords: [ctx.assessmentId, cover.reportTitle].filter(Boolean).join(', '),
+    },
+  });
+  doc.cover({ ...cover, logo });
+  doc.startPage();
+  doc.tableOfContents();
+  // Every document describes the system once.
+  const own = { ...ctx, systemWritten: false };
+  modules.forEach((id, i) => writeModule(doc, own, id, i + 1));
+  writeDocumentInfo(doc, own, modules);
+  return doc;
 }
 
 /**
  * Render the selected modules into one or more DOCX byte arrays.
  *
  * @param {Object} [opts]
- * @param {Array<'analysis'|'aiact'|'dsgvo'>} opts.modules  modules to render
+ * @param {Array<'analysis'|'aiact'|'dsgvo'>} opts.modules  modules to render; a check that was not
+ *   used is left out
+ * @param {{ analysis?: string[]|null, aiact?: string[]|null, dsgvo?: string[]|null }} [opts.sections]
+ *   chosen chapters per module (report-sections.js); null or missing: everything the module holds
  * @param {'combined'|'per-module'} [opts.mode='combined']
  * @param {'de'|'en'} [opts.lang]  report language (defaults to the UI language)
+ * @param {object} [opts.gdprExtras] chapters the interface adds to the GDPR Check in the report
+ *   language (pdfExtras() of modules/dsgvo/engine.js)
  * @param {Date} [opts.now]        determinism anchor (defaults to the fresh
  *   `exportDate` of the combined payload). Threaded into core props + ZIP time.
  * @param {Date|string|number} [opts.asOf] measures overdue cut-off; defaults to `now`.
@@ -2058,14 +2090,14 @@ function buildCtx(selection, lang, measureOptions = {}) {
  * @param {object} [opts.measureSnapshot] frozen cross-format measure snapshot.
  * @param {string} [opts.measureAssessmentId] explicit measure assessment scope.
  * @param {string} [opts.measureSystemId] explicit measure system scope.
- * @param {boolean} [opts.shareablePolicy] may opt into the public measure
- *   projection; an active build-level policy cannot be disabled by passing false.
  * @returns {Promise<Array<{id:string,filename:string,bytes:Uint8Array}>>}
  */
 export async function buildDocxReports({
   modules,
+  sections,
   mode = 'combined',
   lang,
+  gdprExtras,
   now,
   asOf,
   measureItems,
@@ -2075,132 +2107,55 @@ export async function buildDocxReports({
   assessmentId,
   systemId,
   measureStrict,
-  shareablePolicy,
 } = {}) {
   await flushExportState('docx-export');
 
   const combined = buildCombinedAssessmentPayload();
-  const reportLang = normalizeLang(lang);
   const stamp =
     now instanceof Date && !Number.isNaN(now.getTime())
       ? now
       : new Date(combined && combined.exportDate ? combined.exportDate : Date.now());
-  let effectiveMeasureItems = measureItems;
-  let effectiveMeasureSnapshot = measureSnapshot;
-  if (
-    !Array.isArray(effectiveMeasureItems) &&
-    !effectiveMeasureSnapshot
-  ) {
+  let snapshot = measureSnapshot;
+  if (!Array.isArray(measureItems) && !snapshot) {
     const module = await import('./measure-export-snapshot.js');
-    effectiveMeasureSnapshot = module.requireCompleteMeasureSnapshot(
+    snapshot = module.requireCompleteMeasureSnapshot(
       await module.collectMeasureExportSnapshot({
         asOf: asOf ?? stamp,
         strict: measureStrict !== false,
       }),
     );
-    effectiveMeasureItems = effectiveMeasureSnapshot.items;
   }
 
-  const requested = Array.isArray(modules) ? modules : [];
-  const selection = DOCX_MODULES.filter((id) => requested.includes(id));
-  if (!selection.length) {
-    throw new Error('[rkf docx] no module selected');
-  }
-
-  // Rasterize the logo ONCE (shared across per-module documents). null in
-  // non-browser/raster-failure - the cover then renders without a logo.
-  const logo = await getCoverLogo();
-
-  const ctx = buildCtx(selection, reportLang, {
-    measureItems: effectiveMeasureItems,
-    measureSnapshot: effectiveMeasureSnapshot,
+  const ctx = buildCtx(Array.isArray(modules) ? modules : [], sections || {}, normalizeLang(lang), {
+    measureItems: measureItems ?? snapshot?.items,
+    measureSnapshot: snapshot,
     measureAssessmentId: measureAssessmentId ?? assessmentId,
     measureSystemId: measureSystemId ?? systemId,
     measureStrict,
-    shareablePolicy,
     asOf: asOf ?? stamp,
+    gdprExtras,
   });
-  const system = combined && combined.system;
-  const labels = tocLabels(reportLang);
-  const out = [];
+  if (!ctx.selection.length) throw new Error('[rkf docx] no contents to write');
+  ctx.combined = combined;
+  ctx.now = stamp;
+  ctx.assessmentId = resolveExportAssessmentId({ now: stamp });
 
-  // Assessment-ID in footer + core metadata: the DOCX is an evidence
-  // document and must be attributable without the file name as context.
-  const reportAssessmentId = resolveExportAssessmentId({ now: stamp });
-
-  if (mode === 'per-module') {
-    for (const id of selection) {
-      const cover = coverDescriptor(combined, [id], reportLang);
-      const doc = createDoc({
-        lang: reportLang,
-        tocLabels: labels,
-        footerText: reportAssessmentId,
-        coreProps: {
-          title: cover.reportTitle,
-          subject: cover.subtitle,
-          keywords: [reportAssessmentId, cover.reportTitle].filter(Boolean).join(', '),
-        },
-      });
-      doc.cover({ ...cover, logo });
-      doc.pageBreak();
-      // A per-module document numbers its single section as "1.".
-      await SECTION_WRITERS[id](doc, { ...ctx, sectionNo: 1 });
-      appendLegalNotice(doc, reportLang);
-      out.push({
-        id,
-        filename: buildFilename(exportFileLabel(id, 'report', reportLang), 'docx', {
-          system,
-          assessmentId: reportAssessmentId,
-          now: stamp,
-        }),
-        bytes: writeDocxBytes(doc, { now: stamp }),
-      });
-    }
-    return out;
-  }
-
-  // Combined: one document, optional real TOC when spanning multiple modules.
-  const cover = coverDescriptor(combined, selection, reportLang);
-  const doc = createDoc({
-    lang: reportLang,
-    tocLabels: labels,
-    footerText: reportAssessmentId,
-    coreProps: {
-      title: cover.reportTitle,
-      subject: cover.subtitle,
-      keywords: [reportAssessmentId, cover.reportTitle].filter(Boolean).join(', '),
-    },
-  });
-  doc.cover({ ...cover, logo });
-  doc.pageBreak();
-  if (selection.length > 1) {
-    doc.tableOfContents();
-    doc.pageBreak();
-  }
-  let sectionNo = 0;
-  for (let i = 0; i < selection.length; i += 1) {
-    const id = selection[i];
-    sectionNo += 1;
-    // Analysis always ends with the reference appendix's landscape section
-    // break, which already starts the following portrait section on a new
-    // page. Adding a normal page break here would create a blank page. Other
-    // module transitions still need the explicit break.
-    if (i > 0 && selection[i - 1] !== 'analysis') {
-      doc.pageBreak();
-    }
-    await SECTION_WRITERS[id](doc, { ...ctx, sectionNo });
-  }
-  appendLegalNotice(doc, reportLang);
-  out.push({
-    id: 'combined',
-    filename: buildFilename(exportFileLabel(null, 'combinedReport', reportLang), 'docx', {
-      system,
-      assessmentId: reportAssessmentId,
+  // Rasterize the logo ONCE (shared across the documents). null outside a browser or on failure: the
+  // cover then renders without a logo.
+  const logo = await getCoverLogo();
+  const documents =
+    mode === 'per-module' || ctx.selection.length === 1
+      ? ctx.selection.map((id) => [id, [id], exportFileLabel(id, 'report', ctx.lang)])
+      : [['combined', ctx.selection, exportFileLabel(null, 'combinedReport', ctx.lang)]];
+  return documents.map(([id, selection, label]) => ({
+    id,
+    filename: buildFilename(label, 'docx', {
+      system: combined && combined.system,
+      assessmentId: ctx.assessmentId,
       now: stamp,
     }),
-    bytes: writeDocxBytes(doc, { now: stamp }),
-  });
-  return out;
+    bytes: writeDocxBytes(writeDocument(ctx, selection, logo), { now: stamp }),
+  }));
 }
 
 /**

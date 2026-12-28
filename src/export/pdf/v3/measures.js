@@ -133,7 +133,6 @@ export function drawMeasuresSection(doc, config, locale, projection, toc, sectio
   return drawMeasureRegisterBody(doc, y, {
     locale,
     projection,
-    module,
     accent: Array.isArray(config?.accentColor) ? config.accentColor : INK,
   });
 }
@@ -157,14 +156,15 @@ const LV3 = makeDict('pdf.v3');
 
 /**
  * Register of the measures from y (after heading and introduction): not
- * available, key figures, empty note, note without due dates, then per
- * measure a header row and the description. `refs` (optional): reference column
- * with { label, of(measure) -> [{ text, key, pair }] } (analysis: threats).
+ * available or key figures, then per measure a header row and the description.
+ * Due date and reference have a column once a measure has them. `refs`
+ * (optional): reference column with { label, of(measure) -> [{ text, key, pair }] }
+ * (analysis: threats); a reference without a key is no link.
  */
 export function drawMeasureRegisterBody(
   doc,
   y,
-  { locale, projection, module = 'threat', refs = null, accent = INK },
+  { locale, projection, refs: givenRefs = null, accent = INK },
 ) {
   const L = LV3;
   const ML = V2_GEOMETRY.marginLeft;
@@ -213,6 +213,7 @@ export function drawMeasureRegisterBody(
     });
   }
   const items = Array.isArray(projection?.items) ? projection.items : [];
+  if (!items.length) return y;
   // Key figures: total and per status that occurs
   const cells = summaryCells(projection, locale);
   const cw = CW / Math.max(4, cells.length);
@@ -225,16 +226,9 @@ export function drawMeasureRegisterBody(
     logBox(doc, 'kpi', cx, y, cw, 11);
   });
   y += 15;
-  if (!items.length) {
-    y = paragraph(doc, y, tFor3(`pdf.v3.measures.emptyTitle.${module}`, locale), {
-      weight: 'bold',
-      after: 1,
-    });
-    return paragraph(doc, y, tFor3('pdf.v3.measures.emptyBody', locale), { size: 8, color: MUTED });
-  }
   const publicMode = projection?.disclosure === 'public';
   const hasDue = items.some((measure) => String(measure.dueDate || '').trim());
-  if (!hasDue) y = paragraph(doc, y, L('msrNoDue', locale), { size: 8, color: MUTED, after: 2 });
+  const refs = givenRefs && items.some((measure) => givenRefs.of(measure)?.length) ? givenRefs : null;
   // Status and owner sit in one column, one below the other, so the description
   // gets the full width of the measure column.
   const cols = [
@@ -411,12 +405,14 @@ export function drawMeasureRegisterBody(
     font(doc, 8, 'normal', INK);
     dueLines.forEach((line, k) => doc.text(line, colX[idx.due] + 1.6, base(k)));
     threatLines.forEach((line, k) =>
-      line.forEach(({ ref, x }) =>
-        drawInlineLink(doc, ref.text, colX[idx.threats] + 1.6 + x, base(k), ref.key, {
-          pair: ref.pair,
-          accent,
-        }),
-      ),
+      line.forEach(({ ref, x }) => {
+        const refX = colX[idx.threats] + 1.6 + x;
+        if (ref.key) drawInlineLink(doc, ref.text, refX, base(k), ref.key, { pair: ref.pair, accent });
+        else {
+          font(doc, 8, 'normal', INK);
+          doc.text(ref.text, refX, base(k));
+        }
+      }),
     );
     const sideH = Math.max(1.25 + ownerLines.length, dueLines.length, threatLines.length, 1) * LH;
     if (lineTop === top) {

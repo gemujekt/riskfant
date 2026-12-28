@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The portfolio calls a threat analysis complete by the rule of the navigation: every active threat
-// decided, every relevant one with an assessed inherent risk.
+// decided, every relevant one with an assessed inherent and residual risk.
 import assert from 'node:assert/strict';
 import * as TH from '../src/data/threats/state-shape.js';
 import * as EV from '../src/data/risk-model/evaluation.js';
@@ -12,9 +12,13 @@ import { moduleStatesOf, threatProgressOf } from '../src/ui-v2/views/portfolio-s
 const state = (doc, riskModel = model) =>
   moduleStatesOf(doc, { threatAnalysis: true }, riskModel).threatAnalysis;
 const decide = (relevant) => TH.withRelevant(TH.blankEntry(), relevant);
-const rate = (entry, axes, riskModel = model) =>
-  Object.entries(axes).reduce(
-    (e, [key, value]) => EV.withPanelAxisValue(e, 'inherent', key, value, riskModel),
+const rate = (entry, axes, riskModel = model, panels = ['inherent', 'residual']) =>
+  panels.reduce(
+    (rated, panel) =>
+      Object.entries(axes).reduce(
+        (e, [key, value]) => EV.withPanelAxisValue(e, panel, key, value, riskModel),
+        rated,
+      ),
     entry,
   );
 const numbers = getDefaultCatalog().threats.map((t) => t.number);
@@ -27,6 +31,16 @@ assert.equal(
   state({ assessments: { ...all(decide(false)), 1: decide(true) } }),
   'partial',
   'a relevant threat without an inherent risk is open',
+);
+assert.equal(
+  state({
+    assessments: {
+      ...all(decide(false)),
+      1: rate(decide(true), { s: 1, lto: 1, vf: 1 }, model, ['inherent']),
+    },
+  }),
+  'partial',
+  'a relevant threat without a residual risk is open',
 );
 assert.equal(
   state({

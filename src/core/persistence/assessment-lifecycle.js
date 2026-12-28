@@ -132,8 +132,11 @@ export function createAssessmentLifecycle({
   // The journal belongs to the document of the active
   // project. `journalScope()` names the scope a journal record is written
   // for and matched against (default: the repository scope); hand-over and
-  // marker stay on `scopeKey`.
+  // marker stay on `scopeKey`. Its argument is the document the unsaved
+  // cells were composed for, when the working state source names it.
   journalScope = null,
+  // Portfolio: decides about a journal of another document ({ decision }), see settleJournalOfOthers().
+  settleForeign = null,
   // While the working document is locked (restart
   // lock, a runtime that may mix two projects) no delta is journalled for a
   // replay, committed early or marked; deltas left at the release are kept
@@ -174,11 +177,17 @@ export function createAssessmentLifecycle({
   const source = () => (workingContextActive() ? getWorkingStateSource() : null);
   const pendingCommits = () => store.lifecycleProbe().pendingCommits > 0;
 
+  /** Commit option with the document of the unsaved cells; empty when the source names none. */
+  function unsavedDocument() {
+    const current = source();
+    return typeof current?.documentId === 'function' ? { documentId: current.documentId() } : {};
+  }
+
   /** Scope of a journal record written now (the active document's in a portfolio). */
   function recordScope() {
     if (typeof journalScope !== 'function') return scopeKey;
     try {
-      return String(journalScope() || scopeKey);
+      return String(journalScope(unsavedDocument().documentId) || scopeKey);
     } catch {
       return scopeKey;
     }
@@ -329,6 +338,7 @@ export function createAssessmentLifecycle({
       ...writeEmergencyJournal(record, { ...journalOptions, heldRaw: currentHeldJournal() }),
       trigger,
       record,
+      binding: unsavedDocument(),
     };
     if (lastJournal.written === true && unsavedMarked) {
       markerAfter = record.operationId;
@@ -354,6 +364,8 @@ export function createAssessmentLifecycle({
     return store
       .commit(cells, {
         operationId: record.operationId,
+        // The document the cells belong to: the storage refuses them once another one is selected.
+        ...journal.binding,
         ...(lifecycle ? { lifecycle } : {}),
       })
       .then((result) => {
@@ -453,6 +465,33 @@ export function createAssessmentLifecycle({
       return;
     }
     keepRefusedJournal(current.raw);
+  }
+
+  /**
+   * After a switch of the document: the own journal of the document before holds input that no commit
+   * took. It is kept and reported like at a start, so the slot is free for the document that is open.
+   */
+  function settleJournalOfOthers() {
+    // Everything stored already, or the document is gone: the journal is removed without a notice.
+    if (settleForeign?.().decision !== 'kept') return;
+    const current = readEmergencyJournal(journalOptions);
+    if (!current.ok || !current.record || current.raw === currentHeldJournal()) return;
+    const reason = 'journal-scope-changed';
+    const kept = quarantineEmergencyJournal({
+      ...scoped,
+      scopeKey: current.record.scope,
+      raw: current.raw,
+      reason,
+    });
+    if (kept.persisted) clearEmergencyJournal({ ...journalOptions, expectedRaw: current.raw });
+    else holdJournalSlot(current.raw);
+    addNotice({
+      ...kept.entry,
+      reason,
+      persisted: kept.persisted,
+      held: !kept.persisted,
+      discardable: true,
+    });
   }
 
   function journalValue(record, key) {
@@ -1046,6 +1085,7 @@ export function createAssessmentLifecycle({
     addNotice,
     showNotices,
     discardJournalFor,
+    settleJournalOfOthers,
     recordScope,
     get lastJournal() {
       return lastJournal;

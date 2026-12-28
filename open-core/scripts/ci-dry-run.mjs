@@ -47,7 +47,7 @@ if (config.jobs) {
     for (const s of job.steps || [])
       steps.push(
         s.run
-          ? { name: s.name || s.run, run: s.run, always: s.if === 'always()' }
+          ? { name: s.name || s.run, run: s.run, always: /^always\(\)/.test(s.if) }
           : { name: s.name || s.uses, uses: s.uses },
       );
   }

@@ -19,6 +19,13 @@ import enSentenceCase from './ui-v2/en-sentence-case.js';
 import flows from './ui-v2/flows.js';
 import systemprofil from './ui-v2/systemprofil.js';
 import toasts from './ui-v2/toasts.js';
+import start from './ui-v2/start.js';
+import uebersicht from './ui-v2/uebersicht.js';
+import freigabe from './ui-v2/freigabe.js';
+import nachweise from './ui-v2/nachweise.js';
+import ueberpruefung from './ui-v2/ueberpruefung.js';
+import wirkungsketten from './ui-v2/wirkungsketten.js';
+import berichte from './ui-v2/berichte.js';
 
 // enSentenceCase first: the areas and the overrides below may refine single labels further.
 const AREAS = [
@@ -33,6 +40,13 @@ const AREAS = [
   dsgvoCatalog,
   toasts,
   systemprofil,
+  start,
+  uebersicht,
+  freigabe,
+  nachweise,
+  ueberpruefung,
+  wirkungsketten,
+  berichte,
 ];
 
 export const UI_V2_MESSAGES = Object.freeze({
@@ -41,7 +55,7 @@ export const UI_V2_MESSAGES = Object.freeze({
     // Wording of the new interface for texts of de.js/en.js that read too technical on screen
     // (registered after de.js/en.js, so these win only in UI v2 builds).
     'export.evidence.desc':
-      'Vollständiges Nachweispaket: drei PDF- und drei Excel-Berichte auf demselben festgehaltenen Maßnahmenstand, dazu der maschinenlesbare Stand, ein Prüfsummenverzeichnis und die Herkunftsangaben. Es entsteht ganz oder gar nicht.',
+      'PDF- und Excel-Berichte der verwendeten Checks auf demselben festgehaltenen Maßnahmenstand, dazu der maschinenlesbare Stand, ein Prüfsummenverzeichnis und die Herkunftsangaben. Das Paket entsteht ganz oder gar nicht.',
     'export.annex.card.title': 'Anhang-IV-Bericht (auch im OSCAL-Format)',
     'export.annex.card.desc':
       'Erstellt aus der Bewertung eine Gliederung nach Anhang IV mit Stand und Lücken je Punkt sowie eine Fassung im OSCAL-Format (Open Security Controls Assessment Language) für Prüfer und Werkzeuge für Governance, Risiko und Compliance. Er ersetzt nicht die technische Dokumentation, die der Anbieter erstellen muss.',
@@ -59,14 +73,6 @@ export const UI_V2_MESSAGES = Object.freeze({
     'v2.gdpr.importBackupFailed':
       'Die Sicherung konnte nicht erstellt werden. Es wurde nichts importiert.',
     // Word dialog: module product names, no "Nachweis-Paket", no "(e)" plurals.
-    'docx.dialog.intro':
-      'Stellen Sie den Word-Bericht zusammen: Module, ein gemeinsames Dokument oder eines je Modul, und die Berichtssprache.',
-    'docx.dialog.module.analysis': 'KI-Risiko-Check',
-    'docx.dialog.module.aiact': 'EU-KI-VO-Check',
-    'docx.dialog.module.dsgvo': 'DSGVO-Check',
-    'docx.dialog.previewCombined': 'Es wird ein gemeinsames Dokument erstellt.',
-    'docx.dialog.previewPerModule': 'Es werden {count} Dokumente erstellt, eines je Modul.',
-    'docx.dialog.generating': 'Wird erstellt …',
     // Annex IV dialog: what each file is for, without format internals.
     'export.annex.dialog.intro':
       'Wählen Sie, welche Datei aus der aktuellen Bewertung des EU-KI-VO-Checks erzeugt werden soll.',
@@ -116,7 +122,7 @@ export const UI_V2_MESSAGES = Object.freeze({
   en: Object.freeze({
     ...Object.assign({}, ...AREAS.map((a) => a.en)),
     'export.evidence.desc':
-      'Complete evidence package: three PDF and three Excel reports on the same frozen measures state, plus the machine-readable state, a checksum list and the provenance details. It is created in full or not at all.',
+      'PDF and Excel reports of the checks that were used, on the same frozen measures state, plus the machine-readable state, a checksum list and the provenance details. The package is created in full or not at all.',
     'export.annex.card.title': 'Annex IV report (also in OSCAL format)',
     'export.annex.card.desc':
       'Builds an Annex IV outline from the assessment, with status and gaps for each point, and a version in OSCAL format (Open Security Controls Assessment Language) for auditors and governance, risk and compliance tools. It does not replace the technical documentation the provider has to prepare.',
@@ -132,14 +138,6 @@ export const UI_V2_MESSAGES = Object.freeze({
     'v2.gdpr.exportPdfEn': 'Download PDF (EN)',
     'v2.gdpr.csvCreating': 'Creating CSV export …',
     'v2.gdpr.importBackupFailed': 'The backup could not be created. Nothing was imported.',
-    'docx.dialog.intro':
-      'Put the Word report together: modules, one combined document or one per module, and the report language.',
-    'docx.dialog.module.analysis': 'AI Risk Check',
-    'docx.dialog.module.aiact': 'EU AI Act Check',
-    'docx.dialog.module.dsgvo': 'GDPR Check',
-    'docx.dialog.previewCombined': 'One combined document will be created.',
-    'docx.dialog.previewPerModule': '{count} documents will be created, one per module.',
-    'docx.dialog.generating': 'Creating …',
     'export.annex.dialog.intro':
       'Choose which file to create from the current assessment of the EU AI Act Check.',
     'export.annex.format.annexIv': 'Annex IV report',

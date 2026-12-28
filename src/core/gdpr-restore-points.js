@@ -17,6 +17,7 @@ export const GDPR_RESTORE_POINTS_MAX_CHARS = 256 * 1024;
 const DANGEROUS_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const clone = (value) => JSON.parse(JSON.stringify(value));
+const RISK_LEVELS = new Set(['low', 'medium', 'high', 'not-evaluated']);
 const isTime = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 
 function texts(source, accept) {
@@ -48,6 +49,8 @@ function pointState(source) {
     if (typeof g.finalizedFingerprint === 'string')
       state.finalizedFingerprint = g.finalizedFingerprint;
     if (Number.isFinite(g.totalScore)) state.totalScore = g.totalScore;
+    // The level of the completion: it shows whether changed rules give another one since.
+    if (RISK_LEVELS.has(g.riskLevel)) state.riskLevel = g.riskLevel;
   }
   return state;
 }

@@ -47,15 +47,13 @@
  */
 
 import { gpaiModelClass } from '@riskfant/domain-core/eu-ai-act';
+import { endOfLocalDay } from '../core/calendar.js';
 import { openQuestionOfStoredCheck } from '../core/eu-ai-act-questionnaire-revision.js';
+import { gdprAnswersChangedSinceCompletion } from '../core/gdpr-completion.js';
 
 /* Storage keys this extractor reads from a snapshot. */
 const KEY_AUTOSAVE = 'riskfant_risk_assessment_autosave';
 const KEY_GDPR = 'riskfant.gdpr.v1';
-
-/* Answer count from which the GDPR assessment counts as complete; below the
- * total question count because some questions are conditional. */
-const DSGVO_COMPLETE_ANSWER_COUNT = 25;
 
 /* Threat total used when the snapshot stores no catalogue (the usual case:
  * `baseCatalog` is only written when the user changed the catalogue). Equals
@@ -125,10 +123,7 @@ export function computeMeasuresSummary(autosaveBlob, nowMs = Date.now()) {
     byStatus[status] += 1;
     const isTerminal = MEASURE_TERMINAL_STATUS_KEYS.includes(status);
     if (!isTerminal) open += 1;
-    if (!isTerminal && typeof item?.dueDate === 'string' && item.dueDate) {
-      const dueEndOfDayMs = Date.parse(`${item.dueDate}T23:59:59.999Z`);
-      if (Number.isFinite(dueEndOfDayMs) && nowMs > dueEndOfDayMs) overdue += 1;
-    }
+    if (!isTerminal && nowMs >= endOfLocalDay(item?.dueDate)) overdue += 1;
   }
   return { total: items.length, open, overdue, byStatus };
 }
@@ -382,10 +377,10 @@ function hasCompletedAiActResult(result) {
  * `sectionAnswers` buckets).
  *
  * @param {object|null} g
- * @returns {{ answered: number, section: string|null }}
+ * @returns {number}
  */
 function countGdprAnswers(g) {
-  if (!g || typeof g !== 'object') return { answered: 0, section: null };
+  if (!g || typeof g !== 'object') return 0;
   const sectionAnswers =
     g.sectionAnswers && typeof g.sectionAnswers === 'object'
       ? Object.assign(
@@ -406,8 +401,7 @@ function countGdprAnswers(g) {
       n += 1;
     }
   }
-  const section = typeof g.section === 'string' ? g.section : null;
-  return { answered: n, section };
+  return n;
 }
 
 /**
@@ -418,35 +412,19 @@ function countGdprAnswers(g) {
  *   2. `riskfant.gdpr.v1` (the GDPR module's own cell; can be ahead of the
  *      debounced autosave).
  *
- * Rule:
- *   complete     = at least DSGVO_COMPLETE_ANSWER_COUNT answers OR
- *                  section in {'nachweis', 'result', 'zusammenfassung'}.
+ * Rule, as in the interface:
+ *   complete     = completed and the answers unchanged since.
  *   partial      = at least one answer, not complete.
  *   not_started  = no answer.
- *
- * The threshold sits below the total question count because some questions
- * are only shown conditionally (`condition` fields of the GDPR sections);
- * otherwise the status could never turn complete.
  *
  * @param {object|null} autosaveBlob
  * @param {object|null} gdprCellBlob
  * @returns {'not_started' | 'partial' | 'complete'}
  */
 export function computeDsgvoStatus(autosaveBlob, gdprCellBlob) {
-  const primary = (autosaveBlob && autosaveBlob.gdpr) || null;
-  const fromPrim = countGdprAnswers(primary);
-  const fromFb = countGdprAnswers(gdprCellBlob);
-
-  const answered = Math.max(fromPrim.answered, fromFb.answered);
-  const section = fromPrim.section || fromFb.section;
-
-  if (answered === 0) return 'not_started';
-
-  const completedSections = new Set(['nachweis', 'result', 'zusammenfassung']);
-  if (section && completedSections.has(section)) return 'complete';
-
-  if (answered >= DSGVO_COMPLETE_ANSWER_COUNT) return 'complete';
-  return 'partial';
+  const state = [autosaveBlob?.gdpr, gdprCellBlob].find((gdpr) => countGdprAnswers(gdpr) > 0);
+  if (!state) return 'not_started';
+  return state.finalizedAt && !gdprAnswersChangedSinceCompletion(state) ? 'complete' : 'partial';
 }
 
 /**
@@ -697,6 +675,5 @@ export function computeProjectMeta(snapshot) {
 export const __TEST__ = Object.freeze({
   KEY_AUTOSAVE,
   KEY_GDPR,
-  DSGVO_COMPLETE_ANSWER_COUNT,
   DEFAULT_THREATS_TOTAL,
 });

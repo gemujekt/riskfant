@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { IN_APP_REPO, OPEN_CORE, REPO } from './helpers.mjs';
@@ -90,4 +99,63 @@ test('the action passes every line of its file input to one check', { skip: !IN_
   // A path that looks like an option stays a path.
   assert.match(step('--help').stderr, /cannot read .*--help/);
   assert.equal(step('').status, 2);
+});
+
+test('job summary: the result of this run, never a report that the checkout brought along', () => {
+  const passed = '## riskfant assessment: passed\n';
+  const sources = [
+    parse(readFileSync(resolve(OPEN_CORE, 'examples/ci/github/riskfant.yml'), 'utf8')).jobs.assess.steps,
+    ...(IN_APP_REPO ? [parse(readFileSync(resolve(REPO, 'action.yml'), 'utf8')).runs.steps] : []),
+  ];
+  for (const steps of sources) {
+    const dir = mkdtempSync(join(tmpdir(), 'riskfant-summary-'));
+    const repo = join(dir, 'repo');
+    const summary = join(dir, 'summary.md');
+    const run = (name) =>
+      spawnSync(
+        'bash',
+        [
+          '-eo',
+          'pipefail',
+          '-c',
+          steps.find((s) => s.name === name).run.replaceAll('$HOME/.riskfant', '$GITHUB_ACTION_PATH'),
+        ],
+        {
+          encoding: 'utf8',
+          cwd: repo,
+          env: {
+            ...process.env,
+            GITHUB_ACTION_PATH: resolve(OPEN_CORE, '..'),
+            GITHUB_STEP_SUMMARY: summary,
+            RISKFANT_FILE: 'riskfant.yaml',
+            RISKFANT_LANG: 'en',
+            RISKFANT_FAIL_ON: '',
+            RISKFANT_UNASSESSED: '',
+            RISKFANT_SARIF: 'riskfant.sarif',
+            RISKFANT_JSON: 'riskfant-report.json',
+            RISKFANT_MARKDOWN: 'riskfant-report.md',
+          },
+        },
+      );
+    const job = (prepare) => {
+      rmSync(repo, { recursive: true, force: true });
+      mkdirSync(repo);
+      writeFileSync(summary, '');
+      prepare();
+      assert.equal(run('riskfant assess').status, 2);
+      assert.equal(run('Job summary').status, 0);
+      return readFileSync(summary, 'utf8');
+    };
+    assert.match(
+      job(() => {
+        writeFileSync(join(repo, 'riskfant.yaml'), 'riskfant: [\n');
+        writeFileSync(join(repo, 'riskfant-report.md'), passed);
+      }),
+      /^## riskfant assessment: invalid input/,
+    );
+    // A link of the checkout is neither written through nor shown.
+    writeFileSync(join(dir, 'outside.md'), passed);
+    assert.equal(job(() => symlinkSync(join(dir, 'outside.md'), join(repo, 'riskfant-report.md'))), '');
+    rmSync(dir, { recursive: true });
+  }
 });

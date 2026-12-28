@@ -301,14 +301,8 @@ export async function previewAnnexFormats() {
     await flushExportState('annex-export');
     const lang = exportLang();
     const model = buildAiActModel({ lang });
-    const facts = {
-      riskClass: typeof model?.riskClass === 'string' ? model.riskClass.trim() : '',
-      highRisk: model?.highRisk === true,
-      prohibited: model?.prohibited === true,
-      entityType: typeof model?.entityType === 'string' ? model.entityType.trim() : '',
-    };
-    const { formatApplicability } = await import('./annex-consistency.js');
-    return formatApplicability(facts);
+    const { classificationFacts, formatApplicability } = await import('./annex-consistency.js');
+    return formatApplicability(classificationFacts(model));
   } catch (err) {
     console.error('[RKF] Annex export preview failed:', err);
     return {

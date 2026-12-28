@@ -10,7 +10,7 @@ export default {
     'step1.systemName': 'System-/Projektname',
     'step1.systemType': 'Systemtyp',
     'step1.deploymentPhase': 'Bereitstellungsphase',
-    'step1.userGroup': 'Benutzergruppe',
+    'step1.userGroup': 'Nutzergruppe',
     'step1.owner': 'Eigentümer / Verantwortliche Person',
     'step1.ownerPlh': 'Name / Rolle',
     'step1.appId': 'Interne Anwendungskennung',
@@ -137,7 +137,6 @@ export default {
     'gdpr.sec.tag.avv': 'Auftragsverarbeitung',
     'gdpr.exp.actionRecs': 'Handlungsempfehlungen',
     'gdpr.opt.joint': 'Gemeinsam mit einem Partner (gemeinsam Verantwortliche)',
-    'gdpr.opt.transferSCC': 'Standardvertragsklauseln / SCC (Art. 46(2)(c))',
     'gdpr.opt.transferBCR': 'Verbindliche interne Datenschutzvorschriften / BCR (Art. 47)',
     'gdpr.opt.industryNone': 'Keine spezifische / Sonstige',
     'gdpr.opt.industryEducation': 'Bildung / Forschung',
@@ -240,14 +239,12 @@ export default {
       'Prüfhinweis: Bei {count} Bedrohungen liegt das Restrisiko unter dem inhärenten Risiko, ohne dass eine Maßnahme dokumentiert ist. Verknüpfen Sie eine Maßnahme an der Bedrohung oder korrigieren Sie das Restrisiko.',
     'summary.plausibilityNotice.textOne':
       'Prüfhinweis: Bei 1 Bedrohung liegt das Restrisiko unter dem inhärenten Risiko, ohne dass eine Maßnahme dokumentiert ist. Verknüpfen Sie eine Maßnahme an der Bedrohung oder korrigieren Sie das Restrisiko.',
-    'summary.statusNotice.action':
-      'Vervollständigen Sie diese Bewertungen unter „Bedrohungen“, damit Kennzahlen und Matrizen alle Bedrohungen enthalten.',
     'threat.review.inherentOpenHint':
-      'Die Bewertung ist abgeschlossen, wenn für jede relevante Bedrohung das inhärente Risiko bewertet ist. Anklicken zum Anzeigen.',
+      'Die Bewertung ist abgeschlossen, wenn für jede relevante Bedrohung beide Risiken bewertet sind. Anklicken zum Anzeigen.',
     'threat.review.residualOpenHint':
-      '{count} relevante Bedrohungen ohne bewertetes Restrisiko. Das blockiert den Abschluss nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
+      '{count} relevante Bedrohungen ohne bewertetes Restrisiko. Bis dahin bleiben die Kennzahlen zum Restrisiko unvollständig.',
     'threat.review.residualOpenHintOne':
-      '1 relevante Bedrohung ohne bewertetes Restrisiko. Das blockiert den Abschluss nicht, die Kennzahlen zum Restrisiko bleiben aber unvollständig.',
+      '1 relevante Bedrohung ohne bewertetes Restrisiko. Bis dahin bleiben die Kennzahlen zum Restrisiko unvollständig.',
     'threatAssessmentStatus.step2.residualPlausibility':
       'Prüfhinweis: Das Restrisiko liegt unter dem inhärenten Risiko, für diese Bedrohung ist aber keine Maßnahme dokumentiert. Maßnahme verknüpfen oder Restrisiko prüfen.',
     'risk.riskAfterMitigations':
@@ -422,7 +419,6 @@ export default {
     'gdpr.sec.tag.avv': 'Processing agreements',
     'gdpr.exp.actionRecs': 'Action recommendations',
     'gdpr.opt.joint': 'Jointly with a partner (Joint controllers)',
-    'gdpr.opt.transferSCC': 'Standard contractual clauses / SCCs (Art. 46(2)(c))',
     'gdpr.opt.transferBCR': 'Binding corporate rules / BCRs (Art. 47)',
     'gdpr.opt.industryNone': 'No specific sector / other',
     'gdpr.opt.industryEducation': 'Education / research',
@@ -521,14 +517,12 @@ export default {
       'Review note: for {count} threats the residual risk is below the inherent risk although no measure is documented. Link a measure at the threat or correct the residual risk.',
     'summary.plausibilityNotice.textOne':
       'Review note: for 1 threat the residual risk is below the inherent risk although no measure is documented. Link a measure at the threat or correct the residual risk.',
-    'summary.statusNotice.action':
-      'Complete these ratings under “Threats” so that key figures and matrices include all threats.',
     'threat.review.inherentOpenHint':
-      'The assessment is complete once every relevant threat has an assessed inherent risk. Select to show them.',
+      'The assessment is complete once both risks of every relevant threat are assessed. Select to show them.',
     'threat.review.residualOpenHint':
-      '{count} relevant threats without an assessed residual risk. This does not block completion, but the residual risk figures stay incomplete.',
+      '{count} relevant threats without an assessed residual risk. Until then, the residual risk figures stay incomplete.',
     'threat.review.residualOpenHintOne':
-      '1 relevant threat without an assessed residual risk. This does not block completion, but the residual risk figures stay incomplete.',
+      '1 relevant threat without an assessed residual risk. Until then, the residual risk figures stay incomplete.',
     'threatAssessmentStatus.step2.residualPlausibility':
       'Review note: the residual risk is below the inherent risk, but no measure is documented for this threat. Link a measure or check the residual risk.',
     'risk.riskAfterMitigations':

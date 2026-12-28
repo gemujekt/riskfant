@@ -38,6 +38,10 @@ export const GDPR_NORM_STATUS = Object.freeze({
     labelDe: 'geltende Auslegungshilfe',
     labelEn: 'guidance in force',
   },
+  repealed: {
+    labelDe: 'außer Kraft',
+    labelEn: 'no longer in force',
+  },
   decided: {
     labelDe: 'entschieden',
     labelEn: 'decided',
@@ -176,6 +180,20 @@ export const GDPR_NORM_CALENDAR = Object.freeze({
     bindingLevel: GDPR_BINDING_LEVEL.authoritativeGuidance,
     legalLayer: GDPR_LEGAL_LAYER.currentLaw,
     sourceRef: 'edpb-opinion-28-2024-ai-models',
+  },
+  // Switches the rule in national-dpo-duty.js. If Section 38 BDSG is repealed, set the status to
+  // `repealed`; nothing else refers to the provision.
+  bdsgDpo38: {
+    key: 'bdsgDpo38',
+    titleDe: '§ 38 BDSG - Benennung von Datenschutzbeauftragten nichtöffentlicher Stellen',
+    titleEn: 'Section 38 BDSG - data protection officers of private bodies',
+    article: '§ 38 BDSG i. V. m. Art. 37 Abs. 4 DSGVO',
+    date: '2018-05-25',
+    dateKind: 'applicableFrom',
+    status: 'applicable',
+    bindingLevel: GDPR_BINDING_LEVEL.bindingPrimaryLaw,
+    legalLayer: GDPR_LEGAL_LAYER.currentLaw,
+    sourceRef: 'bdsg-2018',
   },
   // Future application date: Art. 3 of the Act of 12 May 2026 (BGBl. 2026 I
   // No. 139) repeals § 31 BDSG and inserts § 37a BDSG (scoring) with effect from

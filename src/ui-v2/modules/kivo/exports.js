@@ -4,10 +4,26 @@
 // including quarantine and review banner.
 import { h, noDots } from '../../lib/dom.js';
 import { registerExport } from '../../lib/registry.js';
+import { contentsDialog } from '../../lib/contents-dialog.js';
 import { t } from '../../lib/rkf.js';
 import { moduleReportFileName } from '../../lib/module-names.js';
 import { wt } from './display.js';
-import { aiact, actions, getQuestion } from './runtime.js';
+import {
+  aiact,
+  actions,
+  ensureRuntime,
+  friaHasContent,
+  friaSlice,
+  getQuestion,
+} from './runtime.js';
+import {
+  keepStateBeforeImport,
+  restoreStateBeforeImport,
+  stateBeforeImport,
+} from './import-restore-point.js';
+import { checkEuAiActImport } from '../../../core/analysis-state-adapter.js';
+import { importErrorMessage } from '../../../core/import/import-error-taxonomy.js';
+import { store } from '../../lib/store.js';
 import { answerLabels } from './ui.js';
 import { pathLabel, fmtIso, uiText, pathLabelFor, qTitle } from './display.js';
 import { emptyText } from '../../lib/empty.js';
@@ -63,13 +79,29 @@ export function registerKivoExports() {
         primary: true,
         icon: 'download',
         feature: 'pdfExport',
-        run: (ctx) => go(ctx, 'aiactPdf', 'de', { v2Copy: pdfCopy() }),
+        run: (ctx) => go(ctx, 'aiactPdf', 'de'),
       },
       {
         label: t('v2.kivo.export.pdfEn'),
         icon: 'download',
         feature: 'pdfExport',
-        run: (ctx) => go(ctx, 'aiactPdf', 'en', { v2Copy: pdfCopy() }),
+        run: (ctx) => go(ctx, 'aiactPdf', 'en'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'pdfExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'aiact-pdf',
+            title: t('v2.views.exports.cardTitle', {
+              title: t('v2.copy.kivoPdf.title'),
+              module: t('v2.copy.module.euAiAct'),
+            }),
+            load: async () => (await RE()).reportContents(['aiact']),
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ lang, chosen }) => go(ctx, 'aiactPdf', lang, chosen.aiact),
+          }),
       },
     ],
   });
@@ -91,6 +123,21 @@ export function registerKivoExports() {
         icon: 'download',
         feature: 'xlsxExport',
         run: (ctx) => go(ctx, 'aiactXlsx'),
+      },
+      {
+        label: t('v2.berichte.choose'),
+        feature: 'xlsxExport',
+        dialog: true,
+        run: (ctx) =>
+          contentsDialog({
+            key: 'aiact-xlsx',
+            title: t('v2.copy.kivoXlsx.title'),
+            sub: t('v2.berichte.dialog.subXlsx'),
+            load: async () => (await RE()).workbookContents('aiact'),
+            languages: false,
+            confirm: t('v2.risiko.exp.docx.create'),
+            run: ({ chosen }) => go(ctx, 'aiactXlsx', chosen.aiact),
+          }),
       },
     ],
   });
@@ -141,6 +188,12 @@ export function registerKivoExports() {
         icon: 'upload',
         run: (ctx) => pickImport(ctx),
       },
+      {
+        label: t('v2.kivo.export.restoreBefore'),
+        icon: 'history',
+        when: () => Boolean(stateBeforeImport(store)),
+        run: (ctx) => confirmRestore(ctx),
+      },
     ],
   });
   registerExport({
@@ -168,6 +221,19 @@ export function registerKivoExports() {
   });
 }
 
+function confirmRestore(ctx) {
+  ctx.confirm({
+    title: t('v2.kivo.export.restoreBefore'),
+    text: t('v2.kivo.export.restoreBeforeText', { date: fmtIso(stateBeforeImport(ctx.store).at) }),
+    confirmLabel: t('v2.kivo.export.restoreBeforeConfirm'),
+    onConfirm: () => {
+      restoreStateBeforeImport(ctx.store);
+      ctx.toast(t('v2.kivo.export.restoreBeforeDone'), { saved: true });
+      ctx.go('kivo/einstufung');
+    },
+  });
+}
+
 function pickImport(ctx) {
   const input = h('input', {
     type: 'file',
@@ -187,19 +253,23 @@ function pickImport(ctx) {
     } catch {
       return fail(t('v2.kivo.export.importInvalidJson'));
     }
-    const payload = blob?.euAiAct || blob?.aiact || blob?.euResult || blob;
-    if (
-      !payload ||
-      typeof payload !== 'object' ||
-      !(payload.answerPath || payload.answers || payload.flowchart)
-    )
+    const check = checkEuAiActImport(blob);
+    if (!check.ok) return fail(importErrorMessage(check.code, check.params, wt, { prefix: false }));
+    const slice = blob.euAiAct || blob.aiact || blob.euResult || {};
+    if (!(slice.answerPath || slice.answers || slice.flowchart))
       return fail(t('v2.kivo.export.importNoStatus'));
+    // The check may not have been opened since the start; its state decides whether to ask.
+    ensureRuntime(ctx.store);
+    // The files keep the fundamental rights impact assessment next to the slice.
+    const fria = [slice.fria, blob.fria].find(friaHasContent);
+    const replaces = hasAnswers() || friaHasContent(friaSlice());
     const run = () => {
-      actions.importPayload(ctx.store, payload);
+      if (replaces) keepStateBeforeImport(ctx.store);
+      actions.importPayload(ctx.store, { ...slice, fria });
       ctx.toast(t('toast.euAiActImported'), { saved: true });
       ctx.go('kivo/einstufung');
     };
-    if (!hasAnswers()) return run();
+    if (!replaces) return run();
     ctx.dialog({
       title: t('importReplace.title'),
       body: h(
@@ -218,7 +288,7 @@ function pickImport(ctx) {
           h('dt', {}, t('importReplace.fileName')),
           h('dd', {}, f.name),
         ),
-        h('p', { class: 'muted' }, t('importReplace.recoveryManualNoBackup')),
+        h('p', { class: 'muted' }, t('v2.kivo.export.importRestorePoint')),
       ),
       actions: [
         { label: t('importReplace.cancel'), run: () => ctx.toast(t('importReplace.cancelled')) },

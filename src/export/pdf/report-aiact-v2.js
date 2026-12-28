@@ -47,13 +47,19 @@ import {
   formatExportDateTime,
 } from '../export-text-rules.js';
 import { getState } from '../../core/state.js';
+import { annexStartDates } from '../xlsx/eu-ai-act-labels.js';
 import { buildAiActModel } from '../xlsx/eu-ai-act-workbook.js';
 import {
   FRIA_OBLIGATION_ID,
   resolveFriaApplicabilityFromSlice,
   buildFriaReportSection,
 } from '../../data/eu-ai-act/fria.js';
-import { resolveHighRiskStart } from '../../data/eu-ai-act/high-risk-start.js';
+import {
+  resolveHighRiskStart,
+  fallsUnderBothAnnexes,
+  transitionStartDate,
+} from '../../data/eu-ai-act/high-risk-start.js';
+import { transitionNotes } from '../../data/eu-ai-act/transition-rule.js';
 import { toEuAiActLegalCalendarDate } from '../../data/eu-ai-act/legal-date.js';
 import { getAiActNormCalendarRetrievedAt } from '../../data/eu-ai-act/norm-calendar.js';
 import {
@@ -130,6 +136,7 @@ import {
   buildPdfMeasureProjection,
   drawMeasuresSection,
   measureTraceRows,
+  snapshotItems,
 } from './report-measures-v2.js';
 import {
   buildAiActPdfRequirementDescription,
@@ -232,6 +239,11 @@ function buildAiActProvenance(exportProvenance = {}) {
   return { ...exportProvenance, fingerprint, calendarCheckedAt };
 }
 
+/** Day an obligation group applies from (ISO), '' without a date. */
+export function obligationStartDate(obligation) {
+  return obligation?.operativeDeadlineDate || obligation?.deadlineDate || '';
+}
+
 /**
  * Next deadline across all obligations (for the KPI band): prefers the
  * earliest UPCOMING deadline. If all deadlines are in the past, the most
@@ -244,6 +256,11 @@ function buildAiActProvenance(exportProvenance = {}) {
  */
 export function earliestObligationDeadline(obligations = [], todayIso = null) {
   const dated = obligations
+    // A group under both annexes counts with each of its two dates.
+    .flatMap((entry) => {
+      const dates = annexStartDates(entry?.deadlineInfo).map((baseline) => baseline.date);
+      return dates.length ? dates.map((deadlineDate) => ({ ...entry, deadlineDate })) : [entry];
+    })
     .map((entry) => {
       if (!entry) return null;
       const operativeDeadlineDate =
@@ -276,6 +293,20 @@ export function earliestObligationDeadline(obligations = [], todayIso = null) {
   return { ...dated[dated.length - 1], isPast: true };
 }
 
+/** Obligation groups each measure of the register is linked to: { measure id: [obligation id] }. */
+function obligationsByMeasure(options) {
+  return Object.fromEntries(
+    snapshotItems(options).map((m) => [
+      String(m.id),
+      [
+        ...new Set(
+          (m.links || []).filter((l) => l?.type === 'euAiActObligation').map((l) => l.obligationId),
+        ),
+      ],
+    ]),
+  );
+}
+
 /**
  * Complete data model of the report, exported for the smoke test.
  * Pure composition of existing state reads, no domain logic of its own.
@@ -291,6 +322,7 @@ export function buildAiActV2Model(lang = 'de', options = {}) {
     fria,
     dora,
     measures: buildPdfMeasureProjection('euAiAct', options),
+    obligationsByMeasure: obligationsByMeasure(options),
     provenance: buildAiActProvenance(base.provenance),
     nextDeadline: earliestObligationDeadline(base.obligations),
   };
@@ -370,6 +402,17 @@ export function highRiskBody(locale, role, legalAsOf) {
   );
   const when = (start) => LA(start.applies ? 'since' : 'from', locale, formatIsoDateShort(start.date, locale));
   if (sectionBOnly) return LA('verdictBodyHighSectionB', locale, role);
+  const aiact = getState('aiact') || {};
+  const transition = transitionStartDate(aiact);
+  if (transition) {
+    return LA(
+      'verdictBodyHighTransition',
+      locale,
+      role,
+      formatIsoDateShort(transition, locale),
+      transitionNotes(locale, { bothAnnexes: fallsUnderBothAnnexes(aiact) }),
+    );
+  }
   if (annexIII && annexI)
     return LA('verdictBodyHighBoth', locale, role, when(annexIII), when(annexI));
   if (annexIII || annexI) return LA('verdictBodyHigh', locale, role, when(annexIII || annexI));

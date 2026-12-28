@@ -35,7 +35,10 @@ export const EVIDENCE_BUNDLE_MANIFEST_FORMAT = 'riskfant.evidence-bundle.manifes
 export const EVIDENCE_BUNDLE_PROVENANCE_FORMAT = 'riskfant.evidence-bundle.provenance.v1';
 export const EVIDENCE_BUNDLE_SCHEMA_VERSION = '1.0';
 export const EVIDENCE_BUNDLE_GENERATOR = 'riskfant-evidence-bundle';
+/** The package holds all six reports; the only profile that versions before the choice can check. */
 export const EVIDENCE_BUNDLE_COMPLETENESS_PROFILE = 'six-module-reports-v1';
+/** The package holds the reports that `contents` of its manifest states. */
+export const EVIDENCE_BUNDLE_SELECTED_PROFILE = 'selected-reports-v1';
 
 export const EVIDENCE_BUNDLE_PATHS = Object.freeze({
   manifest: 'manifest.json',
@@ -54,11 +57,14 @@ export const EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS = Object.freeze([
   'reports/dsgvo.xlsx',
   'data/assessment-state.json',
 ]);
-const EVIDENCE_BUNDLE_REQUIRED_MANIFEST_PATHS = Object.freeze([
-  ...EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS,
+const STATE_PATH = 'data/assessment-state.json';
+const ALWAYS_REQUIRED_PATHS = Object.freeze([
+  STATE_PATH,
   EVIDENCE_BUNDLE_PATHS.provenance,
   EVIDENCE_BUNDLE_PATHS.readme,
 ]);
+/** Files of the reports that the manifest states. */
+const statedFiles = (contents) => (contents || []).flatMap((report) => report?.files || []);
 
 /** Integrity statement of an offline bundle without a managed signing key. */
 export const EVIDENCE_BUNDLE_INTEGRITY_MODE = 'sha256-manifest';
@@ -125,8 +131,6 @@ function stableJson(value) {
   return JSON.stringify(value, null, 2) + '\n';
 }
 
-const STATE_PATH = 'data/assessment-state.json';
-
 function parseJsonBytes(bytes) {
   if (!(bytes instanceof Uint8Array)) return null;
   try {
@@ -137,7 +141,7 @@ function parseJsonBytes(bytes) {
   }
 }
 
-function assertContentFiles(contentFiles) {
+function assertContentFiles(contentFiles, contents) {
   if (!Array.isArray(contentFiles) || contentFiles.length === 0) {
     throw new TypeError('[rkf evidence-bundle] contentFiles must be a non-empty array.');
   }
@@ -165,9 +169,17 @@ function assertContentFiles(contentFiles) {
       );
     }
   }
-  for (const path of EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS) {
+  const stated = contents
+    ? [STATE_PATH, ...statedFiles(contents)]
+    : EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS;
+  for (const path of stated) {
     if (!seen.has(path)) {
       throw new TypeError(`[rkf evidence-bundle] required content path missing: ${path}`);
+    }
+  }
+  for (const { path, role } of contentFiles) {
+    if (role === 'report' && !stated.includes(path)) {
+      throw new TypeError(`[rkf evidence-bundle] report is not stated in the contents: ${path}`);
     }
   }
 }
@@ -359,6 +371,28 @@ function renderSha256Sums(entries) {
   );
 }
 
+/** Breaks a text of the README after a word. */
+function wrapLine(value, indent) {
+  const lines = [];
+  for (const word of value.split(' ')) {
+    const last = lines.length - 1;
+    if (last >= 0 && `${indent}${lines[last]} ${word}`.length <= 80) lines[last] += ` ${word}`;
+    else lines.push(word);
+  }
+  return lines.map((line) => indent + line);
+}
+
+/**
+ * A report in the package.
+ * @typedef {object} BundleReport
+ * @property {'analysis'|'aiact'|'gdpr'} report
+ * @property {string} name module name for the README
+ * @property {string[]} files paths of the report in its formats
+ * @property {string[]|null} chapters ids of the chosen chapters (export/report-sections.js), null
+ *   when the report holds everything
+ * @property {string[]|null} chapterNames their names for the README
+ */
+
 // The README names the verification path as the interface labels it: the
 // interface in src/ui-v2 calls the function "Nachweispaket prüfen" under
 // "Exporte & Berichte", the other interface "Bundle prüfen" under "Export".
@@ -371,8 +405,8 @@ function renderSha256Sums(entries) {
  *
  * @param {'de'|'en'} lang
  * @param {object} [provenance]  the record written to provenance.json
- * @param {{newInterface?:boolean}} [options]  which interface labels the README
- *   names (default: true, the src/ui-v2 labels)
+ * @param {{newInterface?:boolean, contents?:BundleReport[]|null}} [options]  which interface labels
+ *   the README names (default: true, the src/ui-v2 labels) and the reports of the package
  */
 export function renderReadme(lang, provenance = {}, options = {}) {
   const newInterface = options.newInterface ?? true;
@@ -380,11 +414,30 @@ export function renderReadme(lang, provenance = {}, options = {}) {
   const appVersion = text(p.app?.version) || '-';
   const createdAt = text(p.createdAt) || '-';
   const signed = p.integrity?.signature === 'detached';
+  const { contents = null } = options;
+  /** The reports with their files and, after a choice, their chapters. */
+  const reportLines = (heading, chaptersLabel) =>
+    contents
+      ? contents.flatMap(({ name, files, chapterNames }, i) => [
+          ...(i ? [] : [heading]),
+          `                   ${name}: ${files.map((path) => path.split('/').pop()).join(', ')}`,
+          ...(chapterNames
+            ? wrapLine(`${chaptersLabel}: ${chapterNames.join(', ')}`, '                     ')
+            : []),
+        ])
+      : [heading];
   const de = [
-    'riskfant Evidence-Bundle',
+    'riskfant Nachweispaket',
     '',
-    'Dieses Paket bündelt die Berichte (PDF/XLSX) und den maschinenlesbaren',
-    'Zustand (JSON) einer KI-Risikobewertung zu einem prüfbaren Nachweis.',
+    ...(contents && !contents.length
+      ? [
+          'Dieses Paket enthält den maschinenlesbaren Zustand (JSON) einer',
+          'KI-Risikobewertung als prüfbaren Nachweis.',
+        ]
+      : [
+          'Dieses Paket bündelt die Berichte (PDF/XLSX) und den maschinenlesbaren',
+          'Zustand (JSON) einer KI-Risikobewertung zu einem prüfbaren Nachweis.',
+        ]),
     '',
     'Herkunft:',
     `  App-Version:    ${appVersion}`,
@@ -392,14 +445,14 @@ export function renderReadme(lang, provenance = {}, options = {}) {
     '  Details:        provenance.json (Katalog, Risikomodell, Inhaltsstand)',
     '',
     'Inhalt:',
-    '  reports/         Berichte (PDF, XLSX)',
-    '  data/            maschinenlesbarer Zustand (Reimport)',
+    ...reportLines('  reports/         Berichte (PDF, XLSX)', 'Enthaltene Kapitel'),
+    '  data/            maschinenlesbarer Zustand, wieder einlesbar; ohne Kommentare,',
+    '                   Verlauf und Ticketreferenzen der Maßnahmen und ohne',
+    '                   Sicherungspunkte des DSGVO-Checks',
     '  manifest.json    Datei-Inventar mit SHA-256 je Datei und Gesamt-Hash (bundleHash)',
     '  SHA256SUMS.txt   Prüfsummen aller Dateien',
     '  provenance.json  Herkunft (App-, Katalog-, Risikomodell-Version, Zeitpunkt)',
-    signed
-      ? '  signature/       Signatur über den bundleHash'
-      : '  signature/       nicht enthalten (siehe Integrität)',
+    ...(signed ? ['  signature/       Signatur über den bundleHash'] : []),
     '',
     'Integrität:',
     ...(signed
@@ -429,16 +482,23 @@ export function renderReadme(lang, provenance = {}, options = {}) {
           'Ohne Signatur belegt die Prüfung Unverändertheit nur gegenüber einem',
           'getrennt aufbewahrten bundleHash bzw. getrennt aufbewahrten',
           'SHA256SUMS.txt: Wer Dateien ändert und Manifest sowie Prüfsummen neu',
-          'berechnet, erzeugt ein Bundle, das die Prüfung erneut besteht.',
+          'berechnet, erzeugt ein Paket, das die Prüfung erneut besteht.',
           'Bewahren Sie den bundleHash (manifest.json) deshalb außerhalb des',
-          'Bundles auf, z. B. im Prüfbericht oder Ticket, und vergleichen Sie ihn.',
+          'Pakets auf, z. B. im Prüfbericht oder Ticket, und vergleichen Sie ihn.',
         ]),
   ];
   const en = [
-    'riskfant Evidence Bundle',
+    'riskfant evidence package',
     '',
-    'This package binds the reports (PDF/XLSX) and the machine-readable state',
-    '(JSON) of an AI risk assessment into one verifiable record.',
+    ...(contents && !contents.length
+      ? [
+          'This package holds the machine-readable state (JSON) of an AI risk',
+          'assessment as a verifiable record.',
+        ]
+      : [
+          'This package binds the reports (PDF/XLSX) and the machine-readable state',
+          '(JSON) of an AI risk assessment into one verifiable record.',
+        ]),
     '',
     'Provenance:',
     `  App version:    ${appVersion}`,
@@ -446,14 +506,14 @@ export function renderReadme(lang, provenance = {}, options = {}) {
     '  Details:        provenance.json (catalog, risk model, content state)',
     '',
     'Contents:',
-    '  reports/         reports (PDF, XLSX)',
-    '  data/            machine-readable state (re-import)',
+    ...reportLines('  reports/         reports (PDF, XLSX)', 'Chapters included'),
+    '  data/            machine-readable state, re-importable; without comments,',
+    '                   history and ticket references of the measures and without',
+    '                   backup points of the GDPR Check',
     '  manifest.json    file inventory with per-file SHA-256 and a bundleHash',
     '  SHA256SUMS.txt   checksums of all files',
     '  provenance.json  provenance (app, catalog, risk model, timestamp)',
-    signed
-      ? '  signature/       signature over the bundleHash'
-      : '  signature/       not included (see Integrity)',
+    ...(signed ? ['  signature/       signature over the bundleHash'] : []),
     '',
     'Integrity:',
     ...(signed
@@ -483,8 +543,8 @@ export function renderReadme(lang, provenance = {}, options = {}) {
           'Without a signature, verification proves the files unchanged only',
           'against a bundleHash or SHA256SUMS.txt kept separately: anyone who',
           'changes files and recomputes the manifest and checksums produces a',
-          'bundle that passes verification again. Keep the bundleHash',
-          '(manifest.json) outside the bundle, e.g. in the audit report or',
+          'package that passes verification again. Keep the bundleHash',
+          '(manifest.json) outside the package, e.g. in the audit report or',
           'ticket, and compare it.',
         ]),
   ];
@@ -500,6 +560,8 @@ export function renderReadme(lang, provenance = {}, options = {}) {
  * @param {string} params.createdAt  ISO timestamp (injected for determinism)
  * @param {'de'|'en'} [params.lang]
  * @param {string} [params.generator]
+ * @param {BundleReport[]|null} [params.contents]  the reports among `contentFiles`; without it the
+ *   package has to hold all six
  * @param {(bundleHash:string)=>Promise<object>|object} [params.signer]
  * @returns {Promise<{files:Array, manifest:object, bundleHash:string, provenance:object}>}
  */
@@ -509,9 +571,10 @@ export async function assembleBundle({
   createdAt,
   lang = 'de',
   generator = EVIDENCE_BUNDLE_GENERATOR,
+  contents = null,
   signer = null,
 } = {}) {
-  assertContentFiles(contentFiles);
+  assertContentFiles(contentFiles, contents);
   if (typeof createdAt !== 'string' || !createdAt) {
     throw new TypeError(
       '[rkf evidence-bundle] createdAt (ISO string) is required for deterministic output.',
@@ -551,7 +614,7 @@ export async function assembleBundle({
     path: EVIDENCE_BUNDLE_PATHS.readme,
     role: 'readme',
     format: 'text/plain; charset=utf-8',
-    bytes: utf8(renderReadme(lang, provenance)),
+    bytes: utf8(renderReadme(lang, provenance, { contents })),
   };
 
   // Files covered by the manifest (everything except manifest.json + SHA256SUMS.txt).
@@ -577,7 +640,11 @@ export async function assembleBundle({
   const manifest = {
     format: EVIDENCE_BUNDLE_MANIFEST_FORMAT,
     schemaVersion: EVIDENCE_BUNDLE_SCHEMA_VERSION,
-    completenessProfile: EVIDENCE_BUNDLE_COMPLETENESS_PROFILE,
+    completenessProfile: EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS.every((path) =>
+      contentFiles.some((file) => file.path === path),
+    )
+      ? EVIDENCE_BUNDLE_COMPLETENESS_PROFILE
+      : EVIDENCE_BUNDLE_SELECTED_PROFILE,
     generator,
     createdAt,
     bundleHash,
@@ -594,6 +661,9 @@ export async function assembleBundle({
         sha256: file.sha256,
       }))
       .sort(byPath),
+    ...(contents && {
+      contents: contents.map(({ report, files, chapters }) => ({ report, files, chapters })),
+    }),
   };
   const manifestFile = {
     path: EVIDENCE_BUNDLE_PATHS.manifest,
@@ -697,7 +767,8 @@ export async function verifyBundle({ files, verifier = null } = {}) {
   }
   // A bundle that passes verification always had its provenance checked.
   const provenanceChecked = true;
-  if (manifest.completenessProfile !== EVIDENCE_BUNDLE_COMPLETENESS_PROFILE) {
+  const allReports = manifest.completenessProfile === EVIDENCE_BUNDLE_COMPLETENESS_PROFILE;
+  if (!allReports && manifest.completenessProfile !== EVIDENCE_BUNDLE_SELECTED_PROFILE) {
     return {
       ok: false,
       reason: 'unsupported-completeness-profile',
@@ -716,11 +787,18 @@ export async function verifyBundle({ files, verifier = null } = {}) {
   for (const path of paths) {
     if (!known.has(path)) return { ok: false, reason: 'unlisted-file', details: { path } };
   }
-  for (const path of EVIDENCE_BUNDLE_REQUIRED_MANIFEST_PATHS) {
+  if (!allReports && !Array.isArray(manifest.contents))
+    return { ok: false, reason: 'invalid-manifest' };
+  const stated = allReports
+    ? EVIDENCE_BUNDLE_REQUIRED_CONTENT_PATHS
+    : statedFiles(manifest.contents);
+  for (const path of [...ALWAYS_REQUIRED_PATHS, ...stated]) {
     if (!manifestPaths.has(path)) {
       return { ok: false, reason: 'required-file-missing', details: { path } };
     }
   }
+  const foreign = manifest.files.find((x) => x?.role === 'report' && !stated.includes(x.path));
+  if (foreign) return { ok: false, reason: 'unlisted-file', details: { path: foreign.path } };
   if (!map.has(EVIDENCE_BUNDLE_PATHS.checksums)) {
     return {
       ok: false,

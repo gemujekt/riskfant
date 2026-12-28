@@ -35,7 +35,11 @@ import {
   ASSESSMENT_DATABASE_NAME,
   ASSESSMENT_DATABASE_VERSION,
 } from './assessment-repository.js';
-import { validMarkerSync, validMigrationRecord } from './repository-migration.js';
+import {
+  namesFormerIdentity,
+  validMarkerSync,
+  validMigrationRecord,
+} from './repository-migration.js';
 import { createIndexedDbConnection, classifyPersistenceError } from './indexed-db.js';
 import { REPOSITORY_IDENTITY_KEY, validRepositoryIdentity } from './repository-identity.js';
 
@@ -306,7 +310,13 @@ export async function inspectStorageAuthority({ scope, store, connectionOptions 
       (manifest.markerSync.manifestDigest === undefined ||
         manifest.markerSync.manifestDigest === record.manifestDigest) &&
       (manifest.markerSync.count === undefined || manifest.markerSync.count === record.count);
-    if (!exact && !syncing) return failure('storage-authority-conflict');
+    // The same after the confirmation, when a crash brought back an earlier marker.
+    const fellBack =
+      !exact &&
+      !syncing &&
+      record.state !== 'prepared' &&
+      (await namesFormerIdentity(manifest, record));
+    if (!exact && !syncing && !fellBack) return failure('storage-authority-conflict');
     if (storage(store).getItem(ASSESSMENT_STORAGE_AUTHORITY_KEY) !== intent.raw)
       return failure('storage-authority-changed');
     if (manifest.state !== 'indexeddb')
@@ -319,7 +329,7 @@ export async function inspectStorageAuthority({ scope, store, connectionOptions 
       state: record.state,
       markerNeedsConfirmation: record.state === 'prepared',
       // The marker still names the identity before a manifest rewrite.
-      markerSyncPending: syncing,
+      markerSyncPending: syncing || fellBack,
       scope: record.scope,
       migrationId: record.migrationId,
       manifestDigest: record.manifestDigest,

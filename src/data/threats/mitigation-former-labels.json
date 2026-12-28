@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "description": "Former titles of catalogue measures in German and English, newest first. \"until\" is the last catalogue version with that title. A stored measure without a control ID is found by its title, so an entry is only ever added, never changed or removed (tests/test-mitigation-former-labels.mjs).",
+  "labels": {
+    "T-009.mit.4": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Rangfolge der Anweisungen technisch durchsetzen: Vorgaben des Betreibers haben Vorrang vor Eingaben der Nutzenden",
+        "en": "Technically enforce the order of instructions: the operator's rules take precedence over user input"
+      }
+    ],
+    "T-017.mit.7": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Allowlist zulässiger Ziele für Links und Bilder, technisch durchgesetzt per Content Security Policy",
+        "en": "Allowlist of permitted destinations for links and images, technically enforced via Content Security Policy"
+      }
+    ],
+    "T-018.mit.3": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Modellausgaben passend zum Zielkontext bereinigen, etwa für HTML, Datenbankabfragen oder Befehlszeilen",
+        "en": "Sanitise model outputs to suit the target context, for example HTML, database queries or command lines"
+      }
+    ],
+    "T-026.mit.1": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Modell mit vielfältigen, auch verschleierten Beispielen illegaler Anfragen trainieren, Unterstützung bei Straftaten zuverlässig abzulehnen",
+        "en": "Train the model with varied, including disguised, examples of illegal requests to reliably refuse assistance with crimes"
+      }
+    ],
+    "T-038.mit.10": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Festgelegte Leistungsschwellen je Kennzahl, deren Unterschreiten automatisch Nachtraining oder Rückkehr zur Vorversion auslöst",
+        "en": "Defined performance thresholds per metric; falling below them automatically triggers retraining or a return to the previous version"
+      }
+    ],
+    "T-041.mit.4": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Verbindlich regeln, wann und nach welcher Prüfung Updates von KI-Frameworks und Middleware eingespielt werden",
+        "en": "Set binding rules for when and after which checks updates to AI frameworks and middleware are applied"
+      }
+    ],
+    "T-042.mit.2": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Je Mandant einen eigenen Namensraum oder eine eigene Partition im Wissensspeicher einrichten",
+        "en": "Set up a separate namespace or partition in the knowledge store for each tenant"
+      }
+    ],
+    "T-043.mit.2": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Nur Erweiterungen laden, deren Werkzeugbeschreibung (Manifest) vom Herausgeber signiert und gegen vertrauenswürdige Schlüssel geprüft ist",
+        "en": "Load only extensions whose tool description (manifest) is signed by the publisher and verified against trusted keys"
+      }
+    ],
+    "T-044.mit.3": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Anfragen mehrerer Nutzer in Stapeln verarbeiten und gebündelt ausliefern, damit die Dauer einzelner Anfragen nicht messbar ist",
+        "en": "Process requests from several users in batches and deliver the results together so that the duration of a single request cannot be measured"
+      }
+    ],
+    "T-044.mit.5": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Antwortpakete auf einheitliche Größe auffüllen und in gleichmäßigem Takt senden, um Größe und Zeitpunkt einzelner Textstücke zu verbergen",
+        "en": "Pad response packets to a uniform size and send them at an even pace so that the size and timing of individual text fragments stay hidden"
+      }
+    ],
+    "T-054.mit.1": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Eingabe- und Ausgabefilter für intime Darstellungen, wirksam auch gegen umschriebene oder schrittweise Anfragen",
+        "en": "Input and output filters for intimate depictions that also hold against paraphrased or stepwise requests"
+      }
+    ],
+    "T-054.mit.3": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Kein Nachtraining und keine Veröffentlichung offener Modelle ohne Prüfung auf diese Fähigkeit",
+        "en": "No fine-tuning or release of open models without testing for this capability"
+      }
+    ],
+    "T-054.mit.5": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Regelmäßiges Red-Teaming auf Umgehung, dokumentiert als Nachweis angemessener Schutzvorkehrungen",
+        "en": "Regular red-teaming for bypasses, documented as evidence of adequate safeguards"
+      }
+    ],
+    "T-063.mit.3": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Fachspezifische Eingabe- und Ausgabefilter für Gefahrstoff- und Erregerwissen, wirksam auch gegen zerlegte und mehrstufige Anfragen",
+        "en": "Domain-specific input and output filters for knowledge on hazardous substances and pathogens that also hold against split and multi-step requests"
+      }
+    ],
+    "T-072.mit.5": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Vertragliche Aufteilung von Pflichten und Meldewegen zwischen Anbieter und Betreiber",
+        "en": "Contractual allocation of duties and reporting lines between provider and deployer"
+      }
+    ],
+    "T-076.mit.6": [
+      {
+        "until": "2026.12.23.1",
+        "de": "Meldeablauf mit Fristen, Vorlagen und Rollen für Anbieter, Marktüberwachung, Datenschutz- und Finanzaufsicht",
+        "en": "Reporting procedure with deadlines, templates and roles for providers, market surveillance, data protection and financial supervisors"
+      }
+    ]
+  }
+}

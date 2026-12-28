@@ -1,6 +1,6 @@
 {
   "name": "riskfant",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "riskfant: offline-first AI risk assessment along the EU AI Act, GDPR/DPIA and an AI threat catalogue (single-file web app).",
   "license": "Apache-2.0 AND CC-BY-4.0",
   "private": true,
@@ -19,9 +19,11 @@
     "dev": "vite",
     "test": "npm run build:domain-core && npm -w @riskfant/domain-core test && node scripts/run-tests.mjs",
     "test:smoke": "node scripts/smoke-build.mjs",
+    "test:browser": "node tests/browser/test-ui-input-safety.mjs",
     "docs:data-protection": "node scripts/data-protection-notes.mjs",
     "docs:data-protection:check": "node scripts/data-protection-notes.mjs --check",
     "test:dev-smoke": "node scripts/smoke-dev-server.mjs",
+    "test:e2e": "playwright test -c tests/browser/playwright.config.mjs",
     "lint": "eslint --config scripts/eslint.config.js .",
     "check:imports": "node scripts/check-relative-imports.mjs",
     "release": "npm run build && node scripts/package-release.mjs"
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "ajv": "^6.15.0",
     "eslint": "^10.15.0",
     "picomatch": "4.0.7",
     "vite": "8.3.7",

@@ -8,14 +8,15 @@
 // Also central here:
 //  - brand identity: window.__RKF__.brand names the brand for the shared export generators;
 //  - the export freshness barrier (flushExportState): registered as "save the interface document";
-//  - shared toasts: the generators report through components/toast.js; those messages are relayed
-//    1:1 into the interface's toasts (same text, same kind), the shared toast layer stays hidden;
 //  - Step-1 field shim: the combined-payload builder (DOCX, combined JSON, evidence bundle) reads
 //    system name/IDs/types/ISO flags from Step-1 input elements (core/system-data.js
 //    readSystemDataFlat, analysis-state-adapter readIsoState). The shared restore fills
-//    those inputs itself (writeProjectToDom); the bridge only provides them as hidden elements.
+//    those inputs itself (writeProjectToDom); the bridge only provides them as hidden elements;
+//  - decisions and release: report-oversight.js tells the reports about them.
 import { store } from './store.js';
+import './report-oversight.js';
 import { foldAiActCopies } from './ai-act-slice.js';
+import { alignSystemDetails } from './system-details.js';
 import { toast } from '../shell/services.js';
 import { t } from './rkf.js';
 import { registerAnalysisFlushHandler } from '../../core/analysis-flush-registry.js';
@@ -34,36 +35,6 @@ import { trimEndOf } from '../../utils/text-patterns.js';
 
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const BRAND = 'riskfant';
-
-let relayInstalled = false;
-function installToastRelay() {
-  if (relayInstalled || typeof document === 'undefined') return;
-  relayInstalled = true;
-  // components/toast.js reuses an existing #rkf-toast-container; created here first and hidden.
-  let host = document.getElementById('rkf-toast-container');
-  if (!host) {
-    host = document.createElement('div');
-    host.id = 'rkf-toast-container';
-    document.body.append(host);
-  }
-  host.hidden = true;
-  host.setAttribute('aria-hidden', 'true');
-  new MutationObserver((records) => {
-    for (const r of records)
-      for (const n of r.addedNodes) {
-        if (!(n instanceof HTMLElement) || !n.classList.contains('rkf-toast')) continue;
-        const msg = n.querySelector('.rkf-toast__body')?.textContent || n.textContent || '';
-        const kind =
-          ['success', 'error', 'warning', 'info'].find((k) =>
-            n.classList.contains(`rkf-toast--${k}`),
-          ) || 'info';
-        if (msg.trim()) toast(msg, { kind, ms: kind === 'error' ? 8000 : 5500 });
-      }
-  }).observe(host, { childList: true });
-  // Callers without an import of components/toast.js (export/utils.js safeToast) use this hook.
-  window.__RKF_APP_TOAST__ = (m, type = 'info', ms) =>
-    toast(String(m || ''), { kind: type, ms: ms || 5500 });
-}
 
 // Ids and values the shared Step-1 readers expect.
 const SYS_TYPES = [
@@ -108,7 +79,7 @@ function syncBrand() {
 function appBlob() {
   // The session view: evaluations made with a catalog imported for this session are reports'
   // content, never stored (store session overlay).
-  const d = foldAiActCopies(clone(store.sessionDoc) || {});
+  const d = alignSystemDetails(foldAiActCopies(clone(store.sessionDoc) || {}));
   delete d.__projectMeta;
   d.system = d.system || {};
   d.project = d.project || {};
@@ -128,7 +99,6 @@ let lastError = null;
  * document, or none at all (the first export of a session would find no system data).
  */
 export function installAppState() {
-  installToastRelay();
   installStep1Shim();
   syncBrand();
   window.__RKF_MODERN_CUSTOM_THREATS__ = clone(store.doc.customThreats || []);
@@ -171,7 +141,7 @@ export function installAppState() {
 }
 export const bridgeError = () => lastError;
 
-// Export identity: file names and report headers read system name and Assessment-ID of the
+// Export identity: file names and report headers read system name, version and Assessment-ID of the
 // open document, not the shared runtime, which holds them only after the first export installed it.
 registerExportIdentityProvider(() =>
   ensureDocExportIdentity(store.doc, (uid) =>
@@ -187,6 +157,8 @@ leaveSavingToInterface();
 // refuses must still be backed up.
 const STORED_STATE_REASONS = new Set(['full-backup', 'export-before-deletion']);
 registerAnalysisFlushHandler(async (reason) => {
+  // Without an open assessment there is nothing to save or to install.
+  if (store.activeId === null) return { ok: true, reason: 'no-open-assessment' };
   try {
     store.markSaved();
     // The barrier holds only once the save is confirmed (working-document commit).
@@ -233,9 +205,38 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
+let exportTail = Promise.resolve();
+let exportsPending = 0;
+/**
+ * Runs `job` when every earlier one has ended. The generators share one runtime state and keep report
+ * language, document version and drawing context in module variables: two at a time mix their texts.
+ * Every installation of the document outside the export barrier goes through here; a job must not
+ * start another one and wait for it. `notice` tells a waiting user why no file appears yet.
+ */
+export async function exclusiveExport(job, { notice = true } = {}) {
+  const earlier = exportTail;
+  let done;
+  exportTail = new Promise((resolve) => (done = resolve));
+  exportsPending += 1;
+  try {
+    // Stays until this export starts, also when an earlier one hangs.
+    const waiting =
+      notice && exportsPending > 1
+        ? toast(t('v2.views.bridge.exportWaiting'), { ms: 3600000 })
+        : null;
+    await earlier;
+    waiting?.remove();
+    return await job();
+  } finally {
+    exportsPending -= 1;
+    done();
+  }
+}
+
 /** Run a shared export generator after installing the document. Generator failures toast themselves;
  *  a bridge failure (document not restorable) is reported here. */
-export async function runReal(fn) {
+export const runReal = (fn) => exclusiveExport(() => runInstalled(fn));
+async function runInstalled(fn) {
   try {
     await installAppState();
   } catch (e) {

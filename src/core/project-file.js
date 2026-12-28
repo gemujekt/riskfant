@@ -7,6 +7,15 @@
  */
 
 import {
+  OVERSIGHT_CAPABILITY,
+  OVERSIGHT_KEY,
+  checkOversight,
+  hasOversight,
+  mapThreatKeys,
+  normalizeOversight,
+} from '../oversight/state.js';
+import { moveDecisions } from '../oversight/decisions.js';
+import {
   COMBINED_ASSESSMENT_CAPABILITIES,
   COMBINED_ASSESSMENT_EXPORT_TYPE,
   COMBINED_ASSESSMENT_MIN_READER_VERSION,
@@ -115,6 +124,7 @@ const TOP_LEVEL_KEYS = new Set([
   'counters',
   'integrity',
   'aiProposals',
+  'oversight',
   // Only with a customization profile: it carries the risk model, own measures and notes.
   'customizationProfile',
 ]);
@@ -621,14 +631,13 @@ function exportPlannedItems(rawItems, threat, context, errors) {
       }
 
       // One resolver for every planned catalogue item:
-      // controlId of the own threat, current DE/EN label, former
-      // label from the shipped label history, otherwise no resolution. Items
+      // controlId of the own threat, current DE/EN label, former label
+      // (mitigation-former-labels.json), otherwise no resolution. Items
       // saved under a reworded label therefore still
       // export with their stable control ID instead of aborting the export.
       const resolvedId = resolveCatalogPlannedControlId(threat.raw, raw, {
         resolveText:
           typeof context.resolveCatalogText === 'function' ? context.resolveCatalogText : undefined,
-        history: context.mitigationLabelHistory,
       });
       const control = resolvedId
         ? threat.controls.find((candidate) => candidate.id === resolvedId) || null
@@ -1428,10 +1437,6 @@ export async function buildRkfProjectFile(combinedState, options = {}) {
     catalog: isRecord(catalog) ? catalog : {},
     riskModel: isRecord(options.riskModel) ? options.riskModel : {},
     resolveCatalogText: options.resolveCatalogText,
-    // Test seam for content-wave rehearsals; production uses the shipped history.
-    mitigationLabelHistory: isRecord(options.mitigationLabelHistory)
-      ? options.mitigationLabelHistory
-      : undefined,
   };
   const index = createCatalogIndex(context);
   // The profile travels when it is the one behind the risk model of the assessment.
@@ -1507,6 +1512,17 @@ export async function buildRkfProjectFile(combinedState, options = {}) {
   if (isRecord(combinedState.aiProposals)) {
     file.aiProposals = jsonClone(combinedState.aiProposals);
     file.capabilities.push('threat-proposals.v1');
+  }
+  // An application without this capability refuses the file instead of losing decisions silently.
+  if (hasOversight(combinedState.oversight)) {
+    // Like ratings and measures, the block refers to threats by their stable IDs in a file.
+    // A decision on a threat that is gone stays readable in the history.
+    file.oversight = moveDecisions(
+      normalizeOversight(combinedState.oversight),
+      (key) => stableThreatIdFor(key, index, customThreatIds),
+      { now: file.exportedAt },
+    );
+    file.capabilities.push(OVERSIGHT_CAPABILITY);
   }
   const validationBeforeHash = validateRkfProjectFile({
     ...file,
@@ -1931,7 +1947,7 @@ function validateReaderRequirements(value, errors) {
     return;
   }
   for (const capability of value.capabilities) {
-    if (capability === 'threat-proposals.v1') continue;
+    if (capability === 'threat-proposals.v1' || capability === OVERSIGHT_CAPABILITY) continue;
     if (typeof capability !== 'string' || !RKF_PROJECT_CAPABILITIES.includes(capability)) {
       errors.push('Unsupported project capability: ' + String(capability) + '.');
     }
@@ -1940,6 +1956,9 @@ function validateReaderRequirements(value, errors) {
     errors.push('aiProposals and capability threat-proposals.v1 belong together.');
   if (hasOwn(value, 'aiProposals') && !isRecord(value.aiProposals))
     errors.push('aiProposals must be an object.');
+  if (hasOwn(value, OVERSIGHT_KEY) !== value.capabilities.includes(OVERSIGHT_CAPABILITY))
+    errors.push('oversight and capability ' + OVERSIGHT_CAPABILITY + ' belong together.');
+  if (hasOwn(value, OVERSIGHT_KEY)) errors.push(...checkOversight(value.oversight));
   for (const capability of RKF_PROJECT_CAPABILITIES) {
     if (!value.capabilities.includes(capability)) {
       errors.push('capabilities must declare ' + capability + '.');
@@ -2379,6 +2398,8 @@ function collectFileReferences(file) {
   };
 
   collectAssessments(file.assessments);
+  for (const threatId of Object.keys(file.oversight?.decisions || {}))
+    if (threatId.startsWith('T-')) threatIds.add(threatId);
   collectProfile(file.threatProfile);
   const comparison = isRecord(file.comparison?.baseline) ? file.comparison.baseline : null;
   if (comparison) {
@@ -2952,6 +2973,13 @@ function buildRestorePayload(file, context, options = {}) {
     fria: normalizeFriaSlice(file.fria),
     evidence: jsonClone(file.evidence),
     ...(isRecord(file.aiProposals) ? { aiProposals: jsonClone(file.aiProposals) } : {}),
+    ...(hasOversight(file.oversight)
+      ? {
+          oversight: mapThreatKeys(normalizeOversight(file.oversight), (id) =>
+            currentThreatKey(id, index, customIds),
+          ).block,
+        }
+      : {}),
   };
 }
 

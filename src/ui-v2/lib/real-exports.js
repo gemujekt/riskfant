@@ -8,9 +8,11 @@ import { toast } from '../shell/services.js';
 import { t, tFor, getCurrentLanguage } from '../../core/i18n.js';
 import { store } from './store.js';
 import { compareNote } from './export-copy.js';
+import './report-chapters.js';
 import { setPdfVersionCtx } from '../../export/pdf/report-shared.js';
 import {
   runReal,
+  exclusiveExport,
   installAppState,
   download,
   releaseFileName,
@@ -32,6 +34,12 @@ import { answerLabelFor, riskMeta } from '../modules/kivo/display.js';
 import { exportCombinedJson, exportCatalogJson } from '../../core/analysis-state-adapter.js';
 import { buildFilename, getXLSX } from '../../export/utils.js';
 import { exportFileLabel } from '../../export/export-file-names.js';
+import {
+  WORKBOOK_SECTIONS,
+  isUsed,
+  sectionLabel,
+  writtenSections,
+} from '../../export/report-sections.js';
 import {
   comparisonSheetColumns,
   exportNotRatedValue,
@@ -60,13 +68,61 @@ async function withVersion(fn) {
   }
 }
 
+// ── Contents of the reports ────────────────────────────────────────────────
+/**
+ * Groups for the choice of the contents (contents-dialog.js): the chapters with content of the given
+ * reports, named in the language of the interface. With `usedOnly` a check that was not used is left out.
+ * @param {('analysis'|'aiact'|'gdpr')[]} reports
+ * @param {{ usedOnly?: boolean, compare?: boolean, only?: string[] }} [options] `only`: chapters that
+ *   the format can write
+ */
+export const reportContents = (reports, options) =>
+  // Between two exports, never while one reads the runtime.
+  exclusiveExport(() => presentContents(reports, options), { notice: false });
+async function presentContents(reports, { usedOnly = false, compare = false, only } = {}) {
+  await installAppState();
+  const [pdf, { pdfExtras }] = await Promise.all([
+    import('../../export/pdf/v3/index.js'),
+    import('../modules/dsgvo/engine.js'),
+  ]);
+  const lang = uiLang();
+  const measureItems = store.get('measures.items', []) || [];
+  const present = {
+    analysis: () => pdf.presentAnalysisSections(lang, { ...ANALYSIS_V2, compare, measureItems }),
+    aiact: () => pdf.presentAiActSections(lang, { measureItems }),
+    gdpr: () => pdf.presentGdprSections(lang, { measureItems, v2Extras: pdfExtras(store.doc, lang) }),
+  };
+  return reports
+    .map((id) => ({ id, present: present[id]() }))
+    .filter((x) => !usedOnly || isUsed(x.present))
+    .map((x) => ({
+      id: x.id,
+      label: t(REPORT_MODULE[x.id]),
+      sections: writtenSections(x.id, x.present)
+        .filter((id) => !only || only.includes(id))
+        .map((id) => ({ id, label: sectionLabel(x.id, id, lang) })),
+    }));
+}
+/** The same for the workbook of a check; a check that was not used has no summary either. */
+export const workbookContents = async (report) =>
+  (await reportContents([report], { only: WORKBOOK_SECTIONS[report] })).map((group) =>
+    isUsed(group.sections.map((x) => x.id))
+      ? group
+      : { ...group, sections: group.sections.filter((x) => x.id !== 'summary') },
+  );
+const REPORT_MODULE = {
+  analysis: 'v2.copy.module.threatAnalysis',
+  aiact: 'v2.copy.module.euAiAct',
+  gdpr: 'v2.copy.module.dsgvo',
+};
+
 // ── KI-Risiko-Check ───────────────────────────────────────────────────────
 // Handover of the interface to the risk report: linked measures with their register status.
 // The technical traceability of the register stands in the document-information appendix of
 // every report, so no option is needed for it.
 const ANALYSIS_V2 = { plannedWithStatus: true };
-export const analysisPdf = (lang) =>
-  runReal(() => withVersion(() => exportAnalysisPdf(lang2(lang), ANALYSIS_V2)));
+export const analysisPdf = (lang, sections) =>
+  runReal(() => withVersion(() => exportAnalysisPdf(lang2(lang), { ...ANALYSIS_V2, sections })));
 
 /** Comparison of the interface: the same rows as the view "Vergleich" (risiko/vergleich.js). */
 async function v2Comparison() {
@@ -82,20 +138,24 @@ async function v2Comparison() {
   }
   return c;
 }
-export const comparisonPdf = (lang) =>
-  runReal(async () => {
+export const comparisonPdf = (lang, sections) => {
+  // Without its comparison chapter the file is the report on the risk assessment.
+  if (sections && !sections.includes('compare')) return analysisPdf(lang, sections);
+  return runReal(async () => {
     const c = await v2Comparison();
     if (!c) return undefined;
     const l = lang2(lang);
     return withVersion(() =>
       exportAnalysisComparisonPdf(l, {
         ...ANALYSIS_V2,
+        sections,
         comparisonResults: c.rows,
         comparisonBaseline: c.baseline,
         reportTitle: tFor('v2.risiko.pdf.compareTitle', l),
       }),
     );
   });
+};
 /** Comparison workbook from the rows of the view, columns in the interface language. */
 export const comparisonXlsx = () =>
   runReal(async () => {
@@ -152,10 +212,15 @@ export const comparisonXlsx = () =>
   });
 
 // ── EU-KI-VO-Check ────────────────────────────────────────────────────────
-export const aiactPdf = (lang, extra) =>
-  runReal(() => withVersion(() => exportAiActPdf(lang2(lang), extra)));
-export const aiactXlsx = () =>
-  runReal(async () => (await import('../../export/excel-export.js')).exportAiActToExcel());
+export const aiactPdf = (lang, sections) =>
+  runReal(async () => {
+    const { pdfCopy } = await import('../modules/kivo/exports.js');
+    return withVersion(() => exportAiActPdf(lang2(lang), { v2Copy: pdfCopy(), sections }));
+  });
+export const aiactXlsx = (sections) =>
+  runReal(async () =>
+    (await import('../../export/excel-export.js')).exportAiActToExcel({ sections }),
+  );
 export const aiactJson = () =>
   runReal(async () =>
     (await import('../../export/eu-ai-act-state-export.js')).exportEuAiActStateJson(),
@@ -228,23 +293,55 @@ export const flowchart = (format, steps) =>
   });
 
 // ── DSGVO-Check ───────────────────────────────────────────────────────────
-export const gdprPdf = (lang) => runReal(() => withVersion(() => exportGdprPdf(lang2(lang))));
-export const gdprXlsx = () =>
-  runReal(async () => (await import('../../export/excel-export.js')).exportGdprToExcel());
+/** Obligations, notes and dual regulation (or "no verdict" without answers) go into the report in its
+ *  language. They are read when the export starts, together with the document it installs. */
+export const gdprPdf = (lang, sections) =>
+  runReal(async () => {
+    const { pdfExtras } = await import('../modules/dsgvo/engine.js');
+    const v2Extras = pdfExtras(store.doc, lang2(lang));
+    return withVersion(() => exportGdprPdf(lang2(lang), { v2Extras, sections }));
+  });
+export const gdprXlsx = (sections) =>
+  runReal(async () => {
+    const [{ exportGdprToExcel }, { pdfExtras }] = await Promise.all([
+      import('../../export/excel-export.js'),
+      import('../modules/dsgvo/engine.js'),
+    ]);
+    const lang = uiLang();
+    return exportGdprToExcel({ sections, lang, v2Extras: pdfExtras(store.doc, lang) });
+  });
 export const gdprCsv = () =>
-  runReal(async () => (await import('../../export/gdpr-csv.js')).exportGdprCsv());
+  runReal(async () => {
+    const [{ exportGdprCsv }, { pdfExtras }] = await Promise.all([
+      import('../../export/gdpr-csv.js'),
+      import('../modules/dsgvo/engine.js'),
+    ]);
+    const lang = uiLang();
+    return exportGdprCsv({ lang, v2Extras: pdfExtras(store.doc, lang) });
+  });
 export const gdprJson = () =>
   runReal(async () => (await import('../../steps/step6-dsgvo-report.js')).exportDSGVOStateJSON());
 
 // ── Cross-module ──────────────────────────────────────────────────────────
-/** Word report through export/docx-report-build.js (downloadDocxReports). Returns false on total failure. */
-export const docx = ({ modules, mode, lang }) =>
+/**
+ * Word report through export/docx-report-build.js (downloadDocxReports). Returns false on total failure.
+ * `chosen`: chapters per report as the selection dialog returns them.
+ */
+export const docx = ({ chosen, mode, lang }) =>
   runReal(async () => {
-    const { downloadDocxReports } = await import('../../export/docx-report-build.js');
+    const [{ downloadDocxReports }, { pdfExtras }] = await Promise.all([
+      import('../../export/docx-report-build.js'),
+      import('../modules/dsgvo/engine.js'),
+    ]);
+    const sections = Object.fromEntries(
+      Object.entries(chosen).map(([id, ids]) => [id === 'gdpr' ? 'dsgvo' : id, ids]),
+    );
     const { fileCount, results } = await downloadDocxReports({
-      modules,
-      mode: mode === 'per' || mode === 'per-module' ? 'per-module' : 'combined',
+      modules: Object.keys(sections),
+      sections,
+      mode,
       lang: lang2(lang),
+      gdprExtras: pdfExtras(store.doc, lang2(lang)),
     });
     const failed = results.filter((r) => !r.ok);
     if (!failed.length) {
@@ -276,14 +373,18 @@ export const mapping = (profile) =>
     (await import('../../export/mapping-profile-run.js')).runMappingProfileExport(profile),
   );
 const annexRun = () => import('../../export/annex-export-run.js');
-export const annexPreview = async () => {
-  try {
-    await installAppState();
-  } catch {
-    /* preview degrades to "all apply" */
-  }
-  return (await annexRun()).previewAnnexFormats();
-};
+export const annexPreview = () =>
+  exclusiveExport(
+    async () => {
+      try {
+        await installAppState();
+      } catch {
+        /* preview degrades to "all apply" */
+      }
+      return (await annexRun()).previewAnnexFormats();
+    },
+    { notice: false },
+  );
 export const annexBuild = (format) =>
   runReal(async () => (await annexRun()).buildAnnexExportDoc({ format }));
 export const annexDownload = async (built) => (await annexRun()).downloadAnnexExportDoc(built);
@@ -310,15 +411,25 @@ async function bundleReportOptions(lang) {
   };
 }
 
-/** Evidence bundle: same call and messages as steps/step5-evidence-bundle-actions.js. */
-export const evidenceBundle = () =>
+/**
+ * Evidence bundle: same call and messages as steps/step5-evidence-bundle-actions.js.
+ * `sections`: the chosen reports with their chapters, without a choice those of all checks used.
+ */
+export const evidenceBundle = (sections = null) =>
   runReal(async () => {
     try {
       const { downloadEvidenceBundle } = await import('../../export/evidence-bundle-build.js');
       const lang = uiLang();
       const reportOptions = await bundleReportOptions(lang);
       const r = await withBuildBrand(() =>
-        withVersion(() => downloadEvidenceBundle({ lang, reportOptions })),
+        withVersion(() =>
+          downloadEvidenceBundle({
+            lang,
+            reportOptions,
+            oversight: store.doc.oversight,
+            sections,
+          }),
+        ),
       );
       toast(t('toast.evidenceBundleExported'), { kind: 'success', ms: 6500 });
       return r;

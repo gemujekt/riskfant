@@ -14,7 +14,7 @@ the Apache License 2.0 (see `../LICENSE`).
 When you reuse the catalogue or parts of it, name the source, the catalogue
 version and the licence, and indicate changes, for example:
 
-> riskfant threat catalogue, version 2026.12.23.1, CC BY 4.0, modified.
+> riskfant threat catalogue, version 2026.12.27.1, CC BY 4.0, modified.
 
 ## No legal advice
 

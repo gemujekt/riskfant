@@ -14,17 +14,25 @@ import {
   localizeDsgvoArticleRef,
   localizeDsgvoSourceRef,
 } from '../../data/dsgvo/article-ref-i18n.js';
-import { sheetFromRows } from './workbook-builder.js';
+import { XLSX_STYLE, row, sheetFromRows } from './workbook-builder.js';
 import { generateScoreBreakdown } from '../../services/scoring.js';
 import { actionI18nKey } from '../../data/dsgvo/actions.js';
-import { deriveGdprFindings, gdprRiskNoteKeys } from '../gdpr-findings.js';
+import { deriveGdprFindings, gdprCheckpointLabelKey, gdprRiskNoteKeys } from '../gdpr-findings.js';
 import { gdprDsfaVerdictFor } from '../gdpr-dsfa-verdict.js';
+import {
+  gdprCompletionRows,
+  gdprRequirementStateLabel,
+  gdprRiskRowLabel,
+} from '../gdpr-completion-text.js';
 import { buildWp248Rows, wpLabel } from '../../data/dsgvo/wp248-criteria.js';
 import { confidentialityLabel } from '../pdf/report-v2-shared.js';
 import { appendModuleMeasureSheets } from './measure-register-sheet.js';
 import { readSystemData } from '../../core/system-data.js';
 import { resolveDocumentVersionLabel, resolveExportAssessmentId } from '../utils.js';
-import { exportEmptyValue, exportSheetName, finalizeReportWorkbook } from '../tabular-text.js';
+import { exportSheetName, finalizeReportWorkbook, hasExportValue } from '../tabular-text.js';
+import { releaseRows } from '../release-summary.js';
+import { chosenSectionsText, writtenSections } from '../report-sections.js';
+import { ROPA_REGIME, buildRopaProjection, localizeRopaField } from '../../services/gdpr-ropa.js';
 import { listEntries } from '../../utils/text-patterns.js';
 
 function currentLang() {
@@ -256,15 +264,57 @@ export function buildGdprDsfaModel() {
     answers,
     // All nine WP 248 criteria with their answer status, from the same canonical
     // derivation as the PDF (report-gdpr-v2), so DOCX/XLSX do not report only the
-    // criteria that are met.
-    wp248: buildWp248Rows(answers, {
-      criteria: breakdown?.dpia?.criteria,
-      sources: breakdown?.dpia?.criteriaSources,
-    }),
+    // criteria that are met. None outside the scope of the GDPR: they are not asked there.
+    wp248:
+      breakdown?.dpia?.status === 'not-applicable'
+        ? []
+        : buildWp248Rows(answers, {
+            criteria: breakdown?.dpia?.criteria,
+            sources: breakdown?.dpia?.criteriaSources,
+          }),
     // Risk level with its notes and the checkpoints, as in the PDF and the interface.
     riskLevel: breakdown?.effectiveRiskLevel || 'not-evaluated',
     riskNoteKeys: gdprRiskNoteKeys(breakdown, answers),
     checkpoints: deriveGdprFindings(answers, breakdown).checkpoints,
+    breakdown,
+  };
+}
+
+const RISK_LABEL_KEYS = Object.freeze({ low: 'risk.low', medium: 'risk.medium', high: 'risk.high' });
+
+/**
+ * Risk level, progress and completion as rows [label, value], and the checkpoints as a table: the key
+ * figures of the interface and the PDF for workbook, CSV and Word.
+ *
+ * @param {Object} [opts]
+ * @param {'de'|'en'} [opts.lang]
+ * @param {object} [opts.v2Extras] additions of the interface, the same hand-over as for the PDF
+ * @returns {{ risk: string[], completion: string[][], checkpoints: string[][] }}
+ */
+export function buildGdprKeyFigureRows(opts = {}) {
+  const lang = resolveLang(opts.lang);
+  const { riskLevel, riskNoteKeys, checkpoints, breakdown } = buildGdprDsfaModel();
+  const { answers } = collectGdprAnswers();
+  const levelKey = RISK_LABEL_KEYS[riskLevel];
+  return {
+    risk: [
+      gdprRiskRowLabel(breakdown, lang),
+      // Without a level, the first note says why.
+      tFor(levelKey || riskNoteKeys[0] || 'risk.notEvaluated', lang),
+    ],
+    completion: gdprCompletionRows(
+      getState('gdpr') || {},
+      answers,
+      breakdown,
+      lang,
+      opts.v2Extras,
+    ),
+    checkpoints: checkpoints.length
+      ? [
+          [tFor('export.docx.dsgvo.colCheckpoint', lang)],
+          ...checkpoints.map((id) => [tFor(gdprCheckpointLabelKey(id), lang)]),
+        ]
+      : [],
   };
 }
 
@@ -292,13 +342,14 @@ export function buildGdprDsfaVerdictRows(opts = {}) {
     ],
     [localized('Status', 'Status', lang), verdict.label],
     [localized('Begründung', 'Reasoning', lang), verdict.explanation],
-    [
+  ];
+  if (dpia?.status !== 'not-applicable')
+    rows.push([
       // dpia.wpScore is the WEIGHTED score (UI: v2.dsgvo.wp.score), not a
       // count of met criteria; the label must say so.
       localized('Gewichteter Wert nach WP 248', 'Weighted WP 248 score', lang),
       String(wpScore),
-    ],
-  ];
+    ]);
   return { rows, dpia };
 }
 
@@ -329,6 +380,7 @@ function wp248StatusLabel(status, lang) {
 export function buildWp248StatusRows(opts = {}) {
   const lang = resolveLang(opts.lang);
   const { wp248 } = buildGdprDsfaModel();
+  if (!wp248.length) return { rows: [], wp248 };
   const rows = [
     [
       localized('Nr.', 'No.', lang),
@@ -417,6 +469,79 @@ export function buildGdprActionRows(opts = {}) {
   return { rows, actions };
 }
 
+const ROPA_STATUS_KEYS = Object.freeze({
+  documented: 'gdpr.ropa.status.documented',
+  partial: 'gdpr.ropa.status.partial',
+  gap: 'gdpr.ropa.status.gap',
+  'not-applicable': 'gdpr.ropa.status.notApplicable',
+});
+
+/** Details for the record of processing activities (Art. 30) as in the PDF; [] while the role is open. */
+function buildRopaRows(answers, system, lang) {
+  const { regime, fields } = buildRopaProjection(answers, system);
+  if (regime === ROPA_REGIME.unresolved) return [];
+  const tk = (key, params) => tFor(key, lang, params);
+  return [
+    [
+      localized('Pflichtangabe', 'Required detail', lang),
+      localized('Artikel', 'Article', lang),
+      localized('Stand', 'Status', lang),
+      localized('Angaben aus den Antworten', 'Details from the answers', lang),
+      localized('Im Verzeichnis zu ergänzen', 'To be added to the record', lang),
+    ],
+    ...fields.map((field) => {
+      const { label, values, note } = localizeRopaField(field, tk);
+      return [
+        label,
+        localizeGdprArticle(field.article, lang),
+        tk(ROPA_STATUS_KEYS[field.status] || ROPA_STATUS_KEYS.gap),
+        values.join('\n'),
+        field.status === 'documented' ? '' : note,
+      ];
+    }),
+  ];
+}
+
+/** Tables that the interface hands over for the reports (modules/dsgvo/engine.js pdfExtras). */
+export function buildGdprExtraRows(extras, lang) {
+  const L = (de, en) => localized(de, en, lang);
+  const [plausibility, obligations, crosswalk] = [
+    extras?.plausibility?.items || [],
+    extras?.obligations?.blocks || [],
+    extras?.crosswalk?.rows || [],
+  ];
+  return {
+    plausibility: [[L('Hinweis', 'Note')], ...plausibility.map((text) => [text])],
+    roles: [
+      [
+        L('Pflicht', 'Obligation'),
+        L('Stand der Pflicht', 'Status of the obligation'),
+        L('Anforderung', 'Requirement'),
+        L('Artikel', 'Article'),
+        L('Stand und Nachweis', 'Status and evidence'),
+      ],
+      ...obligations.flatMap((block) =>
+        block.reqs.map((req) => [
+          block.title,
+          block.state,
+          req.text,
+          req.anchor || block.article,
+          [gdprRequirementStateLabel(req.state, lang), req.evidence].filter(Boolean).join(': '),
+        ]),
+      ),
+    ],
+    crosswalk: [
+      [
+        L('Thema', 'Topic'),
+        L('KI-Verordnung', 'AI Act'),
+        L('DSGVO', 'GDPR'),
+        L('Hinweis', 'Note'),
+      ],
+      ...crosswalk.map((x) => [x.label, x.aiLine, x.gdprLine, x.note]),
+    ],
+  };
+}
+
 /**
  * Build the DSGVO/GDPR workbook WITHOUT downloading. Mirrors
  * buildThreatWorkbook / buildAiActWorkbook so the evidence bundle collects the
@@ -429,57 +554,84 @@ export function buildGdprActionRows(opts = {}) {
  *   follows the live UI language.
  * @param {object[]} [opts.measureItems] Frozen canonical measure population.
  * @param {object} [opts.measureSnapshot] Frozen cross-format measure snapshot.
+ * @param {object} [opts.v2Extras] Tables of the interface, the same hand-over as for the PDF.
+ * @param {string[]|null} [opts.sections] Chosen chapters (export/report-sections.js); without a
+ *   choice everything the assessment holds.
  * @returns {{ workbook: object, rows: Array<Array<string>>, measureReport: object|null }}
  */
 export function buildGdprWorkbook(XLSX, opts = {}) {
   const lang = resolveLang(opts.lang);
   const shareablePolicy = resolvePublicMeasureDisclosure(opts);
-  const { rows } = buildGdprRows({ lang });
-
-  const workbook = XLSX.utils.book_new();
-  const worksheet = sheetFromRows(XLSX, rows, {
-    cols: [7, 28, 60, 22, 14, 24, 40],
-  });
-  XLSX.utils.book_append_sheet(workbook, worksheet, exportSheetName('gdpr', lang));
-
-  // WP 248 status sheet: all nine criteria with their answer status, as in the PDF.
-  // The sheet is prefixed with a DSFA verdict header block (status/reasoning/score),
-  // so the file carries an aggregated DSFA statement and not only the nine
-  // individual criteria. The verdict block is composed here, on top of the sheet;
-  // `buildWp248StatusRows()` returns only the criteria rows (tests assert on it directly).
-  const { rows: dsfaVerdictRows } = buildGdprDsfaVerdictRows({ lang });
-  const { rows: wp248Rows } = buildWp248StatusRows({ lang });
-  const wp248Sheet = sheetFromRows(XLSX, [...dsfaVerdictRows, [], ...wp248Rows], {
-    cols: [8, 70, 18],
-  });
-  XLSX.utils.book_append_sheet(workbook, wp248Sheet, exportSheetName('dpia', lang));
-
-  // Fired action recommendations (Handlungsempfehlungen), the same set the
-  // PDF export already renders. Only added when at least one action actually
-  // fired, matching the PDF's own `length > 0` guard - an empty
-  // recommendations sheet would be noise, not information.
+  const { sections = null } = opts;
+  const { rows, answers } = buildGdprRows({ lang });
+  const system = opts.system && typeof opts.system === 'object' ? opts.system : readSystemData();
+  const used = Object.keys(answers).length > 0;
   const { rows: actionRows, actions } = buildGdprActionRows({ lang });
-  if (actions.length > 0) {
-    const actionSheet = sheetFromRows(XLSX, actionRows, {
-      cols: [16, 40, 60, 22],
-    });
-    XLSX.utils.book_append_sheet(workbook, actionSheet, exportSheetName('recommendations', lang));
-  }
-
-  let measureReport = null;
-  measureReport = projectMeasureReportForDisclosure(
+  const keyFigures = buildGdprKeyFigureRows({ lang, v2Extras: opts.v2Extras });
+  const ropaRows = used ? buildRopaRows(answers, system, lang) : [];
+  const extraRows = buildGdprExtraRows(opts.v2Extras, lang);
+  const measureReport = projectMeasureReportForDisclosure(
     buildModuleMeasureReport('gdpr', {
       ...opts,
       asOf: opts.asOf ?? opts.now ?? new Date(),
     }),
     { public: shareablePolicy },
   );
-  appendModuleMeasureSheets(XLSX, workbook, measureReport, {
-    module: 'gdpr',
-    lang,
-    measureSnapshot: opts.measureSnapshot,
-    public: shareablePolicy,
-  });
+
+  const present = [
+    used && 'summary',
+    used && 'dpia',
+    ropaRows.length && 'ropa',
+    used && 'answers',
+    ...Object.keys(extraRows).filter((id) => extraRows[id].length > 1),
+    measureReport.items.length && 'measures',
+    releaseRows(lang).length && 'release',
+  ].filter(Boolean);
+  const written = new Set(writtenSections('gdpr', present, sections));
+
+  const workbook = XLSX.utils.book_new();
+  const append = (tableRows, cols, id, options = {}) =>
+    XLSX.utils.book_append_sheet(
+      workbook,
+      sheetFromRows(XLSX, tableRows, { cols, ...options }),
+      exportSheetName(id, lang),
+    );
+  /** A table with a header that stays in view, its long texts wrapped. */
+  const appendTable = (tableRows, cols, id) =>
+    append(
+      tableRows.map((values, i) => row(values, i ? XLSX_STYLE.wrap : XLSX_STYLE.header)),
+      cols,
+      id,
+      { freeze: { ySplit: 1 } },
+    );
+
+  if (written.has('answers')) append(rows, [7, 28, 60, 22, 14, 24, 40], 'gdpr');
+
+  // WP 248 status sheet: all nine criteria with their answer status, as in the PDF.
+  // The sheet is prefixed with a DSFA verdict header block (status/reasoning/score),
+  // so the file carries an aggregated DSFA statement and not only the nine
+  // individual criteria. The verdict block is composed here, on top of the sheet;
+  // `buildWp248StatusRows()` returns only the criteria rows (tests assert on it directly).
+  if (written.has('dpia')) {
+    const { rows: dsfaVerdictRows } = buildGdprDsfaVerdictRows({ lang });
+    const { rows: wp248Rows } = buildWp248StatusRows({ lang });
+    append([...dsfaVerdictRows, [], ...wp248Rows], [8, 70, 18], 'dpia');
+  }
+  if (written.has('ropa')) appendTable(ropaRows, [40, 22, 18, 60, 60], 'ropa');
+  // The same set of recommendations as in the PDF, only when at least one applies.
+  if (written.has('summary') && actions.length)
+    append(actionRows, [16, 40, 60, 22], 'recommendations');
+  if (written.has('plausibility')) appendTable(extraRows.plausibility, [120], 'plausibility');
+  if (written.has('roles')) appendTable(extraRows.roles, [36, 30, 60, 24, 40], 'roles');
+  if (written.has('crosswalk')) appendTable(extraRows.crosswalk, [36, 50, 50, 60], 'crosswalk');
+
+  if (written.has('measures'))
+    appendModuleMeasureSheets(XLSX, workbook, measureReport, {
+      module: 'gdpr',
+      lang,
+      measureSnapshot: opts.measureSnapshot,
+      public: shareablePolicy,
+    });
 
   // Document information: every DSGVO workbook names its system, owner,
   // Assessment-ID, document version and export time, like the threat and EU
@@ -487,13 +639,14 @@ export function buildGdprWorkbook(XLSX, opts = {}) {
   // download folder. App/GRC ids follow the shareable-export policy of the EU
   // workbook. The confidentiality label from brand.config.js is added when set.
   // opts.now keeps the evidence-bundle workbook byte-reproducible.
-  const system = opts.system && typeof opts.system === 'object' ? opts.system : readSystemData();
   const exportedAt = opts.now instanceof Date ? opts.now : new Date(opts.now ?? Date.now());
   const confidential = confidentialityLabel(lang, tFor('pdf.v2.confidential', lang));
+  const included = chosenSectionsText('gdpr', present, sections, lang);
   const infoRows = [
     [localized('Dokumentinformationen', 'Document information', lang), ''],
     [localized('Systemname', 'System name', lang), system?.name || ''],
     [localized('Systemverantwortliche Person', 'System owner', lang), system?.owner || ''],
+    [localized('Beschreibung', 'Description', lang), system?.description || system?.desc || ''],
     ...(!shareablePolicy
       ? [
           [
@@ -516,20 +669,22 @@ export function buildGdprWorkbook(XLSX, opts = {}) {
     ],
     [
       localized('Dokumentversion', 'Document version', lang),
-      // Spoken empty value instead of an empty cell.
-      resolveDocumentVersionLabel({}, '') || exportEmptyValue(lang),
+      resolveDocumentVersionLabel({}, 'v1.0'),
     ],
     [localized('Exportzeitpunkt', 'Export time', lang), formatExportDateTime(exportedAt, lang)],
+    ...(included ? [[tFor('v2.berichte.included', lang), included]] : []),
+    ...(Array.isArray(sections) && !sections.includes('release') ? [] : releaseRows(lang)),
     [localized('Berichtssprache', 'Report language', lang), lang === 'en' ? 'English' : 'Deutsch'],
     ...(confidential
       ? [[localized('Vertraulichkeit', 'Confidentiality', lang), confidential]]
       : []),
-  ];
-  XLSX.utils.book_append_sheet(
-    workbook,
-    sheetFromRows(XLSX, infoRows, { cols: [28, 48] }),
-    exportSheetName('documentInfo', lang),
-  );
+    ...(written.has('summary') ? [keyFigures.risk] : []),
+    ...(used ? keyFigures.completion : []),
+    // Details that were not entered are left out; the first row is the heading.
+  ].filter(([, value], i) => !i || hasExportValue(value));
+  append(infoRows, [28, 48], 'documentInfo');
+  if (written.has('summary') && keyFigures.checkpoints.length)
+    append(keyFigures.checkpoints, [80], 'checkpoints');
 
   finalizeReportWorkbook(workbook, lang);
   return { workbook, rows, measureReport };

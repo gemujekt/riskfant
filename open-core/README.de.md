@@ -60,7 +60,9 @@ riskfant assess riskfant.yaml
 
 Eine frisch angelegte Datei besteht diese Prüfung absichtlich nicht: Empfohlene Bedrohungen ohne Bewertung zählen als Fehler, bis Sie sie bewerten oder `--unassessed warn` setzen.
 
-Das Restrisiko ist das verbleibende Risiko mit den tatsächlich umgesetzten Maßnahmen. Geplante Maßnahmen zählen erst nach der Umsetzung.
+Das Restrisiko ist das verbleibende Risiko mit den tatsächlich umgesetzten Maßnahmen. Geplante Maßnahmen zählen erst nach der Umsetzung; ein niedrigeres Restrisiko ohne umgesetzte Maßnahme ergibt eine Warnung, die das Ergebnis nicht ändert.
+
+Mit Exitcode 2 abgelehnt werden YAML-Tags (`!!map`, `!name`) und Aliase in der Datei sowie ein leerer Wert für einen Schalter, zum Beispiel aus einer nicht gesetzten Variablen. Eine Begründung nur aus Leerzeichen gilt als fehlend.
 
 Mehrere Dateien werden gemeinsam geprüft (`riskfant assess systeme/*/riskfant.yaml`); das schlechteste Einzelergebnis entscheidet.
 

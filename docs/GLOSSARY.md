@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [Getting started](GETTING-STARTED.md) | [Risk model](RISK-MODEL.md) | [User manual](../manual/USER-MANUAL.md)
 
-This glossary defines the terms used in riskfant 1.0.1 and in these documents, in the sense in which the application uses them. Terms from the EU AI Act and the GDPR are summarised for orientation; the legal texts are authoritative, and riskfant does not give legal advice. Each entry links to the document that explains the term in context. The application has a glossary of its own under "Help & guide".
+This glossary defines the terms used in riskfant 1.1.0 and in these documents, in the sense in which the application uses them. Terms from the EU AI Act and the GDPR are summarised for orientation; the legal texts are authoritative, and riskfant does not give legal advice. Each entry links to the document that explains the term in context. The application has a glossary of its own under "Help & guide".
 
 ## Contents
 
@@ -14,7 +14,7 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **AI proposals.** Assessment proposals that an AI tool drafts outside the application, one per threat, with a justification and evidence: a repository location, a document, a statement of a person or an assumption. In the application you adopt, edit or discard each proposal; only what you adopt counts as assessed. The application itself calls no AI model. See [FEATURES.md](FEATURES.md#ai-proposals) and [AUTOMATION.md](AUTOMATION.md).
 
-**AI Risk Check.** The module that assesses the AI-specific threats of the catalogue, each with inherent risk and residual risk. Its views are "Threats", "Results" and "Comparison". See [FEATURES.md](FEATURES.md#assessing-threats).
+**AI Risk Check.** The module that assesses the AI-specific threats of the catalogue, each with inherent risk and residual risk. Its views are "Threats", "Results", "Threat chains" and "Comparison". See [FEATURES.md](FEATURES.md#assessing-threats).
 
 **Annex I and Annex III (EU AI Act).** Annexes for the classification as a high-risk AI system. Annex I refers to regulated product areas and Union harmonisation legislation; Annex III lists sensitive areas such as biometrics, education, employment and critical infrastructure. See [REGULATION.md](REGULATION.md).
 
@@ -26,7 +26,7 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **Assessment package.** Transferable file of one assessment for a handover, with a selectable scope of modules and with or without the comments, history and ticket references of the measures, openly readable or encrypted with a separate key file. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
-**Audit trail.** Traceable record of decisions, versions, findings and approvals. In riskfant it is created mainly through saved versions, exports and documented rationales. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
+**Audit trail.** Traceable record of decisions, versions, findings and approvals. In riskfant it is created mainly through saved versions, decisions, release notes, exports and documented rationales. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 ## B
 
@@ -42,11 +42,13 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **Checkpoint.** A point that a module marks as open or in need of action, for example a data protection checkpoint with a recommendation in the GDPR Check. Measures can be linked to checkpoints, and "From open checkpoints" in the measures register proposes measures for them. See [FEATURES.md](FEATURES.md#measures-register).
 
-**Classification (EU AI Act).** Result of the guided question tree of the EU AI Act Check: risk class, roles and obligation groups. It is provisional while questions are open and follows fixed rules from your answers. See [FEATURES.md](FEATURES.md#eu-ai-act-check) and [REGULATION.md](REGULATION.md).
+**Classification (EU AI Act).** Result of the guided question tree of the EU AI Act Check: risk class, roles and obligation groups. It is provisional while questions are open or an answer leaves something undetermined, and it follows fixed rules from your answers. See [FEATURES.md](FEATURES.md#eu-ai-act-check) and [REGULATION.md](REGULATION.md).
 
 **Comparison baseline.** Earlier state of an assessment that the "Comparison" view sets against the current state. Its source is a saved version, the captured current state, an earlier project file or a full export. There is exactly one baseline per assessment. See [FEATURES.md](FEATURES.md#comparison-against-a-baseline).
 
 **Compliance tracker.** Column in "Result & obligations" of the EU AI Act Check that shows progress per requirement area and leads to the measures register. Progress is not evidence of legal compliance. See [FEATURES.md](FEATURES.md#eu-ai-act-check).
+
+**Condition of a release.** Requirement of the "Release" tab. Some are always required, others allow a release with conditions while they are open. See [FEATURES.md](FEATURES.md#decision-and-release).
 
 **Control.** Organizational or technical safeguard through which a measure is implemented, reviewed and evidenced on a lasting basis.
 
@@ -59,6 +61,8 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 ## D
 
 **Data protection impact assessment (DPIA).** Assessment of the impact of processing operations on the protection of personal data under Art. 35 GDPR. The GDPR Check supports the screening of whether a DPIA may be required; it does not replace a formal DPIA by the controller. See [REGULATION.md](REGULATION.md).
+
+**Decision on a residual risk.** Named, time-limited decision on a high or critical residual risk: accept the risk, plan a further measure or restrict the use. See [FEATURES.md](FEATURES.md#decision-and-release).
 
 **Decision path.** The sequence of answered questions that led to a classification in the EU AI Act Check, shown under "Path so far". It is part of the PDF report and can be exported as an image. See [FEATURES.md](FEATURES.md#eu-ai-act-check).
 
@@ -78,7 +82,9 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **EU AI Act Check.** The module that classifies a system under the EU AI Act with a guided question tree and derives the obligations with article references. Its views are "Classification" and "Result & obligations". See [FEATURES.md](FEATURES.md#eu-ai-act-check).
 
-**Evidence package.** Verifiable ZIP archive with reports per module, the machine-readable state of the assessment, a checksum list for every file and provenance details. "Verify evidence package" checks an existing package against its list. See [FEATURES.md](FEATURES.md#exports-and-reports).
+**Evidence of effectiveness.** Recorded check of an implemented measure: who checked it, when and how, with which result, where the evidence is kept and how long it is valid. See [FEATURES.md](FEATURES.md#measures-register).
+
+**Evidence package.** Verifiable ZIP archive with the reports of the checks that were used, the machine-readable state of the assessment, a checksum list for every file and provenance details. "Verify evidence package" checks an existing package against its list. See [FEATURES.md](FEATURES.md#exports-and-reports).
 
 **Exploitability.** Risk factor of the standard model on a scale from 0 (not exploitable) to 4 (very high). It describes how easily a threat can become effective when an attack is attempted. It is set separately for the inherent risk and the residual risk. See [RISK-MODEL.md](RISK-MODEL.md).
 
@@ -88,7 +94,7 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **Finding.** Specific result in the assessment, such as a relevant threat, a critical residual risk or an open measure.
 
-**Full backup.** One file with all assessments stored in this browser. Settings, file links and key files are not included. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
+**Full backup.** One file with all assessments stored in this browser, or several files if the data exceeds about 50 MB. Settings, file links and key files are not included. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 **Full export.** Complete, machine-readable JSON export of one assessment with all modules and the entire measures register, which "Import full export (JSON) …" brings back into the application. See [FEATURES.md](FEATURES.md#exports-and-reports).
 
@@ -186,9 +192,13 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **Records of processing activities.** Records under Art. 30 GDPR. "Result & report" of the GDPR Check has an expandable section for them. See [REGULATION.md](REGULATION.md).
 
+**Release and release note.** The release is the decision on the use of the system: released, released with conditions or not released. The release note records it with person, date and basis; it is not a signature. See [FEATURES.md](FEATURES.md#decision-and-release).
+
 **Relevance.** Your decision in the "Decision" tab on whether a threat applies to the system. Rating and measures are unlocked only after "Yes"; with "No" you record why the threat does not apply. See [FEATURES.md](FEATURES.md#assessing-threats).
 
 **Residual risk.** Remaining risk of a threat with the measures actually implemented. Planned measures count only once they are implemented. If it is below the inherent risk, an implemented, linked measure should carry the reduction. If it rests on planned measures only, the application points this out. See [RISK-MODEL.md](RISK-MODEL.md).
+
+**Review.** Targeted check after a change to the system or on the planned date. See [FEATURES.md](FEATURES.md#review-after-changes).
 
 **Risk acceptance.** Documented decision by those responsible to bear a residual risk without further measures. "Risk accepted" is also one of the statuses of a measure. High and critical residual risks require either further measures or a documented risk acceptance. See [FEATURES.md](FEATURES.md#results-key-figures-and-risk-matrices).
 
@@ -228,17 +238,21 @@ This glossary defines the terms used in riskfant 1.0.1 and in these documents, i
 
 **Threat.** Possible attack scenario or risk event that is assessed in the assessment. Each threat in the catalogue has a description, an impact, an example, measures and references. See [CATALOGUE.md](CATALOGUE.md).
 
+**Threat chain.** Links between relevant threats in which one enables the next, as named by the catalogue. The strength of a link (strong, medium or weak) is a judgement of the catalogue. A threat enables another one indirectly if the link runs via one or more other threats. See [FEATURES.md](FEATURES.md#threat-chains).
+
 **Threat catalogue.** The collection of threats that the AI Risk Check works through. By default, the catalogue shipped with the application applies; you can extend it with custom threats or import your own. It is also available as versioned JSON in `open-core/`. See [CATALOGUE.md](CATALOGUE.md).
+
+**Transition rule (Art. 111(2) EU AI Act).** Rule for high-risk AI systems of which a first unit was placed on the market or put into service before the date of application: the obligations concerned apply only after a significant design change. The EU AI Act Check names this rule instead of a date. See [REGULATION.md](REGULATION.md).
 
 **Transparency obligations (Art. 50 EU AI Act).** Obligations that the question tree of the EU AI Act Check checks alongside prohibited practices and high-risk AI systems. See [REGULATION.md](REGULATION.md).
 
 ## V
 
-**Version.** Named state of an assessment with a change note, created with "Save version …". Saving a version raises the version number, captures the state as the comparison baseline and downloads a backup file. The version of an assessment (for example v2.0) and the version of the application (1.0.1) refer to different things. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
+**Version.** Named state of an assessment with a change note, created with "Save version …". Saving a version raises the version number, captures the state as the comparison baseline and downloads a backup file. The version of an assessment (for example v2.0) and the version of the application (1.1.0) refer to different things. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 ## W
 
-**Working file.** File on your drive that is linked to an assessment. With a linked file, the application writes the complete state into it shortly after every change, including the comments and history of the measures. It can be openly readable or encrypted and requires a browser that allows editing local files. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
+**Working file.** File on your drive that is linked to an assessment. With a linked file, the application writes the complete state into it shortly after every change, including the comments and history of the measures. It can be openly readable or encrypted and requires a browser that allows editing local files. If the file was continued on another device, riskfant takes over the newer state or asks which one to keep. See [FEATURES.md](FEATURES.md#saving-versions-project-files-and-import).
 
 **WP 248.** Guidelines of the former Article 29 Working Party on data protection impact assessments, endorsed by the European Data Protection Board. The DPIA screening of the GDPR Check follows their criteria. See [REGULATION.md](REGULATION.md).
 

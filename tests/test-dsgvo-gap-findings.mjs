@@ -17,8 +17,7 @@ import { deriveGdprFindings, gdprCheckpointLabelKey } from '../src/export/gdpr-f
 import { GDPR_OBLIGATIONS } from '../src/data/dsgvo/obligations.js';
 import { GDPR_GAP_DUTIES } from '../src/data/dsgvo/duty-roles.js';
 import { gdprRiskNoteKeys } from '../src/export/gdpr-findings.js';
-import { generateScoreBreakdown, withCurrentGdprRiskLevel } from '../src/services/scoring.js';
-import { extractTriggeredFlags, generateActionRecommendations } from '../src/services/gdpr-calc.js';
+import { generateScoreBreakdown, withCurrentGdprRiskLevel, withPresentGdprRiskLevel } from '../src/services/scoring.js';
 import { buildRopaProjection } from '../src/services/gdpr-ropa.js';
 import de from '../src/i18n/de.js';
 import en from '../src/i18n/en.js';
@@ -231,9 +230,7 @@ test('answers of hidden questions stay stored but do not count', () => {
   assert.deepEqual(result.checkpoints, []);
   assert.deepEqual(result.actions, []);
   assert.deepEqual(stale, before, 'the stored answers are not touched');
-  const flags = extractTriggeredFlags(stale, QUESTIONS);
-  assert.deepEqual([...flags], []);
-  assert.deepEqual(generateActionRecommendations(stale, flags, 'de'), []);
+  assert.deepEqual(result.breakdown.impactFlags, []);
 });
 
 test('a chain of hidden questions is followed, an independent question keeps its answer', () => {
@@ -338,18 +335,24 @@ test('an open DPIA review shows no low level; an established higher level stays'
     assert.equal(run({ ...answers, 'tom-3': 'no' }).level, 'medium', JSON.stringify(extra));
     assert.equal(run({ ...answers, 'rechtsgrund-1': 'none' }).level, 'high', JSON.stringify(extra));
   }
-  assert.equal(run({ ...CLEAN, 'dsfa-1': 'yes', 'dsfa-1b': 'no' }).level, 'low');
+  assert.equal(run({ ...CLEAN, 'dsfa-1': 'yes', 'dsfa-1b': 'no', 'dsfa-10': 'no' }).level, 'low');
 });
 
 test('a stored low level of an earlier version is not carried into a file', () => {
   const answers = { ...CLEAN, 'dsfa-1': 'yes' };
-  const stored = { sectionAnswers: { all: answers }, riskLevel: 'low', finalizedAt: 'x' };
+  const stored = { sectionAnswers: { all: answers }, riskLevel: 'low' };
   assert.equal(withCurrentGdprRiskLevel(stored).riskLevel, 'not-evaluated');
   assert.equal(stored.riskLevel, 'low', 'the passed state is not changed');
   assert.equal(
     withCurrentGdprRiskLevel({ ...stored, sectionAnswers: { all: CLEAN } }).riskLevel,
     'low',
   );
+  // The level frozen at a completion travels: with it, the reader sees that the rules changed.
+  const completed = { ...stored, finalizedAt: '2026-12-20T10:00:00.000Z' };
+  assert.equal(withCurrentGdprRiskLevel(completed), completed);
+  // A file for other tools never states the outdated level.
+  assert.equal(withPresentGdprRiskLevel(completed).riskLevel, 'not-evaluated');
+  assert.equal(completed.riskLevel, 'low', 'the passed state is not changed');
   // Nothing stored: nothing added.
   assert.deepEqual(withCurrentGdprRiskLevel({ sectionAnswers: {} }), { sectionAnswers: {} });
   assert.equal(withCurrentGdprRiskLevel(undefined), undefined);
@@ -417,9 +420,7 @@ test('processor: duties of the controller count neither for level, checkpoint no
     assert.equal(result.level, 'low', id);
     assert.deepEqual(result.checkpoints, [], id);
     assert.deepEqual(keys(result.actions), [], id);
-    const flags = extractTriggeredFlags(answers, QUESTIONS);
-    assert.deepEqual([...flags], [], id);
-    assert.deepEqual(generateActionRecommendations(answers, flags, 'de'), [], id);
+    assert.deepEqual(result.breakdown.impactFlags, [], id);
     // Controller, joint controllers and an open role keep the consequence.
     for (const role of ['controller', 'joint', 'unclear', undefined]) {
       const other = run({ ...CLEAN, 'rolle-1': role, 'rolle-1b': 'yes', [id]: value });
@@ -534,7 +535,7 @@ test('contents and review of a DPIA are asked for only while a DPIA is indicated
   );
   const wanted = ['act34t', 'act35t'];
   // One criterion without weight for a recommendation: the questions are shown, no DPIA is needed.
-  const none = run({ ...CLEAN, 'dsfa-6': 'yes', ...gaps });
+  const none = run({ ...CLEAN, 'dsfa-6': 'yes', 'dsfa-10': 'no', ...gaps });
   assert.equal(none.breakdown.dpia.status, 'not-required');
   assert.equal(none.level, 'low');
   assert.deepEqual(none.checkpoints, []);

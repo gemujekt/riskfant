@@ -6,6 +6,7 @@
  * deterministic function of its inputs.
  */
 
+import { endOfLocalDay } from '../core/calendar.js';
 import { migrateEuAiActRequirementLinkKey } from '../core/eu-ai-act-compliance-migration.js';
 
 // ── enums (mirror the canonical schema) ─────────────────────────────────────────
@@ -168,15 +169,12 @@ export function transitionGuards(to, measure, input = {}) {
 /**
  * @param {object} measure
  * @param {number} nowMs epoch ms of the reference time (injected by the caller)
- * @returns {boolean} true when dueDate has passed and the status is not terminal.
+ * @returns {boolean} true when the due day has ended here and the status is not terminal.
  */
 export function isOverdue(measure, nowMs) {
   if (!measure || MEASURE_TERMINAL_STATUSES.includes(measure.status)) return false;
-  const due = isNonEmptyString(measure.dueDate) ? measure.dueDate.trim() : '';
-  if (!due) return false;
-  const dueEndOfDayMs = Date.parse(`${due}T23:59:59.999Z`);
-  if (!Number.isFinite(dueEndOfDayMs) || !Number.isFinite(nowMs)) return false;
-  return nowMs > dueEndOfDayMs;
+  // Without a readable due date the end is NaN and the comparison false.
+  return nowMs >= endOfLocalDay(measure.dueDate);
 }
 
 // ── normalization (whitelist, never throws) ─────────────────────────────────────

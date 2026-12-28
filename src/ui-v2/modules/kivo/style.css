@@ -2,13 +2,16 @@
 .kv-page { max-width: 1680px; }
 .kv-small { font-size: var(--fs-xs); }
 .kv-warn { color: var(--warn); font-weight: var(--w-title); }
-.kv-ellip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.kv-ellip { min-width: 0; max-width: 520px; overflow-wrap: anywhere; }
 .kv-tag { font-size: var(--fs-xs); }
 .kv-art { cursor: pointer; }
 .kv-legal { background: var(--surface-2); }
 
 /* System chip */
 .kv-syschip > summary { font-weight: var(--w-label); }
+.kv-syschip > summary > .muted { flex: none; }
+.kv-syschip > summary { flex-wrap: wrap; }
+.kv-syschip > summary > .faint { flex: 1 1 16em; min-width: 0; }
 .kv-syschip.empty { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border: 1px dashed var(--line); border-radius: var(--r); background: var(--surface); }
 .kv-desc { font-size: var(--fs-s); color: var(--ink-2); max-width: 110ch; white-space: pre-line; }
 
@@ -49,6 +52,7 @@ button.kv-ph { cursor: pointer; } button.kv-ph:hover { border-color: var(--accen
 /* Norm pill and flags of an option stay narrow and wrap, so the option text keeps its width. */
 .kv-opt-m { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 9px; max-width: 13rem; }
 .kv-opt-m .chip, .kv-opt-m .pill { white-space: normal; text-align: right; }
+.kv-opt-m .chip { flex-wrap: nowrap; }
 .kv-ind { width: 17px; height: 17px; flex: none; border: 1.6px solid var(--faint); display: grid; place-items: center; margin-top: 1px; background: var(--surface); }
 .kv-ind.s { border-radius: 50%; } .kv-ind.m { border-radius: 4px; }
 .kv-opt.on .kv-ind { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -127,6 +131,7 @@ button.kv-ph { cursor: pointer; } button.kv-ph:hover { border-color: var(--accen
 .kv-side { display: grid; gap: 12px; }
 .kv-filter-row { align-items: center; }
 .kv-filter-row .kv-search { flex: 1 1 230px; max-width: 280px; }
+.kv-filter-row .seg > button:disabled { cursor: not-allowed; opacity: .6; }
 .kv-filters h2 { font-size: var(--fs-l); }
 .kv-search { width: 220px; padding: 5px 9px; font-size: var(--fs-s); }
 .kv-obl { overflow: hidden; }
@@ -159,6 +164,8 @@ button.kv-ph { cursor: pointer; } button.kv-ph:hover { border-color: var(--accen
 .kv-ev { display: grid; gap: 4px; padding-left: 26px; }
 .kv-ev label { font-size: var(--fs-s); font-weight: var(--w-title); display: flex; gap: 6px; align-items: center; }
 .kv-dl { display: inline-flex; flex-direction: column; gap: 2px; align-items: flex-end; font-size: var(--fs-xs); color: var(--muted); text-align: right; position: relative; padding-right: 22px; }
+/* A state in words instead of a date wraps and leaves the title its width. */
+.kv-obl-h > .kv-dl { max-width: 240px; }
 /* Narrow card: deadline and progress move below the title instead of running over it. */
 .kv-obl { container-type: inline-size; }
 @container (max-width: 640px) {

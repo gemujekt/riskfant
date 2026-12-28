@@ -1,9 +1,11 @@
 import { documentProjectName, effectiveProjectName } from '../../portfolio/project-name.js';
 
 // Displayed name of an assessment. The learning example carries the marker "Fiktives Lernbeispiel, "
-// in its stored name. The interface shows the plain name in heading, chip, menus and file names and
-// states the marker separately. A dash instead of the comma is recognised as well.
-const FICTIONAL_PREFIX = /^Fiktives Lernbeispiel(?:\s*[\u2013-]\s*|,\s*)/u;
+// or "Fictional learning example, " in its stored name. The interface shows the plain name in heading,
+// chip, menus and file names and states the marker separately. A dash instead of the comma is
+// recognised as well.
+const FICTIONAL_PREFIX =
+  /^(?:Fiktives Lernbeispiel|Fictional learning example)(?:\s*[\u2013-]\s*|,\s*)/u;
 
 /** True for the stored name of the fictional learning example. */
 export const isFictionalDemoName = (name) => FICTIONAL_PREFIX.test(String(name || ''));

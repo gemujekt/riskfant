@@ -39,6 +39,7 @@ import { isJsonRecord } from '../recovery/validation.js';
 import {
   MIGRATION_STORE,
   MIGRATION_MAX_ENTRIES,
+  formerMarkersAfter,
   manifestBody,
   validMarkerSync,
   validMigrationRecord,
@@ -243,13 +244,14 @@ export function createRepositoryBatch({
     if (entries.length === manifest.entries.length && !purge) return null;
     // The marker names exactly the identity of this (confirmed) manifest;
     // digest and count are the guard's second barrier.
-    let markerSync = {
+    const replaced = {
       schema: 1,
       migrationId: manifest.migrationId,
       sourceDigest: manifest.sourceDigest,
       manifestDigest: manifest.digest,
       count: manifest.entries.length,
     };
+    let markerSync = replaced;
     if (!probe && validMarkerSync(manifest.markerSync)) {
       if (purge && markerNames(markerIdentity, manifest.markerSync))
         markerSync = { ...manifest.markerSync };
@@ -268,7 +270,13 @@ export function createRepositoryBatch({
       // The marker synchronisation the rewrite was computed against (not part
       // of the digest): the purge transaction checks it again.
       expectedMarkerSync: JSON.stringify(manifest.markerSync ?? null),
-      next: { ...body, digest, state: 'indexeddb', markerSync },
+      next: {
+        ...body,
+        digest,
+        state: 'indexeddb',
+        markerSync,
+        formerMarkers: formerMarkersAfter(manifest, replaced),
+      },
       summary: {
         migrationId: body.migrationId,
         sourceDigest: body.sourceDigest,

@@ -36,11 +36,11 @@ import {
   exportEmptyValue,
 } from '../../../export/tabular-text.js';
 import { formatExportDateTime } from '../../../export/export-text-rules.js';
-import { pill, phaseChip, preserve, emptyState, kpiTile } from './ui.js';
+import { pill, phaseChip, preserve, emptyState, kpiGrid, kpiTile } from './ui.js';
 import { emptyText } from '../../lib/empty.js';
 import { statusChange, comparisonFilter } from './result-rules.js';
 import { matchesThreat } from './threat-search.js';
-import { baselineCatalogOf } from '../../lib/version-baseline.js';
+import { baselineCatalogOf, baselineNumber } from '../../lib/version-baseline.js';
 import { baselineCatalogOfFile } from './baseline-catalog.js';
 import { resolveCatalogTextKey } from '../../../data/threats/catalog-texts.js';
 import { listEntries } from '../../../utils/text-patterns.js';
@@ -170,12 +170,13 @@ function prepareBaseline(value) {
     };
   return { ok: true, baseline: sanitized };
 }
+const modelName = (id) => M.RISK_MODEL_LABELS[id] || id;
 function failureText(r) {
   if (r.params?.reason === 'empty-project') return M.tt('comparison.emptyProjectBaseline', {}, '');
   if (r.code === IMPORT_ERROR_CODES.INCOMPATIBLE_MODEL && r.params?.baseline)
     return M.tt('comparison.riskModelMismatch', {}, '')
-      .replace('{baseline}', r.params.baseline)
-      .replace('{active}', r.params.active);
+      .replace('{baseline}', modelName(r.params.baseline))
+      .replace('{active}', modelName(r.params.active));
   const msg = importErrorMessage(r.code, r.params || {}, tr);
   return typeof msg === 'string'
     ? msg
@@ -301,6 +302,10 @@ function setBaseline(next, fileName) {
 /** Current state as baseline (same validation as a combined export). */
 function snapshotCurrent(label) {
   const d = store.doc;
+  if (!Object.keys(store.get('assessments', {}) || {}).length) {
+    toast(t('v2.risiko.cmp.nothingToCapture'), { kind: 'warning', ms: 8000 });
+    return;
+  }
   const value = {
     system: d.system,
     project: d.project,
@@ -481,12 +486,13 @@ export function comparisonInfoRows(baseline, language = lang(), now = new Date()
       L('Systemname', 'System name'),
       store.get('system.name') || store.get('project.name') || empty,
     ],
-    [L('Vergleichsstand: Version', 'Baseline: version'), baseline?.version || empty],
+    [L('Vergleichsstand: Version', 'Baseline: version'), baselineNumber(baseline) || empty],
     [L('Vergleichsstand: Datum', 'Baseline: date'), date(baseline?.exportDate)],
     [L('Aktueller Stand: Version', 'Current state: version'), store.doc?.docVersion || empty],
     [L('Exportzeitpunkt', 'Export time'), date(now)],
     ...(replacedText(rows) ? [[L('Hinweis', 'Note'), replacedText(rows)]] : []),
-  ];
+    // Details that were not entered are left out.
+  ].filter(([, value]) => value !== empty);
 }
 
 /** Note for a comparison across two catalogues that use a number for different threats. */
@@ -515,9 +521,15 @@ function search(r, q) {
     r.description,
     r.phaseLabel,
     ...Object.values(r.mappings || {}).flat(),
+    M.referenceText(M.threatByKey(r.id)),
   ];
   return matchesThreat(r.displayId, texts.join(' \u0001 '), q);
 }
+
+const baselineTitle = (baseline) =>
+  [baselineNumber(baseline) || emptyText('version'), baseline.exportDate ? fmtDate(baseline.exportDate) : '']
+    .filter(Boolean)
+    .join(', ');
 
 function build(ctx, draw) {
   const u = ui();
@@ -556,10 +568,10 @@ function build(ctx, draw) {
         {
           class: 'btn',
           type: 'button',
-          onclick: () => ctx.go('risiko/auswertung'),
+          onclick: () => ctx.go('risiko/wirkungsketten'),
         },
         icon('chevron', 12, 'flip'),
-        M.tt('comparison.backSummary', {}, 'Zurück zur Auswertung'),
+        t('v2.risiko.cmp.backChains'),
       ),
       h(
         'button',
@@ -759,9 +771,7 @@ function build(ctx, draw) {
     h('b', {}, baseline.projectName || emptyText('name')),
     pill(
       'neutral',
-      CMP.textFromKey
-        ? `${baseline.version || emptyText('version')}${baseline.exportDate ? ', ' + fmtDate(baseline.exportDate) : ''}`
-        : baseline.version,
+      baselineTitle(baseline),
     ),
     h(
       'dl',
@@ -855,9 +865,7 @@ function build(ctx, draw) {
       pressed: af === f,
       onclick: () => setFilter(af === f ? 'auto' : f),
     });
-  const kpis = h(
-    'div',
-    { class: 'rk-kpis' },
+  const kpis = kpiGrid(
     kpi(t('v2.risiko.cmp.kpiWorse'), count('worse'), count('worse') ? 'band-high' : '', 'worse'),
     kpi(t('v2.risiko.cmp.kpiBetter'), count('better'), count('better') ? 'tone-ok' : '', 'better'),
     kpi(M.tt('comparison.statusChanges', {}, 'Statusänderungen'), count('status'), '', 'status'),
@@ -1100,9 +1108,7 @@ function build(ctx, draw) {
       {},
       t('v2.risiko.cmp.cardsSummary', {
         current: d.versioning?.current || 'v1.0',
-        baseline:
-          (baseline.version || emptyText('version')) +
-          (baseline.exportDate ? ', ' + fmtDate(baseline.exportDate) : ''),
+        baseline: baselineTitle(baseline),
         project: baseline.projectName || '',
       }),
       h('span', { class: 'faint' }, ' ' + t('v2.risiko.cmp.versionDetails')),

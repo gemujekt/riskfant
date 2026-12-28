@@ -12,7 +12,7 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { normalizeProfile, recommend, PROFILE_AXES } from './catalog.js';
+import { mitigationBasis, normalizeProfile, recommend, PROFILE_AXES } from './catalog.js';
 import { compileSchema } from './schema.js';
 
 export const PROPOSALS_FORMAT = 'riskfant-proposals';
@@ -186,8 +186,14 @@ export function buildProposalFile(idx, input, { now = new Date() } = {}) {
         path: at,
         message: `${p.threatId}: residual risk ${res} is above the risk without mitigations ${inh}`,
       });
-    const implemented = Object.values(p.mitigations || {}).includes('implemented');
-    if (implemented && inh !== null && res !== null && res === inh)
+    const basis = mitigationBasis(p.mitigations);
+    if (basis === 'planned' && inh !== null && res !== null && res < inh)
+      warnings.push({
+        rule: 'residual-reduced-only-planned',
+        path: at,
+        message: `${p.threatId}: the residual risk is below the risk without mitigations, but the mitigations named are not implemented yet; planned mitigations count only once they are implemented`,
+      });
+    if (basis === 'implemented' && inh !== null && res !== null && res === inh)
       warnings.push({
         rule: 'implemented-without-effect',
         path: at,

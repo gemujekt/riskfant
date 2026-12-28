@@ -14,6 +14,9 @@ export const DEFAULT_CATALOG_PATH = new URL('../catalog/riskfant-catalog.json', 
 export const PROFILE_AXES = Object.freeze(['arch', 'purpose', 'users', 'roles', 'phase']);
 export const RECOMMENDATION_AXES = Object.freeze(['arch', 'purpose', 'users', 'roles']);
 
+/** Risk levels from low to high, as named by policy.failOn and by the reports. */
+const BAND_IDS = Object.freeze(['low', 'medium', 'high', 'critical']);
+
 const validateShape = compileSchema(CATALOG_SCHEMA);
 
 export function catalogSchema() {
@@ -22,14 +25,27 @@ export function catalogSchema() {
 
 /**
  * Validate a catalogue against the JSON Schema and the integrity rules that a
- * schema cannot express (unique and stable identifiers, references between
- * entries, known groups, phases and frameworks).
+ * schema cannot express (risk levels in order, unique and stable identifiers,
+ * references between entries, known groups, phases and frameworks).
  */
 export function validateCatalog(catalog) {
   const shape = validateShape(catalog);
   if (!shape.valid) return shape;
   const errors = [];
   const err = (path, message) => errors.push({ path, message });
+  // scoreBand takes the first level that fits, and thresholds name the levels by id.
+  const { axes, bands } = catalog.scoring;
+  if (bands.map((b) => b.id).join() !== BAND_IDS.join())
+    err('/scoring/bands', `the levels must be ${BAND_IDS.join(', ')}, in this order`);
+  bands.slice(0, -1).forEach((b, i) => {
+    const next = bands[i + 1].max;
+    if (b.max === null || (next !== null && next <= b.max))
+      err(`/scoring/bands/${i}/max`, 'the limits must ascend; only the last one may be null');
+  });
+  const highest = axes.reduce((sum, axis) => sum + axis.max, 0);
+  const { max: last } = bands.at(-1);
+  if (last !== null && last < highest)
+    err(`/scoring/bands/${bands.length - 1}/max`, `the highest score ${highest} has no level`);
   const threatIds = new Set();
   const mitigationIds = new Set();
   const groups = new Set(catalog.groups.map((g) => g.id));
@@ -323,6 +339,16 @@ export function scoreBand(idx, score) {
   for (const band of idx.data.scoring.bands)
     if (band.max === null || score <= band.max) return band;
   return idx.data.scoring.bands.at(-1);
+}
+
+/**
+ * What a reduction of the risk rests on: 'implemented', 'planned' or 'none'. Planned mitigations
+ * count only once they are implemented; "open" is the state of a mitigation nobody has decided on.
+ * @param {Record<string, string>} [mitigations] status per mitigation id
+ */
+export function mitigationBasis(mitigations) {
+  const statuses = Object.values(mitigations || {});
+  return ['implemented', 'planned'].find((status) => statuses.includes(status)) ?? 'none';
 }
 
 export function bandRank(idx, bandId) {

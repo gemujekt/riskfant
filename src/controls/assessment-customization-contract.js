@@ -9,7 +9,9 @@
  *   autosave.customizationProfile
  *
  * Every supplied copy must be a complete stored profile with a valid canonical
- * SHA-256 fingerprint and catalogue links. Current snapshots carry both copies.
+ * SHA-256 fingerprint. A linked threat the assessment's own catalogue lacks is
+ * no fault: the application keeps such an assessment, so its files are read as
+ * well. Current snapshots carry both copies.
  * A predecessor snapshot with exactly one valid copy can be normalised by
  * deterministically cloning that immutable copy; no global profile or template
  * is consulted. The autosave risk-model stamp must identify the exact reviewed
@@ -167,9 +169,12 @@ export function verifyAssessmentCustomizationSnapshot(snapshot, options = {}) {
     autosave = parsed.value;
   }
 
-  const validationContext = customizationValidationContextForAssessmentSnapshot(snapshot, {
-    defaultRegistry: options.defaultIdentityRegistry,
-  });
+  const validationContext = {
+    ...customizationValidationContextForAssessmentSnapshot(snapshot, {
+      defaultRegistry: options.defaultIdentityRegistry,
+    }),
+    allowUnknownThreats: true,
+  };
   const outerPresent = Object.hasOwn(snapshot, KEY_ASSESSMENT_CUSTOMIZATION_PROFILE);
   const embeddedPresent = Object.hasOwn(autosave, 'customizationProfile');
   if (!outerPresent && !embeddedPresent) {

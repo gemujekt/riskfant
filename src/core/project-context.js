@@ -22,8 +22,10 @@ export function currentContractContext(riskModel = getActiveRiskModel() || {}) {
     canonicalHash: riskModelStamp(model).canonicalHash,
   });
   const describe = (catalog) => ({
-    id: catalog.catalogId || catalog.id || '',
-    version: catalog.version || '',
+    // An own catalog may come without both, for example as a plain list of threats; a project file
+    // always names them.
+    id: catalog.catalogId || catalog.id || 'own-catalog',
+    version: catalog.version || '1',
     fingerprint: composeContentVersion(catalog, riskModel).fingerprint || '',
     threats: Array.isArray(catalog.threats) ? catalog.threats : [],
     // Merged (retired) threats stay known to the project file, so documents that still hold

@@ -29,6 +29,8 @@ h1, h2, h3, h4, .eyebrow, summary { text-wrap: balance; }
 .topbar .btn.ghost.icon:hover, .topbar .btn.ghost.icon:focus-visible { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
 /* Segmented controls take the width of their buttons and centre their labels. */
 .seg:not(.wide):not(.scale) { width: max-content; max-width: 100%; justify-self: start; align-self: start; }
+/* In a row the control stands on the middle line of the fields beside it. */
+.row > .seg:not(.wide):not(.scale) { align-self: center; }
 .seg > button { place-items: center; place-content: center; text-align: center; }
 .mono { font-family: inherit; font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
@@ -63,6 +65,8 @@ td .stack > *, td .stack-s > * { min-width: auto; }
 .btn.s { padding: 4px 10px; font-size: var(--fs-xs); border-radius: var(--r-s); }
 .btn.icon { padding: 7px; border-radius: 999px; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+/* A filled button that is off is grey: its label stays readable, which a faded accent would not allow. */
+.btn.pri:is([disabled], [aria-disabled="true"]), .btn.pri:is([disabled], [aria-disabled="true"]):hover { opacity: 1; background: var(--line); border-color: var(--line); color: var(--muted); }
 .btn.locked { opacity: .62; }
 .btn.locked::after { content: ""; width: 10px; height: 10px; margin-left: 2px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat; }
 
@@ -132,12 +136,17 @@ button.chip { cursor: pointer; } button.chip:hover { border-color: var(--accent)
 .panel-b { padding: 16px 20px; }
 .subtle { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--r-l); padding: 12px 14px; }
 .callout { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; padding: 12px 14px; border-radius: var(--r-l); font-size: var(--fs-s); border: 1px solid transparent; }
-.callout.info { background: var(--info-bg); color: var(--info); border-color: var(--info-line); }
-.callout.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
-.callout.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-line); }
-.callout.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
-.callout.neutral { background: var(--sunken); color: var(--ink-2); border-color: var(--line-soft); }
+/* The icon and the lead carry the colour of the status, the sentence is plain text. */
+.callout { color: var(--ink); }
+.callout > svg, .callout b { color: var(--tone, inherit); }
+.callout.info { --tone: var(--info); background: var(--info-bg); border-color: var(--info-line); }
+.callout.warn { --tone: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+.callout.bad { --tone: var(--bad); background: var(--bad-bg); border-color: var(--bad-line); }
+.callout.ok { --tone: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
+.callout.neutral { background: var(--sunken); border-color: var(--line-soft); }
 /* Icon on the middle of the first text line, also when the text wraps. */
+/* Texts that never break stay whole in a callout, too. */
+.callout .nw { white-space: nowrap; }
 .callout > svg { flex: none; margin-top: calc((1lh - 15px) / 2); }
 .callout b { font-weight: var(--w-heading); }
 
@@ -150,10 +159,41 @@ button.chip { cursor: pointer; } button.chip:hover { border-color: var(--accent)
 .field > label, .field > .label { font-size: var(--fs-s); font-weight: var(--w-title); color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
 .field .hint { font-size: var(--fs-xs); color: var(--muted); }
 .req::after { content: " *"; color: var(--bad); }
-.input, select.input, textarea.input { width: 100%; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 8px 12px; font-size: var(--fs); min-width: 0; transition: border-color .12s; }
-.input:hover { border-color: var(--line-strong); }
+.input, select.input, textarea.input { width: 100%; border: 1px solid var(--line-field); border-radius: var(--r); background: var(--surface); padding: 8px 12px; font-size: var(--fs); min-width: 0; transition: border-color .12s; }
+.input:hover { border-color: var(--muted); }
+::placeholder { color: var(--faint); opacity: 1; }
 textarea.input { resize: vertical; min-height: 64px; line-height: 1.45; }
 .input:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
+/* Selection lists. A browser with customizable selects draws the opened list inside the page: opaque and
+   in the colours of the interface. Keys, type-ahead, Esc and the output for screen readers stay those of
+   the native field. Other browsers keep their own field and list; where they accept colours for the
+   entries, they take these. */
+option, optgroup { background-color: var(--surface); color: var(--ink); }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select, ::picker(select) { appearance: base-select; }
+  /* The closed field keeps the measures of the native one: one line, a long text ends before the arrow,
+     without a set width as wide as the longest entry (data-longest, lib/dom.js). */
+  select { position: relative; display: inline-grid; gap: 0; align-content: center; overflow: hidden; white-space: nowrap; line-height: round(up, 1.35em, 1px); cursor: pointer; }
+  select::after { content: attr(data-longest); height: 0; visibility: hidden; }
+  :root select:not([multiple]):not([size]) { padding-right: 30px; }
+  select::picker-icon { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 30px; background: var(--chevron) right 9px center / 12px 12px no-repeat, linear-gradient(to right, transparent, var(--surface) 8px); }
+  select:disabled { opacity: .6; cursor: not-allowed; }
+  ::picker(select) {
+    margin: 4px 0; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r);
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop);
+    font-size: var(--fs-s); line-height: 1.4; white-space: normal; scrollbar-width: thin;
+    max-height: min(420px, 100%); max-width: max(anchor-size(self-inline), min(560px, 100vw - 32px));
+  }
+  optgroup { padding: 4px 0 0; font-size: var(--fs-xs); font-weight: var(--w-title); color: var(--muted); }
+  optgroup + optgroup, option + optgroup { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+  option { display: flex; gap: 8px; align-items: flex-start; min-height: 0; padding: 6px 10px 6px 8px; border-radius: var(--r-s); font-size: var(--fs-s); font-weight: 400; color: var(--ink); white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+  option::checkmark { content: ''; flex: none; width: 13px; height: 1lh; background: var(--accent); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5L19 7'/%3E%3C/svg%3E") center / 13px 13px no-repeat; }
+  option:checked { background: var(--accent-soft); font-weight: var(--w-title); }
+  option:hover, option:focus { background: color-mix(in srgb, var(--ink) 8%, var(--surface)); }
+  option:checked:is(:hover, :focus) { background: color-mix(in srgb, var(--accent-soft) 70%, var(--accent-line)); }
+  option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  option:disabled { background: transparent; color: var(--faint); cursor: not-allowed; }
+}
 .check { display: inline-flex; gap: 8px; align-items: flex-start; font-size: var(--fs-s); cursor: pointer; }
 .check input { accent-color: var(--accent); width: 15px; height: 15px; margin: 1px 0 0; flex: none; }
 
@@ -168,7 +208,7 @@ textarea.input { resize: vertical; min-height: 64px; line-height: 1.45; }
 .tabs > button[aria-selected="true"]:hover, .tabs > button[aria-current="true"]:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); }
 .tabs > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tabs > button .count { font-size: 10.5px; background: var(--sunken); color: var(--ink-2); padding: 0 6px; border-radius: 999px; }
-.tabs > button[aria-current="true"] .count, .tabs > button[aria-selected="true"] .count { background: color-mix(in srgb, var(--accent-ink) 22%, transparent); color: var(--accent-ink); }
+.tabs > button[aria-current="true"] .count, .tabs > button[aria-selected="true"] .count { background: var(--accent-ink); color: var(--accent); }
 
 /* Tables */
 .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
@@ -198,7 +238,9 @@ details.disc[open] > summary, .kv-cat-q[open] > summary, .rv-why[open] > summary
 details.disc[open] > summary::after, .kv-cat-q[open] > summary::after, .rv-why[open] > summary::after { transform: rotate(45deg); color: var(--accent); }
 details.disc.is-closing > summary, .kv-cat-q.is-closing > summary, .rv-why.is-closing > summary { color: inherit; }
 details.disc.is-closing > summary::after, .kv-cat-q.is-closing > summary::after, .rv-why.is-closing > summary::after { transform: rotate(0deg); color: var(--muted); }
-details.is-animating { overflow: hidden; }
+/* clip, not hidden: a hidden box scrolls to a control that takes the focus while the content still
+   unfolds, and the click on this control would miss it. */
+details.is-animating { overflow: clip; }
 @media (prefers-reduced-motion: reduce) { details > summary::after { transition: none; } }
 details.disc > .disc-b { padding: 4px 14px 14px; }
 
@@ -227,19 +269,20 @@ dialog.dlg > .dlg-h, dialog.dlg > .dlg-f { flex: none; }
 .dlg-f { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px; background: var(--surface-2); border-radius: 0 0 var(--r-xl) var(--r-xl); border-top: 1px solid var(--line-soft); }
 
 /* Toasts */
-.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: grid; gap: 8px; }
+.toasts { position: fixed; right: 16px; bottom: calc(16px + var(--remind-space, 0px)); z-index: 80; display: grid; gap: 8px; }
 /* The buttons of a dialog are at its lower right: the message moves to the other side. */
-body:has(dialog[open]) .toasts { right: auto; left: 16px; }
+body:has(dialog[open]) .toasts { right: auto; left: 16px; bottom: 16px; }
 .toast { display: flex; align-items: center; gap: 10px; min-width: 280px; max-width: 460px; padding: 12px 14px; border-radius: var(--r-l); background: #263244; color: #f2f5f2; box-shadow: var(--shadow-pop); font-size: var(--fs-s); }
 .toast .btn { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--surface) 40%, transparent); }
-.toast.warning { background: var(--warn); color: #fff; } .toast.error { background: var(--bad); color: #fff; }
+/* The tones are dark in the light scheme and light in the dark one; the surface is their counterpart. */
+.toast.warning { background: var(--warn); color: var(--surface); } .toast.error { background: var(--bad); color: var(--surface); }
 
 /* Status dot */
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; flex: none; }
 .dot.saving { background: var(--warn); } .dot.error { background: var(--bad); } .dot.off { background: var(--faint); }
 
 /* Status icons (content-derived) */
-.sti { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid var(--line); display: inline-grid; place-items: center; flex: none; }
+.sti { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid var(--line-field); display: inline-grid; place-items: center; flex: none; }
 /* Done is a status, not decoration: always the status green, also when the accent colour is red. */
 .sti.done { background: var(--ok); border-color: var(--ok); color: var(--surface); }
 .sti.part { border-color: var(--ok); background: conic-gradient(var(--ok) 0 var(--p, 50%), transparent var(--p, 50%) 100%); }

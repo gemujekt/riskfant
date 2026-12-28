@@ -100,7 +100,7 @@ test('Drittlandtransfer mit Instrument bleibt ein Teilhinweis, keine Belegung', 
   const p = buildRopaProjection({ 'rolle-1': 'controller', 'avv-2': 'yes', 'avv-3': 'scc' });
   const transfers = byId(p, 'transfers');
   assert.equal(transfers.status, ROPA_FIELD_STATUS.partial);
-  assert.match(localize(transfers, en).value, /Standard Contractual Clauses/);
+  assert.match(localize(transfers, en).value, /Standard contractual clauses/);
   assert.match(localize(transfers, de).value, /Standardvertragsklauseln/);
 });
 
@@ -351,7 +351,7 @@ test('englische Projektion enthaelt keine deutschen Produkttexte', () => {
     /\b(Verantwortlicher|Auftragsverarbeiter|Drittlandübermittlung|Löschfristen|Maßnahmen|bejaht|nicht erhoben|ergänzen)\b/i,
   );
   assert.match(text, /Project owner from system metadata/);
-  assert.match(text, /Selected transfer instrument: Standard Contractual Clauses/);
+  assert.match(text, /Selected transfer instrument: Standard contractual clauses/);
 });
 
 console.log(`\nPassed: ${pass}`);

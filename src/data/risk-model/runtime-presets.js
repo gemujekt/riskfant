@@ -33,12 +33,12 @@ const PRESET_LABELS = Object.freeze({
     en: 'Standard model (S 0–3, LTO 0–4, VF 0–4)',
   }),
   'iso-3x3': Object.freeze({
-    de: '3×3-Matrix (Eintrittswahrscheinlichkeit × Auswirkung)',
-    en: '3×3 matrix (likelihood × impact)',
+    de: 'Matrix 3 × 3 (Eintrittswahrscheinlichkeit × Auswirkung)',
+    en: '3 × 3 matrix (likelihood × impact)',
   }),
   'riskfant-additive-0-3': Object.freeze({
-    de: 'Kompakt additiv (EW, AN und SB jeweils 0–3)',
-    en: 'Compact additive (LTO, VF and S each 0–3)',
+    de: 'Kompaktmodell (EW, AN und SB jeweils 0–3)',
+    en: 'Compact model (LTO, VF and S each 0–3)',
   }),
 });
 

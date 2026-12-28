@@ -168,12 +168,16 @@ export {
  * @param {string} [lang='de'] - Target language ('de' or 'en')
  * @returns {Promise<void>}
  */
-export async function exportGdprPdf(lang = 'de') {
+export async function exportGdprPdf(lang = 'de', extra = {}) {
   let renderStarted = false;
   try {
     const measureOptions = await prepareInteractivePdfOptions('gdpr-pdf-v2');
     renderStarted = true;
-    await generateGdprReportV2(['de', 'en'].includes(lang) ? lang : 'de', measureOptions);
+    // `extra` carries the optional, DOM-free hand-over of the interface (v2Extras, sections).
+    await generateGdprReportV2(['de', 'en'].includes(lang) ? lang : 'de', {
+      ...measureOptions,
+      ...(extra && typeof extra === 'object' ? extra : {}),
+    });
   } catch (error) {
     if (!renderStarted) notifyMeasureSnapshotFailure(error);
     // The generator has already informed the user with a toast; only log here,
@@ -247,7 +251,7 @@ export async function exportAiActPdf(lang = 'de', extra = {}) {
   try {
     const measureOptions = await prepareInteractivePdfOptions('aiact-pdf-v2');
     renderStarted = true;
-    // `extra` carries optional, DOM-free wording of the ui-v2 interface (v2Copy); empty by default.
+    // `extra` carries the optional, DOM-free hand-over of the interface (v2Copy, sections).
     await generateAiActReportV2(['de', 'en'].includes(lang) ? lang : 'de', {
       ...measureOptions,
       ...(extra && typeof extra === 'object' ? extra : {}),

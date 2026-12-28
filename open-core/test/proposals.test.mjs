@@ -148,6 +148,21 @@ test('warnings: implemented without effect, recommended threat without proposal'
   assert.ok(w.includes('recommended-without-proposal'));
 });
 
+test('a reduction that rests on planned mitigations only is pointed out, not refused', () => {
+  const hits = (patch) =>
+    buildProposalFile(idx, withProposal(patch), { now: NOW }).warnings.filter(
+      (w) => w.rule === 'residual-reduced-only-planned',
+    );
+  const [hit, ...more] = hits({ mitigations: { 'T-009.mit.1': 'planned', 'T-009.mit.2': 'open' } });
+  assert.deepEqual(more, []);
+  assert.equal(hit.path, '/proposals/0');
+  assert.match(hit.message, /^T-009: /);
+  assert.deepEqual(hits({}), []);
+  assert.deepEqual(hits({ mitigations: { 'T-009.mit.2': 'open' } }), []);
+  const same = { likelihood: 4, exploitability: 4 };
+  assert.deepEqual(hits({ mitigations: { 'T-009.mit.1': 'planned' }, residual: same }), []);
+});
+
 test('MCP tool build_proposal_file returns the file text and refuses invalid drafts', () => {
   const server = createServer();
   const call = (id, args) =>

@@ -9,11 +9,13 @@ import {
   resolveAiActDeadline,
   getAiActDeadlineLabel,
   getAiActDeadlineStatusLabel,
-  isAiActDateInEffect,
 } from '../../../data/eu-ai-act/norm-calendar.js';
 import { START_DATE_OPEN_STATUS } from '../../../data/eu-ai-act/annex-iii-exception-start.js';
+import { DESIGN_CHANGE_STATUS, bothAnnexesNote } from '../../../data/eu-ai-act/transition-rule.js';
 import { toEuAiActLegalCalendarDate } from '../../../data/eu-ai-act/legal-date.js';
-import { resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
+import { isSectionBOnly, resolveFriaStart } from '../../../data/eu-ai-act/high-risk-start.js';
+import { scopeOpenNote } from '../../../data/eu-ai-act/section-b-scope.js';
+import { openFacts } from './status-model.js';
 import { SOURCE_REPLACED_REASON } from '../../../core/eu-ai-act-compliance-state.js';
 import { getEuAiActLocalizedEvidenceField } from '../../../data/eu-ai-act/evidence-i18n.js';
 import { buildEuAiActExportProvenance } from '../../../export/eu-ai-act-provenance.js';
@@ -39,6 +41,7 @@ import {
   normalizeFriaSlice,
   FRIA_FIELDS,
   findMeasure,
+  isActive,
   createMeasure,
   canReject,
   rejectMeasure,
@@ -49,13 +52,18 @@ import {
   wt,
   riskKeyOf,
   riskMeta,
-  awaitsReconfirmationOnly,
+  isOverdue,
+  isScopeOpen,
+  scopeOpenLabel,
   deadlineLabel,
+  withPrefix,
+  pathLabel,
   fmtIso,
   localizeTree,
   basisOf,
   plainTitle,
   uiText,
+  searchText,
   answerLabelFor,
 } from './display.js';
 import {
@@ -77,6 +85,7 @@ import {
 } from './ui.js';
 import { lang } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
+import { storedTextArea } from '../../lib/stored-text.js';
 
 const plural = (n) => (n === 1 ? 'one' : 'other');
 const pctText = (n) => t('v2.kivo.common.percent', { n });
@@ -209,11 +218,8 @@ export function renderPflichten(el, ctx) {
   el.append(page);
 
   if (ui.focus) {
-    const n = page.querySelector(`[data-fkey="${CSS.escape(ui.focus)}"]`);
-    n?.focus();
-    if (ui.caret) n?.setSelectionRange(...ui.caret);
+    page.querySelector(`[data-fk="${CSS.escape(ui.focus)}"]`)?.focus();
     ui.focus = null;
-    ui.caret = null;
   }
   requestAnimationFrame(() => {
     if (ui.flash) {
@@ -308,6 +314,7 @@ function resultHead(ctx, st, comp) {
         ),
         facts.length ? h('div', { class: 'row' }, facts) : null,
         resultSentence(comp),
+        openFactsNote(ctx, st),
         prohib.length || future.length
           ? h(
               'div',
@@ -364,21 +371,48 @@ function resultHead(ctx, st, comp) {
   );
 }
 
+/** Answers that are still open: the result is only as reliable as they are. */
+function openFactsNote(ctx, st) {
+  const open = openFacts(st.answerPath);
+  if (!open.length) return null;
+  return h(
+    'div',
+    { class: 'callout warn', role: 'note' },
+    icon('warn', 14),
+    h(
+      'div',
+      { class: 'stack-s' },
+      h('b', {}, t(`v2.kivo.ein.undetermined.${plural(open.length)}`, { n: open.length })),
+      h('span', {}, open.map((e) => pathLabel(e.questionId).text).join(', ')),
+      h(
+        'div',
+        { class: 'row' },
+        h(
+          'button',
+          { class: 'btn s', type: 'button', onclick: () => reopen(ctx, open[0].questionId) },
+          t('v2.kivo.next.openFactsLabel'),
+          icon('chevron', 11),
+        ),
+      ),
+    ),
+  );
+}
+/** Opens an answer of the path in the classification. */
+function reopen(ctx, qid) {
+  actions.revisit(ctx.store, { qid });
+  ctx.store.ui('kivo.ein', () => ({})).focusTitle = true;
+  ctx.go('kivo/einstufung');
+}
+
 /** The start date of the group is open: neither applicable now nor from a named day. */
 const isStartOpen = (o) => o.deadlineInfo?.status === START_DATE_OPEN_STATUS;
+/** The transition rule of Art. 111(2) replaces the start date of the group. */
+const isDesignChangeOnly = (o) => o.deadlineInfo?.status === DESIGN_CHANGE_STATUS;
+const hasNoStartDate = (o) => isStartOpen(o) || isDesignChangeOnly(o) || isScopeOpen(o);
 
 // Groups whose legally effective deadline has passed while requirements are still open.
 const overdueGroups = (comp) =>
-  comp.obligations.filter(
-    (o) =>
-      o.items.length &&
-      !o.isDone &&
-      !awaitsReconfirmationOnly(o) &&
-      o.deadlineInfo &&
-      o.deadlineInfo.operativeDeadline?.isLegallyEffective &&
-      o.deadlineInfo.operativeDeadlineDate &&
-      o.deadlineInfo.operativeDeadlineDate < comp.currentLegalAsOf,
-  ).length;
+  comp.obligations.filter((o) => o.items.length && isOverdue(o)).length;
 
 /** One sentence with the result: groups, open requirements, passed deadlines. */
 function resultSentence(comp) {
@@ -426,7 +460,7 @@ function kpis(comp) {
       ? k(
           `${comp.futureReadinessCheckedCount}/${comp.futureReadinessTotalCount}`,
           t(
-            comp.obligations.some(isStartOpen)
+            comp.obligations.some(hasNoStartDate)
               ? 'v2.kivo.kpi.readinessOrOpen'
               : 'v2.kivo.kpi.readiness',
           ),
@@ -466,7 +500,7 @@ function reviewDetails(comp) {
 }
 
 function filters(ctx, ui) {
-  const seg = (key, opts, label) =>
+  const seg = (key, opts, label, disabled = false) =>
     h(
       'div',
       { class: 'seg', role: 'radiogroup', 'aria-label': label },
@@ -477,8 +511,11 @@ function filters(ctx, ui) {
             type: 'button',
             role: 'radio',
             'aria-checked': String(ui[key] === v),
+            disabled: disabled ? true : null,
             onclick: () => {
               ui[key] = v;
+              // Replaced requirements are neither open nor done.
+              if (ui.layer === 'superseded-history') ui.status = 'all';
               ctx.rerender();
             },
           },
@@ -501,6 +538,7 @@ function filters(ctx, ui) {
           ['done', t('v2.kivo.filter.done')],
         ],
         t('v2.kivo.filter.status'),
+        ui.layer === 'superseded-history',
       ),
       seg('layer', LAYERS, t('v2.kivo.filter.layer')),
       h('input', {
@@ -513,16 +551,9 @@ function filters(ctx, ui) {
         oninput: (e) => {
           ui.q = e.target.value;
           clearTimeout(ui._t);
-          ui._t = setTimeout(() => {
-            // Without focus the user has moved on; the list is updated and the focus stays there.
-            if (document.activeElement === e.target) {
-              ui.focus = 'search';
-              ui.caret = [e.target.selectionStart, e.target.selectionEnd];
-            }
-            ctx.rerender();
-          }, 250);
+          ui._t = setTimeout(ctx.rerender, 250);
         },
-        'data-fkey': 'search',
+        'data-fk': 'search',
       }),
     ),
   );
@@ -538,7 +569,8 @@ function obligationList(ctx, st, comp, ui) {
       h('p', {}, t('v2.kivo.obl.noGroups')),
     );
   }
-  const q = ui.q.trim().toLowerCase();
+  const q = ui.q.trim().replace(/\u00a0/g, ' ').toLowerCase();
+  const found = (...texts) => !q || searchText(...texts).includes(q);
   const wrap = h('div', {
     class: 'stack',
   });
@@ -546,15 +578,15 @@ function obligationList(ctx, st, comp, ui) {
     const match = (it) =>
       (ui.status === 'all' || (ui.status === 'open' ? !it.complete : it.complete)) &&
       (ui.layer === 'all' || it.completionLayer === ui.layer) &&
-      (!q || `${it.text} ${it.article} ${o.title} ${o.article}`.toLowerCase().includes(q));
+      found(it.text, it.article, o.title, o.article);
     const items = ui.layer === 'superseded-history' ? [] : o.items.filter(match);
     // Replaced requirements are history, neither open nor done: a status filter leaves them out,
     // so a group whose requirements are all done disappears under "open".
     const sup =
       (ui.layer === 'all' && ui.status === 'all') || ui.layer === 'superseded-history'
-        ? o.supersededItems.filter((it) => !q || `${it.text} ${o.title}`.toLowerCase().includes(q))
+        ? o.supersededItems.filter((it) => found(it.text, it.article, o.title))
         : [];
-    const groupHit = !q || `${o.title} ${o.article}`.toLowerCase().includes(q);
+    const groupHit = found(o.title, o.article);
     if (!items.length && !sup.length && !(groupHit && ui.status === 'all' && ui.layer === 'all'))
       continue;
     ap(
@@ -619,7 +651,7 @@ function obligationCard(ctx, o, items, sup, ui, forceOpen) {
         })
       : null,
     o.futureReadinessTotalCount
-      ? t(isStartOpen(o) ? 'v2.kivo.obl.layerStartOpen' : 'v2.kivo.obl.layerReadiness', {
+      ? t(hasNoStartDate(o) ? 'v2.kivo.obl.layerStartOpen' : 'v2.kivo.obl.layerReadiness', {
           checked: o.futureReadinessCheckedCount,
           total: o.futureReadinessTotalCount,
         })
@@ -747,6 +779,28 @@ function obligationCard(ctx, o, items, sup, ui, forceOpen) {
     );
     ap(body, sec);
   }
+  // The answers rule out the exception these requirements are about: named, but nothing to do.
+  if (!forceOpen && o.notApplicableItems?.length)
+    ap(
+      body,
+      h(
+        'ul',
+        { class: 'kv-items sup' },
+        o.notApplicableItems.map((it) =>
+          h(
+            'li',
+            { class: 'kv-item sup' },
+            h('span', { class: 'kv-it-t' }, it.text),
+            h('span', { class: 'chip' }, it.article),
+            h(
+              'span',
+              { class: 'pill neutral', title: t('v2.kivo.obl.ruledOutTitle') },
+              t('v2.kivo.common.notApplicable'),
+            ),
+          ),
+        ),
+      ),
+    );
   if (noItems) ap(body, h('p', { class: 'muted' }, t('v2.kivo.obl.allSuperseded')));
   if (sup.length)
     ap(
@@ -788,7 +842,16 @@ function itemRow(ctx, it, ui) {
   const cbId = `kv-cb-${it.controlId}`;
   const layer = it.startDateOpen
     ? wt('euAiAct.deadlineStatus.startDateOpen', 'Geltungsbeginn offen')
-    : LAYER_LABEL[it.completionLayer] || it.completionLayer;
+    : it.designChangeOnly
+      ? t('v2.kivo.head.art111Transition')
+      : it.scopeOpen
+        ? scopeOpenLabel()
+        : LAYER_LABEL[it.completionLayer] || it.completionLayer;
+  const laterFrom =
+    it.completionLayer === 'future-readiness' &&
+    !it.startDateOpen &&
+    !it.designChangeOnly &&
+    !it.scopeOpen;
   const att = it.attestation && it.attestationCurrent ? it.attestation : null;
   const row = h(
     'li',
@@ -803,12 +866,9 @@ function itemRow(ctx, it, ui) {
         type: 'checkbox',
         id: cbId,
         checked: checked ? true : null,
-        'data-fkey': `cb:${it.key}`,
+        'data-fk': `cb:${it.key}`,
         'aria-describedby': `${cbId}-m`,
-        onchange: (e) => {
-          ui.focus = `cb:${it.key}`;
-          actions.toggleCheck(store, it, e.target.checked);
-        },
+        onchange: (e) => actions.toggleCheck(store, it, e.target.checked),
       }),
       h(
         'label',
@@ -824,14 +884,13 @@ function itemRow(ctx, it, ui) {
           'span',
           {
             class: `pill ${it.completionLayer === 'operative-compliance' ? 'accent' : it.completionLayer === 'future-readiness' ? 'info' : 'neutral'}`,
-            title:
-              it.completionLayer === 'future-readiness' && !it.startDateOpen
-                ? wt('euAiAct.futureReadiness.badge', '') +
-                  (it.provisionApplicableFrom ? ` (${fmtIso(it.provisionApplicableFrom)})` : '')
-                : null,
+            title: laterFrom
+              ? wt('euAiAct.futureReadiness.badge', '') +
+                (it.provisionApplicableFrom ? ` (${fmtIso(it.provisionApplicableFrom)})` : '')
+              : null,
           },
           layer,
-          it.completionLayer === 'future-readiness' && it.provisionApplicableFrom
+          laterFrom && it.provisionApplicableFrom
             ? t('v2.kivo.item.from', { date: fmtIso(it.provisionApplicableFrom) })
             : '',
         ),
@@ -877,7 +936,7 @@ function itemRow(ctx, it, ui) {
             {
               type: 'button',
               class: 'btn s',
-              'data-fkey': `re:${it.key}`,
+              'data-fk': `re:${it.key}`,
               onclick: () => {
                 ui.focus = `cb:${it.key}`;
                 actions.toggleCheck(store, it, true);
@@ -912,30 +971,24 @@ function itemRow(ctx, it, ui) {
               : wt('euAiAct.evidence.requiredBadge', 'Nachweis erforderlich'),
           ),
         ),
-        h(
-          'textarea',
-          {
-            class: 'input',
-            id: evId,
-            rows: '2',
-            maxlength: String(EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH),
-            'data-fkey': `ev:${it.evidenceKey}`,
-            // Field hints are not text nodes: plain words applied here (localizeTree skips fields).
-            placeholder: uiText(
-              getEuAiActLocalizedEvidenceField(
-                it.evidenceKey,
-                'placeholder',
-                lang(),
-                wt('euAiAct.evidence.placeholder', ''),
-              ),
+        storedTextArea({
+          id: evId,
+          rows: '2',
+          maxlength: String(EU_AI_ACT_COMPLIANCE_EVIDENCE_MAX_LENGTH),
+          'data-fk': `ev:${it.evidenceKey}`,
+          // Field hints are not text nodes: plain words applied here (localizeTree skips fields).
+          placeholder: uiText(
+            getEuAiActLocalizedEvidenceField(
+              it.evidenceKey,
+              'placeholder',
+              lang(),
+              wt('euAiAct.evidence.placeholder', ''),
             ),
-            onchange: (e) => {
-              ui.focus = null;
-              actions.evidence(store, it.evidenceKey, e.target.value);
-            },
-          },
-          it.evidenceNote || '',
-        ),
+          ),
+          value: it.evidenceNote,
+          path: 'euAiAct',
+          write: (text) => actions.evidence(store, it.evidenceKey, text),
+        }),
         h(
           'span',
           { class: `kv-small ${it.checked && !it.evidenceComplete ? 'kv-warn' : 'faint'}` },
@@ -950,10 +1003,10 @@ function itemRow(ctx, it, ui) {
 }
 
 function measureActions(ctx, it) {
-  if (it.complete) return null;
   const { store } = ctx;
 
   const m = findMeasure(store, it.obligationId, it.key);
+  if (!m && it.complete) return null;
   if (!m)
     return h(
       'button',
@@ -983,7 +1036,8 @@ function measureActions(ctx, it) {
       },
       t('measures.action.openMeasure'),
     ),
-    canReject(m)
+    isActive(m) ? null : h('span', { class: 'pill ok' }, t(`measures.status.${m.status}`)),
+    canReject(m) && !it.complete
       ? h(
           'button',
           {
@@ -1024,7 +1078,11 @@ function tracker(ctx, comp) {
       // The percentage stands in the result head; here the bar and the count in words.
       comp.totalCount
         ? null
-        : h('span', { class: 'pill neutral' }, t('v2.kivo.tracker.noOperative')),
+        : h(
+            'span',
+            { class: 'pill neutral' },
+            comp.obligations.some(isScopeOpen) ? scopeOpenLabel() : t('v2.kivo.tracker.noOperative'),
+          ),
     ),
     h(
       'div',
@@ -1046,7 +1104,13 @@ function tracker(ctx, comp) {
               }),
             ),
           )
-        : h('p', { class: 'muted kv-small' }, t('v2.kivo.tracker.noOperativeText')),
+        : h(
+            'p',
+            { class: 'muted kv-small' },
+            comp.obligations.some(isScopeOpen)
+              ? scopeOpenNote(lang())
+              : t('v2.kivo.tracker.noOperativeText'),
+          ),
       h(
         'div',
         { class: 'row' },
@@ -1088,11 +1152,7 @@ function tracker(ctx, comp) {
               comp.nextItems.map((it) => {
                 const info = it.deadlineInfo;
                 const dueLabel = deadlineLabel(info);
-                const dl = dueLabel
-                  ? info?.date
-                    ? `${isAiActDateInEffect(info.date, new Date()) ? wt('euAiAct.appliesSince', 'Gilt seit') : wt('euAiAct.byDeadline', 'Bis')} ${dueLabel}`
-                    : dueLabel
-                  : '';
+                const dl = info?.date ? withPrefix(dueLabel, info.date) : dueLabel;
                 return h(
                   'li',
                   {},
@@ -1187,8 +1247,9 @@ function timeline(ctx, comp, st = {}) {
   // Art. 6(1), now 2 August 2028) is history: shown as superseded, never as a current deadline.
   const inForce = comp.legalStatus?.operativeLayer === 'in-force';
   const supersededEntry = (v) => inForce && /^superseded/.test(String(v.reviewStatus || ''));
+  const dated = comp.obligations.filter((o) => !isDesignChangeOnly(o) && !isScopeOpen(o));
   const relevant = new Set(
-    comp.obligations.flatMap((o) =>
+    dated.flatMap((o) =>
       [o.deadlineKey, o.deadlineInfo?.key, o.deadlineInfo?.statutoryBaseline?.key].filter(Boolean),
     ),
   );
@@ -1224,7 +1285,7 @@ function timeline(ctx, comp, st = {}) {
       li.push(todayLi());
       todayPlaced = true;
     }
-    const mineHere = comp.obligations.filter((o) =>
+    const mineHere = dated.filter((o) =>
       g.keys.some(
         ([k, v]) =>
           o.deadlineKey === k || o.deadlineInfo?.key === k || (v.scope || []).includes(o.id),
@@ -1262,6 +1323,8 @@ function timeline(ctx, comp, st = {}) {
     ['classificationRequired', 'requiresLegalReview'].includes(o.deadlineInfo?.status),
   );
   const startOpen = comp.obligations.filter(isStartOpen);
+  const designChange = comp.obligations.filter(isDesignChangeOnly);
+  const scopeOpen = comp.obligations.filter(isScopeOpen);
   return h(
     'section',
     { class: 'panel kv-tl-panel' },
@@ -1307,6 +1370,28 @@ function timeline(ctx, comp, st = {}) {
             'p',
             { class: 'kv-small muted' },
             t('v2.kivo.timeline.startOpen', { groups: startOpen.map((o) => o.title).join(', ') }),
+          )
+        : null,
+      designChange.length
+        ? h(
+            'p',
+            { class: 'kv-small muted' },
+            `${designChange.map((o) => o.title).join(', ')}: ${deadlineLabel(designChange[0].deadlineInfo)}.`,
+            // The public authorities are named above; the date that counts under both annexes is not.
+            designChange[0].deadlineInfo.transition.bothAnnexes ? ` ${bothAnnexesNote(lang())}` : '',
+          )
+        : null,
+      scopeOpen.length
+        ? h(
+            'p',
+            { class: 'callout neutral' },
+            icon('info', 14),
+            h(
+              'span',
+              {},
+              h('b', {}, `${scopeOpen.map((o) => o.title).join(', ')}: ${scopeOpenLabel()}. `),
+              scopeOpenNote(lang()),
+            ),
           )
         : null,
     ),
@@ -1361,7 +1446,7 @@ function dsfaBridge(ctx) {
 
 function friaBlock(ctx) {
   const { applicable, pending } = friaState();
-  const start = resolveFriaStart();
+  const start = resolveFriaStart(undefined, aiact());
   const startLabel = lang() === 'en' ? start.labelEn : start.labelDe;
   const slice = friaSlice();
   const has = friaHasContent(slice);
@@ -1375,9 +1460,11 @@ function friaBlock(ctx) {
         'span',
         { class: `pill ${applicable && start.applies ? 'warn' : applicable || pending ? 'info' : 'neutral'}` },
         applicable
-          ? t(start.applies ? 'v2.kivo.fria.applicable' : 'v2.kivo.fria.applicableLater', {
-              date: startLabel,
-            })
+          ? start.designChangeOnly
+            ? t('v2.kivo.head.art111Transition')
+            : t(start.applies ? 'v2.kivo.fria.applicable' : 'v2.kivo.fria.applicableLater', {
+                date: startLabel,
+              })
           : pending
             ? t('v2.kivo.fria.pending')
             : t('v2.kivo.common.notApplicable'),
@@ -1442,11 +1529,13 @@ function friaBlock(ctx) {
     h(
       'p',
       { class: 'muted' },
-      t('fria.form.intro', {
-        start: t(start.applies ? 'fria.form.startSince' : 'fria.form.startLater', {
-          date: startLabel,
-        }),
-      }),
+      start.designChangeOnly
+        ? t('fria.transition')
+        : t('fria.form.intro', {
+            start: t(start.applies ? 'fria.form.startSince' : 'fria.form.startLater', {
+              date: startLabel,
+            }),
+          }),
     ),
     h('p', { class: 'callout info', role: 'note' }, t('fria.dsfa.note')),
     FRIA_FIELDS.map((f) =>
@@ -1460,17 +1549,15 @@ function friaBlock(ctx) {
           t(f.labelKey) || f.fallback,
         ),
         t(f.hintKey) ? h('span', { class: 'hint' }, t(f.hintKey)) : null,
-        h(
-          'textarea',
-          {
-            class: 'input',
-            id: `kv-fria-${f.id}`,
-            rows: '3',
-            placeholder: t('fria.form.placeholder'),
-            onchange: (e) => actions.friaField(ctx.store, f.id, e.target.value),
-          },
-          fields[f.id],
-        ),
+        storedTextArea({
+          id: `kv-fria-${f.id}`,
+          rows: '3',
+          'data-fk': `fria:${f.id}`,
+          placeholder: t('fria.form.placeholder'),
+          value: fields[f.id],
+          path: 'fria',
+          write: (text) => actions.friaField(ctx.store, f.id, text),
+        }),
       ),
     ),
     h(
@@ -1562,7 +1649,10 @@ function doraBlock(ctx, st) {
 
 function crosswalk(ctx, st) {
   // Same EU AI Act side as the DSGVO report (dsgvo/crosswalk-ai.js), including Art. 50 transparency.
-  const side = aiActSide(obligationIdsOf(st.obligations), { classified: true });
+  const side = aiActSide(obligationIdsOf(st.obligations), {
+    classified: true,
+    scopeOpen: isSectionBOnly(st),
+  });
   return h(
     'section',
     { class: 'panel pad stack-s kv-bridge' },
@@ -1590,7 +1680,9 @@ function crosswalk(ctx, st) {
             { class: `pill ${side[a.key].state === 'applies' ? 'accent' : 'neutral'}` },
             side[a.key].state === 'applies'
               ? t('v2.dsgvo.cw.aiApplies')
-              : t('v2.dsgvo.crosswalk.na'),
+              : side[a.key].state === 'scopeOpen'
+                ? scopeOpenLabel()
+                : t('v2.dsgvo.crosswalk.na'),
           ),
         ),
       ),
@@ -1621,11 +1713,7 @@ function pathBlock(ctx, st) {
       'div',
       { class: 'disc-b' },
       decisionPath(st, {
-        onJump: (qid) => {
-          actions.revisit(ctx.store, { qid });
-          ctx.store.ui('kivo.ein', () => ({})).focusTitle = true;
-          ctx.go('kivo/einstufung');
-        },
+        onJump: (qid) => reopen(ctx, qid),
       }),
     ),
   );
@@ -1755,7 +1843,12 @@ function catalogueAll(ctx, st, comp) {
       ),
       groups.map((o) => {
         // Deadline keys such as prohibitedPracticesContextual/highRiskContextual resolve via the norm calendar.
-        const dl = resolveAiActDeadline(o, {});
+        // Art. 111(2) and Art. 2(2) hold for the assessed system, here as in the work list.
+        const assessed = comp?.obligations.find((entry) => entry.id === o.id);
+        const dl =
+          assessed && (isDesignChangeOnly(assessed) || isScopeOpen(assessed))
+            ? assessed.deadlineInfo
+            : resolveAiActDeadline(o, {});
         // Without a date the label already is the status text: name it once.
         // Case-insensitive: "Classification required" and "classification required" are one text.
         // Without a date the deadline follows from the classification: said in words, not as a status.
@@ -1788,7 +1881,8 @@ function catalogueAll(ctx, st, comp) {
                 'span',
                 { class: 'kv-cat-meta' },
                 h('span', { class: 'chip kv-wrap' }, normChain(o.article)),
-                mine.has(o.id)
+                // The deadline below names the open applicability: no "applies to you" beside it.
+                mine.has(o.id) && !isScopeOpen(assessed)
                   ? h('span', { class: 'pill accent' }, t('v2.kivo.common.appliesToYou'))
                   : null,
                 h(

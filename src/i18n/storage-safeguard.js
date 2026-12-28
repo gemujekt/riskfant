@@ -69,6 +69,10 @@ export const STORAGE_SAFEGUARD_COPY = /* @__PURE__ */ Object.freeze({
     fullBackupPreparing: 'Vollsicherung wird erstellt …',
     fullBackupStarted:
       'Vollsicherung zum Download bereitgestellt: {filename}. Prüfen Sie, ob die Datei gespeichert wurde.',
+    fullBackupStartedFiles:
+      'Vollsicherung in {count} Dateien zum Download bereitgestellt: {filename}. Prüfen Sie, ob alle Dateien gespeichert wurden. Jede enthält einen Teil der Assessments und lässt sich einzeln wiederherstellen.',
+    fullBackupNotRestorable:
+      'Aus dieser Sicherung nicht wiederherstellbar: {names}. Sichern Sie diese Assessments zusätzlich als Projektdatei oder mit der Notfallsicherung unter „Sichern & Wiederherstellen“.',
     fullBackupPartial:
       'Vollsicherung unvollständig bereitgestellt: {filename}. {count} Einträge fehlen, weil sie beschädigt waren oder nicht mehr in die Datei passten.',
     fullBackupFailed:
@@ -174,6 +178,10 @@ export const STORAGE_SAFEGUARD_COPY = /* @__PURE__ */ Object.freeze({
     fullBackupPreparing: 'Creating full backup …',
     fullBackupStarted:
       'Full backup provided for download: {filename}. Check that the file was saved.',
+    fullBackupStartedFiles:
+      'Full backup provided for download in {count} files: {filename}. Check that all files were saved. Each of them contains some of the assessments and can be restored on its own.',
+    fullBackupNotRestorable:
+      'Cannot be restored from this backup: {names}. Also save these assessments as a project file or with the emergency backup under “Back up & restore”.',
     fullBackupPartial:
       'Incomplete full backup provided: {filename}. {count} records are missing because they were damaged or no longer fit into the file.',
     fullBackupFailed:

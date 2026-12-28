@@ -118,30 +118,39 @@ test('rationale and boundary of the stored edge are reused for the reverse readi
   assert.deepEqual(row.rationale, { de: 'Grund', en: 'Reason' });
 });
 
-test('shipped catalogue: 121 reverse readings, samples T-010', () => {
+test('shipped catalogue: 129 reverse readings, samples T-001 and T-010', () => {
   const catalog = readJson('src/data/threats/catalog.json');
   const derived = view.deriveInverseThreatRelations(catalog);
-  assert.equal(derived.length, 121, 'one reverse reading per directed edge between active threats');
+  assert.equal(derived.length, 129, 'one reverse reading per directed edge between active threats');
   const active = catalog.threats.filter((threat) => threat.status !== 'retired');
   const stored = active.reduce((sum, threat) => sum + (threat.relations || []).length, 0);
   const shown = active.reduce(
     (sum, threat) => sum + view.listThreatRelationsForDisplay(catalog, threat.id).length,
     0,
   );
-  assert.equal(shown, stored + 121, 'only the 121 reverse readings are added, no duplicates');
-  const rows = view.listThreatRelationsForDisplay(catalog, 'T-010');
-  assert.ok(
-    rows.some(
-      (row) => row.labelKey === 'threat.relation.specializes.inverse' && row.targetId === 'T-036',
-    ),
-    'T-010 has the special case T-036',
-  );
-  assert.ok(
-    rows.some(
-      (row) => row.labelKey === 'threat.relation.enables.inverse' && row.targetId === 'T-071',
-    ),
-    'T-010 is enabled by T-071',
-  );
+  // T-009 and T-012 enable each other: both threats show both directions, each with its own reason.
+  assert.equal(shown, stored + 129 + 2, 'only the reverse readings are added, no duplicates');
+  for (const [id, other] of [
+    ['T-009', 'T-012'],
+    ['T-012', 'T-009'],
+  ])
+    assert.deepEqual(
+      view
+        .listThreatRelationsForDisplay(catalog, id)
+        .filter((row) => row.type === 'enables' && row.targetId === other)
+        .map((row) => row.direction),
+      ['outgoing', 'incoming'],
+    );
+  for (const [id, label, targetId] of [
+    ['T-001', 'threat.relation.specializes.inverse', 'T-043'],
+    ['T-010', 'threat.relation.enables.inverse', 'T-071'],
+  ])
+    assert.ok(
+      view
+        .listThreatRelationsForDisplay(catalog, id)
+        .some((row) => row.labelKey === label && row.targetId === targetId),
+      `${id} ${label} ${targetId}`,
+    );
   const retired = new Set(
     catalog.threats.filter((threat) => threat.status === 'retired').map((threat) => threat.id),
   );

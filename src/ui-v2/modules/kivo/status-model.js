@@ -1,23 +1,18 @@
 // Pure status derivations of the EU-KI-VO-Check (no DOM, no i18n): one source for every place that
 // shows the state of the classification (rail, phase bar, closing card, overview tile, next step) and
 // for the legal-status dates (chip, staleness banner). Only pure imports, so tests can load it in Node.
+import { openFacts } from '../../../services/flowchart-engine.js';
+import { onlyRulesChanged } from '../../../core/eu-ai-act-questionnaire-revision.js';
 
-/** Answer value the question tree uses for "Noch nicht bestimmt" / "Not yet determined". */
-export const UNDETERMINED_VALUE = 'unknown';
-
-/**
- * Domain rule: the answer "none" of E4 (organisation and
- * regulatory facts, default ['none']) counts as a definite answer ("none of these facts is evidenced",
- * as the option description says), not as an open fact. Its content-pack label "Nicht festgestellt /
- * noch nicht bestimmt" reads like an open answer, so the interface and its exports show the label of
- * ANSWER_LABEL_OVERLAYS instead. Reverting the decision means: set this to false; the E4 answer then
- * counts as open in every view.
- */
-export const E4_NONE_IS_DEFINITE = true;
+// Answers that leave a fact open are marked at the option in the question tree (`leavesOpen`).
+export { openFacts };
 
 /**
  * Answer options shown with interface wording instead of the content-pack label ("<question>:<value>"
  * -> i18n key). One list for the question, the decision path and the PDF, Word and Excel exports.
+ * The answer "none" of E4 (organisation and regulatory facts) is a definite answer ("none of these
+ * facts is evidenced", as the option description says), while its content-pack label "Nicht
+ * festgestellt / noch nicht bestimmt" reads like an open one.
  */
 export const ANSWER_LABEL_OVERLAYS = Object.freeze({
   'E4:none': 'v2.kivo.answerLabel.E4.none',
@@ -25,30 +20,16 @@ export const ANSWER_LABEL_OVERLAYS = Object.freeze({
 export const answerLabelOverlayKey = (questionId, value) =>
   ANSWER_LABEL_OVERLAYS[`${questionId}:${value}`] || null;
 
-const values = (answer) => (Array.isArray(answer) ? answer : answer == null ? [] : [answer]);
-
-/**
- * Path entries whose answer leaves a fact open. Decided by the answer VALUE, never by the option label:
- * a label such as "Nicht festgestellt / noch nicht bestimmt" (value "none", the default of the
- * organisation question) is a definite answer ("no such fact") and must not mark the result as open.
- */
-export function openFacts(answerPath) {
-  return (Array.isArray(answerPath) ? answerPath : []).filter((e) =>
-    values(e?.answer).some(
-      (v) =>
-        String(v) === UNDETERMINED_VALUE ||
-        (!E4_NONE_IS_DEFINITE && e?.questionId === 'E4' && String(v) === 'none'),
-    ),
-  );
-}
-
 /**
  * Single classification state for all views:
- * 'review' (imported classification must be confirmed), 'open' (completed, but facts still open),
- * 'done', 'running', 'none'.
+ * 'review' (imported classification must be confirmed), 'rules' (changed rules give another result,
+ * which must be confirmed), 'open' (completed, but facts still open), 'done', 'running', 'none'.
  */
 export function classificationState(st = {}) {
-  if (st?.importedClassificationReview?.reviewRequired) return 'review';
+  const review = st?.importedClassificationReview;
+  const rules = onlyRulesChanged(review);
+  if (review?.reviewRequired && !rules) return 'review';
+  if (st?.completed === true && rules) return 'rules';
   if (st?.completed === true) return openFacts(st.answerPath).length ? 'open' : 'done';
   return (st?.answerPath || []).length ? 'running' : 'none';
 }
@@ -59,7 +40,7 @@ export function classificationState(st = {}) {
  */
 export function railStatus(st = {}) {
   const kind = classificationState(st);
-  if (kind === 'review') return { state: 'attn', kind };
+  if (kind === 'review' || kind === 'rules') return { state: 'attn', kind };
   if (kind === 'open') return { state: 'attn', kind, open: openFacts(st.answerPath).length };
   if (kind === 'done') return { state: 'done', kind };
   if (kind === 'running') return { state: 'part', kind };
@@ -118,6 +99,25 @@ export function needsDerivedResult(stored, runtime) {
   return runtime.completed === true && Boolean(classOf(runtime));
 }
 
+/** True when the replayed answers give another class than the stored one, for example since a prohibition applies. */
+export const resultChanged = (stored, runtime) =>
+  runtime?.completed === true && Boolean(classOf(stored)) && classOf(stored) !== classOf(runtime);
+
+/**
+ * True when the result has to be confirmed because prohibitions started to apply after the check. The
+ * review of the runtime does not tell this case from an import.
+ */
+export function prohibitionStarted(st) {
+  const { reviewRequired, derivedFieldMismatches = [] } = st?.importedClassificationReview || {};
+  const practices = st?.prohibitedPractices || [];
+  return (
+    reviewRequired === true &&
+    derivedFieldMismatches.some((m) => m.field === 'prohibited' && m.replayedValue === true) &&
+    practices.length > 0 &&
+    practices.every((v) => (st.futureProhibitionPractices || []).includes(v))
+  );
+}
+
 /** System-profile roles the role question (E1) offers under the same identifier. */
 const PROFILE_ROLES_IN_E1 = new Set([
   'provider',
@@ -162,6 +162,9 @@ export function annexReasonKey(finding) {
       return 'v2.kivo.annex.reason.providerOnly';
     case 'AIAC-D2':
       return 'v2.kivo.annex.reason.deployerOnly';
+    case 'AIAC-C10':
+    case 'AIAC-D4':
+      return 'v2.kivo.annex.reason.sectionB';
     default:
       return 'v2.kivo.annex.reason.other';
   }

@@ -12,6 +12,7 @@ import {
   frameworkTagIdentifier,
   groupFrameworkTags,
 } from '../../../components/threat-framework-tags.js';
+import { referredMeasures } from '../../../oversight/copies.js';
 import { store } from '../../lib/store.js';
 import { getRiskModelId } from '../../../data/risk-model/index.js';
 import * as EV from '../../../data/risk-model/evaluation.js';
@@ -47,11 +48,16 @@ import { markExternalReferenceEvidenceProvenance } from '../../../core/catalog-u
 import { measureDisplayTitle } from '../../../measures/measure-display-title.js';
 import * as NP from '../../../measures/netto-plausibility.js';
 import { externalReferenceGroups } from './external-references.js';
+import { referenceWords } from './reference-text.js';
 import * as SP from '../../../threat-profiles/system-profile-model.js';
+import {
+  isShippedThreat,
+  recommendationOfThreat,
+} from '../../../threat-profiles/threat-recommendation.js';
 import { SYSTEM_PROFILE_STATE_KEY } from '../../../core/system-profile-state.js';
 import { lang, pick } from '../../lib/lang.js';
 import { emptyText } from '../../lib/empty.js';
-import { revertEntries, revertItems } from '../../lib/undo.js';
+import { recordStep, revertEntries, revertItems, revertValue } from '../../lib/undo.js';
 import { cutEnd } from '../../../utils/text-patterns.js';
 
 export { EV, MM, NP, TH, t };
@@ -63,11 +69,20 @@ const RISK_MODELS = {
   'riskfant-additive-0-3': RISKFANT_ADDITIVE_0_3_RISK_MODEL,
   'riskfant-additive-demo': RISKFANT_ADDITIVE_DEMO_RISK_MODEL,
 };
+/** Read with every access: a report can be written in the other language. */
 export const RISK_MODEL_LABELS = {
-  'riskfant-default': t('v2.risiko.riskModel.standard'),
-  'iso-3x3': t('v2.risiko.riskModel.matrix3x3'),
-  'riskfant-additive-0-3': t('v2.risiko.riskModel.compact'),
-  'riskfant-additive-demo': t('v2.risiko.riskModel.additiveDemo'),
+  get 'riskfant-default'() {
+    return t('v2.risiko.riskModel.standard');
+  },
+  get 'iso-3x3'() {
+    return t('v2.risiko.riskModel.matrix3x3');
+  },
+  get 'riskfant-additive-0-3'() {
+    return t('v2.risiko.riskModel.compact');
+  },
+  get 'riskfant-additive-demo'() {
+    return t('v2.risiko.riskModel.additiveDemo');
+  },
 };
 /**
  * Score and band for hypothetical axis values (matrix cell preview, model picker preview).
@@ -181,7 +196,7 @@ export const groupNamesPhase = (th) => {
 };
 /** Phase and group in one line without repeating the phase. */
 export const phaseGroupText = (th) =>
-  !th.groupId
+  !groupText(th.groupId)
     ? phaseText(th.phaseId)
     : groupNamesPhase(th)
       ? groupText(th.groupId)
@@ -199,6 +214,7 @@ export const typeText = (rt) =>
 // marker; without one the shipped catalog applies. Exports install the same catalog (app-state bridge).
 let baseCache = null;
 let baseSource = null;
+let baseLang = '';
 let docRaw;
 let docCatalog = null;
 // Catalogue schema 3.1: threats merged into a successor stay in catalog.json (status retired) so stored
@@ -270,8 +286,9 @@ function catalogThreat(th, retired = false) {
 let retiredCache = null;
 function baseThreats() {
   const cat = activeBaseCatalog();
-  if (baseCache && baseSource === cat) return baseCache;
+  if (baseCache && baseSource === cat && baseLang === lang()) return baseCache;
   baseSource = cat;
+  baseLang = lang();
   relationCache = new Map();
   baseCache = (cat?.threats || shippedCatalog().threats)
     .filter((th) => !TH.isRetiredThreat(th))
@@ -313,6 +330,20 @@ const relationRank = (type) => {
   const i = RELATION_TYPE_ORDER.indexOf(type);
   return i < 0 ? RELATION_TYPE_ORDER.length : i;
 };
+const hasShippedName = (th) => {
+  if (activeBaseCatalog() === shippedCatalog()) return true;
+  const shipped = shippedCatalog().threats.find((x) => x.id === th.id);
+  return !!shipped && tx(shipped.nameKey, shipped.name || shipped.id) === th.name;
+};
+/**
+ * Reason of a relation in the interface language, '' without one. The reasons are written for the
+ * threats of the shipped catalogue under their names: another threat with the same identifier gets
+ * none, and neither does a renamed one, which would stand next to a sentence about another name.
+ */
+export const relationRationale = (edge, ...threats) =>
+  threats.some((th) => isOtherThreatThanShipped(th) || !hasShippedName(th))
+    ? ''
+    : threatRelationRationale(edge, lang());
 let relationCache = new Map();
 export function threatRelations(th) {
   if (!th || th.custom || th.retired || !th.id) return [];
@@ -334,7 +365,7 @@ export function threatRelations(th) {
       strength: row.strength ?? 0,
       target: row.target,
       label: tx(row.labelKey, ''),
-      rationale: threatRelationRationale(row.storedEdge, lang()),
+      rationale: relationRationale(row.storedEdge, th, row.target),
     }))
     .filter((row) => row.label)
     .sort(
@@ -403,8 +434,8 @@ export function profileLabels(profile) {
 }
 
 /**
- * Recommendation state of the open assessment. Catalogue threats with a stable ID get a level;
- * retired, imported-without-ID and custom threats have none and stay visible in every view.
+ * Recommendation state of the open assessment. The threats of the shipped catalogue get a level;
+ * custom, retired and other threats of an own catalogue have none and stay visible in every view.
  */
 export function profileState() {
   const profile = profileFeature() ? systemProfile() : null;
@@ -413,9 +444,8 @@ export function profileState() {
   const recs = new Map();
   const counts = { recommended: 0, optional: 0, notRelevant: 0, higherSeverity: 0, none: 0 };
   for (const th of all) {
-    const rec =
-      hasProfile && !th.custom && !th.raw?.status ? SP.recommendationFor(th.id, profile) : null;
-    if (rec?.level) {
+    const rec = hasProfile && !th.custom ? recommendationOfThreat(th.raw, profile) : null;
+    if (rec) {
       recs.set(th.key, rec);
       counts[rec.level] += 1;
       if (rec.higherSeverity) counts.higherSeverity += 1;
@@ -498,30 +528,21 @@ export function activeThreats() {
 // ── Entries ────────────────────────────────────────────────────────────────
 export const entryOf = (key) =>
   TH.normalizeEntry(TH.readThreatEntry(store.get('assessments', {}) || {}, key) || TH.blankEntry());
-/**
- * Undo of a step on the assessments, called right after it: only the entries the step changed go
- * back, and only while they are unchanged since. Returns false when something had to stay.
- */
-export function undoAssessments(before) {
-  const after = snapshot('assessments') || {};
-  const { activeId } = store;
-  return () => {
-    if (store.activeId !== activeId) return false;
-    const { next, complete } = revertEntries(snapshot('assessments'), before || {}, after);
-    store.set('assessments', next);
-    return complete;
-  };
-}
-export function setEntry(key, fn) {
-  const before = snapshot('assessments');
+/** Change entries of the assessments; returns the undo. */
+export function updateAssessments(fn) {
+  const done = recordStep({ assessments: revertEntries });
   store.update('assessments', (a) => {
     a = a || {};
-    const cur = TH.normalizeEntry(TH.readThreatEntry(a, key) || TH.blankEntry());
-    a[String(key)] = fn(cur);
+    fn(a);
     return a;
   });
-  return undoAssessments(before);
+  return done();
 }
+export const setEntry = (key, fn) =>
+  updateAssessments((a) => {
+    const cur = TH.normalizeEntry(TH.readThreatEntry(a, key) || TH.blankEntry());
+    a[String(key)] = fn(cur);
+  });
 export const snapshot = (path) => JSON.parse(JSON.stringify(store.get(path) ?? null));
 
 /** Full evaluated view of one threat (shared resolvers only). */
@@ -544,16 +565,9 @@ export function evalThreat(th, register = measures()) {
     ],
     register,
   );
-  // Shown basis of the measures: without measure management a measure is only ever planned; with it,
-  // "implemented" comes from the register status alone.
-  const anyPlanned = planned.length > 0;
-  const basis = linked.some((m) => ['implemented', 'verified'].includes(m?.status))
-    ? 'implemented'
-    : linked.length || anyPlanned
-      ? 'planned'
-      : 'none';
   return {
     th,
+    number: th.number,
     entry,
     r,
     relevant: r.relevant,
@@ -562,7 +576,8 @@ export function evalThreat(th, register = measures()) {
     residual: r.residual,
     planned,
     linked,
-    basis,
+    // The rule of the reports and of the release: implemented | planned | none.
+    basis: NP.classifyMeasureBasis(planned, linked),
     plausibility: findings.find((f) => f.type === 'netto_reduced_without_measure') || null,
     plannedOnly: findings.find((f) => f.type === 'netto_reduced_only_planned') || null,
     verifiedNoEffect:
@@ -588,6 +603,14 @@ export function workQueue(evs) {
     inherentOpen: evs.filter((e) => e.relevant === true && e.inherent.status !== 'assessed'),
     residualOpen: evs.filter((e) => e.relevant === true && e.residual.status !== 'assessed'),
     blocking: evs.filter((e) => e.blocks),
+    // Everything between here and a complete assessment, the rule of the next step and of the release:
+    // no decision on relevance, or a relevant threat without a rating of both risks.
+    open: evs.filter(
+      (e) =>
+        e.relevant === null ||
+        (e.relevant === true &&
+          (e.inherent.status !== 'assessed' || e.residual.status !== 'assessed')),
+    ),
   };
 }
 export function progress(evs) {
@@ -719,6 +742,11 @@ export const isPending = (m) => !isTerminal(m) && m.status !== 'implemented';
 export const isImplemented = (m) => m.status === 'implemented';
 /** Figures of the register (one counting rule, measure-counts.js). */
 export const measureFigures = () => countMeasures(measures(), nowMs());
+/** The open measure whose date passed first, null when none is overdue. */
+export const oldestOverdue = () =>
+  measures()
+    .filter((m) => countMeasures([m], nowMs()).openOverdue)
+    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))[0] || null;
 export const statusName = (s) => tx('measures.status.' + s, s);
 export const prioName = (p) => (p ? tx('measures.priority.' + p, p) : emptyText('priority'));
 export function originOf(m) {
@@ -732,25 +760,21 @@ export function originOf(m) {
 }
 export const originName = (o) => tx('measures.origin.' + o, o);
 export function writeMeasures(fn) {
-  const before = snapshot('measures');
+  const done = recordStep({ 'measures.items': revertItems });
   store.update('measures', (ms) => {
     ms = ms || { schemaVersion: 1, items: [], idCounter: 0 };
     ms.items = ms.items || [];
     fn(ms);
     return ms;
   });
-  const after = snapshot('measures');
-  const { activeId } = store;
-  return () => {
-    if (store.activeId !== activeId) return false;
-    const now = snapshot('measures') || {};
-    const { next, complete } = revertItems(now.items, before?.items, after?.items);
-    store.set('measures', { ...now, items: next });
-    return complete;
-  };
+  return done();
 }
 export function newMeasureId(ms) {
-  const used = new Set((ms.items || []).map((m) => m.id));
+  // An id that decisions or evidence refer to is never given to another measure.
+  const used = new Set([
+    ...(ms.items || []).map((m) => m.id),
+    ...referredMeasures(store.get('oversight')),
+  ]);
   let n = Number(ms.idCounter || 0) + 1;
   while (used.has(`MSR-${String(n).padStart(3, '0')}`)) n += 1;
   ms.idCounter = n;
@@ -848,10 +872,27 @@ export function profileMeasures(th) {
     }));
 }
 /** Whether the open assessment has another threat under this number than the shipped catalogue. */
-export function isOtherThreatThanShipped(th) {
-  if (activeBaseCatalog() === shippedCatalog()) return false;
-  const shipped = shippedCatalog().threats.find((x) => x.id === th.id);
-  return !shipped || tx(shipped.nameKey, shipped.name || shipped.id) !== th.name;
+export const isOtherThreatThanShipped = (th) =>
+  activeBaseCatalog() !== shippedCatalog() && !isShippedThreat(th.raw);
+/**
+ * What a catalogue threat is relevant for: privacy | safety | security. The lists belong to the shipped
+ * threats; they say nothing about another threat that an own catalogue has under the same number.
+ */
+export const relevanceFlags = (th) =>
+  th.custom || isOtherThreatThanShipped(th)
+    ? []
+    : [
+        ['privacy', TH.PRIVACY_RELEVANT_THREAT_IDS],
+        ['safety', TH.SAFETY_RELEVANT_THREAT_IDS],
+        ['security', TH.SECURITY_RELEVANT_THREAT_IDS],
+      ].flatMap(([flag, ids]) => ((ids || []).includes(th.id) ? [flag] : []));
+const referenceTexts = new WeakMap();
+/** Frameworks and references of a threat as stored and as shown, for every search. */
+export function referenceText(th) {
+  if (!th) return '';
+  if (!referenceTexts.has(th))
+    referenceTexts.set(th, referenceWords(th.mappings, (id) => TH.frameworkLabel(id, t)).join(' \u0001 '));
+  return referenceTexts.get(th);
 }
 const GUIDANCE_OF_AXIS = {
   lto: 'risk.likelihood',
@@ -864,6 +905,8 @@ const GUIDANCE_OF_AXIS = {
 export const profileNoteFor = (key) =>
   profileRuntime()?.getGuidanceContent?.(GUIDANCE_OF_AXIS[key] || `risk.${key}`, lang()) || null;
 
+/** A threat as the shared rules for planned measures read it (export/planned-measure-state.js). */
+export const sharedThreat = (th) => (th.custom ? th : th.raw);
 export function plannedDisplay(th, item) {
   return th.custom
     ? item.text
@@ -1002,19 +1045,12 @@ function remapRegister(fromId, toId, mitMap) {
     if (changed) store.set('massnTrack', next, { silent: true });
   }
 }
-function mergedSnapshot() {
-  const s = {
-    assessments: snapshot('assessments'),
-    items: snapshot('measures.items'),
-    track: snapshot('massnTrack'),
-  };
-  return () => {
-    store.set('assessments', s.assessments || {}, { silent: true });
-    if (s.items !== null) store.set('measures.items', s.items, { silent: true });
-    if (s.track !== null) store.set('massnTrack', s.track, { silent: true });
-    store.emit({ type: 'doc', path: 'assessments' });
-  };
-}
+/** A merged threat and its measures move together, so they also go back together. */
+const recordMergedStep = () =>
+  recordStep(
+    { assessments: revertEntries, 'measures.items': revertItems, massnTrack: revertValue },
+    { whole: true },
+  );
 /**
  * Take the stored details of a merged threat over to its successor (only while the successor has none).
  * Planned catalogue measures move to the matching successor measure, all others stay as own measures.
@@ -1023,7 +1059,7 @@ function mergedSnapshot() {
 export function adoptMerged(rec) {
   const { th, successor } = rec || {};
   if (!th || !successor || rec.conflict) return null;
-  const undo = mergedSnapshot();
+  const done = recordMergedStep();
   const takeover = buildRetiredThreatTakeover({
     retiredThreat: th.raw,
     successorThreat: successor.raw,
@@ -1042,13 +1078,13 @@ export function adoptMerged(rec) {
     mergedMitigationMap(th, successor),
   );
   store.emit({ type: 'doc', path: 'assessments' });
-  return undo;
+  return done();
 }
 /** Remove the stored details of a merged threat after the user transferred what they need. */
 export function removeMerged(rec) {
   const { th, successor } = rec || {};
   if (!th) return null;
-  const undo = mergedSnapshot();
+  const done = recordMergedStep();
   const a = snapshot('assessments') || {};
   for (const k of storedThreatKeys(th.raw)) delete a[k];
   store.set('assessments', a, { silent: true });
@@ -1059,7 +1095,7 @@ export function removeMerged(rec) {
       mergedMitigationMap(th, successor),
     );
   store.emit({ type: 'doc', path: 'assessments' });
-  return undo;
+  return done();
 }
 
 // ── Summary used by tile, nav and Auswertung ───────────────────────────────

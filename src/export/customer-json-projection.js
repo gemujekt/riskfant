@@ -3,11 +3,14 @@
  *
  * The application keeps richer canonical state for editing, recovery and
  * internal review. JSON artifacts of a report (evidence bundle) deliberately
- * expose a smaller contract:
- *   - measure workflow data, but no control/evidence/link metadata by default;
+ * expose a smaller contract that the application can still read back:
+ *   - measures with their links, effectiveness review and catalogue control, but
+ *     without comments, history and ticket reference;
+ *   - the id of a portfolio profile control only when the caller verified it;
  *   - official threat references as framework/version/identifier only;
  *   - no unresolved/custom mapping strings;
- *   - no assessment evidence register.
+ *   - no assessment evidence register, no backup points of the GDPR Check.
+ * `generator.omitted` names what was left out; the import tells the user.
  *
  * Every helper returns a new value. Callers may therefore project an export
  * without mutating the live store or a portfolio snapshot. Files the
@@ -16,6 +19,8 @@
  * `projectHandoverJson` only replaces the catalogue copy of a package.
  */
 
+import { isValidCustomizationControlId } from '../controls/customization-identifiers.js';
+import { normalizeMeasure } from '../measures/measure-model.js';
 import { projectMeasureItemForExport } from './measure-public-projection.js';
 import { buildThreatReferenceEvidenceRows } from './reference-evidence-view.js';
 import { catalogTextOfKey } from '../data/threats/catalog-texts.js';
@@ -198,6 +203,20 @@ const MEASURE_WORKFLOW_KEYS = Object.freeze([
 // restore points of the GDPR Check.
 const PRIVATE_KEYS = new Set(['measureReporting', 'referenceEvidence', 'restorePoints']);
 
+// Fields of a register measure that stay internal, and every part a file can name as left out.
+const INTERNAL_MEASURE_FIELDS = Object.freeze(['comments', 'history', 'external']);
+const INTERNAL_PARTS = Object.freeze([
+  ...INTERNAL_MEASURE_FIELDS.map((field) => `measures.${field}`),
+  'gdpr.restorePoints',
+]);
+const OMITTED_PARTS = Object.freeze([
+  ...INTERNAL_PARTS,
+  'customThreats.references',
+  'threatCatalog.details',
+]);
+// Entries of an own threat that the interface asks for and the projection drops.
+const CUSTOM_THREAT_REFERENCES = Object.freeze(['owasp', 'mitre', 'nist', 'eu_ai_act']);
+
 function isObject(value) {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -235,41 +254,30 @@ function projectCatalogMitigation(value) {
   return copyAllowListed(value, CATALOG_MITIGATION_KEYS);
 }
 
-function canDisclosePlannedControlId(value, options) {
-  const controlId = typeof value?.controlId === 'string' ? value.controlId.trim() : '';
-  if (!controlId) return false;
-  const allowlist = options?.plannedControlIds;
-  return allowlist instanceof Set && allowlist.has(controlId);
-}
-
-function verifiedMeasureControlId(value, options) {
-  const origin = isObject(value?.origin) ? value.origin : {};
-  if (origin.type !== 'threat') return '';
-  const controlId =
-    typeof origin.catalogMitigationId === 'string' ? origin.catalogMitigationId.trim() : '';
-  if (!controlId) return '';
-  const allowlist = options?.measureControlIds;
-  return allowlist instanceof Set && allowlist.has(controlId) ? controlId : '';
-}
-
 /**
- * Keep a planned measure's user-facing workflow fields only.
- *
- * `controlId` remains private by default. An authorised offline handover may
- * provide an exact Set of verified custom control ids; no boolean escape hatch
- * exists, so callers cannot accidentally disclose every internal control link.
+ * Control id a file may carry, '' otherwise. Ids of the threat catalogue are public. The id of a
+ * portfolio profile control needs an exact Set of verified ids; no boolean escape hatch exists, so
+ * callers cannot accidentally disclose every internal control link.
  */
+function disclosableControlId(value, verifiedIds) {
+  const controlId = typeof value === 'string' ? value.trim() : '';
+  if (!isValidCustomizationControlId(controlId)) return controlId;
+  return verifiedIds instanceof Set && verifiedIds.has(controlId) ? controlId : '';
+}
+
+/** Keep a planned measure's user-facing workflow fields and its control (disclosableControlId). */
 export function projectPlannedMeasureForCustomer(value, options = {}) {
   const projected = copyAllowListed(value, PLANNED_MEASURE_KEYS);
-  if (canDisclosePlannedControlId(value, options)) {
-    projected.controlId = value.controlId.trim();
-  }
+  const controlId = disclosableControlId(value?.controlId, options.plannedControlIds);
+  if (controlId) projected.controlId = controlId;
   return projected;
 }
 
-/** Keep the workflow fields of a measure-tracker entry (MEASURE_WORKFLOW_KEYS), never its threat/control links. */
+/** Keep the workflow fields of a measure-tracker entry (MEASURE_WORKFLOW_KEYS) and its threats. */
 export function projectMeasureForCustomer(value) {
-  return copyAllowListed(value, MEASURE_WORKFLOW_KEYS);
+  const projected = copyAllowListed(value, MEASURE_WORKFLOW_KEYS);
+  if (Array.isArray(value?.threats)) projected.threats = value.threats.map(Number).filter(Boolean);
+  return projected;
 }
 
 function projectCatalogThreat(threat, options = {}) {
@@ -449,11 +457,14 @@ function projectMeasureContainer(value, options = {}) {
     : ['schemaVersion', 'idCounter'];
   const projected = copyAllowListed(source, keys);
   projected.items = (Array.isArray(source.items) ? source.items : []).map((item) => {
-    const itemProjection = projectMeasureItemForExport(item);
-    const controlId = verifiedMeasureControlId(item, options);
+    // Links and effectiveness review as the register reads them: broken or foreign entries drop out.
+    const { links, verification, origin } = normalizeMeasure(item);
+    const itemProjection = { ...projectMeasureItemForExport(item), links };
+    if (verification) itemProjection.verification = verification;
+    const controlId = disclosableControlId(origin.catalogMitigationId, options.measureControlIds);
     if (controlId) {
       itemProjection.origin = {
-        ...(itemProjection.origin || { type: 'threat' }),
+        ...(itemProjection.origin || { type: origin.type }),
         catalogMitigationId: controlId,
       };
     }
@@ -524,10 +535,43 @@ function projectNode(value, key = '', options = {}) {
   return projected;
 }
 
+const hasContent = (value) =>
+  Array.isArray(value) ? value.length > 0 : isObject(value) && Object.keys(value).length > 0;
+
+/** The parts of `source` the projection leaves out although they hold something. */
+function omittedParts(source) {
+  const items = Array.isArray(source.measures?.items) ? source.measures.items : [];
+  const omitted = INTERNAL_MEASURE_FIELDS.filter((field) =>
+    items.some((item) => hasContent(item?.[field])),
+  ).map((field) => `measures.${field}`);
+  if (hasContent(source.gdpr?.restorePoints)) omitted.push('gdpr.restorePoints');
+  const ownThreats = Array.isArray(source.customThreats) ? source.customThreats : [];
+  if (ownThreats.some((x) => CUSTOM_THREAT_REFERENCES.some((key) => x?.[key] && x[key] !== 'N/A')))
+    omitted.push('customThreats.references');
+  if (source.threatCatalog?.threats?.some((x) => hasContent(x?.mappings) || hasContent(x?.relations)))
+    omitted.push('threatCatalog.details');
+  return omitted;
+}
+
+/**
+ * What a state file leaves out, [] for a complete one. Evidence packages of version 1.0 name
+ * nothing; they are known by measures without links, which a complete file lists even when empty.
+ * @param {unknown} value parsed state file
+ * @returns {string[]} 'measures.links' and parts of OMITTED_PARTS
+ */
+export function omittedStateParts(value) {
+  const named = value?.generator?.omitted;
+  if (Array.isArray(named)) return OMITTED_PARTS.filter((part) => named.includes(part));
+  const items = Array.isArray(value?.measures?.items) ? value.measures.items : [];
+  const withoutLinks = items.some((item) => isObject(item) && !Object.hasOwn(item, 'links'));
+  return withoutLinks ? ['measures.links', ...INTERNAL_PARTS] : [];
+}
+
 /**
  * Project one assessment JSON root. The top-level evidence register is
  * excluded; questionnaire answers whose ids happen to contain "nachweis" stay
- * intact because redaction is structural, not substring based.
+ * intact because redaction is structural, not substring based. The build stamp
+ * names what is missing: readers drop it on import, so it never enters a document.
  */
 export function projectCustomerAssessmentJson(value, options = {}) {
   const source = isObject(value) ? value : {};
@@ -536,6 +580,7 @@ export function projectCustomerAssessmentJson(value, options = {}) {
     if (key === 'evidence' || PRIVATE_KEYS.has(key)) continue;
     projected[key] = projectNode(item, key, options);
   }
+  projected.generator = { ...projected.generator, omitted: omittedParts(source) };
   return projected;
 }
 

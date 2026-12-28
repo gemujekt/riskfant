@@ -9,6 +9,8 @@
 const de = {
   'v2.ai.menu': 'KI-Vorschläge öffnen',
   'v2.ai.menuSub': 'Datei aus einem KI-Werkzeug prüfen und übernehmen',
+  'v2.ai.menuOtherModel':
+    'Nur mit dem Standardmodell. Dieses Assessment verwendet ein anderes Risikomodell.',
 
   'v2.ai.import.title': 'KI-Vorschläge öffnen',
   'v2.ai.import.sub':
@@ -345,6 +347,8 @@ const de = {
 const en = {
   'v2.ai.menu': 'Open AI proposals',
   'v2.ai.menuSub': 'Check and adopt a file from an AI tool',
+  'v2.ai.menuOtherModel':
+    'Only with the standard model. This assessment uses another risk model.',
 
   'v2.ai.import.title': 'Open AI proposals',
   'v2.ai.import.sub':

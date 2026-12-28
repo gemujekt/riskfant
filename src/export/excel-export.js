@@ -41,6 +41,7 @@ import {
   buildModuleMeasureReport,
   buildUnlinkedMeasureCsvRows,
   buildUnlinkedMeasureReport,
+  resolveMeasureExportItems,
 } from './measure-report-tabular.js';
 import {
   projectMeasureReportForDisclosure,
@@ -54,6 +55,7 @@ import {
   safeToast,
   flushExportState,
   resolveDocumentVersionLabel,
+  resolveExportAssessmentId,
 } from './utils.js';
 import {
   THREAT_EXPORT_SCHEMA_VERSION,
@@ -69,12 +71,12 @@ import {
 import {
   readJustification,
   readNonRelevanceJustification,
-  readPlannedItems,
   readRelevant,
   readThreatEntry,
 } from '../data/threats/state-shape.js';
 import { displayPhaseLabel, getCatalog, resolveThreatFromCatalogs } from '../data/threats/index.js';
 import { GROUPS } from '../data/threats/groups.js';
+import { migrateMassnTrackItem } from '../measures/measure-model.js';
 import { confidentialityLabel } from './pdf/report-v2-shared.js';
 import { getActiveRiskModel } from '../data/risk-model/index.js';
 import { bandRanges, scoreFormulaLabel, usesClassicStorage } from '../data/risk-model/evaluation.js';
@@ -94,7 +96,16 @@ import {
   appendUnlinkedMeasureSheet,
 } from './xlsx/measure-register-sheet.js';
 import { resolveAxisLabel } from '../data/risk-model/axis-label.js';
-import { exportModuleName, exportSheetName, finalizeReportWorkbook } from './tabular-text.js';
+import {
+  exportModuleName,
+  exportSheetName,
+  finalizeReportWorkbook,
+  hasExportValue,
+} from './tabular-text.js';
+import { decidedCount, decisionsText, releaseRows, releaseSummary } from './release-summary.js';
+import { reportChapters } from './report-chapters.js';
+import { chosenSectionsText, writtenSections } from './report-sections.js';
+import { appendChapterSheets } from './xlsx/chapter-sheets.js';
 import { listEntries } from '../utils/text-patterns.js';
 
 // ─── Shared Data Builder ──────────────────────────────────────────────────────
@@ -147,6 +158,9 @@ function tr(key, fallback) {
   const value = _reportLang ? tFor(key, _reportLang) : t(key);
   return value && value !== key ? value : fallback;
 }
+
+/** Translator for shared label helpers, in the language of the workbook like tr(). */
+const reportText = (key) => tr(key, key);
 
 function currentLang() {
   if (_reportLang) return _reportLang;
@@ -278,7 +292,7 @@ function systemTypesLabel(value) {
 }
 
 function phaseLabel(threat) {
-  return displayPhaseLabel([threat?.phaseId, threat?.phaseLabel, threat?.phase], t);
+  return displayPhaseLabel([threat?.phaseId, threat?.phaseLabel, threat?.phase], reportText);
 }
 
 function riskTypeLabel(value) {
@@ -318,7 +332,7 @@ function bandStyle(bandId, fallback = XLSX_STYLE.number) {
 /** Status row of a panel that is not assessed ("Restrisiko nicht bewertet", ...). */
 function panelStatusCellText(panel, statusId) {
   if (!statusId || statusId === 'assessed') return '';
-  return panelStatusText(panel, statusId, t);
+  return panelStatusText(panel, statusId, reportText);
 }
 
 /**
@@ -372,14 +386,14 @@ function recommendedMitigationsText(threat) {
     .join(' | ');
 }
 
-function plannedMitigationDetail(items) {
+function plannedMitigationDetail(items, own) {
   return items
     .map((item) => {
       const details = [
-        item.source ? `${localized('Quelle', 'Source')}: ${plannedSourceLabel(item.source)}` : '',
-        item.status
-          ? `${localized('Status', 'Status')}: ${mitigationStatusLabel(item.status)}`
+        item.source
+          ? `${localized('Quelle', 'Source')}: ${plannedSourceLabel(item.source, own)}`
           : '',
+        item.statusLabel ? `${localized('Status', 'Status')}: ${item.statusLabel}` : '',
         item.owner ? `${localized('Verantwortlich', 'Owner')}: ${item.owner}` : '',
         item.dueDate ? `${localized('Fällig', 'Due')}: ${formatExportDate(item.dueDate)}` : '',
       ].filter(Boolean);
@@ -388,24 +402,21 @@ function plannedMitigationDetail(items) {
     .join(' | ');
 }
 
+/** An own threat has its recommended measures from the user, not from the catalog. */
+const recommendationLabel = (own) =>
+  own
+    ? localized('Empfehlung', 'Recommendation')
+    : localized('Katalogempfehlung', 'Catalog recommendation');
+
 /** Origin of a planned mitigation in the export language (never the raw key). */
-function plannedSourceLabel(value) {
+function plannedSourceLabel(value, own = false) {
   const raw = String(value || '').toLowerCase();
   if (!raw) return '';
   if (raw === 'recommended' || raw === 'catalog')
-    return localized('Katalogempfehlung', 'Catalog recommendation');
+    return recommendationLabel(own);
   if (raw === 'custom' || raw === 'manual') return localized('Eigene Maßnahme', 'Own mitigation');
   if (raw === 'profile') return localized('Portfolio-Profil', 'Portfolio profile');
   if (raw === 'tracked') return localized('Maßnahmen-Tracking', 'Mitigation tracking');
-  return joinList(value);
-}
-
-function mitigationStatusLabel(value) {
-  const raw = String(value || '').toLowerCase();
-  if (raw === 'open' || raw === 'offen') return localized('Offen', 'Open');
-  if (raw === 'in_progress' || raw === 'umsetzung') return localized('In Umsetzung', 'In progress');
-  if (raw === 'done' || raw === 'completed') return localized('Abgeschlossen', 'Completed');
-  if (raw === 'blocked') return localized('Blockiert', 'Blocked');
   return joinList(value);
 }
 
@@ -436,13 +447,6 @@ function asArray(value) {
   if (Array.isArray(value)) return value;
   if (value === undefined || value === null || value === '') return [];
   return [value];
-}
-
-function splitList(value) {
-  return String(value || '')
-    .split(/(?<!\s)\s+\|\s+|\n/g)
-    .map((item) => item.trim())
-    .filter(Boolean);
 }
 
 function catalogMetaValue(catalog, ...keys) {
@@ -676,7 +680,7 @@ function readExportProjectData() {
   };
 }
 
-function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
+function buildThreatExportModel(snapshot = readAutosaveSnapshot(), measureOptions = {}) {
   const storeState = getState('threats') || {};
   const runtimeState = readRuntimeThreatState();
   const project = readExportProjectData();
@@ -706,6 +710,7 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
     // the UI language when unpinned. Otherwise an EN workbook would mix English
     // headers with German record.* contents (riskType, phase, riskGroup).
     language: currentLang(),
+    measureItems: resolveMeasureExportItems(measureOptions),
   });
   // Resolve the active risk model once: for models with generic axes
   // (usesClassicStorage false) each row carries the generic axis values (e.g. W/A)
@@ -754,9 +759,8 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
       panelResult && (panelResult.status === 'assessed' || panelResult.status === 'partial')
         ? panelResult.values
         : null;
-    const plannedItems =
-      parseJson(record.plannedMitigationDetailsJson, null) || readPlannedItems(entry);
-    const recommendedItems = splitList(record.recommendedMitigations);
+    const plannedItems = parseJson(record.plannedMitigationDetailsJson, []);
+    const recommendedItems = parseJson(record.openRecommendationsJson, []);
     const frameworkReferences = parseJson(record.frameworkReferencesJson, []);
     const customThreat = String(record.customThreat || '').toLowerCase();
     const isCustom = threat?.custom === true || customThreat === 'ja' || customThreat === 'yes';
@@ -851,7 +855,7 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
           .map((item) => item.text)
           .filter(Boolean)
           .join(' | '),
-      plannedMitigationDetail: plannedMitigationDetail(plannedItems),
+      plannedMitigationDetail: plannedMitigationDetail(plannedItems, isCustom),
       justification: record.riskJustification || readJustification(entry),
       recommendedMitigations:
         record.recommendedMitigations ||
@@ -865,6 +869,7 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
       profileManual: profile.manual ? localized('Ja', 'Yes') : localized('Nein', 'No'),
       profileIds: profile.profiles,
       plannedItems,
+      isCustom,
       entry,
       record,
     });
@@ -873,7 +878,7 @@ function buildThreatExportModel(snapshot = readAutosaveSnapshot()) {
   return { rows, summary, matrix, catalog, profileSelection, systemProfileView, project };
 }
 
-function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
+function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang, included = '', leftOut } = {}) {
   // `now` (when a Date) pins the "Created at" cell so the workbook bytes are
   // reproducible in the Evidence-Bundle / determinism context; omitted -> live
   // wall-clock (`new Date()`) for the normal interactive export.
@@ -886,6 +891,9 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
   const catalog = model.catalog || getCatalog() || {};
   const profile = model.profileSelection || {};
   const assessmentName = assessmentDisplayName(project, system);
+  const release = releaseSummary();
+  const decided = leftOut('decisions') ? '' : decisionsText(release, currentLang());
+  const { summary } = model;
   const rows = [
     [
       cell(
@@ -907,8 +915,8 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
     [
       cell(localized('Berichtsrevision', 'Report revision'), XLSX_STYLE.key),
       String(reportRevisionCount(snapshot)),
-      '',
-      '',
+      cell(localized('Assessment-Kennung', 'Assessment ID'), XLSX_STYLE.key),
+      resolveExportAssessmentId({ system: project, now: createdAt }),
     ],
     // Confidentiality label as in the PDF footer: configurable in
     // brand.config.js (pdf.confidentialityLabel; '' = none).
@@ -934,8 +942,19 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
       cell(localized('Exporttyp', 'Export type'), XLSX_STYLE.key),
       localized('Ergebnisexport', 'Results export'),
     ],
+    ...(included
+      ? [
+          [
+            cell(tr('v2.berichte.included', 'Chapters included'), XLSX_STYLE.key),
+            cell(included, XLSX_STYLE.wrap),
+            '',
+            '',
+          ],
+        ]
+      : []),
     emptyRow(4),
   ];
+  const head = rows.length;
   const merges = ['A1:D1'];
   const pushSection = (label) => {
     const rowNumber = rows.length + 1;
@@ -951,61 +970,40 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
     );
   };
 
-  pushSection(localized('System', 'System'));
-  pushMetaHeader();
-  rows.push(
+  // Details that were not entered are left out.
+  const systemRows = [
+    [localized('Systemname', 'System name'), system.name || assessmentName],
     [
-      cell(localized('Systemname', 'System name'), XLSX_STYLE.key),
-      system.name || assessmentName || '',
-      '',
-      '',
-    ],
-    [
-      cell(localized('Systemtyp', 'System type'), XLSX_STYLE.key),
+      localized('Systemtyp', 'System type'),
       systemTypesLabel(project.systemTypes?.length ? project.systemTypes : system.type),
-      '',
-      '',
     ],
     [
-      cell(localized('Phase', 'Phase'), XLSX_STYLE.key),
-      displayDeploymentPhase(system.phase, (key) => tr(key, key)) || system.phase || '',
-      '',
-      '',
+      localized('Phase', 'Phase'),
+      displayDeploymentPhase(system.phase, (key) => tr(key, key)) || system.phase,
     ],
     [
-      cell(localized('Nutzergruppen', 'User groups'), XLSX_STYLE.key),
-      displayUserGroup(system.users, (key) => tr(key, key)) || system.users || '',
-      '',
-      '',
+      localized('Nutzergruppen', 'User groups'),
+      displayUserGroup(system.users, (key) => tr(key, key)) || system.users,
     ],
-    [cell(localized('Verantwortlich', 'Owner'), XLSX_STYLE.key), system.owner || '', '', ''],
-    [cell(localized('Beschreibung', 'Description'), XLSX_STYLE.key), system.desc || '', '', ''],
-    [
-      cell('ISO 27001', XLSX_STYLE.key),
-      project.iso27001 ? localized('Ja', 'Yes') : localized('Nein', 'No'),
-      '',
-      '',
-    ],
-    [
-      cell('ISO 42001', XLSX_STYLE.key),
-      project.iso42001 ? localized('Ja', 'Yes') : localized('Nein', 'No'),
-      '',
-      '',
-    ],
-    [
-      cell('ISO/IEC 27701:2025', XLSX_STYLE.key),
-      project.iso27701 ? localized('Ja', 'Yes') : localized('Nein', 'No'),
-      '',
-      '',
-    ],
-    [
-      cell('ISA/IEC 62443', XLSX_STYLE.key),
-      project.iec62443 ? localized('Ja', 'Yes') : localized('Nein', 'No'),
-      '',
-      '',
-    ],
-    emptyRow(4),
-  );
+    [localized('Verantwortlich', 'Owner'), system.owner],
+    [localized('Beschreibung', 'Description'), system.desc],
+    ['ISO 27001', project.iso27001],
+    ['ISO 42001', project.iso42001],
+    ['ISO/IEC 27701:2025', project.iso27701],
+    ['ISA/IEC 62443', project.iec62443],
+  ].filter(([, value]) => hasExportValue(value));
+  if (systemRows.length) {
+    pushSection(localized('System', 'System'));
+    pushMetaHeader();
+    for (const [label, value] of systemRows)
+      rows.push([
+        cell(label, XLSX_STYLE.key),
+        value === true ? localized('Ja', 'Yes') : value,
+        '',
+        '',
+      ]);
+    rows.push(emptyRow(4));
+  }
 
   pushSection(localized('Assessment-Status', 'Assessment status'));
   rows.push(
@@ -1025,71 +1023,82 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
         localized('Bedrohungen im aktiven Katalog', 'Threats in active catalog'),
         XLSX_STYLE.key,
       ),
-      model.summary.total,
-      localized('Basis- und benutzerdefinierte Bedrohungen', 'Base and custom threats'),
+      summary.total,
+      summary.customTotal
+        ? localized('Basis- und benutzerdefinierte Bedrohungen', 'Base and custom threats')
+        : '',
       '',
     ],
     [
       cell(localized('Katalog-Bedrohungen', 'Catalog threats'), XLSX_STYLE.key),
-      model.summary.catalogTotal,
+      summary.catalogTotal,
       localized('Aktiver Bedrohungskatalog', 'Active threat catalog'),
       '',
     ],
-    [
-      cell(localized('Eigene Bedrohungen', 'Custom threats'), XLSX_STYLE.key),
-      model.summary.customTotal,
-      localized(
-        'Benutzerdefinierte Bedrohungen im Assessment',
-        'User-defined threats in the assessment',
-      ),
-      '',
-    ],
+    ...(summary.customTotal
+      ? [
+          [
+            cell(localized('Eigene Bedrohungen', 'Custom threats'), XLSX_STYLE.key),
+            summary.customTotal,
+            localized(
+              'Benutzerdefinierte Bedrohungen im Assessment',
+              'User-defined threats in the assessment',
+            ),
+            '',
+          ],
+        ]
+      : []),
     [
       cell(localized('Bewertet', 'Reviewed'), XLSX_STYLE.key),
-      model.summary.reviewed,
+      summary.reviewed,
       localized('Relevant oder nicht relevant markiert', 'Marked relevant or not relevant'),
       '',
     ],
-    [cell(localized('Relevant', 'Relevant'), XLSX_STYLE.key), model.summary.relevant, '', ''],
+    [cell(localized('Relevant', 'Relevant'), XLSX_STYLE.key), summary.relevant, '', ''],
     [
       cell(localized('Nicht relevant', 'Not relevant'), XLSX_STYLE.key),
-      model.summary.notRelevant,
+      summary.notRelevant,
       '',
       '',
     ],
-    [cell(localized('Offen', 'Open'), XLSX_STYLE.key), model.summary.open, '', ''],
-    [
-      cell(localized('Restrisiko niedrig', 'Residual low'), XLSX_STYLE.low),
-      model.summary.lowResidual,
-      riskBandRangeText('low'),
-      '',
-    ],
-    [
-      cell(localized('Restrisiko mittel', 'Residual medium'), XLSX_STYLE.medium),
-      model.summary.mediumResidual,
-      riskBandRangeText('medium'),
-      '',
-    ],
-    [
-      cell(localized('Restrisiko hoch', 'Residual high'), XLSX_STYLE.high),
-      model.summary.highResidual,
-      riskBandRangeText('high'),
-      '',
-    ],
-    [
-      cell(localized('Restrisiko kritisch', 'Residual critical'), XLSX_STYLE.critical),
-      model.summary.criticalResidual,
-      riskBandRangeText('critical'),
-      '',
-    ],
-    ...(model.summary.residualOtherBand > 0
+    [cell(localized('Offen', 'Open'), XLSX_STYLE.key), summary.open, '', ''],
+    // Levels exist for relevant threats only.
+    ...(summary.relevant
+      ? [
+          [
+            cell(localized('Restrisiko niedrig', 'Residual low'), XLSX_STYLE.low),
+            summary.lowResidual,
+            riskBandRangeText('low'),
+            '',
+          ],
+          [
+            cell(localized('Restrisiko mittel', 'Residual medium'), XLSX_STYLE.medium),
+            summary.mediumResidual,
+            riskBandRangeText('medium'),
+            '',
+          ],
+          [
+            cell(localized('Restrisiko hoch', 'Residual high'), XLSX_STYLE.high),
+            summary.highResidual,
+            riskBandRangeText('high'),
+            '',
+          ],
+          [
+            cell(localized('Restrisiko kritisch', 'Residual critical'), XLSX_STYLE.critical),
+            summary.criticalResidual,
+            riskBandRangeText('critical'),
+            '',
+          ],
+        ]
+      : []),
+    ...(summary.residualOtherBand
       ? [
           [
             cell(
               localized('Restrisiko in weiteren Stufen', 'Residual in further bands'),
               XLSX_STYLE.key,
             ),
-            model.summary.residualOtherBand,
+            summary.residualOtherBand,
             localized(
               'Relevant, Restrisiko bewertet in einer Stufe des Risikomodells außerhalb von niedrig bis kritisch',
               'Relevant, residual risk assessed in a risk model band outside low to critical',
@@ -1098,15 +1107,35 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
           ],
         ]
       : []),
-    [
-      cell(localized('Restrisiko nicht bewertet', 'Residual not assessed'), XLSX_STYLE.open),
-      model.summary.residualOpen,
-      localized(
-        'Relevant, Restrisiko offen oder teilweise bewertet; in keiner Stufe gezählt',
-        'Relevant, residual risk open or partially assessed; counted in no band',
-      ),
+    ...(summary.residualOpen
+      ? [
+          [
+            cell(localized('Restrisiko nicht bewertet', 'Residual not assessed'), XLSX_STYLE.open),
+            summary.residualOpen,
+            localized(
+              'Relevant, Restrisiko offen oder teilweise bewertet; in keiner Stufe gezählt',
+              'Relevant, residual risk open or partially assessed; counted in no band',
+            ),
+            '',
+          ],
+        ]
+      : []),
+    ...(decided
+      ? [
+          [
+            cell(localized('Entschiedene Restrisiken', 'Decided residual risks'), XLSX_STYLE.key),
+            decidedCount(release),
+            decided,
+            '',
+          ],
+        ]
+      : []),
+    ...(leftOut('release') ? [] : releaseRows(currentLang())).map(([label, text]) => [
+      cell(label, XLSX_STYLE.key),
+      cell(text, XLSX_STYLE.wrap),
       '',
-    ],
+      '',
+    ]),
     emptyRow(4),
   );
 
@@ -1122,19 +1151,23 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
       '',
       '',
     ],
-    [
-      cell(
-        model.systemProfileView
-          ? localized('Systemprofil', 'System profile')
-          : localized('Bedrohungsprofil', 'Threat profile'),
-        XLSX_STYLE.key,
-      ),
-      model.systemProfileView
-        ? `${model.systemProfileView.labels.join(', ')} (${systemProfileCountsText(model.systemProfileView)})`
-        : joinList(profile.profileLabels, ', '),
-      '',
-      '',
-    ],
+    ...(model.systemProfileView || profile.profileLabels?.length
+      ? [
+          [
+            cell(
+              model.systemProfileView
+                ? localized('Systemprofil', 'System profile')
+                : localized('Bedrohungsprofil', 'Threat profile'),
+              XLSX_STYLE.key,
+            ),
+            model.systemProfileView
+              ? `${model.systemProfileView.labels.join(', ')} (${systemProfileCountsText(model.systemProfileView)})`
+              : joinList(profile.profileLabels, ', '),
+            '',
+            '',
+          ],
+        ]
+      : []),
     [
       cell(localized('Sprache', 'Language'), XLSX_STYLE.key),
       currentLang() === 'en' ? 'English' : 'Deutsch',
@@ -1154,83 +1187,128 @@ function buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang } = {}) {
 
   return sheetFromRows(XLSX, rows, {
     cols: [28, 54, 36, 28],
-    rows: rows.map((_, idx) => ({ hpt: idx === 0 ? 26 : 20 })),
+    // A wrapped text gets the height it needs from the spreadsheet program.
+    rows: rows.map((r, idx) =>
+      r[1]?.s === XLSX_STYLE.wrap ? {} : { hpt: idx === 0 ? 26 : 20 },
+    ),
     merges,
-    freeze: { ySplit: 5 },
+    freeze: { ySplit: head },
   });
 }
 
-function buildDecisionLogSheet(XLSX, model) {
-  const headers = [
-    localized('Nr.', 'No.'),
-    localized('Kennung', 'ID'),
-    localized('Status', 'Status'),
-    localized('Bedrohung', 'Threat'),
-    localized('Entscheidung und Begründung', 'Decision and rationale'),
-    localized('Restrisiko', 'Residual risk'),
-    localized('Geplante Maßnahmen', 'Planned mitigations'),
-    localized('Empfohlene Maßnahmen', 'Recommended mitigations'),
-    localized('Profilentscheidung', 'Profile decision'),
-    localized('Quelle', 'Source'),
-    localized('Eigene Bedrohung', 'Custom threat'),
-  ];
-  const lastCol = xlsxColName(headers.length - 1);
+/**
+ * Sheet of a table over threats. `columns`: [label, width, (item) => cell, optional]. An optional
+ * column in which no threat has content is left out, so a part that was not used is not mentioned.
+ */
+function threatTableSheet(XLSX, { title, note, columns, items, rowHeight }) {
+  const text = (value) => String(value?.v ?? value ?? '').trim();
+  const shown = columns.filter(
+    ([, , cellOf, optional]) => !optional || items.some((item) => text(cellOf(item)) !== ''),
+  );
+  const lastCol = xlsxColName(shown.length - 1);
   const rows = [
-    [
-      cell(localized('Entscheidungsprotokoll', 'Decision log'), XLSX_STYLE.title),
-      ...emptyRow(headers.length - 1),
-    ],
-    [
-      cell(localized('Inhalt', 'Content'), XLSX_STYLE.key),
+    [cell(title, XLSX_STYLE.title), ...emptyRow(shown.length - 1)],
+    [cell(note[0], XLSX_STYLE.key), note[1], ...emptyRow(shown.length - 2)],
+    emptyRow(shown.length),
+    row(
+      shown.map(([label]) => label),
+      XLSX_STYLE.header,
+    ),
+    ...items.map((item) => shown.map(([, , cellOf]) => cellOf(item))),
+  ];
+  return sheetFromRows(XLSX, rows, {
+    cols: shown.map(([, width]) => width),
+    rows: rows.map((_, idx) => ({ hpt: idx === 0 ? 26 : idx === 3 ? 34 : rowHeight })),
+    merges: [`A1:${lastCol}1`, `B2:${lastCol}2`],
+    freeze: { ySplit: 4 },
+    autofilter: `A4:${lastCol}${rows.length}`,
+  });
+}
+const wrapped = (key) => (item) => cell(item[key], XLSX_STYLE.wrap);
+const profileColumn = (width) => [
+  localized('Profilentscheidung', 'Profile decision'),
+  width,
+  (item) =>
+    cell(
+      item.profileDecisionRaw || item.profileReason
+        ? [item.profileDecision, item.profileReason].filter(Boolean).join(', ')
+        : '',
+      XLSX_STYLE.wrap,
+    ),
+  true,
+];
+/** "Yes" for an own threat; without one the column is left out. */
+const customColumn = (model) => [
+  localized('Eigene Bedrohung', 'Custom threat'),
+  12,
+  (item) => cell(model.summary.customTotal ? item.customThreat : '', XLSX_STYLE.wrap),
+  true,
+];
+
+function buildDecisionLogSheet(XLSX, model, items) {
+  // Score and level only for an assessed residual; otherwise the status.
+  const residual = (item) =>
+    item.residualBandId && item.residualScore !== ''
+      ? `${item.residualScore} (${item.residualBand})`
+      : item.residualBand;
+  const relevanceStyle = (item) =>
+    item.relevanceRaw === true
+      ? bandStyle(item.residualBandId, XLSX_STYLE.open)
+      : item.relevanceRaw === false
+        ? XLSX_STYLE.notRelevant
+        : XLSX_STYLE.open;
+  return threatTableSheet(XLSX, {
+    title: localized('Entscheidungsprotokoll', 'Decision log'),
+    note: [
+      localized('Inhalt', 'Content'),
       localized(
         'Je Bedrohung die Entscheidung, die Begründung, das Restrisiko und die Maßnahmen.',
         'Per threat: the decision, the rationale, the residual risk and the mitigations.',
       ),
-      ...emptyRow(headers.length - 2),
     ],
-    emptyRow(headers.length),
-    row(headers, XLSX_STYLE.header),
-  ];
-
-  model.rows.forEach((item) => {
-    const rationale = item.relevanceRaw === false ? item.nonRelevanceReason : item.justification;
-    // Score and level only for an assessed residual; otherwise the status.
-    const residual = item.residualBandId
-      ? item.residualScore === ''
-        ? item.residualBand
-        : `${item.residualScore} (${item.residualBand})`
-      : item.residualBand;
-    const relevanceStyle =
-      item.relevanceRaw === true
-        ? bandStyle(item.residualBandId, XLSX_STYLE.open)
-        : item.relevanceRaw === false
-          ? XLSX_STYLE.notRelevant
-          : XLSX_STYLE.open;
-    rows.push([
-      cell(item.id, XLSX_STYLE.number),
-      cell(item.stableId, XLSX_STYLE.number),
-      cell(item.relevance, relevanceStyle),
-      cell(item.name, XLSX_STYLE.wrap),
-      cell(rationale, XLSX_STYLE.wrap),
-      cell(residual, bandStyle(item.residualBandId, XLSX_STYLE.wrap)),
-      cell(
-        item.plannedMitigations ||
-          (item.relevanceRaw === false ? '' : localized('Keine geplant', 'None planned')),
-        XLSX_STYLE.wrap,
-      ),
-      cell(item.recommendedMitigations, XLSX_STYLE.wrap),
-      cell([item.profileDecision, item.profileReason].filter(Boolean).join(', '), XLSX_STYLE.wrap),
-      cell(item.source, XLSX_STYLE.wrap),
-      cell(item.customThreat, XLSX_STYLE.wrap),
-    ]);
-  });
-
-  return sheetFromRows(XLSX, rows, {
-    cols: [7, 12, 18, 42, 64, 18, 48, 58, 38, 20, 12],
-    rows: rows.map((_, idx) => ({ hpt: idx === 0 ? 26 : idx === 3 ? 34 : 46 })),
-    merges: [`A1:${lastCol}1`, `B2:${lastCol}2`],
-    freeze: { ySplit: 4 },
-    autofilter: `A4:${lastCol}${rows.length}`,
+    items,
+    rowHeight: 46,
+    columns: [
+      [localized('Nr.', 'No.'), 7, (item) => cell(item.id, XLSX_STYLE.number)],
+      [localized('Kennung', 'ID'), 12, (item) => cell(item.stableId, XLSX_STYLE.number)],
+      [
+        localized('Status', 'Status'),
+        18,
+        (item) => cell(item.relevance, relevanceStyle(item)),
+      ],
+      [localized('Bedrohung', 'Threat'), 42, wrapped('name')],
+      [
+        localized('Entscheidung und Begründung', 'Decision and rationale'),
+        64,
+        (item) =>
+          cell(
+            item.relevanceRaw === false ? item.nonRelevanceReason : item.justification,
+            XLSX_STYLE.wrap,
+          ),
+        true,
+      ],
+      [
+        localized('Restrisiko', 'Residual risk'),
+        18,
+        (item) => cell(residual(item), bandStyle(item.residualBandId, XLSX_STYLE.wrap)),
+        true,
+      ],
+      [
+        localized('Geplante Maßnahmen', 'Planned mitigations'),
+        48,
+        wrapped('plannedMitigations'),
+        true,
+      ],
+      [
+        localized('Empfohlene Maßnahmen', 'Recommended mitigations'),
+        58,
+        wrapped('recommendedMitigations'),
+        true,
+      ],
+      profileColumn(38),
+      [localized('Quelle', 'Source'), 20, wrapped('source')],
+      customColumn(model),
+    ],
   });
 }
 
@@ -1323,7 +1401,7 @@ export function buildGenericScoringColumns(model, lang) {
   };
 }
 
-function buildRiskAssessmentSheet(XLSX, model) {
+function buildRiskAssessmentSheet(XLSX, model, items) {
   const activeModel = getActiveRiskModel();
   const lang = currentLang() === 'en' ? 'en' : 'de';
   // Scoring column block per model: the s/lto/vf layout (riskfant-default/additive)
@@ -1331,89 +1409,83 @@ function buildRiskAssessmentSheet(XLSX, model) {
   const scoring = usesClassicStorage(activeModel)
     ? classicScoringColumns()
     : buildGenericScoringColumns(activeModel, lang);
-
-  const prefixWidths = [6, 12, 28, 18, 16, 30, 36, 64, 18, 38, 20, 12, 40];
-  const suffixWidths = [48, 64, 54, 54, 32];
-
-  const headers = [
-    localized('Nr.', 'No.'),
-    localized('Kennung', 'ID'),
-    localized('Katalog', 'Catalog'),
-    localized('Phase', 'Phase'),
-    localized('Risikotyp', 'Risk type'),
-    localized('Risikogruppe', 'Risk group'),
-    localized('Bedrohung', 'Threat'),
-    localized('Beschreibung', 'Description'),
-    localized('Relevanz', 'Relevance'),
-    localized('Profilentscheidung', 'Profile decision'),
-    localized('Quelle', 'Source'),
-    localized('Eigene Bedrohung', 'Custom threat'),
-    localized('Begründung nicht relevant', 'Not-relevance reason'),
-    ...scoring.headers,
-    localized('Geplante Maßnahmen', 'Planned mitigations'),
-    localized('Maßnahmen-Details', 'Mitigation details'),
-    localized('Risikobegründung', 'Risk justification'),
-    localized('Empfohlene Maßnahmen', 'Recommended mitigations'),
-    localized('Kommentar', 'Comment'),
-  ];
-  const lastCol = xlsxColName(headers.length - 1);
-  const rows = [
-    [
-      cell(
-        localized('Risikobewertung aller Bedrohungen', 'Risk assessment of all threats'),
-        XLSX_STYLE.title,
-      ),
-      ...emptyRow(headers.length - 1),
+  // Values exist for relevant threats only; with one of them the block stays complete.
+  const rated = items.some((item) => item.relevanceRaw === true);
+  const relevanceStyle = (item) =>
+    item.relevanceRaw === true
+      ? XLSX_STYLE.low
+      : item.relevanceRaw === false
+        ? XLSX_STYLE.notRelevant
+        : XLSX_STYLE.open;
+  return threatTableSheet(XLSX, {
+    title:
+      items.length === model.rows.length
+        ? localized('Risikobewertung aller Bedrohungen', 'Risk assessment of all threats')
+        : localized('Risikobewertung', 'Risk assessment'),
+    note: [localized('Bewertungsskala', 'Scoring scale'), scoringScaleText(lang)],
+    items,
+    rowHeight: 48,
+    columns: [
+      [localized('Nr.', 'No.'), 6, (item) => cell(item.id, XLSX_STYLE.number)],
+      [localized('Kennung', 'ID'), 12, (item) => cell(item.stableId, XLSX_STYLE.number)],
+      [localized('Katalog', 'Catalog'), 28, wrapped('catalog')],
+      [localized('Phase', 'Phase'), 18, wrapped('phase')],
+      [localized('Risikotyp', 'Risk type'), 16, wrapped('riskType')],
+      [localized('Risikogruppe', 'Risk group'), 30, wrapped('riskGroup')],
+      [localized('Bedrohung', 'Threat'), 36, wrapped('name')],
+      [localized('Beschreibung', 'Description'), 64, wrapped('description')],
+      [
+        localized('Relevanz', 'Relevance'),
+        18,
+        (item) => cell(item.relevance, relevanceStyle(item)),
+      ],
+      profileColumn(38),
+      [localized('Quelle', 'Source'), 20, wrapped('source')],
+      customColumn(model),
+      [
+        localized('Begründung nicht relevant', 'Not-relevance reason'),
+        40,
+        wrapped('nonRelevanceReason'),
+        true,
+      ],
+      ...(rated
+        ? scoring.headers.map((label, i) => [
+            label,
+            scoring.widths[i],
+            (item) => scoring.cells(item)[i],
+          ])
+        : []),
+      [
+        localized('Geplante Maßnahmen', 'Planned mitigations'),
+        48,
+        wrapped('plannedMitigations'),
+        true,
+      ],
+      [
+        localized('Maßnahmen-Details', 'Mitigation details'),
+        64,
+        wrapped('plannedMitigationDetail'),
+        true,
+      ],
+      [
+        localized('Risikobegründung', 'Risk justification'),
+        54,
+        wrapped('justification'),
+        true,
+      ],
+      [
+        localized('Empfohlene Maßnahmen', 'Recommended mitigations'),
+        54,
+        wrapped('recommendedMitigations'),
+        true,
+      ],
+      [localized('Kommentar', 'Comment'), 32, wrapped('comment'), true],
     ],
-    [
-      cell(localized('Bewertungsskala', 'Scoring scale'), XLSX_STYLE.key),
-      scoringScaleText(currentLang() === 'en' ? 'en' : 'de'),
-      ...emptyRow(headers.length - 2),
-    ],
-    emptyRow(headers.length),
-    row(headers, XLSX_STYLE.header),
-  ];
-
-  model.rows.forEach((item) => {
-    const relevanceStyle =
-      item.relevanceRaw === true
-        ? XLSX_STYLE.low
-        : item.relevanceRaw === false
-          ? XLSX_STYLE.notRelevant
-          : XLSX_STYLE.open;
-    rows.push([
-      cell(item.id, XLSX_STYLE.number),
-      cell(item.stableId, XLSX_STYLE.number),
-      cell(item.catalog, XLSX_STYLE.wrap),
-      cell(item.phase, XLSX_STYLE.wrap),
-      cell(item.riskType, XLSX_STYLE.wrap),
-      cell(item.riskGroup, XLSX_STYLE.wrap),
-      cell(item.name, XLSX_STYLE.wrap),
-      cell(item.description, XLSX_STYLE.wrap),
-      cell(item.relevance, relevanceStyle),
-      cell([item.profileDecision, item.profileReason].filter(Boolean).join(', '), XLSX_STYLE.wrap),
-      cell(item.source, XLSX_STYLE.wrap),
-      cell(item.customThreat, XLSX_STYLE.wrap),
-      cell(item.nonRelevanceReason, XLSX_STYLE.wrap),
-      ...scoring.cells(item),
-      cell(item.plannedMitigations, XLSX_STYLE.wrap),
-      cell(item.plannedMitigationDetail, XLSX_STYLE.wrap),
-      cell(item.justification, XLSX_STYLE.wrap),
-      cell(item.recommendedMitigations, XLSX_STYLE.wrap),
-      cell(item.comment, XLSX_STYLE.wrap),
-    ]);
-  });
-
-  return sheetFromRows(XLSX, rows, {
-    cols: [...prefixWidths, ...scoring.widths, ...suffixWidths],
-    rows: rows.map((_, idx) => ({ hpt: idx === 0 ? 26 : idx === 3 ? 34 : 48 })),
-    merges: [`A1:${lastCol}1`, `B2:${lastCol}2`],
-    freeze: { ySplit: 4 },
-    autofilter: `A4:${lastCol}${rows.length}`,
   });
 }
 
-function buildMitigationPlanSheet(XLSX, model) {
+/** Planned and recommended mitigations of the threats, or null when there are none. */
+function buildMitigationPlanSheet(XLSX, items) {
   const headers = [
     localized('Quelle', 'Source'),
     localized('Bedrohung Nr.', 'Threat no.'),
@@ -1432,32 +1504,33 @@ function buildMitigationPlanSheet(XLSX, model) {
     row(headers, XLSX_STYLE.header),
   ];
 
-  model.rows.forEach((threat) => {
+  items.forEach((threat) => {
     threat.plannedItems.forEach((item) => {
       rows.push([
         cell(
-          plannedSourceLabel(item.source) || localized('Bedrohungsbewertung', 'Threat assessment'),
+          plannedSourceLabel(item.source, threat.isCustom) ||
+            localized('Bedrohungsbewertung', 'Threat assessment'),
           XLSX_STYLE.wrap,
         ),
         cell(threat.id, XLSX_STYLE.number),
         cell(threat.stableId, XLSX_STYLE.number),
         cell(threat.name, XLSX_STYLE.wrap),
         cell(item.text, XLSX_STYLE.wrap),
-        cell(mitigationStatusLabel(item.status), XLSX_STYLE.wrap),
+        cell(item.statusLabel || '', XLSX_STYLE.wrap),
         cell(item.owner || '', XLSX_STYLE.wrap),
         cell(formatExportDate(item.dueDate), XLSX_STYLE.wrap),
       ]);
     });
-    threat.recommendedItems.forEach((text) => {
+    threat.recommendedItems.forEach((item) => {
       rows.push([
-        cell(localized('Katalogempfehlung', 'Catalog recommendation'), XLSX_STYLE.wrap),
+        cell(recommendationLabel(threat.isCustom), XLSX_STYLE.wrap),
         cell(threat.id, XLSX_STYLE.number),
         cell(threat.stableId, XLSX_STYLE.number),
         cell(threat.name, XLSX_STYLE.wrap),
-        cell(text, XLSX_STYLE.wrap),
-        cell(localized('Empfohlen', 'Recommended'), XLSX_STYLE.wrap),
+        cell(item.text, XLSX_STYLE.wrap),
+        cell(item.statusLabel || localized('Empfohlen', 'Recommended'), XLSX_STYLE.wrap),
         cell('', XLSX_STYLE.wrap),
-        cell('', XLSX_STYLE.wrap),
+        cell(formatExportDate(item.dueDate), XLSX_STYLE.wrap),
       ]);
     });
   });
@@ -1469,24 +1542,13 @@ function buildMitigationPlanSheet(XLSX, model) {
       cell('', XLSX_STYLE.number),
       cell(item.name || '', XLSX_STYLE.wrap),
       cell(item.name || '', XLSX_STYLE.wrap),
-      cell(mitigationStatusLabel(item.status), XLSX_STYLE.wrap),
+      cell(tr(`measures.status.${migrateMassnTrackItem(item).status}`, ''), XLSX_STYLE.wrap),
       cell(item.verantwortlich || item.owner || '', XLSX_STYLE.wrap),
       cell(formatExportDate(item.faellig || item.dueDate), XLSX_STYLE.wrap),
     ]);
   });
 
-  if (rows.length === 2) {
-    rows.push([
-      cell(
-        localized(
-          'Keine geplanten, empfohlenen oder getrackten Maßnahmen erfasst.',
-          'No planned, recommended or tracked mitigations captured.',
-        ),
-        XLSX_STYLE.warning,
-      ),
-      ...emptyRow(headers.length - 1),
-    ]);
-  }
+  if (rows.length === 2) return null;
 
   return sheetFromRows(XLSX, rows, {
     cols: [22, 10, 12, 40, 56, 18, 24, 16],
@@ -1830,8 +1892,8 @@ function buildAuditTableSheet(XLSX, title, description, columns, records, cols =
   });
 }
 
-function compactFrameworkReferenceRows(model) {
-  return (Array.isArray(model?.rows) ? model.rows : []).flatMap((item) =>
+function compactFrameworkReferenceRows(items) {
+  return items.flatMap((item) =>
     (Array.isArray(item?.frameworkReferences) ? item.frameworkReferences : [])
       .filter(
         (reference) =>
@@ -1852,9 +1914,17 @@ function compactFrameworkReferenceRows(model) {
   );
 }
 
-function appendThreatAuditSheets(XLSX, wb, model) {
-  const records = compactFrameworkReferenceRows(model);
+function appendReferenceSheet(XLSX, wb, records) {
   const refLabels = referenceEvidenceLabels(currentLang());
+  // Column names from the one shared source.
+  const columns = [
+    ['threatId', refLabels.threatId, 16],
+    ['threatName', refLabels.threat, 36],
+    ['framework', refLabels.framework, 24],
+    ['publicationLabel', refLabels.publication, 38],
+    ['frameworkVersion', refLabels.frameworkVersion, 20],
+    ['officialIdentifier', refLabels.officialIdentifier, 32],
+  ].filter(([key]) => records.some((record) => record[key]));
   XLSX.utils.book_append_sheet(
     wb,
     buildAuditTableSheet(
@@ -1864,89 +1934,103 @@ function appendThreatAuditSheets(XLSX, wb, model) {
         'Offizielle Referenzen je Bedrohung; nicht aufgelöste und eigene Zuordnungen werden nicht ausgewiesen.',
         'Official references per threat; unresolved and custom mappings are omitted.',
       ),
-      [
-        // Column names from the one shared source.
-        ['threatId', refLabels.threatId],
-        ['threatName', refLabels.threat],
-        ['framework', refLabels.framework],
-        ['publicationLabel', refLabels.publication],
-        ['frameworkVersion', refLabels.frameworkVersion],
-        ['officialIdentifier', refLabels.officialIdentifier],
-      ],
+      columns,
       records,
-      [16, 36, 24, 38, 20, 32],
+      columns.map(([, , width]) => width),
     ),
     exportSheetName('frameworkReferences', currentLang()),
   );
 }
+
+/**
+ * Sheets of the workbook by chapter (export/report-sections.js). The tables over threats hold the
+ * relevant ones and, as chapters of their own, the not relevant and the open ones.
+ */
 function appendThreatWorkbookSheets(XLSX, wb, options = {}) {
   // `now`/`lang` (optional) thread through to the System Overview "Created at"
   // cell and every localized label. When omitted (normal interactive export),
   // the wall-clock + UI language apply. Wrapping the whole build in
   // withReportLang binds the model row labels too, not just the sheet headers.
-  const { now, lang } = options;
+  const { now, lang, sections = null } = options;
   return withReportLang(lang, () => {
     const shareablePolicy = resolvePublicMeasureDisclosure(options);
     const snapshot = readAutosaveSnapshot();
-    const model = buildThreatExportModel(snapshot);
+    const model = buildThreatExportModel(snapshot, options);
     const sheetLang = currentLang();
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildSystemOverviewSheet(XLSX, model, snapshot, { now, lang }),
-      exportSheetName('systemOverview', sheetLang),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildDecisionLogSheet(XLSX, model),
-      exportSheetName('decisionLog', sheetLang),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildRiskAssessmentSheet(XLSX, model),
-      exportSheetName('riskAssessment', sheetLang),
-    );
-    XLSX.utils.book_append_sheet(
-      wb,
-      buildMitigationPlanSheet(XLSX, model),
-      exportSheetName('mitigationPlan', sheetLang),
-    );
+    const asOf = options.asOf ?? now ?? new Date();
     const measureReport = projectMeasureReportForDisclosure(
-      buildModuleMeasureReport('threat', {
-        ...options,
-        asOf: options.asOf ?? now ?? new Date(),
-      }),
+      buildModuleMeasureReport('threat', { ...options, asOf }),
       { public: shareablePolicy },
     );
     model.measureReport = measureReport;
-    appendModuleMeasureSheets(XLSX, wb, measureReport, {
-      module: 'threat',
-      lang: resolveReportLang(lang) || currentLang(),
-      measureSnapshot: options.measureSnapshot,
-      public: shareablePolicy,
-    });
-    appendUnlinkedMeasureSheet(
+    const furtherMeasures = buildUnlinkedMeasureReport({ ...options, asOf });
+    const chapters = reportChapters(sheetLang);
+    const relevant = model.rows.filter((item) => item.relevanceRaw === true);
+
+    const present = [
+      relevant.length && 'register',
+      relevant.length && 'cards',
+      (measureReport.items.length || furtherMeasures.items.length) && 'measures',
+      ...chapters.map((chapter) => chapter.id),
+      model.summary.notRelevant && 'notRelevant',
+      model.summary.open && 'open',
+      compactFrameworkReferenceRows(relevant).length && 'norms',
+    ].filter(Boolean);
+    const written = new Set(writtenSections('analysis', present, sections));
+    /** The threats of the chosen chapters; `own`: chapter of the relevant ones. */
+    const threatsOf = (own) =>
+      model.rows.filter((item) =>
+        written.has(
+          item.relevanceRaw === true ? own : item.relevanceRaw === false ? 'notRelevant' : 'open',
+        ),
+      );
+    const append = (sheet, id) =>
+      sheet && XLSX.utils.book_append_sheet(wb, sheet, exportSheetName(id, sheetLang));
+
+    append(
+      buildSystemOverviewSheet(XLSX, model, snapshot, {
+        now,
+        lang,
+        included: chosenSectionsText('analysis', present, sections, sheetLang),
+        leftOut: (id) => Array.isArray(sections) && !sections.includes(id),
+      }),
+      'systemOverview',
+    );
+    if (written.has('cards'))
+      append(buildDecisionLogSheet(XLSX, model, threatsOf('cards')), 'decisionLog');
+    const rated = threatsOf('register');
+    if (rated.length) append(buildRiskAssessmentSheet(XLSX, model, rated), 'riskAssessment');
+    if (written.has('cards')) append(buildMitigationPlanSheet(XLSX, threatsOf('cards')), 'mitigationPlan');
+    if (written.has('measures')) {
+      appendModuleMeasureSheets(XLSX, wb, measureReport, {
+        module: 'threat',
+        lang: sheetLang,
+        measureSnapshot: options.measureSnapshot,
+        public: shareablePolicy,
+      });
+      appendUnlinkedMeasureSheet(XLSX, wb, furtherMeasures, {
+        lang: sheetLang,
+        public: shareablePolicy,
+      });
+    }
+    appendChapterSheets(
       XLSX,
       wb,
-      buildUnlinkedMeasureReport({ ...options, asOf: options.asOf ?? now ?? new Date() }),
-      { lang: resolveReportLang(lang) || currentLang(), public: shareablePolicy },
+      chapters.filter((chapter) => written.has(chapter.id)),
+      sheetLang,
     );
-    appendThreatAuditSheets(XLSX, wb, model);
+    if (written.has('norms'))
+      appendReferenceSheet(
+        XLSX,
+        wb,
+        compactFrameworkReferenceRows(
+          model.rows.filter((item) => item.relevanceRaw === true || rated.includes(item)),
+        ),
+      );
     if (!shareablePolicy && options.includeInternalSheets === true) {
-      XLSX.utils.book_append_sheet(
-        wb,
-        buildCatalogContextSheet(XLSX, model),
-        exportSheetName('catalogContext', sheetLang),
-      );
-      XLSX.utils.book_append_sheet(
-        wb,
-        buildAuditContextSheet(XLSX, snapshot, model),
-        exportSheetName('auditContext', sheetLang),
-      );
-      XLSX.utils.book_append_sheet(
-        wb,
-        buildRawMatrixSheet(XLSX, model),
-        exportSheetName('rawMatrix', sheetLang),
-      );
+      append(buildCatalogContextSheet(XLSX, model), 'catalogContext');
+      append(buildAuditContextSheet(XLSX, snapshot, model), 'auditContext');
+      append(buildRawMatrixSheet(XLSX, model), 'rawMatrix');
     }
     finalizeReportWorkbook(wb, sheetLang);
     return model;
@@ -1970,6 +2054,8 @@ function appendThreatWorkbookSheets(XLSX, wb, options = {}) {
  * @param {object} [options.measureSnapshot] Frozen cross-format measure snapshot;
  *   when omitted, the interactive offline export reads the canonical store.
  * @param {Date|string|number} [options.asOf] Overdue cut-off (defaults to `now`).
+ * @param {string[]|null} [options.sections] Chosen chapters (export/report-sections.js); without a
+ *   choice everything the assessment holds.
  * @returns {{ workbook: object, model: object }}
  */
 export function buildThreatWorkbook(XLSX, options = {}) {
@@ -2050,10 +2136,11 @@ export async function exportThreatsToCsv() {
       measureSnapshot: measureOptions.measureSnapshot,
       public: true,
     });
-    csv += `\r\n\r\n${threatMatrixToDelimitedText({
-      headers: measureRows[0],
-      rows: measureRows.slice(1),
-    })}`;
+    if (measureRows.length)
+      csv += `\r\n\r\n${threatMatrixToDelimitedText({
+        headers: measureRows[0],
+        rows: measureRows.slice(1),
+      })}`;
     const further = buildUnlinkedMeasureCsvRows(buildUnlinkedMeasureReport(measureOptions), {
       lang: currentLang(),
       public: true,
@@ -2087,9 +2174,10 @@ export { buildAiActWorkbook, buildAiActModel };
  * Export EU AI Act assessment to Excel (.xlsx).
  *
  * @async
+ * @param {{ sections?: string[]|null }} [options] chosen chapters
  * @returns {Promise<void>}
  */
-export async function exportAiActToExcel() {
+export async function exportAiActToExcel(options = {}) {
   try {
     await flushExportState('eu-ai-act-xlsx-export');
     const XLSX = await getXLSX();
@@ -2099,7 +2187,7 @@ export async function exportAiActToExcel() {
     );
 
     const measureOptions = await collectWorkbookMeasureOptions(new Date());
-    const { workbook } = buildAiActWorkbook(XLSX, measureOptions);
+    const { workbook } = buildAiActWorkbook(XLSX, { ...options, ...measureOptions });
     const filename = buildFilename(exportFileLabel('aiact', 'workbook', currentLang()), 'xlsx');
     XLSX.writeFile(workbook, filename);
 
@@ -2127,9 +2215,11 @@ export async function exportAiActToExcel() {
  * owns schema iteration, answer collection and worksheet construction.
  *
  * @async
+ * @param {{ sections?: string[]|null, v2Extras?: object, lang?: 'de'|'en' }} [options] chosen
+ *   chapters, the tables of the interface and their language; without it the one of the interface
  * @returns {Promise<void>}
  */
-export async function exportGdprToExcel() {
+export async function exportGdprToExcel(options = {}) {
   try {
     await flushExportState('gdpr-xlsx-export');
     const XLSX = await getXLSX();
@@ -2139,8 +2229,9 @@ export async function exportGdprToExcel() {
     );
 
     const measureOptions = await collectWorkbookMeasureOptions(new Date());
-    const { workbook } = buildGdprWorkbook(XLSX, measureOptions);
-    const filename = buildFilename(exportFileLabel('gdpr', 'workbook', currentLang()), 'xlsx');
+    const { workbook } = buildGdprWorkbook(XLSX, { ...options, ...measureOptions });
+    const lang = options.lang || currentLang();
+    const filename = buildFilename(exportFileLabel('gdpr', 'workbook', lang), 'xlsx');
     XLSX.writeFile(workbook, filename);
 
     safeToast(

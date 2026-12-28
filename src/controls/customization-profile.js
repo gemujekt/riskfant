@@ -492,7 +492,12 @@ function validateControl(control, index, context, errors) {
           'Expected a stable threat ID such as T-001.',
         );
       } else if (!context.knownThreatIds.has(threatId)) {
-        issue(errors, 'unknown-threat-id', threatPath, 'Threat ID is not in the active catalogue.');
+        issue(
+          context.unknownThreatIssues,
+          'unknown-threat-id',
+          threatPath,
+          'Threat ID is not in the active catalogue.',
+        );
       }
       if (seen.has(threatId)) issue(errors, 'duplicate-value', threatPath, 'Duplicate threat ID.');
       seen.add(threatId);
@@ -772,6 +777,7 @@ function validateShape(profile, options = {}) {
       knownThreatIds: options.knownThreatIds || derived.knownThreatIds,
       builtInControlIds: options.builtInControlIds || derived.builtInControlIds,
       controlIds: new Set(),
+      unknownThreatIssues: options.allowUnknownThreats === true ? warnings : errors,
     };
     profile.controls.forEach((control, index) => validateControl(control, index, context, errors));
   }
@@ -803,6 +809,11 @@ export function customizationProfileFingerprintPayload(profile) {
  * Synchronous integrity check for already enriched project snapshots. Import
  * still uses the asynchronous Web-Crypto path below; this bounded read helper
  * exists for synchronous portfolio aggregation and never mutates the profile.
+ *
+ * `allowUnknownThreats: true` is for reading a profile together with its whole
+ * assessment, stored or from a file of the assessment: the catalogue may lack a
+ * linked threat by now. The measure is then not offered, and the threat ID is a
+ * warning. The editor, a profile file and a new assignment are checked without it.
  */
 export function verifyStoredCustomizationProfileSync(input, options = {}) {
   const stored = validateStoredCustomizationProfileSync(input, options);
@@ -881,7 +892,7 @@ function buildPreview(profile, inputBytes, storedBytes) {
  * Validate and normalize an import without mutating storage.
  *
  * @param {string|object} input JSON text or parsed object
- * @param {{ now?: string, preserveImportedAt?: boolean, knownThreatIds?: Set<string>, builtInControlIds?: Set<string>, fingerprintTimeoutMs?: number }} [options]
+ * @param {{ now?: string, preserveImportedAt?: boolean, allowUnknownThreats?: boolean, knownThreatIds?: Set<string>, builtInControlIds?: Set<string>, fingerprintTimeoutMs?: number }} [options]
  * @returns {Promise<{ok:boolean, profile?:object, preview?:object, errors:object[], warnings:object[]}>}
  */
 export async function validateCustomizationProfile(input, options = {}) {

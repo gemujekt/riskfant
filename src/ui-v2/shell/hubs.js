@@ -1,5 +1,6 @@
 // Help hub, legal hub, licence notice and data deletion dialogs.
-import { h, icon } from '../lib/dom.js';
+import { leaveWithoutQuestion } from './unsaved.js';
+import { fill, h, icon } from '../lib/dom.js';
 import { moduleName } from '../lib/module-names.js';
 import { store } from '../lib/store.js';
 import { downloadFullBackup, exportProjectFile, workfileCount } from './flows.js';
@@ -180,8 +181,30 @@ export function deletionDialog() {
       ['countWorkingFileLinks', workfileCount()],
     ].filter(([, c]) => c > 0); // only what exists; settings have their own checkbox
   };
-  const exportFirst = false;
-  const step1 = () =>
+  // Assessments the last full backup of this dialog cannot bring back. Deleting stays possible, but
+  // only after a confirmation of its own.
+  let notRestorable = [];
+  const lossNotice = () =>
+    notRestorable.length
+      ? h(
+          'div',
+          { class: 'callout warn', role: 'alert' },
+          icon('warn'),
+          h(
+            'div',
+            { class: 'stack-s' },
+            h('b', {}, t('v2.shell.deletion.notRestorable')),
+            h(
+              'ul',
+              {},
+              notRestorable.map((name) => h('li', {}, name)),
+            ),
+            h('span', {}, t('v2.shell.deletion.notRestorableHint')),
+          ),
+        )
+      : null;
+  const step1 = () => {
+    const loss = h('div', {}, lossNotice());
     dialog({
       title: k('dataDeletion.title'),
       sub: k('dataDeletion.intro'),
@@ -207,18 +230,25 @@ export function deletionDialog() {
               type: 'button',
               onclick: async () => {
                 const r = await downloadFullBackup();
+                if (!r.ok) {
+                  toast(k('dataDeletion.rawExportFailed'), { kind: 'error', ms: 6000 });
+                  return;
+                }
+                notRestorable = r.notRestorable;
+                fill(loss, lossNotice());
+                if (notRestorable.length) return;
                 toast(
-                  r.ok
-                    ? t('v2.shell.deletion.fullBackupAllDone', { filename: r.filename })
-                    : k('dataDeletion.rawExportFailed'),
-                  { kind: r.ok ? 'success' : 'error', ms: 6000 },
+                  r.complete && r.fileCount === 1
+                    ? t('v2.shell.deletion.fullBackupAllDone')
+                    : r.message,
+                  { kind: r.complete ? 'success' : 'warning', ms: 6000 },
                 );
               },
             },
             icon('download', 13),
             t('v2.shell.deletion.fullBackupDownload'),
           ),
-          h(
+          store.activeId !== null && h(
             'button',
             { class: 'btn', type: 'button', onclick: () => exportProjectFile() },
             icon('download', 13),
@@ -226,6 +256,7 @@ export function deletionDialog() {
           ),
           null,
         ),
+        loss,
       ),
       actions: [
         { label: t('v2.shell.common.cancel') },
@@ -233,28 +264,15 @@ export function deletionDialog() {
           label: t('v2.shell.deletion.continueToConfirm'),
           danger: true,
           run: () => {
-            if (exportFirst) {
-              // The backup runs asynchronously (the shared full backup); the confirmation
-              // follows only once the file was produced.
-              void downloadFullBackup().then((r) => {
-                if (!r.ok) {
-                  toast(k('dataDeletion.rawExportFailed'), { kind: 'error' });
-                  return;
-                }
-                toast(t('v2.shell.deletion.fullBackupDone', { filename: r.filename }), {
-                  kind: 'success',
-                });
-                step2();
-              });
-              return;
-            }
             setTimeout(step2);
           },
         },
       ],
     });
+  };
   const step2 = () => {
     let ack = false;
+    let lossAck = !notRestorable.length;
     dialog({
       title: k('dataDeletion.confirmHeading') || t('v2.shell.deletion.confirmHeading'),
       body: h(
@@ -277,6 +295,20 @@ export function deletionDialog() {
           }),
           t('v2.shell.deletion.ack'),
         ),
+        lossNotice(),
+        notRestorable.length
+          ? h(
+              'label',
+              { class: 'check' },
+              h('input', {
+                type: 'checkbox',
+                onchange: (e) => {
+                  lossAck = e.target.checked;
+                },
+              }),
+              t('v2.shell.deletion.ackNotRestorable'),
+            )
+          : null,
       ),
       actions: [
         {
@@ -287,7 +319,7 @@ export function deletionDialog() {
           label: k('dataDeletion.confirmButton') || t('v2.shell.autosave.deletePermanently'),
           danger: true,
           run: () => {
-            if (!ack) {
+            if (!ack || !lossAck) {
               toast(t('v2.shell.deletion.ackRequired'), { kind: 'warning' });
               return false;
             }
@@ -320,7 +352,12 @@ export function deletionDialog() {
                     {
                       label: k('dataDeletion.reloadButton') || t('v2.shell.deletion.reload'),
                       primary: true,
-                      run: () => location.reload(),
+                      // Without the old address the next start opens the view of a new assessment.
+                      run: () => {
+                        history.replaceState(null, '', location.pathname + location.search);
+                        leaveWithoutQuestion();
+                        location.reload();
+                      },
                     },
                   ],
                 });

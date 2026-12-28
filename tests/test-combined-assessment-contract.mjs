@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict';
+import { WORKING_DOCUMENT_MAX_BYTES } from '../src/core/persistence/indexeddb-assessment-adapter.js';
 
 import { COMBINED_ASSESSMENT_SCHEMA_VERSION } from '../src/contracts.js';
 import {
@@ -68,8 +69,12 @@ console.log('Combined assessment contract');
     { serializedLength: COMBINED_ASSESSMENT_IMPORT_MAX_BYTES + 1 },
   );
   assert.equal(tooLarge.valid, false);
-  assert.match(tooLarge.errors.join('\n'), /20 MB/);
+  assert.match(tooLarge.errors.join('\n'), /32 MB/);
   console.log('  ok malformed and oversized imports are rejected');
+  // The same check runs before every backup and report of an open assessment: what can be stored passes.
+  const largest = { assessments: {}, system: { description: 'x'.repeat(WORKING_DOCUMENT_MAX_BYTES) } };
+  assert.equal(validateCombinedAssessmentPayload(largest, { allowUntyped: true }).valid, true);
+  console.log('  ok the largest assessment that can be stored is accepted');
 }
 
 {
@@ -113,7 +118,7 @@ console.log('Combined assessment contract');
     { system: {} },
     { serializedLength: COMBINED_ASSESSMENT_IMPORT_MAX_BYTES + 1 },
   );
-  assert.match(tooLarge.errors.join('\n'), /20 MB/);
+  assert.match(tooLarge.errors.join('\n'), /32 MB/);
   assert.equal(tooLarge.primaryCode, 'too-large');
 
   const valid = validateCombinedAssessmentPayload({ system: { name: 'x' } });

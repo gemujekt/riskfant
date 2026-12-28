@@ -15,7 +15,11 @@
  */
 
 import { AI_ACT_NORM_CALENDAR } from './norm-calendar.js';
-import { resolveFriaApplicability } from './fria.js';
+import {
+  hasAnnexIII5bCreditContext,
+  hasAnnexIII5cInsuranceContext,
+  resolveFriaApplicability,
+} from './fria.js';
 import {
   AI_ACT_LEGAL_LAYERS,
   ART_50_FUNCTION_ROLES,
@@ -240,6 +244,7 @@ export const rc = {
       },
       {
         value: 'unclear',
+        leavesOpen: true,
         label: 'Unclear — legal/technical classification needed',
         description:
           'The system may be AI; continue conservatively and document the classification uncertainty.',
@@ -357,6 +362,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description: 'The duties of both articles are shown until this is settled.',
         articleRef: 'Art. 22, Art. 54',
@@ -406,6 +412,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description: 'The duties of Art. 54 are shown until this is settled.',
         articleRef: 'Art. 54(6)',
@@ -483,7 +490,7 @@ export const rc = {
         label:
           'A first unit of this high-risk type and model predates the applicable Chapter III date',
         description:
-          'Record the first lawful market-placement or putting-into-service date and evidence that later units are the same type and model.',
+          'Record the first lawful market-placement or putting-into-service date and evidence that later units are the same type and model. The date is 2 December 2027 for systems under Annex III and 2 August 2028 for products under Annex I. If the system is high-risk under both annexes, the earlier date counts: 2 December 2027.',
         articleRef: 'Art. 111(2)',
         bindingLevel: 'binding-amending-law',
       },
@@ -625,6 +632,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'Until this is settled, the modification is treated as made by your organisation.',
@@ -909,6 +917,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'Continue with the safety-component facts and require product-law review before classification.',
@@ -954,6 +963,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description: 'The intended-purpose documentation needs product-law review.',
         articleRef: 'Art. 3(14)',
@@ -994,6 +1004,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'Treat the safety-component classification as unresolved and obtain product-law evidence.',
@@ -1047,6 +1058,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'The applicable sector law and reason for third-party involvement still require legal/product review.',
@@ -1099,10 +1111,12 @@ export const rc = {
           }
         }
       } else if (reason === 'requiredNonHealthSafetyOnly') {
+        if (isInScopeProductManufacturer(e)) e.obligations.add('productManufacturer');
         e.statusNotes.push(
           'Art. 6(1c): a third-party assessment triggered solely by non-health/safety risks does not establish the Art. 6(1)(b) condition.',
         );
       } else if (reason === 'unknown') {
+        if (isInScopeProductManufacturer(e)) e.obligations.add('productManufacturer');
         e.statusNotes.push(
           'The product-law reason for third-party conformity assessment is unresolved; no Art. 6(1) high-risk conclusion is asserted until evidence is recorded.',
         );
@@ -1742,6 +1756,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'Confirm data categories and purpose before relying on the exceptional legal basis.',
@@ -1826,6 +1841,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description: 'Role and system-risk scope require documented review.',
         articleRef: 'Art. 4a',
@@ -1899,6 +1915,7 @@ export const rc = {
       },
       {
         value: 'notEstablished',
+        leavesOpen: true,
         label: 'One or more conditions are not established',
         description: 'Do not rely on Art. 4a until the missing condition is evidenced.',
         articleRef: 'Art. 4a',
@@ -1961,6 +1978,7 @@ export const rc = {
       },
       {
         value: 'incomplete',
+        leavesOpen: true,
         label: 'One or more safeguards are missing or not evidenced',
         articleRef: 'Art. 4a(1)',
         exclusive: true,
@@ -2150,6 +2168,7 @@ export const rc = {
       },
       {
         value: 'unclear',
+        leavesOpen: true,
         label: 'Capability or material scope is unclear',
         description: 'Continue conservatively and obtain a documented capability/legal review.',
         articleRef: 'Art. 5(1)(ba), Art. 5(1)(bb)',
@@ -2216,6 +2235,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description: 'Actor and statutory trigger require evidence and legal review.',
         articleRef: 'Art. 5(1a)',
@@ -2280,6 +2300,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined or not evidenced',
         description: 'Treat safeguards as unproven until technical evidence is available.',
         articleRef: 'Art. 5(1a)',
@@ -2578,6 +2599,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'Apply the information duty conservatively until the exception has been assessed and documented.',
@@ -2630,6 +2652,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined or not fully documented',
         description:
           'Apply the information duty conservatively until every statutory condition is evidenced.',
@@ -2705,6 +2728,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Evidence status is unclear',
         description:
           'Treat obviousness as unproven; assess the separate law-enforcement exception and otherwise apply the information duty.',
@@ -2756,6 +2780,7 @@ export const rc = {
       },
       {
         value: 'unknown',
+        leavesOpen: true,
         label: 'Not yet determined',
         description:
           'The standard 2 August 2026 deadline is shown until the market-placement date is confirmed.',
@@ -2821,6 +2846,21 @@ export const rc = {
       const resolved = resolveFriaApplicability(e);
       if (resolved.applicable) {
         e.obligations.add('fundamentalRightsImpactAssessment');
+        if (
+          (resolved.triggers.annexIII5bCredit && !hasAnnexIII5bCreditContext(e)) ||
+          (resolved.triggers.annexIII5cInsurance && !hasAnnexIII5cInsuranceContext(e))
+        ) {
+          if (e.highRiskBasis.some((basis) => basis.startsWith('Annex III'))) {
+            e.statusNotes.push(
+              'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III.',
+            );
+          } else {
+            // High-risk under Annex I only: the deployer obligations still carry its later date.
+            e.statusNotes.push(
+              'The question on the fundamental rights impact assessment names a use under Annex III 5(b) or 5(c) that the Annex III answer does not contain. The assessment under Art. 27 is therefore assigned. Complete the answer on Annex III. This can also change the start of the deployer obligations under Art. 26: 2 December 2027 instead of 2 August 2028.',
+            );
+          }
+        }
         const declared = new Set(selectedValues(t));
         const appliesByLawRegardlessOfDeclaration =
           (resolved.triggers.annexIII5bCredit && !declared.has('annexIII5bCredit')) ||
@@ -2830,7 +2870,7 @@ export const rc = {
             'Art. 27 FRIA applies to Annex III 5(b)/5(c) creditworthiness or insurance risk assessment by operation of law for every deployer of such a system, regardless of the R5 self-declaration.',
           );
         }
-      } else if (resolved.base && resolved.eligibleArea) {
+      } else if (resolved.base && resolved.eligibleArea && selectedValues(t).length === 0) {
         e.statusNotes.push(
           'R5 answered: FRIA is not applicable because none of the Art. 27(1) triggers applies. The deployer is neither a body governed by public law nor a private entity providing public services, and the system is not used for Annex III 5(b) creditworthiness or 5(c) life and health insurance assessment.',
         );

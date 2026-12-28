@@ -10,7 +10,7 @@
 import { h, icon, fill, fmtDate } from '../../lib/dom.js';
 import { store, emptyDoc } from '../../lib/store.js';
 import { dialog, toast, go } from '../../shell/services.js';
-import { exportProjectFile } from '../../shell/flows.js';
+import { exportProjectFile, replaceContent, workfileKeptNote } from '../../shell/flows.js';
 import { t } from '../../lib/rkf.js';
 import { parseProposalFile, exceedsMaxBytes, PROPOSAL_FILE_MAX_BYTES } from './file.js';
 import { fileText } from './proposal-parts.js';
@@ -101,7 +101,8 @@ export function mergeCheck(out, ctx, doc = store.doc) {
 export const needsConfirmation = (check) =>
   check.confirm.system !== null || check.confirm.profileAxes.length > 0;
 
-export function aiProposalsImportDialog() {
+/** `file`: a proposal file recognized before the dialog opened (start view); it is checked at once. */
+export function aiProposalsImportDialog({ file = null } = {}) {
   const s = {
     busy: false,
     fileName: '',
@@ -280,7 +281,16 @@ export function aiProposalsImportDialog() {
         draw();
         return false;
       }
-      store.replaceDoc(doc, { name: file.system.name });
+      const replaced = await replaceContent(store.activeId, () => {
+        store.replaceDoc(doc, { name: file.system.name });
+        return { ok: true };
+      });
+      if (!replaced.ok) {
+        s.error = t('toast.analysisImportNotSaved');
+        draw();
+        return false;
+      }
+      store.setLastExport(store.activeId, null);
     }
     dlg?.close();
     go('risiko/bedrohungen');
@@ -615,6 +625,7 @@ export function aiProposalsImportDialog() {
             )
         : null,
       out?.ok ? targetChoice() : null,
+      out?.ok && s.target === 'replace' ? workfileKeptNote() : null,
       out?.ok && (s.target === 'merge' || s.merge?.blocked === 'catalog')
         ? mergeDetails(out.file)
         : null,
@@ -694,5 +705,6 @@ export function aiProposalsImportDialog() {
     root.querySelector('[data-ai=drop]')?.classList.remove('on');
   });
   dlg.el.addEventListener('drop', onDrop);
+  if (file) void onFile(file);
   return dlg;
 }

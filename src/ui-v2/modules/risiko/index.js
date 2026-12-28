@@ -12,6 +12,8 @@ import {
   registerTile,
   registerCheckpointSource,
 } from '../../lib/registry.js';
+import { facts, oversight } from '../../lib/oversight.js';
+import { evidenceStatus } from '../../../oversight/evidence.js';
 import { store } from '../../lib/store.js';
 import * as M from './model.js';
 import { t } from '../../lib/rkf.js';
@@ -24,6 +26,7 @@ import { pill, riskPill } from './ui.js';
 import { OVERDUE_TONE, measureHeadline, reviewsOverdueKey } from './measure-counts.js';
 import { emptyText } from '../../lib/empty.js';
 import { matchesThreat, numberFirst } from './threat-search.js';
+import { byRisk } from '../../../oversight/risk-order.js';
 
 const topBand = (s) => {
   const bands = [...(M.model().bands || [])].reverse();
@@ -48,7 +51,7 @@ export function register() {
       status: () => {
         const s = M.summary();
         const p = s.prog;
-        const done = !s.wq.missing.length && !s.wq.blocking.length;
+        const done = !s.wq.open.length;
         return {
           state: done ? 'done' : p.decided ? 'part' : 'none',
           p: p.pct,
@@ -82,18 +85,21 @@ export function register() {
         const openR = s.rel.filter(
           (e) => e.inherent.status !== 'assessed' || e.residual.status !== 'assessed',
         ).length;
-        const text = t(
-          !s.plaus.length
+        const rated = s.rel.filter((e) => e.residual.status === 'assessed').length;
+        const band = tb ? M.bandLabel(tb) : emptyText('rating');
+        const key = !rated
+          ? 'v2.risiko.nav.resultsUnrated'
+          : !s.plaus.length
             ? 'v2.risiko.nav.resultsStatus'
             : s.plaus.length === 1
               ? 'v2.risiko.nav.resultsStatusNoteOne'
-              : 'v2.risiko.nav.resultsStatusNoteOther',
-          {
-            n: s.rel.length,
-            band: tb ? M.bandLabel(tb) : emptyText('rating'),
-            notes: s.plaus.length,
-          },
-        );
+              : 'v2.risiko.nav.resultsStatusNoteOther';
+        const text = t(key, {
+          n: s.rel.length,
+          // Ratings are still open: another threat can turn out higher.
+          band: rated < s.rel.length ? t('v2.risiko.nav.bandSoFar', { band }) : band,
+          notes: s.plaus.length,
+        });
         // Results of a part of the threats are not complete, however well that part is rated.
         return {
           state: s.plaus.length || openR ? 'attn' : undecided ? 'part' : 'done',
@@ -146,6 +152,11 @@ export function register() {
         const active = c.open + c.implemented;
         // Same headline as the header counter (measureHeadline): one figure, one wording, one tone.
         const hl = measureHeadline(c);
+        // Evidence that ran out is open work, also when every measure is confirmed.
+        const block = oversight();
+        const expired = facts().measures.filter((m) => evidenceStatus(block, m, facts()) === 'expired').length;
+        if (expired && ['done', 'implemented'].includes(hl.kind))
+          return { state: 'attn', text: t(expired === 1 ? 'v2.risiko.nav.evidenceExpiredOne' : 'v2.risiko.nav.evidenceExpired', { n: expired }) };
         return {
           state: !c.total ? 'none' : c.overdue ? 'attn' : active ? 'part' : 'done',
           p: c.total ? Math.round(((c.total - active) / c.total) * 100) : 0,
@@ -183,7 +194,7 @@ export function register() {
 
   registerSearch((q) => {
     const text = (th) =>
-      [th.id, th.name, th.summary, ...Object.values(th.mappings || {}).flat()].join(' \u0001 ');
+      [th.id, th.name, th.summary, M.referenceText(th)].join(' \u0001 ');
     const hits = M.allThreats().filter((th) => matchesThreat(th.number, text(th), q));
     return numberFirst(hits, q, (th) => th.number)
       .slice(0, 8)
@@ -223,10 +234,16 @@ export function register() {
       const s = M.summary();
       const top = [...s.rel]
         .filter((e) => e.residual.status === 'assessed')
-        .sort((a, b) => b.residual.score - a.residual.score || a.th.number - b.th.number)
+        .sort(byRisk)
         .slice(0, 5);
-      const open = s.wq.missing.length + s.wq.blocking.length;
-      const n = next(ctx);
+      const open = s.wq.open.length;
+      const unrated = s.rel.filter((e) => e.residual.status !== 'assessed').length;
+      // Its own open work, otherwise the way to its result: what follows across all areas is the next
+      // step of the overview.
+      const action = openWork() || {
+        label: t('v2.uebersicht.tile.results'),
+        route: 'risiko/auswertung',
+      };
       el.append(
         h(
           'div',
@@ -257,6 +274,7 @@ export function register() {
                       `${s.res[b.id] || 0} ${M.bandLabel(b)}`,
                     ),
                   ),
+                unrated ? pill('none', t('v2.risiko.tile.unrated', { n: unrated })) : null,
               )
             : null,
           top.length
@@ -277,7 +295,15 @@ export function register() {
                   ),
                 ),
               )
-            : h('p', { class: 'muted' }, t('v2.risiko.tile.noResidual')),
+            : h(
+                'p',
+                { class: 'muted' },
+                t(
+                  s.rel.length || s.wq.missing.length
+                    ? 'v2.risiko.tile.noResidual'
+                    : 'v2.risiko.nav.allNotRelevant',
+                ),
+              ),
           s.plaus.length
             ? h(
                 'p',
@@ -325,14 +351,12 @@ export function register() {
               d ? pill('ok', t('v2.risiko.tile.doneOrVerified', { n: d })) : null,
             );
           })(),
-          n
-            ? h(
-                'button',
-                { class: 'btn pri s', type: 'button', onclick: () => ctx.go(n.route) },
-                n.label,
-                icon('chevron', 12),
-              )
-            : null,
+          h(
+            'button',
+            { class: 'btn pri s', type: 'button', onclick: () => ctx.go(action.route) },
+            action.label,
+            icon('chevron', 12),
+          ),
         ),
       );
     },
@@ -340,11 +364,15 @@ export function register() {
   });
 }
 
-/** Next sensible step of the module (priority 1 = urgent … 9 = optional). */
-function next() {
+/**
+ * Open work of the module, most urgent first, or null. `stage` is its place in the ranking of the
+ * overview (src/oversight/next-step.js), priority 1 = urgent … 9 = optional.
+ */
+function openWork() {
   const s = M.summary();
   if (s.wq.missing.length)
     return {
+      stage: 'assessment',
       priority: 2,
       text: t(
         s.wq.missing.length === 1 ? 'v2.risiko.next.missingOne' : 'v2.risiko.next.missingOther',
@@ -355,6 +383,7 @@ function next() {
     };
   if (s.wq.blocking.length)
     return {
+      stage: 'assessment',
       priority: 3,
       text: t(
         s.wq.blocking.length === 1 ? 'v2.risiko.next.blockingOne' : 'v2.risiko.next.blockingOther',
@@ -365,6 +394,7 @@ function next() {
     };
   if (s.plaus.length)
     return {
+      stage: 'assessment',
       priority: 3,
       text: t(s.plaus.length === 1 ? 'v2.risiko.next.plausOne' : 'v2.risiko.next.plausOther', {
         n: s.plaus.length,
@@ -374,6 +404,7 @@ function next() {
     };
   if (s.wq.residualOpen.length)
     return {
+      stage: 'assessment',
       priority: 4,
       text: t(
         s.wq.residualOpen.length === 1
@@ -388,31 +419,34 @@ function next() {
   const c = M.measureFigures();
   if (c.openOverdue)
     return {
+      stage: 'overdue',
       priority: 3,
       text: t(c.openOverdue === 1 ? 'v2.risiko.next.overdueOne' : 'v2.risiko.next.overdueOther', {
         n: c.openOverdue,
       }),
       label: t('v2.risiko.nav.measuresRegister'),
-      route: 'massnahmen',
+      route: `massnahmen?m=${encodeURIComponent(M.oldestOverdue().id)}`,
     };
   if (c.reviewOverdue)
     return {
+      stage: 'evidence',
       priority: 4,
       text: t(reviewsOverdueKey(c.reviewOverdue), { n: c.reviewOverdue }),
       label: t('v2.risiko.nav.measuresRegister'),
       route: 'massnahmen',
     };
-  if (!store.get('compare.baselineData'))
-    return {
-      priority: 8,
-      text: t('v2.risiko.next.baseline'),
-      label: t('v2.risiko.next.baselineAction'),
-      route: 'risiko/vergleich',
-    };
-  return {
-    priority: 9,
-    text: t('v2.risiko.next.complete'),
-    label: t('v2.risiko.next.completeAction'),
-    route: 'export',
-  };
+  return null;
 }
+
+/** Proposal of the module for the next step of the overview. */
+const next = () =>
+  openWork() ||
+  (store.get('compare.baselineData')
+    ? null
+    : {
+        stage: 'baseline',
+        priority: 8,
+        text: t('v2.risiko.next.baseline'),
+        label: t('v2.risiko.next.baselineAction'),
+        route: 'risiko/vergleich',
+      });

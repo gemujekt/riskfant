@@ -67,7 +67,7 @@ export default {
     'export.mapping.toast.importFailed':
       'Import fehlgeschlagen. Bitte wählen Sie eine JSON-Datei mit einem Profil für den feldgenauen Export.',
     'export.mapping.toast.ran':
-      'Feldgenauer Export zum Download bereitgestellt ({rows} Datenzeilen).',
+      'Feldgenauer Export zum Download bereitgestellt (Datenzeilen: {rows}).',
     'export.mapping.toast.runFailed':
       'Der feldgenaue Export ist fehlgeschlagen; es wurde keine Datei erstellt. Bitte versuchen Sie es erneut.',
     'export.mapping.toast.runAborted': 'Feldgenauer Export abgebrochen: {reason}',
@@ -108,7 +108,7 @@ export default {
       'The evidence package could not be created. No file was created. Please try again.',
     'export.mapping.toast.importFailed':
       'Import failed. Please select a JSON file with a profile for the field-mapped export.',
-    'export.mapping.toast.ran': 'Field-mapped export is ready for download ({rows} data rows).',
+    'export.mapping.toast.ran': 'Field-mapped export is ready for download (data rows: {rows}).',
     'export.mapping.toast.runFailed':
       'The field-mapped export failed; no file was created. Please try again.',
     'export.mapping.toast.runAborted': 'Field-mapped export aborted: {reason}',

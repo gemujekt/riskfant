@@ -7,10 +7,10 @@
  * verifiable bundle (manifest / provenance / SHA256SUMS / README via the pure
  * core in evidence-bundle.js) and packs everything into one downloadable .zip.
  *
- * The bundle contains the publicly projected JSON state plus all three XLSX
- * workbooks and all three PDF reports. A canonical measures snapshot is
- * collected once and threaded through every report so module ID sets cannot
- * drift; the JSON copy is projected only after that internal collection.
+ * The bundle contains the publicly projected JSON state plus, for every check that
+ * was used or chosen, its PDF report and its XLSX workbook. A canonical measures
+ * snapshot is collected once and threaded through every report so module ID sets
+ * cannot drift; the JSON copy is projected only after that internal collection.
  *
  * Runs in the browser (the state/workbook builders read live state) and is
  * therefore exercised by the browser E2E gate, not the Node unit gate. The pure
@@ -35,7 +35,17 @@ import {
   buildAiActReportBytes,
   buildAnalysisReportBytes,
 } from './pdf-report.js';
-import { enrichCombinedAssessmentMeasures } from './measure-export-snapshot.js';
+import {
+  presentAiActSections,
+  presentAnalysisSections,
+  presentGdprSections,
+} from './pdf/v3/index.js';
+import { isUsed, sectionLabel, writtenSections } from './report-sections.js';
+import { exportModuleName } from './tabular-text.js';
+import {
+  completeRegisterItems,
+  enrichCombinedAssessmentMeasures,
+} from './measure-export-snapshot.js';
 import { projectCustomerAssessmentJson } from './customer-json-projection.js';
 import { catalogLooksLikeDefaultThreatBasis, getCatalog } from '../data/threats/index.js';
 import { buildGeneratorStamp, getBuildInfo } from '../core/build-info.js';
@@ -99,6 +109,7 @@ export async function resolveEvidenceCustomizationProjection(payload) {
     await import('../controls/customization-profile.js');
   const validation = verifyStoredCustomizationProfileSync(profile, {
     ...customizationValidationContextForSnapshot(snapshot),
+    allowUnknownThreats: true,
   });
   if (!validation.ok) {
     throw customizationDependencyFailure('invalid-customization-profile-dependency', {
@@ -199,7 +210,65 @@ export function buildProvenanceContext(
   };
 }
 
-async function collectContentFiles(lang = 'de', contentDate = '', reportOptions = {}) {
+/** The reports of the package: file name, module, hand-over and generators of the two formats. */
+const REPORTS = Object.freeze([
+  {
+    id: 'analysis',
+    file: 'threats',
+    module: 'threat',
+    handOver: 'threats',
+    present: presentAnalysisSections,
+    workbook: buildThreatWorkbook,
+    pdf: buildAnalysisReportBytes,
+  },
+  {
+    id: 'aiact',
+    file: 'eu-ai-act',
+    module: 'euAiAct',
+    handOver: 'euAiAct',
+    present: presentAiActSections,
+    workbook: buildAiActWorkbook,
+    pdf: buildAiActReportBytes,
+  },
+  {
+    id: 'gdpr',
+    file: 'dsgvo',
+    module: 'gdpr',
+    handOver: 'gdpr',
+    present: presentGdprSections,
+    workbook: buildGdprWorkbook,
+    pdf: buildGdprReportBytes,
+  },
+]);
+const pathOf = (report, ext) => `reports/${report.file}.${ext}`;
+
+/**
+ * The reports to write: the chosen ones, without a choice those of the checks that were used.
+ * @param {Record<string, string[]|null>|null} sections per report the chosen chapters, null for all
+ */
+function reportsOf(sections, optionsOf, lang) {
+  return REPORTS.flatMap((report) => {
+    const present = report.present(lang, optionsOf(report));
+    if (sections ? !(report.id in sections) : !isUsed(present)) return [];
+    const chosen = sections?.[report.id] ?? null;
+    const chapters = writtenSections(report.id, present, chosen);
+    const complete = chapters.length === writtenSections(report.id, present).length;
+    return [
+      {
+        ...report,
+        contents: {
+          report: report.id,
+          name: exportModuleName(report.module, lang),
+          files: [pathOf(report, 'pdf'), pathOf(report, 'xlsx')],
+          chapters: complete ? null : chapters,
+          chapterNames: complete ? null : chapters.map((id) => sectionLabel(report.id, id, lang)),
+        },
+      },
+    ];
+  });
+}
+
+async function collectContentFiles(lang, contentDate, reportOptions, oversight, sections) {
   const handOver = asRecord(reportOptions);
   const contentFiles = [];
 
@@ -219,11 +288,13 @@ async function collectContentFiles(lang = 'de', contentDate = '', reportOptions 
   // Belt-and-braces: also pin exportDate when contentDate is set (already pinned
   // inside the builder, kept explicit so the bundle does not depend on it).
   if (contentDate) combined.exportDate = contentDate;
+  // The runtime state the payload is built from does not hold this block.
+  if (oversight) combined.oversight = oversight;
 
   // Freeze the canonical measures population ONCE. Every report below receives
   // this exact snapshot, so a concurrent autosave/status transition cannot make
   // JSON, XLSX and PDF disagree about IDs or status. The exported JSON keeps the
-  // workflow register but excludes its control/evidence/link metadata.
+  // register with its links and checks but without comments, history and ticket reference.
   const enriched = await enrichCombinedAssessmentMeasures(combined, {
     asOf: combined.exportDate,
     strict: true,
@@ -239,7 +310,7 @@ async function collectContentFiles(lang = 'de', contentDate = '', reportOptions 
     ...enriched.payload,
     measures: {
       ...(enriched.payload.measures || {}),
-      items: measureSnapshot.items,
+      items: completeRegisterItems(measureSnapshot, combined.measures?.items),
     },
   };
   const customizationProjection = await resolveEvidenceCustomizationProjection(guardedPayload);
@@ -251,112 +322,57 @@ async function collectContentFiles(lang = 'de', contentDate = '', reportOptions 
     bytes: utf8(JSON.stringify(combined, null, 2)),
   });
 
-  // reports/: XLSX workbooks. All three are required; even empty assessments
-  // render explicit zero states, so a build failure must abort the bundle.
+  // The pinned `now` and the report `lang` go into every generator, so the dates, the labels and the
+  // /CreationDate and /ID of the PDF files are deterministic and follow the report language.
+  // Interactive exports omit both and keep the live wall-clock and the UI language.
   const XLSX = await getXLSX();
   const nowDate = new Date(contentDate || combined?.exportDate || Date.now());
-  // Thread the pinned `now` AND the report `lang` into every workbook builder so
-  // the "Created at" cells and all localized labels are deterministic and follow
-  // the report language (no UI-language bleed). Interactive exports omit both and
-  // keep the live wall-clock + UI language.
-  const wbOpts = {
-    now: nowDate,
-    lang,
-    measureItems: measureSnapshot.items,
-    measureSnapshot,
-  };
-  const jobs = [
-    {
-      path: 'reports/eu-ai-act.xlsx',
-      role: 'report',
-      format: XLSX_MIME,
-      build: () => buildAiActWorkbook(XLSX, wbOpts).workbook,
-    },
-    {
-      path: 'reports/dsgvo.xlsx',
-      role: 'report',
-      format: XLSX_MIME,
-      build: () => buildGdprWorkbook(XLSX, wbOpts).workbook,
-    },
-    {
-      path: 'reports/threats.xlsx',
-      role: 'report',
-      format: XLSX_MIME,
-      build: () => buildThreatWorkbook(XLSX, wbOpts).workbook,
-    },
-  ];
+  const common = { lang, now: nowDate, measureItems: measureSnapshot.items, measureSnapshot };
+  const optionsOf = (report) => ({ ...asRecord(handOver[report.handOver]), ...common });
+  const reports = reportsOf(sections, optionsOf, lang);
+  const sectionsOf = (report) => sections?.[report.id] ?? null;
+
+  // Each stated report is required: a build failure aborts before assembly and download, so the ZIP
+  // can never be hash-valid yet incomplete.
   contentFiles.push(
-    ...(await collectRequiredBundleArtifacts(
-      jobs.map((job) => ({
-        ...job,
-        build: () => new Uint8Array(XLSX.write(job.build(), { type: 'array', now: nowDate })),
+    ...(await collectRequiredBundleArtifacts([
+      ...reports.map((report) => ({
+        path: pathOf(report, 'xlsx'),
+        role: 'report',
+        format: XLSX_MIME,
+        build: () => {
+          const options = { ...optionsOf(report), sections: sectionsOf(report) };
+          const { workbook } = report.workbook(XLSX, options);
+          return new Uint8Array(XLSX.write(workbook, { type: 'array', now: nowDate }));
+        },
       })),
-    )),
+      ...reports.map((report) => ({
+        path: pathOf(report, 'pdf'),
+        role: 'report',
+        format: PDF_MIME,
+        build: () =>
+          report.pdf({
+            ...common,
+            fileId: pdfFileId(`${nowDate.toISOString()}:${report.file}`),
+            reportOptions: { ...asRecord(handOver[report.handOver]), sections: sectionsOf(report) },
+          }),
+      })),
+    ])),
   );
 
-  // reports/: human-readable PDF reports. Built as raw bytes (no download)
-  // with /CreationDate + /ID + all report dates pinned to the SAME deterministic
-  // `nowDate` the workbooks use, so the bundle stays byte-reproducible. Each
-  // is required. Failure aborts before assembly/download so the resulting ZIP
-  // can never be hash-valid yet incomplete.
-  const pdfJobs = [
-    {
-      path: 'reports/threats.pdf',
-      role: 'report',
-      format: PDF_MIME,
-      tag: 'threats',
-      build: () =>
-        buildAnalysisReportBytes({
-          lang,
-          now: nowDate,
-          fileId: pdfFileId(`${nowDate.toISOString()}:threats`),
-          measureItems: measureSnapshot.items,
-          measureSnapshot,
-          reportOptions: asRecord(handOver.threats),
-        }),
-    },
-    {
-      path: 'reports/eu-ai-act.pdf',
-      role: 'report',
-      format: PDF_MIME,
-      tag: 'eu-ai-act',
-      build: () =>
-        buildAiActReportBytes({
-          lang,
-          now: nowDate,
-          fileId: pdfFileId(`${nowDate.toISOString()}:eu-ai-act`),
-          measureItems: measureSnapshot.items,
-          measureSnapshot,
-          reportOptions: asRecord(handOver.euAiAct),
-        }),
-    },
-    {
-      path: 'reports/dsgvo.pdf',
-      role: 'report',
-      format: PDF_MIME,
-      tag: 'dsgvo',
-      build: () =>
-        buildGdprReportBytes({
-          lang,
-          now: nowDate,
-          fileId: pdfFileId(`${nowDate.toISOString()}:dsgvo`),
-          measureItems: measureSnapshot.items,
-          measureSnapshot,
-          reportOptions: asRecord(handOver.gdpr),
-        }),
-    },
-  ];
-  contentFiles.push(...(await collectRequiredBundleArtifacts(pdfJobs)));
-
-  return { contentFiles, combined, measureSnapshot };
+  return { contentFiles, combined, contents: reports.map((report) => report.contents) };
 }
 
 /**
  * Assemble (but do not download) the evidence bundle file set.
- * @param {{lang?:'de'|'en', createdAt?:string, contentDate?:string, signer?:Function|null, reportOptions?:{threats?:object, euAiAct?:object, gdpr?:object}}} [opts]
+ * @param {{lang?:'de'|'en', createdAt?:string, contentDate?:string, signer?:Function|null, reportOptions?:{threats?:object, euAiAct?:object, gdpr?:object}, oversight?:object, sections?:Record<string, string[]|null>|null}} [opts]
  *   `reportOptions` (optional): per report the same hand-over the interface gives the single PDF
  *   export of that report, so reports/*.pdf in the bundle match the single reports. Without it
  *   the reports render the generator defaults.
+ *   `oversight` (optional): decisions, evidence, release and reviews of the open assessment.
+ *   `sections` (optional): the chosen reports ('analysis', 'aiact', 'gdpr') with their chapters
+ *   (export/report-sections.js), null for all of a report. Without it the reports of all checks that
+ *   were used. The state in data/ is always complete.
  *   `contentDate` (optional ISO): pins the export timestamp shared by the JSON
  *   exportDate, the XLSX `now` and the PDF /CreationDate + /ID + date text, so
  *   the report bytes are reproducible; defaults to the live snapshot export date.
@@ -368,9 +384,17 @@ export async function buildEvidenceBundle({
   contentDate = '',
   signer = null,
   reportOptions = {},
+  oversight = null,
+  sections = null,
 } = {}) {
   await flushExportState('evidence-bundle-export');
-  const { contentFiles, combined } = await collectContentFiles(lang, contentDate, reportOptions);
+  const { contentFiles, combined, contents } = await collectContentFiles(
+    lang,
+    contentDate,
+    reportOptions,
+    oversight,
+    sections,
+  );
   // Same export tick as the state JSON above: the catalog the assessment ran on.
   const catalog = getCatalog();
   const catalogHash = await canonicalHash(catalog);
@@ -379,21 +403,35 @@ export async function buildEvidenceBundle({
     catalogHash,
     customCatalog: !catalogLooksLikeDefaultThreatBasis(catalog),
   });
-  const assembled = await assembleBundle({ contentFiles, provenanceCtx, createdAt, lang, signer });
+  const assembled = await assembleBundle({
+    contentFiles,
+    contents,
+    provenanceCtx,
+    createdAt,
+    lang,
+    signer,
+  });
   return { ...assembled, system: combined?.system || null };
 }
 
 /**
  * Build the bundle and trigger a single .zip download.
- * @param {{lang?:'de'|'en', reportOptions?:object}} [opts] (reportOptions: see buildEvidenceBundle)
+ * @param {{lang?:'de'|'en', reportOptions?:object, oversight?:object, sections?:object|null}} [opts] see buildEvidenceBundle
  * @returns {Promise<{fileCount:number, bundleHash:string}>}
  */
-export async function downloadEvidenceBundle({ lang = 'de', reportOptions = {} } = {}) {
+export async function downloadEvidenceBundle({
+  lang = 'de',
+  reportOptions = {},
+  oversight = null,
+  sections = null,
+} = {}) {
   const createdAt = new Date().toISOString();
   const { files, bundleHash, system } = await buildEvidenceBundle({
     lang,
     createdAt,
     reportOptions,
+    oversight,
+    sections,
   });
   const zipBytes = zipStored(
     files.map((f) => ({ path: f.path, data: f.bytes })),

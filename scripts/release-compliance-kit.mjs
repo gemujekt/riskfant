@@ -454,30 +454,10 @@ function buildCycloneDxSbom({ projectRoot, brand, version, variant, builtAt, ind
     components,
     dependencies,
     compositions: [
-      {
-        aggregate: 'complete',
-        assemblies: [rootBomRef],
-        properties: [
-          {
-            name: 'riskfant:compositionNote',
-            value: 'Runtime bundle generated from package-lock.json during the release build.',
-          },
-        ],
-      },
+      // The schema allows no properties here.
+      { aggregate: 'complete', assemblies: [rootBomRef] },
       ...(buildRefs.length
-        ? [
-            {
-              aggregate: 'incomplete_first_party_only',
-              assemblies: [toolingRef],
-              properties: [
-                {
-                  name: 'riskfant:compositionNote',
-                  value:
-                    'Build-toolchain dependency inventory. Platform-specific optional binaries may vary by installation target.',
-                },
-              ],
-            },
-          ]
+        ? [{ aggregate: 'incomplete_first_party_only', assemblies: [toolingRef] }]
         : []),
     ],
   };
@@ -706,6 +686,28 @@ function ledgerVexEntry({ statement, components }) {
   };
 }
 
+/** What a VEX repeats from the SBOM it belongs to: the components and two key figures. */
+function vexComponents(sbom) {
+  return (sbom.components || []).map((comp) => ({
+    type: comp.type,
+    'bom-ref': comp['bom-ref'],
+    name: comp.name,
+    version: comp.version,
+    scope: comp.scope,
+    ...(comp.purl ? { purl: comp.purl } : {}),
+    ...(comp.hashes ? { hashes: comp.hashes } : {}),
+  }));
+}
+
+function sbomKeyFigures(sbom) {
+  const components = sbom.components || [];
+  const runtime = components.filter((comp) => comp.scope === 'required');
+  return [
+    { name: 'riskfant:sbomRuntimeComponents', value: String(runtime.length) },
+    { name: 'riskfant:sbomComponentsTotal', value: String(components.length) },
+  ];
+}
+
 /**
  * `sca` is the SCA evidence of THIS build (scripts/lib/sca-scan.mjs) or null.
  * Only status, tool and version reach the VEX (scaVexProperties), never the
@@ -809,9 +811,6 @@ export function buildCycloneDxVex({
       'VEX would be emitted without statements although the ledger holds applicable advisories',
     );
   }
-  const runtimeComponentCount = (sbom.components || []).filter(
-    (comp) => comp.scope === 'required',
-  ).length;
 
   const rootRef =
     sbom.metadata?.component?.['bom-ref'] ||
@@ -858,8 +857,7 @@ export function buildCycloneDxVex({
                 : 'Vulnerability entries come from the reviewed statements in the VEX ledger whose component is part of this SBOM. No vulnerability scan ran for this build, so advisories published after the ledger date are not covered; scan SBOM.cdx.json yourself, for example with npm audit or OSV-Scanner, for a current result. Ledger statements are checked against the component version actually shipped: "not_affected" with justification "code_not_present" when the shipped version contains the upstream fix, otherwise the reviewed analysis.',
           },
           { name: 'riskfant:vexLedgerStatements', value: String(ledgerApplicable.length) },
-          { name: 'riskfant:sbomRuntimeComponents', value: String(runtimeComponentCount) },
-          { name: 'riskfant:sbomComponentsTotal', value: String((sbom.components || []).length) },
+          ...sbomKeyFigures(sbom),
           ...scaVexProperties(sca),
           {
             name: 'riskfant:npmAuditStatus',
@@ -878,15 +876,7 @@ export function buildCycloneDxVex({
         ],
       },
     },
-    components: (sbom.components || []).map((comp) => ({
-      type: comp.type,
-      'bom-ref': comp['bom-ref'],
-      name: comp.name,
-      version: comp.version,
-      scope: comp.scope,
-      ...(comp.purl ? { purl: comp.purl } : {}),
-      ...(comp.hashes ? { hashes: comp.hashes } : {}),
-    })),
+    components: vexComponents(sbom),
     vulnerabilities,
   };
 }
@@ -1009,6 +999,56 @@ export function createEmbeddedSupplyChainDocuments({
       'Component inventory embedded in index.html. The SHA-256 of the enclosing HTML is recorded in SBOM.cdx.json and SHA256SUMS.txt of the release package; it is omitted here to avoid self-reference.',
   });
   const vex = buildCycloneDxVex({ sbom, projectRoot, brand, version, variant, builtAt, pre, sca });
+  return { sbom, vex };
+}
+
+/**
+ * SBOM and VEX as separate files of the release package. The embedded documents describe index.html
+ * and stay as they are; the package also contains riskfant-mcp.mjs, with yaml inside it. The SBOM
+ * adds both and the SHA-256 of the HTML file, and the VEX follows the finished SBOM.
+ * @param {{ sbom: object, vex: object, htmlSha256: string,
+ *   mcp: { version: string, sha256: string, fileName: string } }} options
+ */
+export function createReleaseSupplyChainDocuments({ htmlSha256, mcp, ...embedded }) {
+  const { sbom, vex } = structuredClone({ sbom: embedded.sbom, vex: embedded.vex });
+  const application = sbom.metadata.component;
+  application.hashes = [{ alg: 'SHA-256', content: htmlSha256 }];
+  application.properties = (application.properties || []).filter(
+    (p) => p.name !== 'riskfant:embeddedIntegrity',
+  );
+
+  const mcpRef = `application:riskfant-mcp@${mcp.version}`;
+  sbom.components.push({
+    type: 'application',
+    'bom-ref': mcpRef,
+    name: 'riskfant-mcp',
+    version: mcp.version,
+    scope: 'required',
+    description: 'riskfant MCP server as a single file (catalogue, schemas and yaml included)',
+    hashes: [{ alg: 'SHA-256', content: mcp.sha256 }],
+    licenses: [{ expression: 'Apache-2.0 AND CC-BY-4.0 AND ISC' }],
+    properties: [{ name: 'riskfant:file', value: mcp.fileName }],
+  });
+  // yaml only builds and tests the application, but it is inside riskfant-mcp.mjs and therefore shipped.
+  const yaml = sbom.components.find((c) => c.name === 'yaml');
+  if (!yaml) throw new Error('the SBOM does not list yaml, which riskfant-mcp.mjs contains');
+  yaml.scope = 'required';
+  yaml.description = `npm package yaml@${yaml.version}, bundled in riskfant-mcp.mjs; not part of index.html.`;
+  yaml.properties = [
+    ...(yaml.properties || []).filter(
+      (p) => !['riskfant:dependencyScope', 'riskfant:classificationReason'].includes(p.name),
+    ),
+    { name: 'riskfant:dependencyScope', value: 'runtime-bundle' },
+    { name: 'riskfant:classificationReason', value: 'bundled-in-riskfant-mcp' },
+  ];
+  // The server is an entry of its own: an edge from index.html would claim that it contains yaml.
+  sbom.dependencies.push({ ref: mcpRef, dependsOn: [yaml['bom-ref']] });
+
+  vex.components = vexComponents(sbom);
+  const figures = new Map(sbomKeyFigures(sbom).map((p) => [p.name, p]));
+  vex.metadata.component.properties = vex.metadata.component.properties.map(
+    (p) => figures.get(p.name) ?? p,
+  );
   return { sbom, vex };
 }
 

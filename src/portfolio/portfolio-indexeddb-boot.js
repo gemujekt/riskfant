@@ -230,8 +230,7 @@ export async function bootIndexedDbPortfolioStore({
     // The pointer named a project whose document could not be loaded; the
     // boot resolved it to the overview (`persisted` false:
     // a transient read error, the stored pointer stays). The
-    // IndexedDB boot shows every notice of this result through
-    // announcePortfolioBootNotices (portfolio-delete-notice.js).
+    // application start (ui-v2/app.js) opens another project and says so.
     ...(installed.activePointerResolved
       ? { activePointerResolved: installed.activePointerResolved }
       : {}),

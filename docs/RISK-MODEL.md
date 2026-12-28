@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [Architecture and security](ARCHITECTURE.md) | [Frequent questions](FAQ.md)
 
-Every risk value in riskfant can be recalculated by hand. This page explains the three factors and their scales, how the sum becomes a risk level, how inherent and residual risk relate to measures, how the results view is derived from the individual ratings, and where the model ends. It describes the standard model of version 1.0.1. riskfant also offers two further reviewed models, a 3 × 3 matrix and a compact model, which your organization can assign to an assessment and adapt with its own assessment notes and standard measures; see [Other risk models](#other-risk-models). How the ratings reach the measures register, the reports and the exports is described in [Measures register, reports and exports](#measures-register-reports-and-exports).
+Every risk value in riskfant can be recalculated by hand. This page explains the three factors and their scales, how the sum becomes a risk level, how inherent and residual risk relate to measures, how the results view is derived from the individual ratings, and where the model ends. It describes the standard model of version 1.1.0. riskfant also offers two further reviewed models, a 3 × 3 matrix and a compact model, which your organization can assign to an assessment and adapt with its own assessment notes and standard measures; see [Other risk models](#other-risk-models). How the ratings reach the measures register, the reports and the exports is described in [Measures register, reports and exports](#measures-register-reports-and-exports).
 
 ## Contents
 
@@ -185,7 +185,7 @@ A rating has a risk value only when all factors are chosen. Until then the threa
 | Partly rated | At least one factor of the rating is missing. The application lists what is still missing. |
 | Assessed | All three factors are chosen. The risk value and the risk level are shown. |
 
-The assessment of the threats is complete once every threat has a relevance decision and every relevant threat has an assessed inherent risk. An open residual risk does not block completion, but it is reported and the residual risk figures stay incomplete.
+The assessment of the threats is complete once every threat has a relevance decision and every relevant threat has an assessed inherent risk and an assessed residual risk. While a residual risk is open, the residual risk figures stay incomplete.
 
 ## Worked examples
 
@@ -257,14 +257,16 @@ The results view sums up the ratings of all relevant threats. It does not change
 
 ### Key figures
 
+The key figures and matrices appear with the first rating of a relevant threat. While ratings are missing, a note says how many.
+
 | Figure | Derivation |
 |---|---|
 | Relevant threats | Threats with the relevance decision Yes, shown against the number of threats in the active catalogue |
-| One tile per risk level | Number of relevant threats whose assessed residual risk lies in that level. The line below shows the count for the inherent risk next to the count for the residual risk. |
+| One tile per risk level | Number of relevant threats whose assessed residual risk lies in that level. The line below shows the count for the inherent risk. While only inherent risks are rated, the tiles count these. |
 | Mean | Arithmetic mean of the risk values, inherent next to residual, over those relevant threats for which both ratings are assessed. Using the same threats on both sides keeps the two numbers comparable. |
 | Reductions without measure evidence | Number of relevant threats with the first plausibility note above |
 
-The sentence above the key figures follows fixed rules. If at least one assessed residual risk is high or critical, it reads "Decision required" and names the next step: formally accept these residual risks or plan further measures. If none is high or critical but threats are still undecided or not fully rated, the result is marked as preliminary. Only a complete assessment without high or critical residual risks gets the plain statement "No assessed residual risk is high or critical."
+The sentence above the key figures follows fixed rules. If at least one assessed residual risk is high or critical, it reads "Decision required", states how many of them are decided and names the next step. Once all of them are decided, it says so. If none is high or critical but threats are still undecided or not fully rated, the result is marked as preliminary. Only a complete assessment without high or critical residual risks gets the plain statement "No assessed residual risk is high or critical."
 
 ### Risk matrices
 
@@ -295,18 +297,18 @@ The register under "Management" lists every measure of the assessment, whether i
 
 | Report | What it takes from the risk model |
 |---|---|
-| PDF report of the AI Risk Check | Both risk matrices, every assessed threat with inherent and residual risk, its risk level and linked measures. The document details name the formula of the active model. |
-| Word report | The same content as an editable document, for several checks at once and in German or English |
+| PDF report of the AI Risk Check | Both risk matrices, every assessed threat with inherent and residual risk, its risk level and linked measures, and the decisions on high and critical residual risks. The document information names the formula of the active model. |
+| Word report | The same chapters as an editable document, for several checks at once and in German or English |
 | Comparison report (PDF, XLSX) | Per threat, the change of the residual risk against the baseline. Both states must use the same model. |
-| Evidence package (ZIP) | The reports of all checks from one frozen state, the machine-readable state and a checksum list |
+| Evidence package (ZIP) | The reports of the checks that were used from one frozen state, the machine-readable state and a checksum list |
 
-Reports show the measures linked to a threat, an obligation or a checkpoint of the module they cover. The reports of the AI Risk Check list measures without any link in a section of their own.
+Reports show the measures linked to a threat, an obligation or a checkpoint of the module they cover. The reports of the AI Risk Check list measures without any link in a section of their own. The reports contain what is available; with "Select contents" you can leave out chapters.
 
 ### Exports
 
 | Export | What it takes from the risk model |
 |---|---|
-| Excel workbook | Every threat with the factors of both ratings, the risk value, the risk level, the measure plan and the review context. The workbook states the formula and the level ranges of the active model in words. |
+| Excel workbook | Every threat with the factors of both ratings, the risk value and the risk level, the measures and the framework references. The workbook states the formula and the level ranges of the active model in words. |
 | CSV export | The risk assessment per threat and the register of linked measures |
 | Risk matrix as an image (SVG, PNG) | Both matrices side by side, for example for slides |
 | Field-mapped export (CSV, JSON) | The fields you map to the columns of your own tools |
@@ -378,6 +380,8 @@ Three differences to the application are worth knowing:
 - The check is made against the residual risk. With `failOn: high`, a residual risk of level high or critical makes the run fail. `maxScore` sets a numeric limit instead of or in addition to the level.
 - If a threat has an inherent rating but no residual rating, the residual risk is derived from the inherent values and the report contains a warning.
 - A time-limited acceptance (`acceptedUntil`) turns a threshold violation into a note until the date has passed.
+
+As in the application, a residual risk below the inherent risk that no implemented measure supports is pointed out and does not change the result. The file names measures of the catalogue only, so a justification is enough where an own measure is behind the reduction.
 
 Details are in [AUTOMATION.md](AUTOMATION.md).
 

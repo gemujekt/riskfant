@@ -27,8 +27,11 @@ const base = {
   'scope-sector-type': 'non-public',
   'scope-jurisdiction-country': 'de',
   'scope-industry': 'none',
+  ...Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`daten-${i + 1}`, 'no'])),
   'rechte-4': 'no',
   'rechte-4c': 'no',
+  // Asked as soon as one criterion is met.
+  'dsfa-10': 'no',
   ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`dsfa-${i + 1}`, 'no'])),
   ...Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`dsfa-muss-${i + 1}`, 'no'])),
 };

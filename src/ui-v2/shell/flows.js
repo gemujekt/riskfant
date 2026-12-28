@@ -12,12 +12,12 @@ import * as __rkfAi from '../modules/vorschlaege/index.js';
 import { errLog, clearErrorLog } from './error-log.js';
 import { h, icon, fill, fmtDate } from '../lib/dom.js';
 import { store } from '../lib/store.js';
-import { toast, dialog, go } from './services.js';
+import { toast, dialog, go, goWhenOpen } from './services.js';
 import { recoveryText, recoveryFailureText } from '../../core/recovery/recovery-copy.js';
-import { STORAGE_SAFEGUARD_COPY, formatSafeguardCopy } from '../lib/safeguard-copy.js';
+import { STORAGE_SAFEGUARD_COPY } from '../lib/safeguard-copy.js';
 import { lang, locale } from '../lib/lang.js';
 import { t } from '../lib/rkf.js';
-import { storagePortfolioText } from '../../i18n/storage-portfolio.js';
+import { fileTooLargeText } from '../../i18n/storage-portfolio.js';
 import {
   buildRkfProjectFile,
   prepareRkfProjectImport,
@@ -39,6 +39,7 @@ import {
   PROJECT_FILE_ACCEPT,
   PROJECT_FILE_EXTENSION,
 } from '../../core/project-filename.js';
+import { omittedStateParts } from '../../export/customer-json-projection.js';
 import { exportFileLabel } from '../../export/export-file-names.js';
 import { workingFileName } from '../../core/project-filename.js';
 import { docExportIdentity, ensureDocExportIdentity } from '../lib/export-identity.js';
@@ -53,6 +54,7 @@ import {
 import {
   validateCombinedAssessmentPayload,
   COMBINED_ASSESSMENT_IMPORT_MAX_BYTES,
+  COMBINED_ASSESSMENT_IMPORT_MAX_MB,
 } from '../../core/combined-assessment-contract.js';
 import {
   COMBINED_ASSESSMENT_EXPORT_TYPE,
@@ -66,14 +68,20 @@ import { getBuildInfo } from '../../core/build-info.js';
 import { buildFilename } from '../../export/utils.js';
 import { displayAssessmentName } from '../lib/assessment-name.js';
 import { foldAiActCopies } from '../lib/ai-act-slice.js';
+import { alignSystemDetails } from '../lib/system-details.js';
 import { repairImportedValues } from '../../core/import/import-value-check.js';
 import { prepareCombinedAssessmentCustomization } from '../../core/analysis-state-adapter.js';
 import { AUTOSAVE_KEY } from '../../contracts.js';
 import { readBackupReminderState } from '../../core/backup-reminder.js';
-import { hasEnteredWork } from '../views/portfolio-status.js';
+import { nothingEntered } from '../views/portfolio-status.js';
 import { emptyText } from '../lib/empty.js';
 import { cutEnd } from '../../utils/text-patterns.js';
 import { sourceKindName } from '../lib/source-kinds.js';
+import { isEmptyAssessment } from '../modules/start/rules.js';
+import { normalizeOversight } from '../../oversight/state.js';
+import { quotedNames } from '../../utils/quoted-names.js';
+import { cellsOf } from '../lib/release-backend.js';
+import { checkpointWorkingDocument } from '../../core/persistence/assessment-store.js';
 
 // File formats of the shared modules (adapter lib/release-files.js, loaded on demand).
 const releaseFiles = () => import('../lib/release-files.js');
@@ -308,7 +316,7 @@ const MODULE_KEYS = {
 };
 /** Combined payload in the shape the shared builders read (autosave blob + combined envelope). */
 export function combinedState(doc = store.doc) {
-  const d = clone(doc);
+  const d = alignSystemDetails(clone(doc));
   delete d.__projectMeta;
   if (d.gdpr) d.gdpr = withCurrentGdprRiskLevel(d.gdpr);
   return {
@@ -342,6 +350,8 @@ export async function exportProjectFile({ silent = false, id = store.activeId } 
       doc: store.doc,
       id: store.activeId,
     };
+    // No file for an assessment that cannot be read: it would hold an empty one.
+    if (!item.doc) throw new Error('assessment-unreadable');
     // Identity first: the open document without a stable id gets it now, so the file name and
     // the file content carry the same Assessment-ID as every report of this assessment.
     const active = item.id === store.activeId;
@@ -361,12 +371,9 @@ export async function exportProjectFile({ silent = false, id = store.activeId } 
       fallbackAssessmentId: item.id,
     });
     downloadText(text, filename, 'application/vnd.riskfant.project+json;charset=utf-8');
-    setAssessmentMeta(item.id, {
-      lastExport: {
-        at: new Date().toISOString(),
-        filename,
-        version: item.doc?.versioning?.current || 'v1.0',
-      },
+    store.setLastExport(item.id, {
+      at: new Date().toISOString(),
+      version: item.doc?.versioning?.current || 'v1.0',
     });
     if (!silent) toast(D('projectFile.exportTriggered', { filename }), { kind: 'success' });
     return { ok: true, filename };
@@ -386,7 +393,8 @@ export async function downloadFullBackup() {
     console.warn('[ui-v2] Vollsicherung nicht erzeugt:', err);
     r = { ok: false };
   }
-  if (r.ok) {
+  // A file that cannot bring back every assessment is no full backup of the workspace.
+  if (r.complete) {
     backedUpRevision = store.revision;
     setWorkspaceMeta({
       lastFullBackupAt: new Date().toISOString(),
@@ -394,6 +402,12 @@ export async function downloadFullBackup() {
     });
   }
   return r;
+}
+/** Full backup from a notice; its result is told at once. */
+async function backUpNow() {
+  const r = await downloadFullBackup();
+  if (r.ok) toast(r.message, { kind: r.complete ? 'success' : 'warning', ms: 6000 });
+  else toast(SG.fullBackupFailed, { kind: 'error' });
 }
 /** Raw backup: unchanged documents (open assessment, or all of them). */
 export async function downloadRawBackup() {
@@ -403,6 +417,16 @@ export async function downloadRawBackup() {
     console.warn('[ui-v2] Rohsicherung nicht erzeugt:', err);
     return { ok: false };
   }
+}
+
+/** What a raw backup lacks, in words; empty when it holds every record. */
+function rawBackupGaps({ missing, omitted }) {
+  const names = quotedNames(
+    missing.map(({ name }) => name),
+    lang(),
+  );
+  if (names) return R('rawBackupMissing', { names });
+  return omitted ? R('rawBackupOmitted', { count: omitted }) : '';
 }
 
 // ── Reading sources (restore, imports) ──────────────────────────────────────
@@ -480,12 +504,14 @@ export async function readSourceFile(file) {
 }
 
 // ── 1. Backup and restore ───────────────────────────────────────────────────
-export function restoreDialog() {
+/** `file`: a file chosen before the dialog opened (start view); it is checked as the source at once. */
+export function restoreDialog({ file = null } = {}) {
   const s = {
     mode: 'copy',
     backup: 'none',
     backupText: '',
     backupMsg: '',
+    backupTone: 'neutral',
     verified: null,
     verifyMsg: '',
     verifyFile: '',
@@ -520,37 +546,39 @@ export function restoreDialog() {
       newId: null,
     });
 
+  const showBackup = (backup, text, tone) => {
+    Object.assign(s, { backup, backupMsg: text, backupTone: tone });
+    draw();
+  };
   async function doBackup() {
-    s.backup = 'preparing';
     s.verified = null;
     s.verifyMsg = '';
-    s.backupMsg = R('backupPreparing');
-    draw();
+    showBackup('preparing', R('backupPreparing'), 'neutral');
     await wait(300);
     if (s.mode === 'single') {
       // The raw backup of the open assessment, written by the shared recovery module.
       const r = await downloadRawBackup();
-      if (!r.ok) {
-        s.backup = 'none';
-        s.backupMsg = recoveryFailureText(r.reason || 'recovery-read-failed', lang());
-        draw();
-        return;
-      }
+      if (!r.ok) return showBackup('none', R('rawBackupFailed'), 'warn');
+      const gaps = rawBackupGaps(r);
+      // Without its current state in the file, the open assessment must not be replaced.
+      if (r.missing.some(({ id }) => id === store.activeId)) return showBackup('none', gaps, 'warn');
       s.backupText = r.text;
-      s.backupMsg = R('standaloneBackupStarted');
-    } else {
-      const r = await downloadFullBackup();
-      if (!r.ok) {
-        s.backup = 'none';
-        s.backupMsg = recoveryFailureText('recovery-read-failed', lang());
-        draw();
-        return;
-      }
-      s.backupText = r.text || '';
-      s.backupMsg = R('backupStarted', { count: r.count, restorable: r.restorable ?? r.count });
+      return showBackup(
+        'done',
+        [R('standaloneBackupStarted'), gaps].filter(Boolean).join(' '),
+        r.missing.length ? 'warn' : 'ok',
+      );
     }
-    s.backup = 'done';
-    draw();
+    const r = await downloadFullBackup();
+    if (!r.ok) return showBackup('none', R('backupFailed'), 'warn');
+    if (!r.complete) return showBackup('none', r.message, 'warn');
+    return showBackup(
+      'done',
+      r.fileCount > 1
+        ? r.message
+        : R('backupStarted', { count: r.count, restorable: r.restorable }),
+      'ok',
+    );
   }
   async function verifyWith(file) {
     s.verifyFile = file?.name || '';
@@ -584,8 +612,16 @@ export function restoreDialog() {
     } else {
       s.source = src;
       s.sourceMsg = src.kind === 'vault' ? R('keyRequired') : R('unchanged');
+      preselect();
     }
     draw();
+  }
+  // A file handed over with a single record in it needs no choice; the confirmation stays.
+  function preselect() {
+    const [only, more] = candidates();
+    if (!file || !only || more || !['restorable', 'partial'].includes(only.status)) return;
+    s.selected = only.id;
+    s.copyName = restoredCopyName(only);
   }
   async function useKey(file) {
     s.key = null;
@@ -607,6 +643,7 @@ export function restoreDialog() {
     s.key = file.name;
     Object.assign(s.source, next, { kind: 'vault', label: s.source.label });
     s.sourceMsg = R('unchanged');
+    preselect();
     draw();
   }
   async function apply() {
@@ -631,9 +668,9 @@ export function restoreDialog() {
         return;
       }
       dropAssessmentMeta(store.activeId);
+      store.setLastExport(store.activeId, null);
       s.result = { ok: true };
       draw();
-      toast(R('standaloneRestart'), { kind: 'warning', ms: 7000 });
     } else {
       const name = uniqueAssessmentName(
         (s.copyName || '').trim() || restoredCopyName(c),
@@ -692,7 +729,8 @@ export function restoreDialog() {
       'div',
       { class: 'seg', role: 'tablist', 'aria-label': t('v2.flows.restore.modeAria') },
       [
-        ['single', t('v2.flows.restore.modeSingle')],
+        // Replacing the open assessment needs one.
+        ...(store.activeId === null ? [] : [['single', t('v2.flows.restore.modeSingle')]]),
         ['copy', t('v2.flows.restore.modeCopy')],
       ].map(([id, label]) =>
         h(
@@ -754,10 +792,12 @@ export function restoreDialog() {
                   disabled: finished ? true : null,
                   onclick: async () => {
                     const r = await downloadRawBackup({ all: true });
-                    s.backupMsg = r.ok
-                      ? R('rawBackupStarted')
-                      : recoveryFailureText(r.reason || 'recovery-read-failed', lang());
-                    draw();
+                    if (!r.ok) return showBackup(s.backup, R('rawBackupFailed'), 'warn');
+                    return showBackup(
+                      s.backup,
+                      [R('rawBackupStarted'), rawBackupGaps(r)].filter(Boolean).join(' '),
+                      r.missing.length ? 'warn' : 'neutral',
+                    );
                   },
                 },
                 icon('download', 13),
@@ -765,7 +805,7 @@ export function restoreDialog() {
               ),
           null,
         ),
-        statusLine(s.backupMsg, s.backup === 'done' ? 'ok' : 'neutral'),
+        statusLine(s.backupMsg, s.backupTone),
       ),
     });
 
@@ -1000,7 +1040,9 @@ export function restoreDialog() {
           confirmText,
         ),
         single
-          ? null
+          ? finished
+            ? null
+            : workfileKeptNote()
           : h(
               'div',
               { class: 'field' },
@@ -1067,8 +1109,8 @@ export function restoreDialog() {
       body: applyBox,
     });
 
-    // Result: restart hint (single) or restored copy (portfolio); the card is always visible as the target state.
-    const lockCard = h(
+    // Result: the replaced or the restored assessment; the card is always visible as the target state.
+    const resultCard = h(
       'section',
       {
         class: `flow-result${finished ? ' on' : ''}`,
@@ -1077,8 +1119,8 @@ export function restoreDialog() {
       h(
         'div',
         { class: 'row-nw' },
-        icon(single ? 'lock' : 'check', 15),
-        h('h4', {}, single ? storagePortfolioText('restartLockTitle', {}, lang()) : R('open')),
+        icon('check', 15),
+        h('h4', {}, R('open')),
       ),
       finished
         ? h(
@@ -1088,9 +1130,7 @@ export function restoreDialog() {
               'p',
               {},
               single
-                ? s.result.ok
-                  ? R('standaloneRestart')
-                  : s.result.msg
+                ? t('v2.flows.restore.replacedDone', { name: sysName() })
                 : s.result.ok
                   ? R('restored')
                   : s.result.msg,
@@ -1099,60 +1139,26 @@ export function restoreDialog() {
               'p',
               { class: 'faint' },
               single
-                ? t('v2.flows.restore.replacedDone', { name: sysName() })
+                ? t('v2.flows.restore.replacedCheck')
                 : t('v2.flows.restore.copyDone', { name: s.copyName }),
             ),
-            single
-              ? h(
-                  'div',
-                  { class: 'row' },
-                  h(
-                    'button',
-                    {
-                      class: 'btn',
-                      type: 'button',
-                      onclick: () =>
-                        exportProjectFile().then((r) => {
-                          if (r.ok)
-                            toast(storagePortfolioText('restartLockExportDone', {}, lang()));
-                        }),
-                    },
-                    icon('download', 13),
-                    storagePortfolioText('restartLockExport', {}, lang()),
-                  ),
-                  h(
-                    'button',
-                    { class: 'btn pri', type: 'button', onclick: () => location.reload() },
-                    R('standaloneReload'),
-                  ),
-                )
-              : h(
-                  'div',
-                  { class: 'row' },
-                  h(
-                    'button',
-                    {
-                      class: 'btn pri',
-                      type: 'button',
-                      onclick: () => {
-                        if (s.newId) store.openAssessment(s.newId);
-                        closeDialogs();
-                        go('uebersicht');
-                      },
-                    },
-                    R('open'),
-                  ),
-                ),
-            single
-              ? h(
-                  'p',
-                  { class: 'faint' },
-                  R('standaloneFileReload'),
-                  s.result.ok
-                    ? null
-                    : ` ${storagePortfolioText('restartLockCode', {}, lang())}: recovery-write-unconfirmed`,
-                )
-              : null,
+            h(
+              'div',
+              { class: 'row' },
+              h(
+                'button',
+                {
+                  class: 'btn pri',
+                  type: 'button',
+                  onclick: () => {
+                    const opened = s.newId ? store.openAssessmentNow(s.newId) : { ok: true };
+                    void goWhenOpen(opened, 'uebersicht');
+                    closeDialogs();
+                  },
+                },
+                R('open'),
+              ),
+            ),
           )
         : h(
             'p',
@@ -1176,12 +1182,13 @@ export function restoreDialog() {
         s5,
         s6,
         s7,
-        lockCard,
+        resultCard,
       ),
     );
   }
   draw();
-  dialog({
+  if (file) void checkSource({ file });
+  return dialog({
     title: R('hubTitle'),
     sub: R('title'),
     wide: true,
@@ -1228,6 +1235,7 @@ const PREVIEW_KEYS = [
   'assessmentCount',
   'measureCount',
   'containedModules',
+  'oversight',
   'compatibility',
 ];
 const COMPAT_PILL = {
@@ -1255,6 +1263,7 @@ function previewValues(prepared) {
     assessmentCount: sum.assessmentCount,
     measureCount: sum.measureCount,
     containedModules: sum.containedModules,
+    oversight: oversightLine(prepared.restorePayload),
     compatibility: D(`projectFile.compatibilityStatus.${sum.status}`),
     notices: sum.notices,
     _status: sum.status,
@@ -1269,10 +1278,10 @@ function embeddedProfileProblem(profile, document) {
   if (profile === undefined) return null;
   const version = /^riskfant\.customization-profile\.v(\d+)$/.exec(profile?.schemaVersion || '')?.[1];
   if (Number(version) > 1) return { code: IMPORT_ERROR_CODES.FUTURE_VERSION, params: { version } };
-  const checked = verifyStoredCustomizationProfileSync(
-    profile,
-    customizationValidationIdentityContextForAutosave(document),
-  );
+  const checked = verifyStoredCustomizationProfileSync(profile, {
+    ...customizationValidationIdentityContextForAutosave(document),
+    allowUnknownThreats: true,
+  });
   if (checked.ok) return null;
   const unknownModel = checked.errors.every((e) => /riskConfiguration\.presetId$/.test(e.path || ''));
   return {
@@ -1281,7 +1290,7 @@ function embeddedProfileProblem(profile, document) {
 }
 
 /** Same classification as prepareProjectFileImport() in core/project-file-ui.js. */
-async function prepareFromText(text) {
+export async function prepareFromText(text) {
   const parsed = parseImportText(text, { maxBytes: RKF_PROJECT_FILE_MAX_BYTES });
   if (!parsed.ok) return parsed;
   const kind = detectAppFileKind(parsed.value);
@@ -1353,8 +1362,12 @@ async function prepareFromText(text) {
 /**
  * Commit with the shared import transaction (commitPreparedRkfProjectImport): capture the open document, apply the
  * restore payload as autosave document (replace or new assessment), roll back on failure.
+ * A new assessment is named after the file or `name`; `meta` marks where it comes from.
  */
-export async function commitProjectImport(prepared, { asNew = false } = {}) {
+export async function commitProjectImport(
+  prepared,
+  { asNew = false, name = '', meta = { imported: true } } = {},
+) {
   let newId = null;
   const res = await commitPreparedRkfProjectImport(prepared, {
     captureCurrentState: () => ({
@@ -1367,20 +1380,29 @@ export async function commitProjectImport(prepared, { asNew = false } = {}) {
       if (asNew) {
         newId = store.createAssessment({
           doc,
-          name: uniqueAssessmentName(docName(doc)),
+          name: uniqueAssessmentName(name || docName(doc)),
           open: true,
         });
-        setAssessmentMeta(newId, { imported: true, fresh: true });
+        setAssessmentMeta(newId, { ...meta, fresh: true });
         const created = await store.created(newId);
         if (!created.ok) {
           newId = null;
           return { ok: false, reason: created.reason || 'persistence-failed' };
         }
+        // Stored is not opened: a failed switch is tried once more, then the import is taken back.
+        const opened = await store.openAssessmentNow(newId);
+        if (!opened?.ok || store.activeId !== newId) return { ok: false, reason: 'open-failed' };
       } else {
         // Risk model and profile of the file first, then the document; it undoes itself on failure.
         const replaced = await replaceOpenAssessment(doc);
         if (!replaced.ok) return { ok: false, reason: replaced.reason };
         dropAssessmentMeta(store.activeId);
+        // The assessment now is what this project file holds.
+        store.setLastExport(store.activeId, {
+          at: prepared.file.exportedAt,
+          loadedAt: new Date().toISOString(),
+          version: doc.versioning.current,
+        });
       }
       // The import counts as done only once the document is stored.
       const saved = await store.flush();
@@ -1395,7 +1417,30 @@ export async function commitProjectImport(prepared, { asNew = false } = {}) {
   return { ...res, newId };
 }
 
-export function projectImportDialog({ asNew = false } = {}) {
+// The date of a list entry follows a save by some seconds, also after an export without any change.
+const SAVE_LAG_MS = 10_000;
+/**
+ * Notice when a project file holds another state of the open assessment that lacks later changes of it:
+ * it was exported before them, or they came after the last export of this browser. Otherwise null.
+ */
+function missesOwnChanges({ file }) {
+  const open = store.assessments().find((a) => a.active);
+  const uid = open?.doc.project?.assessmentUid;
+  if (!uid || file.project?.assessmentUid !== uid) return null;
+  const after = (a, b) => Date.parse(a) - Date.parse(b) > SAVE_LAG_MS;
+  const { updatedAt, lastExport: last } = open;
+  const unchanged = !last || !after(updatedAt, last.loadedAt || last.at);
+  const holdsAll = !after(updatedAt, file.exportedAt) || (last && !after(last.at, file.exportedAt));
+  if (unchanged && holdsAll) return null;
+  const day = (at) => fmtDate(at, { dateStyle: 'medium', timeStyle: 'short' });
+  return t('v2.flows.project.otherState', { changed: day(open.updatedAt), exported: day(file.exportedAt) });
+}
+
+/** `file`: a project file recognized before the dialog opened (start view); it is checked at once. */
+export function projectImportDialog({ asNew = false, file = null } = {}) {
+  const recognized = file;
+  // Without an open assessment there is none to replace or to back up first.
+  const open = store.activeId !== null;
   const s = {
     busy: false,
     file: '',
@@ -1403,9 +1448,10 @@ export function projectImportDialog({ asNew = false } = {}) {
     prepared: null,
     values: null,
     warnings: [],
-    backupFirst: true,
+    // From the start view the open assessment is empty: there is nothing to back up.
+    backupFirst: open && !(file && isEmptyAssessment(store.doc)),
     done: '',
-    target: asNew ? 'new' : 'replace',
+    target: asNew || !open ? 'new' : 'replace',
   };
   const root = h('div', { class: 'stack flow' });
   const showError = (msg) => {
@@ -1428,8 +1474,11 @@ export function projectImportDialog({ asNew = false } = {}) {
     s.done = '';
     s.prepared = out.prepared;
     s.values = previewValues(out.prepared);
+    const behind = missesOwnChanges(out.prepared);
+    if (behind) s.target = 'new';
     // Notices in the interface language; the English diagnostics of the contract stay internal.
     s.warnings = [
+      ...(behind ? [behind] : []),
       ...s.values.notices,
       ...(!out.prepared.restorePayload.threatCatalog && (store.doc.threatCatalog || store.doc.baseCatalog)
         ? [t('v2.shell.project.importUsesShippedCatalog')]
@@ -1448,7 +1497,8 @@ export function projectImportDialog({ asNew = false } = {}) {
         s.busy = false;
         return showError(aiHint);
       }
-      if (!fileLooksLikeRkfProject(file)) {
+      // A file that was recognized by its content before needs no name of its own.
+      if (file !== recognized && !fileLooksLikeRkfProject(file)) {
         s.busy = false;
         return showError(D('projectFile.invalidFilename'));
       }
@@ -1473,7 +1523,20 @@ export function projectImportDialog({ asNew = false } = {}) {
       showError(D('projectFile.invalidFile'));
     }
   }
-  async function runImport() {
+  // One import at a time: a second click while the first one still runs would import the file again.
+  async function runImport(e) {
+    if (s.running) return;
+    s.running = true;
+    const button = e.currentTarget;
+    button.disabled = true;
+    try {
+      await importFile();
+    } finally {
+      s.running = false;
+      button.disabled = false;
+    }
+  }
+  async function importFile() {
     const asNewNow = s.target === 'new';
 
     let backupName = '';
@@ -1595,7 +1658,7 @@ export function projectImportDialog({ asNew = false } = {}) {
                 s.values ? t('v2.flows.project.noWarnings') : t('v2.flows.project.warningsLater'),
               ),
         ),
-      h(
+      open && h(
         'div',
         { class: 'seg', role: 'radiogroup', 'aria-label': t('v2.flows.project.targetAria') },
         [
@@ -1619,7 +1682,7 @@ export function projectImportDialog({ asNew = false } = {}) {
           ),
         ),
       ),
-      h(
+      open && h(
         'label',
         { class: 'check' },
         h('input', {
@@ -1632,6 +1695,7 @@ export function projectImportDialog({ asNew = false } = {}) {
         }),
         D('projectFile.backupCurrentFirst'),
       ),
+      s.target === 'replace' ? workfileKeptNote() : null,
       s.done ? statusLine(s.done, s.doneKind) : null,
       h(
         'div',
@@ -1664,7 +1728,8 @@ export function projectImportDialog({ asNew = false } = {}) {
     );
   }
   draw();
-  dialog({
+  if (file) void onFile(file);
+  return dialog({
     title: D('projectFile.importButton'),
     sub: t('v2.flows.project.dialogSub', { mb: RKF_PROJECT_FILE_MAX_BYTES / 1048576 }),
     wide: true,
@@ -1679,7 +1744,11 @@ export async function readCombinedText(text) {
   if (text.length > COMBINED_ASSESSMENT_IMPORT_MAX_BYTES)
     return {
       ok: false,
-      msg: importErrorMessage(IMPORT_ERROR_CODES.TOO_LARGE, { maxMb: '20' }, tr),
+      msg: importErrorMessage(
+        IMPORT_ERROR_CODES.TOO_LARGE,
+        { maxMb: COMBINED_ASSESSMENT_IMPORT_MAX_MB },
+        tr,
+      ),
     };
   let value;
   try {
@@ -1703,11 +1772,13 @@ export async function readCombinedText(text) {
     value,
     doc,
     issues: repairImportedValues(doc, value.measures?.items),
+    omitted: omittedStateParts(value),
     warnings: v.warnings || [],
   };
 }
 
-export function combinedImportDialog() {
+/** `file`: a full export recognized before the dialog opened (start view); it is checked at once. */
+export function combinedImportDialog({ file = null } = {}) {
   const err = h('div', {});
   const pick = async (name, text) => {
     fill(err);
@@ -1724,9 +1795,13 @@ export function combinedImportDialog() {
       incomingVersion: out.doc.versioning?.current,
       doc: out.doc,
       issues: out.issues,
+      // From the start view the open assessment is empty: there is nothing to back up.
+      nothingToKeep: Boolean(file) && isEmptyAssessment(store.doc),
+      omitted: out.omitted,
     });
   };
-  dialog({
+  const read = async (chosen) => pick(chosen.name, await chosen.text().catch(() => ''));
+  const dlg = dialog({
     title: t('v2.flows.combined.title'),
     actions: [{ label: D('importReplace.cancel') }],
     body: h(
@@ -1740,10 +1815,10 @@ export function combinedImportDialog() {
           id: 'cj-in',
           class: 'sr-only',
           accept: '.json,application/json',
-          onchange: async (e) => {
+          onchange: (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) pick(f.name, await f.text().catch(() => ''));
+            if (f) void read(f);
           },
         }),
         icon('upload', 22),
@@ -1754,6 +1829,8 @@ export function combinedImportDialog() {
       h('p', { class: 'muted' }, t('v2.flows.combined.note')),
     ),
   });
+  if (file) void read(file);
+  return dlg;
 }
 
 /** Risk model and customization profile a document of a full export was rated with. */
@@ -1768,18 +1845,27 @@ async function installDocModel(doc) {
   await prepareCombinedAssessmentCustomization(combinedState(doc));
 }
 
+/** Replaces the open assessment with an imported document. Its working file keeps the former content. */
+const replaceOpenAssessment = (doc, options) =>
+  replaceContent(store.activeId, () => putInOpenAssessment(doc, options)).then((r) =>
+    r.reason === 'working-file-link' ? { ...r, msg: D('toast.analysisImportNotSaved') } : r,
+  );
 /**
- * Replaces the open assessment with an imported document: its risk model first, then the document,
- * then the confirmed save. Any failure brings the previous assessment back.
+ * Puts a document into the open assessment: its risk model first, then the document, then the confirmed
+ * save. Any failure brings the previous assessment back. The link to the working file stays, as a newer
+ * state of this file needs it. `isUnchanged` is asked right before: the assessment is replaced only while
+ * nothing was entered, so input is never dropped. `profile`: customization profile that is stored next to
+ * the document instead of in it. `note(cells)` is awaited before with the cells the assessment will
+ * consist of.
  */
-async function replaceOpenAssessment(doc, { name } = {}) {
+async function putInOpenAssessment(doc, { name, isUnchanged = () => true, profile, note } = {}) {
   const previous = {
     doc: clone(store.doc),
     name: store.assessments().find((a) => a.active)?.name,
     profile: globalThis.__rkfCustomizationRuntime?.getProfileSnapshot?.() || null,
   };
   try {
-    await installDocModel(doc);
+    await installDocModel(profile ? { ...doc, customizationProfile: profile } : doc);
   } catch (err) {
     console.warn('[ui-v2] risk model of the import not installed:', err);
     // A refused commit is a storage problem, not a foreign risk model.
@@ -1790,9 +1876,13 @@ async function replaceOpenAssessment(doc, { name } = {}) {
       msg: importErrorMessage(IMPORT_ERROR_CODES.INCOMPATIBLE_MODEL, {}, tr, { routeHint: false }),
     };
   }
-  store.replaceDoc(doc, { name });
-  const saved = await store.flush();
-  if (saved?.ok !== false) return { ok: true };
+  await note?.(Object.fromEntries(cellsOf(doc).map((c) => [c.key, c.value])));
+  const unchanged = isUnchanged();
+  if (unchanged) {
+    store.replaceDoc(doc, { name });
+    const saved = await store.flush();
+    if (saved?.ok !== false) return { ok: true };
+  }
   try {
     await globalThis.__rkfCustomizationRuntime?.prepareCombinedImport?.(previous.profile, {
       snapshot: { [AUTOSAVE_KEY]: JSON.stringify(previous.doc) },
@@ -1800,8 +1890,23 @@ async function replaceOpenAssessment(doc, { name } = {}) {
   } catch (err) {
     console.warn('[ui-v2] risk model of the previous assessment not installed:', err);
   }
+  if (!unchanged) return { ok: false, reason: 'input' };
   store.replaceDoc(previous.doc, { name: previous.name });
   return { ok: false, reason: 'save', msg: D('toast.analysisImportNotSaved') };
+}
+
+/** The open assessment takes a newer state of its working file, after a restore point. */
+async function adoptWorkfile(id, { doc, ...rest }) {
+  if (id !== store.activeId) return { ok: false, reason: 'not-open' };
+  const pinned = await checkpointWorkingDocument({ reason: 'working-file' });
+  if (pinned?.ok === false) return pinned;
+  const r = await putInOpenAssessment(doc, rest);
+  if (r.ok)
+    toast(t('v2.flows.wf.adopted', { f: workfileLink(id)?.fileName || '' }), {
+      saved: true,
+      ms: 8000,
+    });
+  return r;
 }
 
 /** Figures of the replace dialog: decided threats and measures before and after the import. */
@@ -1834,7 +1939,37 @@ function valueIssues(issues) {
   );
 }
 
-function replaceDialog({ fileName, exportedAt, incomingName, incomingVersion, doc, issues }) {
+/** Notice about what a shortened state file (evidence package) leaves out. */
+function omittedNotice(parts) {
+  if (!parts?.length) return null;
+  return h(
+    'div',
+    { class: 'callout warn', role: 'alert' },
+    icon('warn', 14),
+    h(
+      'div',
+      { class: 'stack-s' },
+      h('b', {}, t('v2.flows.combined.omittedTitle')),
+      h(
+        'ul',
+        { class: 'flow-warn' },
+        parts.map((part) => h('li', {}, t(`v2.flows.combined.omitted.${part}`))),
+      ),
+      h('p', {}, t('v2.flows.combined.omittedHint')),
+    ),
+  );
+}
+
+function replaceDialog({
+  fileName,
+  exportedAt,
+  incomingName,
+  incomingVersion,
+  doc,
+  issues,
+  omitted,
+  nothingToKeep = false,
+}) {
   const cur = store.doc;
   const row = (label, a, b) =>
     h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, a), h('td', {}, b));
@@ -1851,6 +1986,7 @@ function replaceDialog({ fileName, exportedAt, incomingName, incomingVersion, do
       return;
     }
     dropAssessmentMeta(store.activeId);
+    store.setLastExport(store.activeId, null);
     toast(D('toast.analysisImported'), { saved: true, kind: 'success' });
   };
   dialog({
@@ -1894,16 +2030,26 @@ function replaceDialog({ fileName, exportedAt, incomingName, incomingVersion, do
             row(D('importReplace.fileName'), emptyText('value'), fileName),
             row(t('v2.flows.combined.decided'), decidedCount(cur), decidedCount(doc)),
             row(t('v2.flows.combined.measures'), measureCount(cur), measureCount(doc)),
+            row(D('projectFile.oversight'), oversightLine(cur), oversightLine(doc)),
           ),
         ),
       ),
+      omittedNotice(omitted),
       valueIssues(issues),
-      h('p', { class: 'muted' }, D('importReplace.recoveryCheckpoint')),
+      nothingToKeep
+        ? null
+        : h('p', { class: 'muted' }, D('importReplace.recoveryCheckpoint')),
+      workfileKeptNote(),
     ),
     actions: [
       { label: D('importReplace.cancel'), run: () => toast(D('importReplace.cancelled')) },
-      { label: D('importReplace.replace'), danger: true, run: doReplace },
       {
+        label: D('importReplace.replace'),
+        danger: !nothingToKeep,
+        primary: nothingToKeep,
+        run: doReplace,
+      },
+      !nothingToKeep && {
         label: D('importReplace.backupAndImport'),
         primary: true,
         run: () => {
@@ -1919,7 +2065,7 @@ function replaceDialog({ fileName, exportedAt, incomingName, incomingVersion, do
           doReplace();
         },
       },
-    ],
+    ].filter(Boolean),
   });
 }
 
@@ -2032,8 +2178,34 @@ const PKG_MODULES = [
   },
 ];
 
+/** Modules of a package in the order of the dialogs: [{ id, label }]. */
+export const packageModules = () => PKG_MODULES.map(({ id, label }) => ({ id, label }));
+
+/** Decisions, evidence, release and reviews a file brings, in one line. */
+export function oversightLine(doc) {
+  const o = normalizeOversight(doc?.oversight);
+  const count = (key, n) => (n ? t(`v2.flows.oversight.${key}`, { n }) : null);
+  const { release } = o;
+  return (
+    [
+      count('decisions', Object.keys(o.decisions).length),
+      count('evidence', Object.values(o.evidence).flat().length),
+      release
+        ? t('v2.flows.oversight.release', {
+            release: t(`v2.freigabe.release.${release.type}`),
+            by: release.decidedBy,
+            date: fmtDate(release.decidedAt),
+          })
+        : null,
+      count('reviews', o.reviewHistory.length + (o.review ? 1 : 0)),
+    ]
+      .filter(Boolean)
+      .join('; ') || t('v2.flows.oversight.none')
+  );
+}
+
 /** Export of a package or vault for an assessment (default: the open one). */
-export async function exportPackage({
+async function exportPackage({
   id = store.activeId,
   modules = null,
   vault = false,
@@ -2050,11 +2222,13 @@ export async function exportPackage({
     registerNotes,
   });
   if (!r.ok) console.warn('[ui-v2] Paket nicht erzeugt:', r.reason);
-  return r.ok ? r : { ok: false, msg: PKG.failed };
+  if (r.ok) return r;
+  const msg = r.reason === 'size-limit' ? fileTooLargeText(r.details, lang()) : PKG.failed;
+  return { ok: false, msg };
 }
 
-/** Choice of both package dialogs: internal notes of the measures register in the file or not. */
-export function registerNotesOption({ checked, disabled = false, onchange }) {
+/** Choice of the package dialog: internal notes of the measures register in the file or not. */
+function registerNotesOption({ checked, disabled = false, onchange }) {
   return h(
     'label',
     { class: 'check' },
@@ -2326,6 +2500,7 @@ const WF = {
   saved: t('v2.flows.wf.saved'),
   access: t('v2.flows.wf.access'),
   failed: t('v2.flows.wf.failed'),
+  changed: t('v2.flows.wf.changed'),
   choose: t('v2.flows.wf.choose'),
   newVault: t('v2.flows.wf.newVault'),
   saveTitle: t('v2.flows.wf.saveTitle'),
@@ -2352,7 +2527,10 @@ export const hasFileAccess = () =>
   typeof window.showSaveFilePicker === 'function' &&
   typeof window.showOpenFilePicker === 'function';
 
+const WF_SLOW = 20_000; // a write that takes longer is shown (network drive, cloud folder)
 // Links: assessment id → { handle, vault, keyId, publicKey, fileName, state, savedAt }. Handles persist in IndexedDB.
+// `state` changed: the file holds a state from elsewhere (`found`), nothing is written until the user decides.
+// `state` tooLarge: the import could not read the file again (`limit`), so it keeps its last state.
 const WF_LINKS = new Map();
 const wfListeners = new Set();
 const wfNotify = () => {
@@ -2387,28 +2565,36 @@ async function loadLinks() {
   for (const { projectId, record } of await m.listWorkspaceHandles().catch(() => [])) {
     if (!ids.has(projectId) || !record?.handle) continue;
     seen.add(projectId);
+    // The same link keeps a running write and an open question; a new one starts afresh.
     const known = WF_LINKS.get(projectId);
-    if (known?.record === record || (known && known.handle === record.handle)) continue;
+    const link = known?.record.linkedAt === record.linkedAt ? known : {};
     let perm = 'prompt';
     try {
       perm = (await record.handle.queryPermission?.({ mode: 'readwrite' })) || 'prompt';
     } catch {
       /* ignore */
     }
-    WF_LINKS.set(projectId, {
+    Object.assign(link, {
       handle: record.handle,
       vault: record.vault ?? record.kind === m.ENCRYPTED_HANDLE_KIND,
       keyId: record.keyId || null,
       publicKey: record.publicKey || null,
       fileName: record.fileName || record.handle.name,
-      state: perm === 'granted' ? 'linked' : 'access',
+      state: perm !== 'granted' ? 'access' : link.state === 'access' ? 'linked' : link.state || 'linked',
       // The shared link record (kind, private key of a vault): continuous writing uses it as is.
       record,
     });
+    WF_LINKS.set(projectId, link);
   }
   // Links the shared modules removed (data deletion, rollback) disappear here as well.
   for (const id of [...WF_LINKS.keys()]) if (!seen.has(id)) WF_LINKS.delete(id);
   wfNotify();
+  checkWorkfile();
+}
+/** Look at once for a newer state of the open assessment's file, before the next input. */
+function checkWorkfile() {
+  const w = WF_LINKS.get(store.activeId);
+  if (w && w.state !== 'access' && !w.pending) void writeWorkfile(store.activeId, { quiet: true });
 }
 
 export async function detachWorkfile(id) {
@@ -2417,14 +2603,30 @@ export async function detachWorkfile(id) {
   await forgetLink(id);
   wfNotify();
 }
-export async function writeWorkfile(id) {
+/**
+ * Bring the file into step with the assessment: 'saved', 'adopted' (a newer state of the file was taken
+ * over) or false. `replace`: checksum of the unknown state the user decided to replace.
+ */
+export function writeWorkfile(id, options) {
   const w = WF_LINKS.get(id);
+  const attempt = writeOnce(id, w, options);
+  if (w) w.running = Promise.all([w.running, attempt]).then(() => {});
+  return attempt;
+}
+async function writeOnce(id, w, { quiet = false, replace } = {}) {
   const item = store.assessments().find((a) => a.id === id);
   if (!w || !item) return false;
   clearTimeout(w.timer);
   w.pending = false;
+  const before = w.state;
   w.state = 'saving';
-  wfNotify();
+  if (!quiet) wfNotify();
+  let result = false;
+  let written = null;
+  const slow = setTimeout(() => {
+    w.slow = true;
+    wfNotify();
+  }, WF_SLOW);
   try {
     const perm = (await w.handle.queryPermission?.({ mode: 'readwrite' })) || 'granted';
     if (perm !== 'granted') {
@@ -2434,19 +2636,120 @@ export async function writeWorkfile(id) {
     }
     // The shared module writes the package (or the vault with the stored key) and checks it.
     w.rev = store.revision;
-    const r = await (await releaseFiles()).writeWorkingFile(id, w.record);
-    if (!r?.ok)
-      throw Object.assign(new Error(r?.reason || 'write-failed'), { name: 'WriteFailed' });
-    w.state = 'saved';
-    w.savedAt = r.savedAt || new Date().toISOString();
+    const r = await (await releaseFiles()).writeWorkingFile(id, w.record, { replace });
+    written = r?.state;
+    if (r?.changed) {
+      w.state = 'changed';
+      w.found = { hash: r.hash, exportedAt: r.exportedAt };
+    } else if (r?.ok) {
+      w.state = 'saved';
+      if (r.savedAt) w.savedAt = r.savedAt;
+      result = r.adopted ? 'adopted' : 'saved';
+    } else if (r?.reason === 'size-limit') {
+      w.state = 'tooLarge';
+      w.limit = r.details;
+    } else throw Object.assign(new Error(r?.reason || 'write-failed'), { name: 'WriteFailed' });
   } catch (err) {
     console.warn('[ui-v2] Arbeitsdatei nicht geschrieben:', err);
     w.state =
       err?.name === 'NotAllowedError' || err?.name === 'SecurityError' ? 'access' : 'failed';
+  } finally {
+    clearTimeout(slow);
   }
-  wfNotify();
-  return w.state === 'saved';
+  await keepFileStates(id, w, written);
+  if (!quiet || w.slow || w.state !== before) {
+    w.slow = false;
+    wfNotify();
+  }
+  return result;
 }
+/**
+ * The link notes which state its file holds. A link that is taken back later needs the last one, or the
+ * own file would count as changed elsewhere. `written`: state of a write the link did not outlast.
+ */
+async function keepFileStates(id, w, written) {
+  const stored = await (await appHandles()).readWorkspaceHandle(id).catch(() => null);
+  if (stored && stored.linkedAt === w.record.linkedAt) w.record = stored;
+  else if (written) w.record = { ...w.record, states: [written] };
+}
+/**
+ * Runs `change` ({ ok }), which puts another content into the assessment. The linked working file keeps the
+ * content it holds: a write that is due or running finishes, then the link ends before the change begins.
+ * It comes back when the change fails.
+ */
+export async function replaceContent(id, change) {
+  const w = WF_LINKS.get(id);
+  if (w?.pending) await writeWorkfile(id);
+  await w?.running;
+  try {
+    await detachWorkfile(id);
+  } catch (error) {
+    // Without a link nothing can reach a file. With one, nothing is replaced while it may come back.
+    if (w) {
+      WF_LINKS.set(id, w);
+      wfNotify();
+      return { ok: false, reason: 'working-file-link', error };
+    }
+  }
+  const result = await change();
+  if (w && result?.ok === false) await relinkWorkfile(id, w);
+  return result;
+}
+/** Takes a link back that was removed for a step which failed or was undone. */
+export async function relinkWorkfile(id, w) {
+  const record = { ...w.record, projectId: id };
+  WF_LINKS.set(id, { ...w, record, pending: false });
+  wfNotify();
+  try {
+    await (await appHandles()).putWorkspaceHandle(id, record);
+  } catch (error) {
+    console.warn('[ui-v2] Arbeitsdatei nicht wieder verknüpft:', error);
+  }
+  // The write that was due when the link was removed.
+  if (w.pending) void writeWorkfile(id);
+}
+/** What a dialog says about the working file before the content of the assessment is replaced. */
+export function workfileKeptNote(id = store.activeId) {
+  const w = workfileLink(id);
+  return w ? statusLine(t('v2.flows.wf.kept', { f: w.fileName })) : null;
+}
+/** The two ways out of a file with an unknown state. */
+function changedFileActions(id) {
+  const w = WF_LINKS.get(id);
+  const openFile = async () => {
+    const r = await (await releaseFiles()).openChangedWorkingFile(id, w.record);
+    if (!r?.ok) return;
+    closeDialogs();
+    go('uebersicht');
+  };
+  const replaceFile = () =>
+    dialog({
+      title: t('v2.flows.wf.replaceTitle'),
+      body: h('p', {}, t('v2.flows.wf.replaceBody', { f: w.fileName })),
+      actions: [
+        { label: t('v2.flows.common.cancel') },
+        {
+          label: t('v2.flows.wf.replaceFile'),
+          primary: true,
+          run: async () => {
+            if ((await writeWorkfile(id, { replace: w.found.hash })) === 'saved')
+              toast(fmt(WF.saved, { f: w.fileName }), { kind: 'success' });
+          },
+        },
+      ],
+    });
+  return [
+    h('button', { class: 'btn s pri', type: 'button', onclick: openFile }, t('v2.flows.wf.openFound')),
+    h('button', { class: 'btn s', type: 'button', onclick: replaceFile }, t('v2.flows.wf.replaceFile')),
+  ];
+}
+const changedFileText = (w) =>
+  t(w.found.exportedAt ? 'v2.flows.wf.changedBody' : 'v2.flows.wf.changedBodyUndated', {
+    f: w.fileName,
+    d: fmtDate(w.found.exportedAt, { dateStyle: 'medium', timeStyle: 'short' }),
+  });
+/** Why the file keeps its last state, '' while it is small enough. */
+const fileTooLarge = (w) => (w?.state === 'tooLarge' ? fileTooLargeText(w.limit, lang()) : '');
 export async function renewWorkfileAccess(id) {
   const w = WF_LINKS.get(id);
   if (!w) return false;
@@ -2467,10 +2770,11 @@ export async function renewWorkfileAccess(id) {
 }
 // Continuous saving: ~1.8 s after the last change of the open assessment.
 store.subscribe((e) => {
+  if (e.type === 'dataset') setTimeout(checkWorkfile);
   if (e.type !== 'doc' && e.type !== 'save' && e.type !== 'workspace') return;
   const id = store.activeId;
   const w = WF_LINKS.get(id);
-  if (!w || w.state === 'access') return;
+  if (!w || w.state === 'access' || w.state === 'changed') return;
   // A save event without a new confirmed revision (for example the save barrier of a write itself)
   // is no change of the assessment.
   if (e.type === 'save' && w.rev !== undefined && w.rev === store.revision) return;
@@ -2485,9 +2789,17 @@ if (typeof window !== 'undefined') {
       e.returnValue = '';
     }
   });
+  // Back in this window, the file may have been continued on another device. An open dialog holds input
+  // for the state on screen, so that state stays.
+  window.addEventListener('focus', () => {
+    if (!document.querySelector('dialog[open]')) checkWorkfile();
+  });
   setTimeout(() => {
-    loadLinks();
-    releaseFiles().then((m) => m.onWorkingFileLinksChanged(() => loadLinks()));
+    releaseFiles().then((m) => {
+      m.onWorkingFileLinksChanged(() => loadLinks());
+      m.onWorkingFileAdoption(adoptWorkfile);
+      loadLinks();
+    });
   }, 0);
 }
 
@@ -2580,6 +2892,8 @@ export function workfileSection() {
       saved: fmt(WF.saved, { f }),
       access: fmt(WF.access, { f }),
       failed: fmt(WF.failed, { f }),
+      tooLarge: t('v2.flows.wf.tooLarge', { f }),
+      changed: fmt(WF.changed, { f }),
     }[state];
     const dot = {
       unlinked: 'off',
@@ -2588,6 +2902,8 @@ export function workfileSection() {
       saved: '',
       access: 'error',
       failed: 'error',
+      tooLarge: 'error',
+      changed: 'error',
     }[state];
     const linked = state !== 'unlinked';
     fill(
@@ -2609,7 +2925,7 @@ export function workfileSection() {
             ? h('span', { class: 'faint' }, `, ${fmtDate(w.savedAt, { timeStyle: 'medium' })}`)
             : null,
         ),
-        linked && w
+        linked && w && state !== 'changed'
           ? h(
               'button',
               {
@@ -2642,8 +2958,14 @@ export function workfileSection() {
       h(
         'p',
         { class: 'faint' },
-        t('v2.flows.wf.autosaveHint', { seconds: (WF_DELAY / 1000).toLocaleString(locale()) }),
+        state === 'changed'
+          ? changedFileText(w)
+          : fileTooLarge(w) ||
+              t('v2.flows.wf.autosaveHint', {
+                seconds: (WF_DELAY / 1000).toLocaleString(locale()),
+              }),
       ),
+      state === 'changed' ? h('div', { class: 'row' }, changedFileActions(id)) : null,
       w
         ? h(
             'div',
@@ -2879,6 +3201,8 @@ let reminderScope = null;
 let backedUpRevision = 0;
 export function backupReminder(onChange) {
   const wrap = h('div', { class: 'stack-s' });
+  // Result of a full backup that does not hold every assessment; it stays visible.
+  let incompleteBackup = '';
   if (!reminderScope)
     import('../../core/persistence/full-backup.js')
       .then((m) => m.ownReminderScopeKey())
@@ -2895,7 +3219,7 @@ export function backupReminder(onChange) {
     const changed = last && (state.dirtySince !== null || store.revision > backedUpRevision);
     // A fresh workspace without any entry has nothing to back up; the recommendation starts
     // with the first work entered (portfolio-status.js hasEnteredWork).
-    const pristine = !last && store.assessments().every((a) => !hasEnteredWork(a.doc));
+    const pristine = !last && nothingEntered(store.assessments());
     const due = (!last || changed) && !reminderLaterAt && !pristine;
     // One notice with its button: "no project file yet" stands as a value in the list above, not as
     // a second warning box.
@@ -2932,6 +3256,7 @@ export function backupReminder(onChange) {
                       file: m.lastFullBackupFile ? `, ${m.lastFullBackupFile}` : '',
                     }),
           ),
+          incompleteBackup ? h('span', {}, incompleteBackup) : null,
           h(
             'div',
             { class: 'row' },
@@ -2943,13 +3268,11 @@ export function backupReminder(onChange) {
                 onclick: async () => {
                   const r = await downloadFullBackup();
                   reminderLaterAt = null;
+                  incompleteBackup = r.ok && !r.complete ? r.message : '';
                   draw();
                   onChange?.();
-                  if (r.ok)
-                    toast(formatSafeguardCopy(SG.fullBackupStarted, { filename: r.filename }), {
-                      kind: 'success',
-                      ms: 6000,
-                    });
+                  if (incompleteBackup) return;
+                  if (r.ok) toast(r.message, { kind: 'success', ms: 6000 });
                   else toast(SG.fullBackupFailed, { kind: 'error' });
                 },
               },
@@ -3052,9 +3375,11 @@ function syncWorkfileBanner() {
   const cur = document.querySelector('.save-banner[data-workfile]');
   const id = store.activeId;
   const w = workfileLink(id);
-  const key = w && ['access', 'failed'].includes(w.state) ? `${id}:${w.state}` : '';
+  const kind = w?.slow ? 'slow' : w?.state;
+  const shown = ['access', 'failed', 'tooLarge', 'changed', 'slow'].includes(kind);
+  const key = shown ? `${id}:${kind}` : '';
   // A running attempt keeps the notice until its result is known.
-  if (cur && w?.state === 'saving' && cur.dataset.workfile.startsWith(`${id}:`)) return;
+  if (cur && !key && w?.state === 'saving' && cur.dataset.workfile.startsWith(`${id}:`)) return;
   if (cur?.dataset.workfile === key) return;
   cur?.remove();
   if (!key || !host) return;
@@ -3065,23 +3390,39 @@ function syncWorkfileBanner() {
     h(
       'span',
       { class: 'grow' },
-      h('b', {}, t('v2.flows.wf.staleTitle'), ' '),
-      t(w.state === 'access' ? 'v2.flows.wf.staleAccess' : 'v2.flows.wf.staleFailed', {
-        f: w.fileName,
-      }),
+      h('b', {}, t(kind === 'changed' ? 'v2.flows.wf.changedTitle' : 'v2.flows.wf.staleTitle'), ' '),
+      kind === 'changed'
+        ? changedFileText(w)
+        : fileTooLarge(w) ||
+          t(
+            {
+              access: 'v2.flows.wf.staleAccess',
+              failed: 'v2.flows.wf.staleFailed',
+              slow: 'v2.flows.wf.staleSlow',
+            }[kind],
+            { f: w.fileName },
+          ),
     ),
-    h(
-      'button',
-      {
-        class: 'btn s pri',
-        type: 'button',
-        onclick: async () => {
-          if (await renewWorkfileAccess(id))
-            toast(fmt(WF.saved, { f: w.fileName }), { kind: 'success' });
-        },
-      },
-      WF.renew,
-    ),
+    kind === 'tooLarge'
+      ? h('button', { class: 'btn s pri', type: 'button', onclick: backUpNow }, SG.reminderAction)
+      : null,
+    kind === 'changed'
+      ? changedFileActions(id)
+      : kind === 'slow' || kind === 'tooLarge'
+        ? null
+        : h(
+            'button',
+            {
+              class: 'btn s pri',
+              type: 'button',
+              onclick: async () => {
+                // A newer state that was taken over has its own message.
+                if ((await renewWorkfileAccess(id)) === 'saved')
+                  toast(fmt(WF.saved, { f: w.fileName }), { kind: 'success' });
+              },
+            },
+            WF.renew,
+          ),
   );
   host.prepend(b);
 }

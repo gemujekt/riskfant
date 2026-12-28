@@ -163,6 +163,18 @@ test('--max-score accepts digits only', () => {
   assert.notEqual(runCli(['assess', EN_EXAMPLE, '--max-score', '12']).code, 2);
 });
 
+test('--unassessed and --fail-on refuse an empty value, as from a variable that is not set', () => {
+  for (const [option, message] of [
+    ['--unassessed', /--unassessed must be fail, warn or ignore/],
+    ['--fail-on', /--fail-on must be low, medium, high, critical or none/],
+  ]) {
+    const r = runCli(['assess', EN_EXAMPLE, option, '']);
+    assert.equal(r.code, 2, `${option} "": exit ${r.code}`);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, message);
+  }
+});
+
 test('recommend without --profile is a usage error with a hint', () => {
   for (const args of [['recommend'], ['recommend', '--profile', '']]) {
     const r = runCli(args);

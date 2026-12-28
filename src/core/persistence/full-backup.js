@@ -53,9 +53,20 @@ export const FULL_BACKUP_USER_ACTION = Object.freeze({
 
 let registeredProvider = null;
 
+// An interface shell may count its own confirmed saves. The backup and the
+// reminder (storage-safeguard.js) read the same counter, so a revision noted
+// by one can be compared by the other.
+let revisionSource = null;
+export function registerWorkingRevisionSource(source) {
+  revisionSource = typeof source === 'function' ? source : null;
+  return Boolean(revisionSource);
+}
+export const registeredWorkingRevisionSource = () => revisionSource;
+
 /**
  * `provider({ cutover, cutoverPending })` resolves to
- * `{ ok, filename?, partial?, omitted?, reason? }` after offering a download.
+ * `{ ok, filename?, fileCount?, partial?, omitted?, assessmentCount?,
+ * restorableCount?, notRestorable?, reason? }` after offering the download.
  * The provider exports the repository and is called only when the repository
  * is the copy to save: marker confirmed, or marker prepared with a published
  * repository (boot inspection). A result under a prepared marker is marked
@@ -135,6 +146,7 @@ async function repositoryBackup() {
     filename,
     partial: result.partial === true,
     omitted: Number(result.omitted) || 0,
+    missing: result.missing || [],
     // The export reads the repository; unsaved input is not in it.
     savedStateOnly: true,
   };
@@ -158,7 +170,7 @@ async function flushOpenAssessment() {
   }
 }
 
-/** Working revision of the open analysis (null when not readable). */
+/** Working revision of the open assessment (null when not readable). */
 async function readWorkingRevision() {
   try {
     // The overview has no editable assessment. Settling the repository can
@@ -167,18 +179,31 @@ async function readWorkingRevision() {
     // still compares every document revision and registry row.
     const { getActiveProjectId } = await import('../../portfolio/projects-store.js');
     if (!getActiveProjectId()) return null;
-    const { getAnalysisWorkingRevision } = await import('../analysis-working-revision.js');
-    const revision = getAnalysisWorkingRevision();
+    const read =
+      revisionSource ||
+      (await import('../analysis-working-revision.js')).getAnalysisWorkingRevision;
+    const revision = read();
     return Number.isSafeInteger(revision) ? revision : null;
   } catch {
     return null;
   }
 }
 
+/** Can every assessment be restored from the file(s) of a full backup result? */
+export function holdsEveryAssessment(result) {
+  return (
+    result?.ok === true &&
+    result.partial !== true &&
+    !(Number(result.omitted) > 0) &&
+    !(Number(result.restorableCount) < Number(result.assessmentCount))
+  );
+}
+
 /**
  * Does a full backup result stand for a complete, current copy outside the
  * browser? Only then the reminder cycle restarts.
- *   - partial / omitted records: entries are missing from the file;
+ *   - partial / omitted records, assessments that cannot be restored: entries
+ *     are missing from the file (holdsEveryAssessment);
  *   - savedStateOnly while saving fails or the flush failed: unsaved input is
  *     not in the file;
  *   - changedDuringBackup: an edit arrived while the file was built;
@@ -189,8 +214,7 @@ async function readWorkingRevision() {
  *   - an emergency file: counted after the user's confirmation, not here.
  */
 export function countsAsCompleteBackup(result, { failureActive = false } = {}) {
-  if (result?.ok !== true) return false;
-  if (result.partial === true || Number(result.omitted) > 0) return false;
+  if (!holdsEveryAssessment(result)) return false;
   if (result.kind === FULL_BACKUP_KIND.EMERGENCY || result.awaitingConfirmation === true)
     return false;
   if (result.savedStateOnly === true && failureActive) return false;

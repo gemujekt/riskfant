@@ -23,7 +23,7 @@ import { migrateGdprAnswers } from '../../../core/dsgvo-state.js';
 import { gdprCompletionChange, isGdprFingerprint } from '../../../core/gdpr-completion.js';
 import { actionI18nKey } from '../../../data/dsgvo/actions.js';
 import { visibleGdprAnswers } from '../../../data/dsgvo/visible-answers.js';
-import { flagAppliesToRole } from '../../../data/dsgvo/duty-roles.js';
+import { GDPR_GAP_DUTIES, flagAppliesToRole } from '../../../data/dsgvo/duty-roles.js';
 import { offeredOptions } from '../../../data/dsgvo/questions.js';
 import {
   deriveGdprFindings,
@@ -31,6 +31,7 @@ import {
   gdprDsfaInPlaceExplanation,
   gdprRiskNoteKeys,
   GDPR_CHECKPOINT_LABEL_KEYS,
+  DSFA_CONTENT_IDS,
 } from '../../../export/gdpr-findings.js';
 import { MUSS_LISTE, mussListeQuestionId } from '../../../data/dsgvo/muss-liste.js';
 import {
@@ -50,6 +51,7 @@ import {
 import { buildGdprCrosswalkModel } from '../../../steps/gdpr-crosswalk-panel.js';
 import { aiActSide, obligationIdsOf } from './crosswalk-ai.js';
 import { openQuestionOfStoredCheck } from '../../../core/eu-ai-act-questionnaire-revision.js';
+import { isSectionBOnly } from '../../../data/eu-ai-act/high-risk-start.js';
 import { resolveFriaApplicabilityFromSlice } from '../../../data/eu-ai-act/fria.js';
 import { localizedDpiaExplanationFor } from '../../../export/pdf/report-shared.js';
 import { isDsfaMussListeEnabled } from '../../../core/dsfa-muss-liste-flag.js';
@@ -72,6 +74,17 @@ export function obligationBlockCountText(compliance, blk, T, state = '') {
     return T(state ? 'v2.dsgvo.obl.blockStateNone' : 'v2.dsgvo.obl.blockCountNone', { state });
   return T(state ? 'v2.dsgvo.obl.blockState' : 'v2.dsgvo.obl.blockCount', { state, done, total });
 }
+
+/**
+ * Checkpoints against a duty that is reported as fulfilled: the obligations status and the answers of
+ * the same assessment say different things. Empty while nothing in the block is reported as fulfilled.
+ */
+export const obligationGaps = (m, blk) =>
+  blk.requirements.some(
+    (r) => getGdprControl(m.compliance, r.controlId).status === GDPR_CONTROL_STATUS.fulfilled,
+  )
+    ? m.checkpoints.filter((flag) => GDPR_GAP_DUTIES[flag]?.includes(blk.id))
+    : [];
 
 export {
   GDPR_CONTROL_STATUS,
@@ -452,14 +465,17 @@ export function finalizedNoteText(g, liveProgress, flat = flatAnswers(g)) {
 }
 /** An unanswered question keeps the DPIA review open (the result is not only incomplete beside it). */
 export function openQuestionKeepsReview(flat) {
-  if (evaluate(flat).status !== 'review-required') return false;
+  const { status, dpia } = evaluate(flat);
+  if (status !== 'review-required') return false;
   const asked = askedAnswers(flat);
-  return [
-    'dsfa-1b',
-    'scope-sector-type',
-    'scope-jurisdiction-country',
-    ...MUSS_LISTE.map((entry) => mussListeQuestionId(entry.listNo)),
-  ].some((id) => !isAnswered(asked[id]) && isVisible(Q_BY_ID.get(id)?.q, flat));
+  return (
+    dpia.openFacts.length > 0 ||
+    [
+      'scope-sector-type',
+      'scope-jurisdiction-country',
+      ...MUSS_LISTE.map((entry) => mussListeQuestionId(entry.listNo)),
+    ].some((id) => !isAnswered(asked[id]) && isVisible(Q_BY_ID.get(id)?.q, flat))
+  );
 }
 export const progressChangedSinceFinal = (g, livePct) =>
   Number.isFinite(Number(g?.totalScore)) &&
@@ -525,6 +541,23 @@ export function actionView(a) {
     raw: a,
   };
 }
+// Recommendations without a checkpoint of their own: a measure is made from the recommendation itself.
+const WITHOUT_CHECKPOINT = new Set([
+  'act3t',
+  'act5t',
+  'act43t',
+  'act44t',
+  'act45t',
+  'act54t',
+  'act57t',
+]);
+/** Names of such a recommendation in both languages, or null: its checkpoint carries the measure. */
+export function ownMeasureTitles(rec) {
+  const key = rec.raw?.tKey;
+  if (!WITHOUT_CHECKPOINT.has(key)) return null;
+  const text = actionI18nKey(rec.raw, 't');
+  return [...new Set([rec.title, ...['de', 'en'].map((l) => tFor(text, l))])];
+}
 const PRIO_ORDER = { high: 0, medium: 1, low: 2 };
 export const prioLabel = (p) =>
   p === 'high'
@@ -549,38 +582,24 @@ export const riskTone = (r) =>
         ? 'medium'
         : 'ok';
 
-/** Recommendations sorted high→low, with a fallback item when risk is high but no rule fired. */
+/** Recommendations sorted high→low: the ones of the reports, nothing beside them. */
 export function recommendations(ev) {
   const items = ev.actions
     .map(actionView)
     .sort((a, b) => PRIO_ORDER[a.priority] - PRIO_ORDER[b.priority] || a.no - b.no);
-  let fallback = null;
-  if ((ev.riskLevel === 'high' || ev.riskLevel === 'red') && !items.length) {
-    fallback = {
-      priority: 'medium',
-      title: tr('gdpr.action.1t', 'Review GDPR applicability'),
-      desc: tr(
-        'gdpr.noLegalAdvice',
-        fb(
-          'Dies ist keine Rechtsberatung und keine verbindliche regulatorische Klassifizierung. Konsultieren Sie Ihren Datenschutzbeauftragten oder qualifizierte Rechtsberatung.',
-          '',
-        ),
-      ),
-      ref: artRef('Art. 5, Art. 24, Art. 35 DSGVO'),
-    };
-  }
-  return { items, fallback };
+  return { items };
 }
 
 /**
  * State of the "complete assessment" action: primary only when every applicable question is answered
- * and there is something to complete (not yet completed, or changed since); otherwise secondary with
- * the reason as tooltip.
+ * and there is something to complete (not yet completed, changed since, or evaluated differently by
+ * changed rules); otherwise secondary with the reason as tooltip.
  */
 export function finalizeAction(m, edits = 0) {
   const open = m.overall.total - m.overall.answered;
   const complete = m.overall.total > 0 && open === 0;
-  const changed = !m.finalizedAt || finalState(m, edits).changed;
+  const final = finalState(m, edits);
+  const changed = !m.finalizedAt || final.changed || Boolean(final.levelThen);
   const hint = !m.answeredAny
     ? t('v2.dsgvo.finalize.hintNoAnswers')
     : open > 0
@@ -604,7 +623,7 @@ export function finalizeAction(m, edits = 0) {
  * heading, the overview and the rail ("Seit Abschluss geändert") always agree.
  * @param {object} m module model
  * @param {number} edits answer changes after the completion in this session
- * @returns {{state:'none'|'done'|'withOpen'|'changed', changed:boolean, byProgress:boolean, byAnswers?:boolean, edits:number, open:number}}
+ * @returns {{state:'none'|'done'|'withOpen'|'changed', changed:boolean, byProgress:boolean, byAnswers?:boolean, levelThen?:string, edits:number, open:number}}
  */
 export function finalState(m, edits = 0) {
   const open = Math.max(0, (m?.overall?.total || 0) - (m?.overall?.answered || 0));
@@ -622,6 +641,8 @@ export function finalState(m, edits = 0) {
     changed,
     byProgress,
     byAnswers: change.byAnswers,
+    // The same answers give another risk level than at the completion: the rules have changed.
+    levelThen: !changed && m.ev && m.g.riskLevel && m.g.riskLevel !== m.ev.riskLevel ? m.g.riskLevel : '',
     edits: changed ? n : 0,
     open,
   };
@@ -722,7 +743,11 @@ export function model(doc) {
     finalizedAt: g.finalizedAt || null,
     mussEnabled: isDsfaMussListeEnabled(),
     // Plausibility notes between sections: hints only, never part of the verdict above.
-    plaus: plausibilityFindings(flat, (qid) => isVisible(Q_BY_ID.get(qid)?.q, flat)),
+    plaus: plausibilityFindings(
+      flat,
+      (qid) => isVisible(Q_BY_ID.get(qid)?.q, flat),
+      doc?.project?.systemProfile,
+    ),
   };
 }
 
@@ -730,7 +755,8 @@ export function model(doc) {
 /**
  * @param {object} m module model
  * @param {'de'|'en'} [L] language of a report; omitted: language of the interface
- * @returns {Array<{ id: string, qids: string[], sections: string[], text: string, reason: string }>}
+ * @returns {Array<{ id: string, qids: string[], sections: string[], text: string, reason: string,
+ *   profile: boolean }>} `profile`: the note concerns an entry of the system profile
  */
 export function plausibilityView(m, L) {
   const lg = L || lang();
@@ -754,12 +780,14 @@ export function plausibilityView(m, L) {
     id: f.id,
     qids: findingQuestions(f),
     sections: [...new Set(findingQuestions(f).map((qid) => Q_BY_ID.get(qid).sec))],
-    text: T('v2.dsgvo.plaus.item', {
+    text: T(f.profile ? 'v2.dsgvo.plaus.profileItem' : 'v2.dsgvo.plaus.item', {
       base: f.no.map(ref).join(T('v2.dsgvo.plaus.and')),
       no: or('gdpr.no', 'Nein', 'No'),
-      other: ref(f.yes),
-      yes: yesLabel(f.yes),
+      ...(f.profile
+        ? { entries: f.profile.map((key) => T('v2.dsgvo.plaus.quoted', { text: T(key) })).join(', ') }
+        : { other: ref(f.yes), yes: yesLabel(f.yes) }),
     }),
+    profile: Boolean(f.profile),
     reason: T(`v2.dsgvo.plaus.rule.${f.id}`),
   }));
 }
@@ -778,6 +806,36 @@ export function dsfaCore(ev, flat) {
 }
 
 // ── Consequence line: engine with vs. without one answer ──────────────────
+/**
+ * What stays because this answer does not lift it. Some gaps count from the open question on: the
+ * answer then changes nothing, and still another answer would settle the point. Only answers that
+ * bring no new gap or recommendation count as settling, and none that ends the scope of the GDPR.
+ */
+function keptBy(qid, flat, now) {
+  const q = Q_BY_ID.get(qid)?.q;
+  const options =
+    q?.type === 'yesno'
+      ? ['yes', 'no', 'na']
+      : q?.type === 'multi'
+        ? [q.options.map((o) => o.v)]
+        : offeredOptions(q, flat).map((o) => o.v);
+  const flags = new Set();
+  const actions = new Set();
+  let review = false;
+  for (const v of options) {
+    const other = evaluate({ ...flat, [qid]: v });
+    if (
+      other.status === 'not-applicable' ||
+      [...other.flags].some((f) => !now.flags.has(f)) ||
+      other.actions.some((a) => a.p !== 'low' && !now.actions.includes(a))
+    )
+      continue;
+    for (const f of now.checkpoints) if (!other.checkpoints.includes(f)) flags.add(f);
+    for (const a of now.actions) if (!other.actions.includes(a)) actions.add(a);
+    review ||= now.status === 'review-required' && other.status === 'not-required';
+  }
+  return { flags: [...flags], actions: [...actions].map(actionView), review };
+}
 export function consequences(qid, flat, value = flat[qid]) {
   const without = { ...flat };
   delete without[qid];
@@ -822,7 +880,7 @@ export function consequences(qid, flat, value = flat[qid]) {
   const muss = (b.dpia.mussListeMatches || []).filter(
     (m) => !(a.dpia.mussListeMatches || []).some((x) => x.id === m.id),
   );
-  const empty =
+  const unchanged =
     !flagsOn.length &&
     !flagsOff.length &&
     !actionsOn.length &&
@@ -837,6 +895,8 @@ export function consequences(qid, flat, value = flat[qid]) {
     !wpScore &&
     !muss.length &&
     !roleChange;
+  const kept = unchanged ? keptBy(qid, withA, b) : null;
+  const empty = unchanged && !kept.flags.length && !kept.actions.length && !kept.review;
   return {
     flagsOn,
     flagsOff,
@@ -852,6 +912,7 @@ export function consequences(qid, flat, value = flat[qid]) {
     risk,
     wpScore,
     muss,
+    kept,
     empty,
     otherRole: empty && isOtherRolesDuty(Q_BY_ID.get(qid)?.q, value, withA),
   };
@@ -879,8 +940,12 @@ export const DSFA_STATUS_LABEL = (s) =>
 
 // ── Answer tone (presentation only) ───────────────────────────────────────
 const APPLICABILITY_Q = new Set(['scope-1', 'scope-2', 'scope-3']);
-const OBLIGATION_TRIGGER_Q = new Set(['rolle-2']);
-const RECOMMENDED_Q = new Set(['rolle-3', 'daten-5']);
+const OBLIGATION_TRIGGER_Q = new Set(['rolle-2', 'rechtsgrund-1-training-secondary']);
+const RECOMMENDED_Q = new Set(['rolle-3']);
+// "No" has no rule behind it: neither a gap nor a recommendation follows from it.
+const INFORMATIVE_Q = new Set(['daten-5']);
+// Questions of the DPIA section in which "yes" states what is in place, not a risk.
+const DPIA_IN_PLACE_Q = new Set([...DSFA_CONTENT_IDS, 'dsfa-11']);
 const MANDATORY_Q = new Set([
   'rolle-1b',
   'rechtsgrund-2b',
@@ -911,7 +976,7 @@ export function answerTone(q, sec, ans, relevant = true, flat = {}) {
   if (!relevant || ans == null || ans === '' || Array.isArray(ans)) return '';
   if (isOtherRolesDuty(q, ans, flat)) return 'neutral';
   if (sec === 'dsfa') {
-    if (ans === 'yes') return 'warning';
+    if (ans === 'yes') return DPIA_IN_PLACE_Q.has(q.id) ? 'ok' : 'warning';
     // Missing contents of an indicated DPIA are a gap; every other "no" here is the calm answer.
     if (ans === 'no')
       return [].concat(q?.impact?.no || []).some((flag) => evaluate(flat).flags.has(flag))
@@ -957,6 +1022,7 @@ export function answerTone(q, sec, ans, relevant = true, flat = {}) {
     if (OBLIGATION_TRIGGER_Q.has(q.id)) return ans === 'yes' ? 'warning' : 'ok';
     if (MANDATORY_Q.has(q.id)) return ans === 'yes' ? 'ok' : 'danger';
     if (RECOMMENDED_Q.has(q.id)) return ans === 'yes' ? 'ok' : 'warning';
+    if (INFORMATIVE_Q.has(q.id)) return ans === 'yes' ? 'ok' : 'neutral';
     return ans === 'yes' ? 'ok' : 'warning';
   }
   return 'ok';
@@ -973,7 +1039,7 @@ export const DSFA_LADDER = [
   {
     stage: '1',
     label: t('v2.dsgvo.ladder.art35Examples'),
-    reasons: ['art35-3-hard-trigger'],
+    reasons: ['art35-3-hard-trigger', 'special-categories-large-scale'],
   },
   {
     stage: '2',
@@ -982,38 +1048,38 @@ export const DSFA_LADDER = [
   },
   {
     stage: '3',
-    label: t('v2.dsgvo.ladder.wpTwoCriteria'),
-    reasons: ['wp248-two-criteria'],
+    label: t('v2.dsgvo.ladder.residualRisk'),
+    reasons: ['high-residual-risk'],
   },
   {
     stage: '4',
+    label: t('v2.dsgvo.ladder.wpTwoCriteria'),
+    reasons: ['wp248-two-criteria', 'special-categories-vulnerable'],
+  },
+  {
+    stage: '5',
     label: t('v2.dsgvo.ladder.wpThreshold'),
     reasons: ['wp248-threshold'],
   },
   {
-    stage: '5',
+    stage: '6',
     label: t('v2.dsgvo.ladder.wpRecommend'),
     reasons: ['wp248-recommend'],
   },
   {
-    stage: '6',
+    stage: '7',
     label: t('v2.dsgvo.ladder.singleC4'),
     reasons: ['special-categories-single-criterion'],
   },
   {
-    stage: '7',
-    label: t('v2.dsgvo.ladder.art9LargeScale'),
-    reasons: ['special-categories-large-scale'],
-  },
-  {
     stage: '8',
-    label: t('v2.dsgvo.ladder.art9Vulnerable'),
-    reasons: ['special-categories-vulnerable'],
+    label: t('v2.dsgvo.ladder.evaluationOpen'),
+    reasons: ['art35-3-evaluation-open'],
   },
   {
     stage: '9',
-    label: t('v2.dsgvo.ladder.evaluationOpen'),
-    reasons: ['art35-3-evaluation-open'],
+    label: t('v2.dsgvo.ladder.factsOpen'),
+    reasons: ['dpia-facts-open'],
   },
   {
     stage: '10',
@@ -1052,6 +1118,12 @@ export const DSFA_STATES = [
     label: () => tr('gdpr.muss.badge', 'DSFA zwingend erforderlich (Muss-Liste, Art. 35 Abs. 4).'),
   },
   {
+    key: 'required-35-1',
+    tone: 'danger',
+    label: () =>
+      dsfaBannerModel({ dpia: { status: 'required', reason: 'high-residual-risk' } }, tr).label,
+  },
+  {
     key: 'presumed-required',
     tone: 'warning',
     label: () => DSFA_STATUS_LABEL('presumed-required'),
@@ -1069,6 +1141,12 @@ export const DSFA_STATES = [
         { dpia: { status: 'review-required', reason: 'art35-3-evaluation-open' } },
         tr,
       ).label,
+  },
+  {
+    key: 'review-facts',
+    tone: 'warning',
+    label: () =>
+      dsfaBannerModel({ dpia: { status: 'review-required', reason: 'dpia-facts-open' } }, tr).label,
   },
   {
     key: 'review-dsk',
@@ -1125,8 +1203,10 @@ export const DSFA_STATES = [
 ];
 export function dsfaStateKey(m) {
   const b = m.banner;
+  if (b.status === 'required' && b.reason === 'high-residual-risk') return 'required-35-1';
   if (b.status === 'required') return b.mussListe ? 'required-muss' : 'required-35-3';
   if (b.status === 'review-required' && b.reason === 'art35-3-evaluation-open') return 'review-art35';
+  if (b.status === 'review-required' && b.reason === 'dpia-facts-open') return 'review-facts';
   if (b.status === 'review-required')
     return b.review?.manualRequired ? 'review-manual' : 'review-dsk';
   return b.status;
@@ -1203,6 +1283,7 @@ export function crosswalkView(m, doc, T = t) {
     {
       classified,
       aiOn: m.aiOn,
+      scopeOpen: isSectionBOnly(ai),
     },
   );
   const gdprOff = m.ev.status === 'not-applicable';
@@ -1222,9 +1303,11 @@ export function crosswalkView(m, doc, T = t) {
           ? T('v2.dsgvo.cw.aiOpenWhy')
           : ai === 'na'
             ? T('v2.dsgvo.crosswalk.aiNotHighRisk')
-            : a.viaArt50
-              ? T('v2.dsgvo.cw.aiArt50Why')
-              : '';
+            : ai === 'scopeOpen'
+              ? T('v2.dsgvo.cw.aiScopeOpenWhy')
+              : a.viaArt50
+                ? T('v2.dsgvo.cw.aiArt50Why')
+                : '';
     let ds = 'open';
     let dsWhy = '';
     let dsLabel = '';
@@ -1278,7 +1361,7 @@ export function crosswalkView(m, doc, T = t) {
   const summary = {
     total: rows.length,
     both: rows.filter((r) => r.both).length,
-    gdprOnly: rows.filter((r) => r.ai !== 'applies' && r.ds !== 'na').length,
+    gdprOnly: rows.filter((r) => !['applies', 'scopeOpen'].includes(r.ai) && r.ds !== 'na').length,
     aiOnly: rows.filter((r) => r.ai === 'applies' && r.ds === 'na').length,
     evidenced: rows.filter((r) => r.both && r.ds === 'evidenced').length,
     aiOpen: rows.some((r) => r.ai === 'open'),
@@ -1286,8 +1369,8 @@ export function crosswalkView(m, doc, T = t) {
   return { rows, summary };
 }
 
-// ── DSGVO PDF: additions handed over to the shared generator ─────────────
-// (export/pdf/gdpr-report-v2-extras.js). Built in the language of the PDF, DOM-free.
+// ── DSGVO PDF: additions handed over to the report (GdprReportExtras in export/pdf/v3/gdpr.js) ──
+// Built in the language of the PDF, DOM-free. A part that was not used is left out.
 export function pdfExtras(doc, lang) {
   const L = lang === 'en' ? 'en' : 'de';
   const T = (key, params) => {
@@ -1310,6 +1393,8 @@ export function pdfExtras(doc, lang) {
   const m = model(doc);
   if (!m.answeredAny) return { noAnswers: true };
   const out = {};
+  const { levelThen } = finalState(m);
+  if (levelThen) out.levelThen = levelThen;
   const notes = plausibilityView(m, L);
   if (notes.length)
     out.plausibility = {
@@ -1317,7 +1402,13 @@ export function pdfExtras(doc, lang) {
       intro: T('v2.dsgvo.plaus.intro'),
       items: notes.map((n) => `${n.text} ${n.reason}`),
     };
-  if (m.role && m.oblSummary) {
+  const oblTitle = A(
+    'gdpr.obl.title',
+    L === 'en' ? 'Obligations by role' : 'Pflichtenstand nach Rolle',
+  );
+  if (m.ev.status === 'not-applicable') {
+    out.obligations = { title: oblTitle, roleLine: tFor('gdpr.outOfScope', L), blocks: [] };
+  } else if (m.role && m.oblSummary) {
     const s = m.oblSummary;
     const roleName = {
       controller: A('gdpr.obl.roleController', L === 'en' ? 'Controller' : 'Verantwortlicher'),
@@ -1327,56 +1418,44 @@ export function pdfExtras(doc, lang) {
         L === 'en' ? 'Joint controllers' : 'Gemeinsam Verantwortliche',
       ),
     }[m.role];
-    const statusName = {
-      [GDPR_CONTROL_STATUS.open]: A('gdpr.obl.status.open', L === 'en' ? 'open' : 'offen'),
-      [GDPR_CONTROL_STATUS.inProgress]: A(
-        'gdpr.obl.status.inProgress',
-        L === 'en' ? 'in progress' : 'in Arbeit',
-      ),
-      [GDPR_CONTROL_STATUS.fulfilled]: A(
-        'gdpr.obl.status.fulfilled',
-        L === 'en' ? 'fulfilled' : 'erfüllt',
-      ),
-      [GDPR_CONTROL_STATUS.notApplicable]: A(
-        'gdpr.obl.status.notApplicable',
-        L === 'en' ? 'not applicable' : 'nicht einschlägig',
-      ),
-    };
     const blocks = OB.obligationsForRole(m.role)
       .map((blk) => ({ blk, ap: OB.resolveGdprObligationApplicability(blk, m.flat) }))
       .filter((x) => x.ap !== 'not-applicable')
       .map(({ blk, ap }) => {
         const reqs = blk.requirements.map((r) => {
           const c = getGdprControl(m.compliance, r.controlId);
-          const ev = String(c.evidence || '').trim();
-          const done =
+          const evidence = String(c.evidence || '').trim();
+          // Fulfilled counts with evidence only, as in the role line.
+          const unproven =
             c.status === GDPR_CONTROL_STATUS.fulfilled &&
-            (r.controlType !== 'evidence' || Boolean(ev));
+            r.controlType === 'evidence' &&
+            !evidence;
           return {
             text: A(r.textKey, r.text),
-            done,
-            status: `${statusName[c.status] || c.status}${ev ? `: ${ev}` : ''}`,
+            state: unproven ? 'evidence-missing' : c.status,
+            evidence,
             anchor: ref(r.article),
           };
         });
+        // Same count as the role line: only relevant requirements, evidenced only.
+        const state = obligationBlockCountText(
+          m.compliance,
+          blk,
+          T,
+          A(`gdpr.obl.applicability.${ap === 'applicable' ? 'applicable' : 'reviewRequired'}`, ap),
+        );
+        const gaps = obligationGaps(m, blk).map((flag) => A(LIVE[flag], flag).replace(/\.$/, ''));
         return {
           title: A(blk.titleKey, blk.title),
           article: ref(blk.article),
-          // Same count as the role line: only relevant requirements, evidenced only.
-          state: obligationBlockCountText(
-            m.compliance,
-            blk,
-            T,
-            A(
-              `gdpr.obl.applicability.${ap === 'applicable' ? 'applicable' : 'reviewRequired'}`,
-              ap,
-            ),
-          ),
+          state: gaps.length
+            ? T('v2.dsgvo.obl.gapReport', { state, titles: gaps.join(', ') })
+            : state,
           reqs,
         };
       });
     out.obligations = {
-      title: A('gdpr.obl.title', L === 'en' ? 'Obligations by role' : 'Pflichtenstand nach Rolle'),
+      title: oblTitle,
       intro: A('gdpr.obl.hint'),
       roleLine: T('v2.dsgvo.obl.roleCount', {
         role: roleName,
@@ -1388,25 +1467,24 @@ export function pdfExtras(doc, lang) {
   }
   if (m.aiOn) {
     const { rows, summary } = crosswalkView(m, doc, T);
+    // Which areas both regulations cover is known only with a finished classification.
+    if (summary.aiOpen) return out;
     const aiLabel = {
       applies: T('v2.dsgvo.cw.aiApplies'),
       na: T('v2.dsgvo.crosswalk.na'),
-      open: T('v2.dsgvo.cw.aiOpen'),
-      unchecked: T('v2.dsgvo.crosswalk.unchecked'),
+      scopeOpen: T('v2.dsgvo.cw.aiScopeOpen'),
     };
     const arts = (list) => list.map((a) => ref(`Art. ${a}`)).join(', ');
     const why = (w) => (w ? ` (${w.replace(/\.$/, '')})` : '');
     out.crosswalk = {
       title: A('gdpr.crosswalk.title'),
       intro: A('gdpr.crosswalk.intro'),
-      summary: summary.aiOpen
-        ? T('v2.dsgvo.cw.summaryAiOpen', { total: summary.total })
-        : T('v2.dsgvo.cw.summary', {
-            both: summary.both,
-            total: summary.total,
-            gdprOnly: summary.gdprOnly,
-            evidenced: summary.evidenced,
-          }),
+      summary: T('v2.dsgvo.cw.summary', {
+        both: summary.both,
+        total: summary.total,
+        gdprOnly: summary.gdprOnly,
+        evidenced: summary.evidenced,
+      }),
       rows: rows.map((r) => ({
         label: A(r.labelKey, r.labelFallback),
         aiLine: `${A('gdpr.crosswalk.aiActSide', 'EU AI Act')} ${arts(r.aiActArticles)}: ${aiLabel[r.ai]}${why(r.aiWhy)}`,

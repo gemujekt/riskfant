@@ -10,7 +10,8 @@
  * 4. First start: the repository of this build's scope is published once
  *    (portfolio/portfolio-first-start.js); later starts only verify it.
  * 5. Portfolio boot on the repository.
- * 6. Application start (ui-v2/app.js).
+ * 6. Application start (ui-v2/app.js), guarded by core/start-guard.js: an
+ *    assessment that keeps aborting it is left closed.
  *
  * Every failure before the application runs ends on the storage-authority
  * screen with the read-only rescue; nothing starts on an empty or unverified
@@ -38,6 +39,7 @@ async function showBootRecovery(detail) {
 }
 
 async function bootApplication() {
+  let startGuard = null;
   try {
     const errorUi = await import('./core/persistence/persistence-error-ui.js');
     errorUi.installSubmittedCommitFailureReporting();
@@ -66,13 +68,17 @@ async function bootApplication() {
     }
     const portfolioBoot = booted.portfolio;
 
+    startGuard = await import('./core/start-guard.js');
     markSingleWriterAppBootStarted();
     const main = await import('./ui-v2/app.js');
     if (typeof main.startApplication !== 'function') {
       throw new Error('application-ready-contract-unavailable');
     }
-    const ready = await main.startApplication();
+    const ready = await main.startApplication({
+      unloadedId: portfolioBoot?.activePointerResolved?.projectId || null,
+    });
     if (ready?.ok !== true) {
+      startGuard.startFailed();
       await showBootRecovery(ready?.failure || ready);
       return;
     }
@@ -82,9 +88,13 @@ async function bootApplication() {
     document.documentElement.dataset.rkfBootState = 'ready';
     document.documentElement.classList.remove('rkf-boot-pending');
     document.dispatchEvent(new Event('riskfant:application-visible'));
+    // The start counts as completed once the interface was painted. A tab in the background is not
+    // painted; there the time decides.
+    const completed = () => startGuard.startCompleted(ready.assessmentId);
+    requestAnimationFrame(() => setTimeout(completed));
+    setTimeout(completed, 1000);
     if (portfolioBoot) {
-      // Every notice of the portfolio boot (a pointer resolved to the
-      // overview) once the interface is built. The application already
+      // The notices of the portfolio once the interface is built. The application already
       // runs: a failing notice never reaches the recovery path.
       try {
         const notices = await import('./portfolio/portfolio-delete-notice.js');
@@ -94,6 +104,7 @@ async function bootApplication() {
       }
     }
   } catch (error) {
+    startGuard?.startFailed();
     try {
       await showBootRecovery({
         ok: false,

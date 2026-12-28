@@ -18,6 +18,10 @@ export default {
       'Zusätzlich können Sie eine Notfallsicherung aller lesbaren Daten herunterladen, auch älterer Arbeitsstände. Nicht jeder enthaltene Stand lässt sich direkt als Assessment öffnen. Die Datei enthält vertrauliche, unverschlüsselte Daten.',
     'v2.flows.rec.rawBackupStarted':
       'Die Notfallsicherung wird heruntergeladen. Prüfen Sie die gespeicherte Datei und wählen Sie sie unten aus, um die einzeln wiederherstellbaren Stände zu sehen.',
+    'v2.flows.rec.rawBackupMissing':
+      'Die Notfallsicherung ist unvollständig. Der aktuelle Stand dieser Assessments fehlt darin: {names}. Sichern Sie sie mit der Vollsicherung oder als Projektdatei, bevor Sie Daten löschen oder ersetzen.',
+    'v2.flows.rec.rawBackupOmitted':
+      'Der aktuelle Stand jedes Assessments ist enthalten. Einträge, die in der Datei fehlen, weil sie beschädigt waren oder nicht mehr hineinpassten: {count}.',
     'v2.flows.rec.rawBackupFailed':
       'Die Notfallsicherung konnte nicht erstellt werden. Es wurden keine gespeicherten Daten geändert. Schließen Sie andere Tabs dieser Anwendung und versuchen Sie es erneut.',
     'v2.flows.rec.backupScope':
@@ -90,13 +94,22 @@ export default {
     'v2.flows.restore.replaceTitle': 'Ersetzen',
     'v2.flows.restore.restoreTitle': 'Wiederherstellen',
     'v2.flows.restore.replacedDone':
-      'Der Arbeitsstand „{name}“ ist ersetzt und im Browser gespeichert.',
+      'Das geöffnete Assessment enthält jetzt den Stand von „{name}“. Er ist im Browser gespeichert.',
+    'v2.flows.restore.replacedCheck':
+      'Prüfen Sie die Inhalte vor dem Weiterarbeiten. Bewahren Sie beide Sicherungsdateien auf.',
     'v2.flows.restore.copyDone':
       'Neue Kopie „{name}“ angelegt; die Quelldatei und bestehende Assessments sind unverändert.',
     'v2.flows.restore.afterReplace':
-      'Nach dem Ersetzen laden Sie die Anwendung neu und prüfen den Stand.',
+      'Nach dem Ersetzen öffnen Sie hier das Assessment und prüfen den Stand.',
     'v2.flows.restore.afterRestore': 'Nach dem Wiederherstellen erscheint hier die neue Kopie.',
     'v2.flows.project.noWarnings': 'Keine Hinweise zu dieser Datei.',
+    'v2.flows.project.otherState':
+      'Die Datei enthält einen anderen Stand des geöffneten Assessments, exportiert am {exported}. Das geöffnete Assessment wurde zuletzt am {changed} geändert. Beim Ersetzen gehen Änderungen verloren, die in der Datei fehlen.',
+    'v2.flows.oversight.decisions': 'Entscheidungen zu Restrisiken: {n}',
+    'v2.flows.oversight.evidence': 'Nachweise: {n}',
+    'v2.flows.oversight.release': '{release} am {date} von {by}',
+    'v2.flows.oversight.reviews': 'Überprüfungen: {n}',
+    'v2.flows.oversight.none': 'keine enthalten',
     'v2.flows.project.warningsLater': 'Erscheinen nach der Prüfung einer Datei.',
     'v2.flows.project.targetAria': 'Ziel des Imports',
     'v2.flows.project.targetReplace': 'Geöffnetes Assessment ersetzen',
@@ -110,6 +123,19 @@ export default {
       'Projektdatei importiert. Ihr vorheriger Stand liegt im Download-Ordner.',
     'v2.flows.combined.decided': 'Entschiedene Bedrohungen',
     'v2.flows.combined.measures': 'Maßnahmen',
+    'v2.flows.combined.omittedTitle':
+      'Diese Datei ist gekürzt, zum Beispiel weil sie aus einem Nachweispaket stammt. Es fehlen:',
+    'v2.flows.combined.omitted.measures.links':
+      'Verknüpfungen, Wirksamkeitsprüfungen und Katalogbezug der Maßnahmen',
+    'v2.flows.combined.omitted.measures.comments': 'Kommentare der Maßnahmen',
+    'v2.flows.combined.omitted.measures.history': 'Verlauf der Maßnahmen',
+    'v2.flows.combined.omitted.measures.external': 'Ticketreferenzen der Maßnahmen',
+    'v2.flows.combined.omitted.gdpr.restorePoints': 'Sicherungspunkte des DSGVO-Checks',
+    'v2.flows.combined.omitted.customThreats.references': 'Normbezüge der eigenen Bedrohungen',
+    'v2.flows.combined.omitted.threatCatalog.details':
+      'Normbezüge, Zusammenhänge und Maßnahmenmerkmale des eigenen Katalogs',
+    'v2.flows.combined.omittedHint':
+      'Den vollständigen Stand enthalten der Gesamtexport (JSON) und die Projektdatei.',
     'v2.flows.combined.issuesTitle': 'Diese Angaben der Datei sind nicht lesbar:',
     'v2.flows.combined.issuesMore': 'und {n} weitere',
     'v2.flows.combined.issue.rating':
@@ -122,6 +148,8 @@ export default {
       'Maßnahme „{id}“: Priorität unbekannt, sie bleibt leer.',
     'v2.flows.combined.issue.measure-dueDate':
       'Maßnahme „{id}“: Frist ungültig, sie bleibt leer.',
+    'v2.flows.combined.issue.oversight':
+      'Entscheidungen, Nachweise, Freigabe und Überprüfungen: Einträge, die nicht lesbar sind, werden nicht übernommen.',
     'v2.flows.combined.issue.gdpr': 'DSGVO-Check, „{id}“: Antwort unbekannt, sie bleibt offen.',
     'v2.flows.combined.title': 'Gesamtexport (JSON) importieren',
     'v2.flows.combined.choose': 'Gesamtexport (JSON) wählen',
@@ -179,13 +207,13 @@ export default {
     'v2.flows.pkg.failed': 'Assessment-Export konnte nicht abgeschlossen werden.',
     'v2.flows.pkg.module.basis': 'Basisdaten',
     'v2.flows.pkg.module.basisBody':
-      'Systemname, Systemtyp, Phase, Nutzerkreis, Verantwortung, Kennungen, Beschreibung und Zertifizierungen.',
+      'Systemname, Systemtyp, Phase, Nutzergruppe, Verantwortung, Kennungen, Beschreibung und Zertifizierungen.',
     'v2.flows.pkg.module.versioning': 'Versionierung',
     'v2.flows.pkg.module.versioningBody':
       'Dokumentversion, Versionsverlauf und Änderungsprotokoll.',
     'v2.flows.pkg.module.threats': 'Bedrohungen und Kataloge',
     'v2.flows.pkg.module.threatsBody':
-      'Verwendeter Bedrohungskatalog, eigene Bedrohungen, Bewertungen, Begründungen und verknüpfte Maßnahmen.',
+      'Verwendeter Bedrohungskatalog, eigene Bedrohungen, Bewertungen, Begründungen und verknüpfte Maßnahmen, dazu die Entscheidungen zu Restrisiken, die Freigabe und die Überprüfungen.',
     'v2.flows.pkg.module.summary': 'Auswertung',
     'v2.flows.pkg.module.summaryBody':
       'Kennzahlen, Risikoverteilung, höchste Risiken und Maßnahmenüberblick, abgeleitet aus den Bedrohungen.',
@@ -200,7 +228,7 @@ export default {
       'Antworten, Kommentare, Fortschritt je Abschnitt, Bewertung, Risiko, Hinweise und Handlungsempfehlungen.',
     'v2.flows.pkg.module.measures': 'Maßnahmen',
     'v2.flows.pkg.module.measuresBody':
-      'Maßnahmen-Register: Status, Verantwortliche, Fristen, Verknüpfungen, Wirksamkeitsprüfung und Risikoakzeptanz.',
+      'Maßnahmen-Register: Status, Verantwortliche, Fristen, Verknüpfungen, Risikoakzeptanz und Nachweise der Wirksamkeit.',
     'v2.flows.pkg.dialogTitle': 'Assessment-Paket exportieren',
     'v2.flows.pkg.dialogSub': 'Name: {name}',
     'v2.flows.wf.label': 'Arbeitsdatei',
@@ -212,6 +240,8 @@ export default {
     'v2.flows.wf.saved': '{f}, gespeichert',
     'v2.flows.wf.access': '{f}, Zugriff benötigt',
     'v2.flows.wf.failed': '{f}, nicht gespeichert, „Jetzt speichern“ erneut versuchen',
+    'v2.flows.wf.tooLarge': '{f}, nicht gespeichert, zu groß',
+    'v2.flows.wf.changed': '{f}, anderer Stand in der Datei',
     'v2.flows.wf.choose': 'Ablageort wählen',
     'v2.flows.wf.newVault': 'Neue verschlüsselte Datei anlegen',
     'v2.flows.wf.saveTitle': 'Arbeitsdatei speichern',
@@ -220,7 +250,7 @@ export default {
     'v2.flows.wf.ok': 'Verstanden',
     'v2.flows.wf.cardParallel': 'Nicht gleichzeitig bearbeiten',
     'v2.flows.wf.cardParallelBody':
-      'Bitte dieselbe Arbeitsdatei nicht parallel auf zwei Geräten bearbeiten. Ohne Merge-Logik kann die Laufwerkssynchronisierung Konfliktkopien erzeugen oder die spätere Änderung gewinnt.',
+      'Bitte dieselbe Arbeitsdatei nicht parallel auf zwei Geräten bearbeiten. riskfant führt zwei Stände nicht zusammen: Haben beide Geräte etwas geändert, müssen Sie sich für einen Stand entscheiden. Die Laufwerkssynchronisierung kann außerdem Konfliktkopien erzeugen.',
     'v2.flows.wf.cardLocal': 'Lokales Schreiben, externe Synchronisierung',
     'v2.flows.wf.cardLocalBody':
       'riskfant schreibt lokal in die ausgewählte Datei. Synchronisierung und Laufwerksbereitstellung übernimmt die Umgebung des Nutzers.',
@@ -247,9 +277,24 @@ export default {
       'Bei verknüpfter Datei schreibt die Anwendung den vollständigen Stand etwa {seconds} s nach jeder Änderung in die Datei.',
     'v2.flows.wf.staleTitle': 'Die Arbeitsdatei wird nicht aktualisiert.',
     'v2.flows.wf.staleAccess':
-      'Der Browser braucht Ihre Zustimmung, um weiter in „{f}“ zu schreiben. Ihre Eingaben sind in diesem Browser gespeichert.',
+      'Der Browser braucht Ihre Zustimmung, um „{f}“ zu lesen und fortzuschreiben. Haben Sie inzwischen auf einem anderen Gerät weitergearbeitet, übernimmt riskfant danach diesen neueren Stand. Ihre Eingaben sind in diesem Browser gespeichert.',
     'v2.flows.wf.staleFailed':
       '„{f}“ konnte nicht geschrieben werden. Ihre Eingaben sind in diesem Browser gespeichert.',
+    'v2.flows.wf.kept':
+      'Die Arbeitsdatei „{f}“ bleibt unverändert. Ihre Verknüpfung mit diesem Assessment wird gelöst.',
+    'v2.flows.wf.staleSlow':
+      '„{f}“ wird noch geschrieben, das dauert ungewöhnlich lange. Prüfen Sie, ob das Laufwerk erreichbar ist. Ihre Eingaben sind in diesem Browser gespeichert.',
+    'v2.flows.wf.adopted': 'Neueren Stand aus „{f}“ übernommen.',
+    'v2.flows.wf.changedTitle': 'In der Arbeitsdatei liegt ein anderer Stand.',
+    'v2.flows.wf.changedBody':
+      '„{f}“ wurde außerhalb dieses Browsers geändert, zuletzt am {d}. Solange Sie nicht entscheiden, schreibt riskfant nicht in die Datei. Ihre Eingaben sind in diesem Browser gespeichert.',
+    'v2.flows.wf.changedBodyUndated':
+      '„{f}“ wurde außerhalb dieses Browsers geändert. Solange Sie nicht entscheiden, schreibt riskfant nicht in die Datei. Ihre Eingaben sind in diesem Browser gespeichert.',
+    'v2.flows.wf.openFound': 'Stand der Datei öffnen',
+    'v2.flows.wf.replaceFile': 'Datei überschreiben',
+    'v2.flows.wf.replaceTitle': 'Arbeitsdatei überschreiben?',
+    'v2.flows.wf.replaceBody':
+      'Der Stand dieses Browsers ersetzt den Stand in „{f}“. Was nur in der Datei steht, geht dabei verloren.',
     'v2.flows.wf.unlink': 'Verknüpfung lösen',
     'v2.flows.wf.vaultPill': 'verschlüsselt',
     'v2.flows.wf.leaveHint':
@@ -273,6 +318,10 @@ export default {
       'You can also download an emergency backup of all readable data, including older working states. Not every state it contains can be opened directly as an assessment. The file contains confidential, unencrypted data.',
     'v2.flows.rec.rawBackupStarted':
       'The emergency backup is being downloaded. Check the saved file and select it below to see the states that can be restored one by one.',
+    'v2.flows.rec.rawBackupMissing':
+      'The emergency backup is incomplete. It lacks the current state of these assessments: {names}. Save them with the full backup or as a project file before you delete or replace any data.',
+    'v2.flows.rec.rawBackupOmitted':
+      'The current state of every assessment is included. Records missing from the file because they were damaged or no longer fit: {count}.',
     'v2.flows.rec.rawBackupFailed':
       'The emergency backup could not be created. No saved data was changed. Close other tabs of this application and try again.',
     'v2.flows.rec.backupScope':
@@ -343,12 +392,21 @@ export default {
     'v2.flows.restore.replaceTitle': 'Replace',
     'v2.flows.restore.restoreTitle': 'Restore',
     'v2.flows.restore.replacedDone':
-      'The working state “{name}” has been replaced and saved in the browser.',
+      'The open assessment now holds the state of “{name}”. It is saved in the browser.',
+    'v2.flows.restore.replacedCheck':
+      'Check the content before you continue working. Keep both backup files.',
     'v2.flows.restore.copyDone':
       'New copy “{name}” created; the source file and existing assessments are unchanged.',
-    'v2.flows.restore.afterReplace': 'After replacing, reload the application and check the state.',
+    'v2.flows.restore.afterReplace': 'After replacing, you open the assessment here and check the state.',
     'v2.flows.restore.afterRestore': 'After restoring, the new copy appears here.',
     'v2.flows.project.noWarnings': 'No notes for this file.',
+    'v2.flows.project.otherState':
+      'The file holds another state of the open assessment, exported on {exported}. The open assessment was last changed on {changed}. When it is replaced, changes that are missing from the file are lost.',
+    'v2.flows.oversight.decisions': 'Decisions on residual risks: {n}',
+    'v2.flows.oversight.evidence': 'Evidence records: {n}',
+    'v2.flows.oversight.release': '{release} on {date} by {by}',
+    'v2.flows.oversight.reviews': 'Reviews: {n}',
+    'v2.flows.oversight.none': 'none included',
     'v2.flows.project.warningsLater': 'Appear after a file has been checked.',
     'v2.flows.project.targetAria': 'Import target',
     'v2.flows.project.targetReplace': 'Replace open assessment',
@@ -362,6 +420,19 @@ export default {
       'Project file imported. Your previous state is in your download folder.',
     'v2.flows.combined.decided': 'Decided threats',
     'v2.flows.combined.measures': 'Measures',
+    'v2.flows.combined.omittedTitle':
+      'This file is shortened, for example because it comes from an evidence package. Missing are:',
+    'v2.flows.combined.omitted.measures.links':
+      'Links, effectiveness reviews and catalog reference of the measures',
+    'v2.flows.combined.omitted.measures.comments': 'Comments of the measures',
+    'v2.flows.combined.omitted.measures.history': 'History of the measures',
+    'v2.flows.combined.omitted.measures.external': 'Ticket references of the measures',
+    'v2.flows.combined.omitted.gdpr.restorePoints': 'Backup points of the GDPR Check',
+    'v2.flows.combined.omitted.customThreats.references': 'Framework references of own threats',
+    'v2.flows.combined.omitted.threatCatalog.details':
+      'Framework references, relations and measure attributes of the own catalog',
+    'v2.flows.combined.omittedHint':
+      'The full export (JSON) and the project file contain the complete state.',
     'v2.flows.combined.issuesTitle': 'These values of the file cannot be read:',
     'v2.flows.combined.issuesMore': 'and {n} more',
     'v2.flows.combined.issue.rating':
@@ -373,6 +444,8 @@ export default {
       'Measure “{id}”: unknown priority, it stays empty.',
     'v2.flows.combined.issue.measure-dueDate':
       'Measure “{id}”: invalid deadline, it stays empty.',
+    'v2.flows.combined.issue.oversight':
+      'Decisions, evidence, release and reviews: entries that cannot be read are not adopted.',
     'v2.flows.combined.issue.gdpr': 'GDPR Check, “{id}”: unknown answer, it stays open.',
     'v2.flows.combined.title': 'Import full export (JSON)',
     'v2.flows.combined.choose': 'Choose full export (JSON)',
@@ -436,7 +509,7 @@ export default {
     'v2.flows.pkg.module.versioningBody': 'Document version, version history and change log.',
     'v2.flows.pkg.module.threats': 'Threats and catalogs',
     'v2.flows.pkg.module.threatsBody':
-      'Threat catalog used, custom threats, ratings, justifications and linked measures.',
+      'Threat catalog used, custom threats, ratings, justifications and linked measures, with the decisions on residual risks, the release and the reviews.',
     'v2.flows.pkg.module.summary': 'Results',
     'v2.flows.pkg.module.summaryBody':
       'Key figures, risk distribution, highest risks and measures overview, derived from the threats.',
@@ -451,7 +524,7 @@ export default {
       'Answers, comments, progress per section, assessment, risk, notes and recommended actions.',
     'v2.flows.pkg.module.measures': 'Measures',
     'v2.flows.pkg.module.measuresBody':
-      'Measures register: status, owners, deadlines, links, effectiveness review and risk acceptance.',
+      'Measures register: status, owners, deadlines, links, risk acceptance and evidence of effectiveness.',
     'v2.flows.pkg.dialogTitle': 'Export assessment package',
     'v2.flows.pkg.dialogSub': 'Name: {name}',
     'v2.flows.wf.label': 'Working file',
@@ -463,6 +536,8 @@ export default {
     'v2.flows.wf.saved': '{f}, saved',
     'v2.flows.wf.access': '{f}, access required',
     'v2.flows.wf.failed': '{f}, not saved, try “Save now” again',
+    'v2.flows.wf.tooLarge': '{f}, not saved, too large',
+    'v2.flows.wf.changed': '{f}, different state in the file',
     'v2.flows.wf.choose': 'Choose location',
     'v2.flows.wf.newVault': 'Create new encrypted file',
     'v2.flows.wf.saveTitle': 'Save working file',
@@ -471,7 +546,7 @@ export default {
     'v2.flows.wf.ok': 'Understood',
     'v2.flows.wf.cardParallel': 'Do not edit at the same time',
     'v2.flows.wf.cardParallelBody':
-      'Please do not edit the same working file on two devices at the same time. Without merge logic, drive synchronization can create conflict copies, or the later change wins.',
+      'Please do not edit the same working file on two devices at the same time. riskfant does not merge two states: if both devices changed something, you have to choose one state. Drive synchronization can also create conflict copies.',
     'v2.flows.wf.cardLocal': 'Local writing, external synchronization',
     'v2.flows.wf.cardLocalBody':
       'riskfant writes locally to the selected file. Synchronization and drive provisioning are handled by the user’s environment.',
@@ -498,9 +573,24 @@ export default {
       'With a linked file, the application writes the complete state to the file about {seconds} seconds after each change.',
     'v2.flows.wf.staleTitle': 'The working file is not being updated.',
     'v2.flows.wf.staleAccess':
-      'The browser needs your permission to keep writing to “{f}”. Your entries are saved in this browser.',
+      'The browser needs your permission to read “{f}” and keep writing to it. If you have continued on another device in the meantime, riskfant then takes over that newer state. Your entries are saved in this browser.',
     'v2.flows.wf.staleFailed':
       '“{f}” could not be written. Your entries are saved in this browser.',
+    'v2.flows.wf.kept':
+      'The working file “{f}” stays unchanged. Its link to this assessment is removed.',
+    'v2.flows.wf.staleSlow':
+      '“{f}” is still being written, which is taking unusually long. Check whether the drive is available. Your entries are saved in this browser.',
+    'v2.flows.wf.adopted': 'Newer state taken over from “{f}”.',
+    'v2.flows.wf.changedTitle': 'The working file holds a different state.',
+    'v2.flows.wf.changedBody':
+      '“{f}” was changed outside this browser, most recently on {d}. Until you decide, riskfant does not write to the file. Your entries are saved in this browser.',
+    'v2.flows.wf.changedBodyUndated':
+      '“{f}” was changed outside this browser. Until you decide, riskfant does not write to the file. Your entries are saved in this browser.',
+    'v2.flows.wf.openFound': 'Open the state of the file',
+    'v2.flows.wf.replaceFile': 'Overwrite file',
+    'v2.flows.wf.replaceTitle': 'Overwrite working file?',
+    'v2.flows.wf.replaceBody':
+      'The state of this browser replaces the state in “{f}”. Anything that is only in the file is lost.',
     'v2.flows.wf.unlink': 'Unlink',
     'v2.flows.wf.vaultPill': 'encrypted',
     'v2.flows.wf.leaveHint':

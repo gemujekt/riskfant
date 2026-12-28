@@ -22,11 +22,18 @@ export function obligationIdsOf(...lists) {
 /**
  * EU AI Act side per area.
  * state: 'applies' (an obligation of the classification falls in the area), 'na' (classified, none
- * applies), 'open' (not yet classified), 'unchecked' (EU-KI-VO-Check not in the build).
+ * applies), 'open' (not yet classified), 'scopeOpen' (Art. 2(2) leaves open whether Art. 50 applies),
+ * 'unchecked' (EU-KI-VO-Check not in the build).
  * articles: the EU AI Act articles that carry the area for this system.
+ * @param {string[]} obligationIds
+ * @param {{ classified?: boolean, aiOn?: boolean, scopeOpen?: boolean }} [options] `scopeOpen`: the
+ *   system is high-risk only under Annex I, Section B
  * @returns {Record<string, {state: string, articles: string[], viaArt50: boolean}>}
  */
-export function aiActSide(obligationIds, { classified = true, aiOn = true } = {}) {
+export function aiActSide(
+  obligationIds,
+  { classified = true, aiOn = true, scopeOpen = false } = {},
+) {
   const ids = [...new Set(obligationIds || [])];
   const cov = extractCoverageFromObligations(ids, []);
   const art50 = ids.some((id) => /^transparency/i.test(id));
@@ -34,10 +41,11 @@ export function aiActSide(obligationIds, { classified = true, aiOn = true } = {}
   for (const area of CROSSWALK_AREAS) {
     const base = area.aiAct.map((x) => x.article);
     const viaArt50 = area.key === 'transparency' && art50;
-    const applies = Boolean(cov[area.key]?.aiAct) || viaArt50;
+    const carried = Boolean(cov[area.key]?.aiAct) || viaArt50;
+    const classifiedState = viaArt50 && scopeOpen ? 'scopeOpen' : carried ? 'applies' : 'na';
     const articles = viaArt50 ? (cov[area.key]?.aiAct ? [...base, '50'] : ['50']) : base;
     out[area.key] = {
-      state: !aiOn ? 'unchecked' : !classified ? 'open' : applies ? 'applies' : 'na',
+      state: !aiOn ? 'unchecked' : !classified ? 'open' : classifiedState,
       articles,
       viaArt50,
     };

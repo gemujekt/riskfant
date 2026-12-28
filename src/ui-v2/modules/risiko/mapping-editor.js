@@ -69,19 +69,24 @@ export const headName = (value) => {
  */
 async function loadPreviewData(module) {
   try {
-    const [{ installAppState }, { buildExportMeta }] = await Promise.all([
+    const [{ exclusiveExport, installAppState }, { buildExportMeta }] = await Promise.all([
       import('../../lib/app-state-bridge.js'),
       import('../../../export/mapping-profile-run.js'),
     ]);
-    await installAppState();
-    const l = lang();
-    const now = new Date();
-    const model =
-      module === 'measures'
-        ? buildMeasuresMappingModel({ lang: l, nowMs: now.getTime() })
-        : buildAiActMappingModel({ lang: l });
-    const meta = buildExportMeta({ now, lang: l, moduleName: module });
-    return { model, meta };
+    // Between two exports, never while one reads the runtime.
+    return await exclusiveExport(
+      async () => {
+        await installAppState();
+        const l = lang();
+        const now = new Date();
+        const model =
+          module === 'measures'
+            ? buildMeasuresMappingModel({ lang: l, nowMs: now.getTime() })
+            : buildAiActMappingModel({ lang: l });
+        return { model, meta: buildExportMeta({ now, lang: l, moduleName: module }) };
+      },
+      { notice: false },
+    );
   } catch (error) {
     console.warn('[mapping editor] preview data failed', error);
     return { error };
@@ -346,7 +351,7 @@ export function openMappingEditor({ profile, mode = 'new', onSaved } = {}) {
   const fromLabel = (f) => tx(`v2.risiko.exp.mapping.from.${f}`, {}, f);
 
   function renderGrid(focusKey) {
-    const active = focusKey || document.activeElement?.dataset?.fk || null;
+    const active = focusKey || document.activeElement?.closest?.('[data-fk]')?.dataset.fk || null;
     const cols = working.targetSchema;
     fill(
       grid,

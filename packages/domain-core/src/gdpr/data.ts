@@ -13,8 +13,6 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import type { Lang } from '../ports/index.js';
-
 /** A DSGVO questionnaire section (the subset the graph reads). */
 export interface GdprSection {
   key: string;
@@ -53,10 +51,6 @@ export interface GdprData {
   getApplicableActions: (answers: any, flags: Set<string> | any) => any[];
   /** Typed third-country transfer check (src/data/dsgvo/questions.js). */
   isUnsafeThirdCountryTransfer: (answers: any) => boolean;
-  /** Locale-aware legal-reference formatter (src/data/dsgvo/article-ref-i18n.js). */
-  localizeDsgvoArticleRef: (articleRef: string, lang?: Lang) => string;
-  /** Title and description of an action in the requested language, by its fixed key. */
-  localizeAction: (action: any, lang: Lang) => { title: string; description: string };
 }
 
 const EMPTY_DATA: GdprData = {
@@ -66,8 +60,6 @@ const EMPTY_DATA: GdprData = {
   ACTIONS: [],
   getApplicableActions: () => [],
   isUnsafeThirdCountryTransfer: () => false,
-  localizeDsgvoArticleRef: (ref) => String(ref || ''),
-  localizeAction: (action) => ({ title: action?.t || '', description: action?.d || '' }),
 };
 
 let DATA: GdprData = EMPTY_DATA;

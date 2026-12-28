@@ -228,7 +228,7 @@ export function renderNettoPlausibilityNotice(measures, currentAssessmentId = nu
         : finding.type === 'netto_reduced_only_planned'
           ? tf(
               'measures.plausibility.nettoReducedOnlyPlanned',
-              `Threat #${finding.threatId}: the residual risk is below the inherent risk, but the documented measures are not implemented yet.`,
+              `Threat #${finding.threatId}: the residual risk is below the inherent risk, but the documented measures are not implemented yet or not effective.`,
               params,
             )
         : tf(

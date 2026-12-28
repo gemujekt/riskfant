@@ -62,11 +62,11 @@ export const MAPPING_FRAMEWORKS = Object.freeze({
     fallback: 'MITRE',
     cssClass: 'map-tag-mitre',
     order: 3,
-    version: 'MITRE ATLAS data 2026.10 (format 6.1.0)',
-    externalUrl: 'https://github.com/mitre-atlas/atlas-data/releases/tag/v2026.10',
-    // Every MITRE relation is bound to ATLAS 2026.10; 2026.09 is not cited
-    // and stays a historical registry entry.
-    sourceRefs: ['mitre-atlas-2026.10'],
+    version: 'MITRE ATLAS data 2026.12 (format 6.2.0)',
+    externalUrl: 'https://github.com/mitre-atlas/atlas-data/releases/tag/v2026.12',
+    // Every MITRE relation is bound to ATLAS 2026.12; earlier releases are
+    // not cited and stay historical registry entries.
+    sourceRefs: ['mitre-atlas-2026.12'],
     required: false,
     groupByPublication: true,
   },
@@ -180,9 +180,9 @@ export const MAPPING_FRAMEWORKS = Object.freeze({
     fallback: 'MIT AI Risk',
     cssClass: 'map-tag-mit',
     order: 12,
-    version: 'MIT AI Risk Repository v4 (2025-12), Domain Taxonomy',
+    version: 'MIT AI Risk Repository v5 (2026-12), Domain Taxonomy',
     externalUrl: 'https://airisk.mit.edu/',
-    sourceRefs: ['mit-ai-risk-repository-v4'],
+    sourceRefs: ['mit-ai-risk-repository-v5'],
     required: false,
   },
   etsi: {

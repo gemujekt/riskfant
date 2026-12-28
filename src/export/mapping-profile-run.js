@@ -103,9 +103,8 @@ function deriveRunId(now, moduleName) {
 export function buildExportMeta({ now, lang, moduleName }) {
   const runId = deriveRunId(now, moduleName);
   const prefix = EXTERNAL_ID_PREFIX_BY_MODULE[moduleName] || EXTERNAL_ID_PREFIX_BY_MODULE.euAiAct;
-  // documentVersion is resolved from the visible version surfaces
-  // (resolveDocumentVersionLabel reads them when given an empty source); this
-  // keeps the run module dependency-free and never blocks on snapshot reads.
+  // An empty source names the version of the open assessment; this keeps the
+  // run module dependency-free and never blocks on snapshot reads.
   return {
     externalId: `${prefix}${runId}`,
     appVersion: resolveAppVersion(),

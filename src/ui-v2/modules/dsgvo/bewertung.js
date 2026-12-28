@@ -53,6 +53,7 @@ import {
   pruefPanel,
   nachweisPanel,
   crosswalkPanel,
+  outOfScopeNote,
   mussReview,
   plausNotes,
 } from './panels.js';
@@ -345,7 +346,9 @@ function sidebar(ctx, st, m) {
                 h(
                   'span',
                   { class: 'num' },
-                  t('v2.dsgvo.sidebar.sectionAnswered', { answered: s.answered, total: s.total }),
+                  s.total
+                    ? t('v2.dsgvo.sidebar.sectionAnswered', { answered: s.answered, total: s.total })
+                    : t('v2.dsgvo.answers.notApplicableNow'),
                 ),
                 flagsHere
                   ? h(
@@ -369,9 +372,11 @@ function sidebar(ctx, st, m) {
               { class: 'sr-only' },
               state === 'done'
                 ? t('v2.dsgvo.nav.finalized')
-                : state === 'none'
-                  ? t('v2.dsgvo.state.open')
-                  : t('v2.dsgvo.sidebar.inProgress'),
+                : !s.total
+                  ? ''
+                  : state === 'none'
+                    ? t('v2.dsgvo.state.open')
+                    : t('v2.dsgvo.sidebar.inProgress'),
             ),
           ),
           s.key === 'dsfa' && m.banner.review
@@ -440,7 +445,9 @@ function center(ctx, st, m, secKey) {
           {
             class: `pill num ${prog.total && prog.answered >= prog.total ? 'ok' : 'neutral'}`,
           },
-          `${prog.answered} / ${prog.total} ${tr('gdpr.answered', 'beantwortet')}`,
+          prog.total
+            ? `${prog.answered} / ${prog.total} ${tr('gdpr.answered', 'beantwortet')}`
+            : t('v2.dsgvo.answers.notApplicableNow'),
         ),
       ),
       h('h2', { id: 'ds-sec-h', tabindex: '-1' }, `${st.sec + 1}. ${secTitle(secKey)}`),
@@ -510,7 +517,8 @@ function center(ctx, st, m, secKey) {
         tr('dsgvo.noQuestionsVisible', fb('Keine Fragen für den aktuellen Kontext.', '')),
       ),
     );
-  if (entries.length && !shown.length)
+  if (entries.length && !active.length) list.append(outOfScopeNote());
+  else if (entries.length && !shown.length)
     list.append(
       h(
         'div',
@@ -778,7 +786,8 @@ function resetBtn(ctx, q, val) {
       onclick: () => {
         setAnswer(q.id, undefined);
         ctx.toast(t('v2.dsgvo.question.resetToast', { question: qText(q).slice(0, 60) }), {
-          undo: () => setAnswer(q.id, val),
+          // An answer given since stays.
+          undo: () => store.get(`gdpr.answers.${q.id}`) === undefined && setAnswer(q.id, val),
         });
       },
     },
@@ -913,6 +922,25 @@ function conseqChips(ctx, st, c, { compact = false } = {}) {
       ),
     );
   }
+  const { kept } = c;
+  for (const f of kept?.flags || [])
+    chips.push(
+      h(
+        'button',
+        { class: 'cq bad', type: 'button', onclick: toFlag(f), title: t('v2.dsgvo.flag.checkpoint') },
+        icon('flag', 11),
+        t('v2.dsgvo.effect.keeps', { title: FLAG_BY_ID.get(f).label }),
+      ),
+    );
+  for (const a of kept?.actions || [])
+    chips.push(
+      h(
+        'span',
+        { class: 'cq warn', title: a.desc },
+        t('v2.dsgvo.effect.recommendationKeeps', { title: a.title }),
+      ),
+    );
+  if (kept?.review) chips.push(h('span', { class: 'cq strong' }, t('v2.dsgvo.effect.dpiaKeeps')));
   for (const f of c.flagsOff.filter(keep))
     chips.push(
       h('span', { class: 'cq ok' }, `${t('v2.dsgvo.effect.clears')} `, FLAG_BY_ID.get(f).label),

@@ -130,7 +130,6 @@ import {
   drawMeasuresSection,
   measureTraceRows,
 } from './report-measures-v2.js';
-import { takeGdprReportV2Extras } from './gdpr-report-v2-extras.js';
 
 // Re-export: the canonical WP 248 status derivation lives in the data module
 // (shared source with DOCX/XLSX); consumers import it from here.
@@ -1029,9 +1028,9 @@ function drawV2ObligationsSection(doc, config, data, toc, sectionNumber) {
         doc,
         config,
         {
-          done: Boolean(req.done),
+          done: req.state === 'fulfilled',
           title: sanitizePdfText(req.text),
-          desc: sanitizePdfText(req.status || ''),
+          desc: sanitizePdfText(req.evidence || ''),
           anchor: sanitizePdfText(req.anchor || ''),
         },
         y,
@@ -1186,8 +1185,8 @@ export async function generateGdprReportV2(lang = 'de', options = {}) {
     // ends up in the PDF content and must follow the pinned date in byte mode.
     const assessmentId = resolveExportAssessmentId({ now: pdfNow() });
     const model = buildGdprV2Model(locale, options);
-    // Optional ui-v2 hand-over (gdpr-report-v2-extras.js); absent when the other interface exports.
-    const extras = options.v2Extras || takeGdprReportV2Extras();
+    // Optional hand-over of the interface (pdfExtras() in ui-v2/modules/dsgvo/engine.js).
+    const extras = options.v2Extras;
     if (extras?.noAnswers) {
       // Without answers there is no verdict: no DSFA status, risk, flags or recommendations.
       model.breakdown = null;
