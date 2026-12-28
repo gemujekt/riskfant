@@ -60,7 +60,9 @@ riskfant assess riskfant.yaml
 
 A freshly created file fails this check on purpose: recommended threats without an assessment count as a failure until you assess them or set `--unassessed warn`.
 
-The residual risk is what remains with the measures that are actually in place. Planned measures count only once they are implemented.
+The residual risk is what remains with the measures that are actually in place. Planned measures count only once they are implemented; a residual risk that is lower without an implemented measure gets a warning, which does not change the result.
+
+The file is refused with exit code 2 if it contains YAML tags (`!!map`, `!name`) or aliases, and so is an empty value for an option, for example from a variable that is not set. A justification that consists of white space counts as missing.
 
 Several files are checked together (`riskfant assess systems/*/riskfant.yaml`); the worst single result decides.
 

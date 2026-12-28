@@ -471,7 +471,7 @@ test('riskfant-mcp: help, unknown option and missing catalogue without a stack t
   const help = run('--help');
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^riskfant-mcp \d+\.\d+\.\d+/);
-  assert.equal(run('--version').stdout.trim(), '1.0.1');
+  assert.equal(run('--version').stdout.trim(), '1.1.0');
   for (const r of [run('--nope'), run('--catalog', 'missing.json')]) {
     assert.ok(r.status > 0);
     assert.doesNotMatch(r.stderr, /\n\s+at /);

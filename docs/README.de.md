@@ -7,8 +7,9 @@
 
 ### KI-Risikobewertung, die Teams entscheidungsfähig macht
 
-Beschreiben Sie Ihr KI-System einmal. riskfant führt Sie durch seine Bedrohungen, die EU-KI-Verordnung und die DSGVO.<br>
-Am Ende stehen Berichte, denen Prüfung, Revision und Leitung folgen können.<br>
+Beschreiben Sie Ihr KI-System einmal. riskfant führt Sie durch seine Bedrohungen, die EU-KI-Verordnung und die DSGVO,<br>
+weiter zu Maßnahmen, zur Entscheidung über hohe Restrisiken und zur Freigabe des Systems.<br>
+Die Berichte zeigen Prüfung, Revision und Leitung, wie das Ergebnis entstanden ist.<br>
 Open Source, im Browser, ohne Konto und ohne Server.
 
 [English](../README.md) | [Benutzerhandbuch](../manual/BENUTZERHANDBUCH.md) | [Releases](https://github.com/gemujekt/riskfant/releases) | [Änderungen](../CHANGELOG.md)
@@ -20,7 +21,7 @@ Open Source, im Browser, ohne Konto und ohne Server.
 
 **[riskfant im Browser öffnen](https://www.riskfant.com/riskfant/)**
 
-<a href="https://www.riskfant.com/riskfant/"><img src="media/riskfant-tour-en.webp" alt="Animierter Gang durch ein Beispiel-Assessment: Systemübersicht, Bedrohungen mit inhärentem Risiko und Restrisiko, die Risikomatrizen der Auswertung, die Einstufung nach EU-KI-Verordnung, das Maßnahmen-Register und die Exporte" width="920"></a>
+<a href="https://www.riskfant.com/riskfant/"><img src="media/riskfant-tour-en.webp" alt="Animierter Gang durch ein Beispiel-Assessment: die Startansicht, die Systemübersicht mit dem nächsten Schritt, eine Bedrohung mit inhärentem Risiko und Restrisiko, die Risikomatrizen, das Ergebnis von EU-KI-VO-Check und DSGVO-Check, die Wirkungsketten, der Nachweis zu einer Maßnahme, die Entscheidung über ein hohes Restrisiko, die Freigabe mit einer Auflage, die Überprüfung nach einer Änderung und die Auswahl der Berichtsinhalte" width="920"></a>
 
 <sub>Die Aufnahmen zeigen fiktive Beispielsysteme mit fiktiven Bewertungen in der englischen Oberfläche.</sub>
 
@@ -44,8 +45,8 @@ Wer ein KI-System einführt, bekommt früher oder später dieselben Fragen geste
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>Für alle, die bewerten</b><br>Ein fester Weg von der Systembeschreibung zum Bericht. Die Anwendung zeigt den nächsten Schritt und was noch offen ist.</td>
-    <td width="33%" valign="top"><b>Für alle, die prüfen</b><br>Jeder Wert trägt seine Begründung, seine Maßnahmen und seine Quellen. Gespeicherte Versionen und der Vergleich zeigen, was sich wann geändert hat.</td>
+    <td width="33%" valign="top"><b>Für alle, die bewerten</b><br>Ein fester Weg von der Systembeschreibung zur Freigabe. Die Anwendung zeigt den nächsten Schritt und was noch offen ist.</td>
+    <td width="33%" valign="top"><b>Für alle, die prüfen</b><br>Jeder Wert trägt seine Begründung, seine Maßnahmen und seine Quellen. Entscheidungen und Nachweise nennen Person und Datum. Gespeicherte Versionen und der Vergleich zeigen, was sich wann geändert hat.</td>
     <td width="33%" valign="top"><b>Für alle, die entwickeln</b><br>Derselbe Katalog und dieselbe Bewertung laufen im eigenen Repository, in jedem Build und im KI-Assistenten.</td>
   </tr>
 </table>
@@ -55,49 +56,74 @@ Wer ein KI-System einführt, bekommt früher oder später dieselben Fragen geste
 
 ## So läuft ein Assessment ab
 
-Das Systemprofil steht am Anfang, weil die drei Checks darauf aufbauen. Die Checks sind voneinander unabhängig, Sie können also nur den durchführen, den Sie brauchen. Die Bilder führen zu ihren Animationen.
+Das Systemprofil steht am Anfang, weil die drei Checks darauf aufbauen. Die Checks sind voneinander unabhängig, Sie können also nur den durchführen, den Sie brauchen; die Freigabe eines Systems setzt alle drei voraus. Die Systemübersicht nennt jederzeit den nächsten Schritt. Die Bilder führen zu ihren Animationen.
 
-### 1. Das System einmal beschreiben
+### 1. Beginnen und das System beschreiben
 
-Name, Verantwortung und fünf kurze Fragen: wie das System gebaut ist, wofür es eingesetzt wird, wer es nutzt und wer betroffen ist, welche Rolle Ihre Organisation hat und in welcher Phase das System steht. Die Antworten bestimmen, welche Bedrohungen empfohlen werden. Bedrohungen, die nicht zum Profil passen, bleiben verfügbar und sind als solche gekennzeichnet.
+Beginnen Sie mit Ihrem eigenen System, öffnen Sie eines von zwei erfundenen, vollständig bewerteten Beispielen oder eine vorhandene Datei. Das Systemprofil stellt danach fünf kurze Fragen: wie das System gebaut ist, wofür es eingesetzt wird, wer es nutzt und wer betroffen ist, welche Rolle Ihre Organisation hat und in welcher Phase das System steht. Die Antworten bestimmen, welche Bedrohungen empfohlen werden. Bedrohungen, die nicht zum Profil passen, bleiben verfügbar und sind als solche gekennzeichnet.
+
+<a href="media/riskfant-system-profile-en.webp"><img src="media/riskfant-system-profile-still-en.webp" alt="Systemprofil: die fünf beantworteten Fragen zu Architektur, Zweck, Nutzenden, Rolle und Einsatzphase und ihre Wirkung auf die Auswahl, mit der Zahl der empfohlenen, optionalen und nicht relevanten Bedrohungen" width="920"></a>
 
 ### 2. Die Bedrohungen bewerten
 
 Der Katalog beschreibt jede Bedrohung mit Auswirkung, Beispiel und Fundstellen in Rahmenwerken wie OWASP, NIST und MITRE ATLAS und enthält auch Bedrohungen für Agenten. Sie entscheiden, ob eine Bedrohung relevant ist, bewerten das inhärente Risiko, übernehmen Maßnahmen oder ergänzen eigene und bewerten das Restrisiko, das bleibt. riskfant weist auf Bewertungen hin, die nicht zusammenpassen, zum Beispiel ein niedrigeres Restrisiko ohne umgesetzte Maßnahme.
 
-<a href="media/riskfant-threat-assessment-en.webp"><img src="media/riskfant-threat-assessment-still-en.webp" alt="Eine Bedrohung wird geöffnet, eine empfohlene Maßnahme übernommen und auf umgesetzt gestellt, dann die Ausnutzbarkeit nach Maßnahmen niedriger bewertet, und das Restrisiko sinkt von mittel auf niedrig" width="920"></a>
+<a href="media/riskfant-threat-assessment-en.webp"><img src="media/riskfant-threat-assessment-still-en.webp" alt="Bedrohungen bewerten: links die Liste der Bedrohungen mit inhärentem Risiko und Restrisiko, rechts die Bewertung der gewählten Bedrohung. Mit der umgesetzten Maßnahme ist ihr Restrisiko von mittel auf niedrig gesunken" width="920"></a>
 
 ### 3. Nach EU-KI-Verordnung einstufen
 
-Ein geführter Fragebaum führt zur Risikoklasse und zu Ihren Rollen. Jede Frage nennt die Artikel, auf denen sie beruht, und eine Spalte daneben zeigt nach jeder Antwort, was sich ändert. Das Ergebnis ist eine Arbeitsliste der Pflichten mit Artikelbezug und Fristen.
+Ein geführter Fragebaum führt zur Risikoklasse und zu Ihren Rollen. Jede Frage nennt die Artikel, auf denen sie beruht, und eine Spalte daneben zeigt nach jeder Antwort, was sich ändert. Das Ergebnis ist eine Arbeitsliste der Pflichten mit Artikelbezug und Fristen. Solange eine Antwort offen oder unklar ist, ist das Ergebnis als vorläufig gekennzeichnet.
 
-<a href="media/riskfant-eu-ai-act-en.webp"><img src="media/riskfant-eu-ai-act-still-en.webp" alt="Der Fragebaum des EU-KI-VO-Checks wird Frage für Frage beantwortet, die vorläufige Einstufung wechselt von minimalem Risiko zu begrenztem Risiko mit Transparenzpflichten, und die Ergebnisseite führt die Pflichtengruppen auf" width="920"></a>
+<a href="media/riskfant-eu-ai-act-en.webp"><img src="media/riskfant-eu-ai-act-still-en.webp" alt="Ergebnis des EU-KI-VO-Checks: begrenztes Risiko mit Transparenzpflichten für einen Anbieter, die noch offenen Anforderungen und die Pflichtengruppen mit dem Tag, ab dem sie gelten" width="920"></a>
 
 ### 4. Den Datenschutz prüfen
 
 Der DSGVO-Check erfasst die Verarbeitung personenbezogener Daten, vom Anwendungsbereich über Rollen und Rechtsgrundlagen bis zu Betroffenenrechten und Übermittlungen. Er enthält die Vorprüfung für eine Datenschutz-Folgenabschätzung nach Art. 35 DSGVO.
 
-### 5. Die Maßnahmen verfolgen
+### 5. Zusammenhänge der Bedrohungen erkennen
 
-Die Maßnahmen aus allen Checks laufen in einem Register zusammen, mit Status, Verantwortlichen, Terminen, Kommentaren und Verlauf. Eine abgelehnte oder zurückgestellte Maßnahme bleibt mit ihrer Entscheidung sichtbar.
+Manche Bedrohungen begünstigen andere: Vergiftete Dokumente in einer Wissensbasis können zum Beispiel versteckte Anweisungen in das System tragen. „Wirkungsketten“ zeigt diese Verbindungen zwischen den relevanten Bedrohungen, mit ihrer Stärke und der Begründung aus dem Katalog. Eine Rangfolge nennt die Bedrohungen, bei denen eine weitere Maßnahme mehreren anderen entgegenwirken kann. Risikowerte ändert die Ansicht nicht.
 
-<a href="media/riskfant-measures-register-en.webp"><img src="media/riskfant-measures-register-still-en.webp" alt="Eine Maßnahme im Register wird auf umgesetzt gestellt, und die Kennzahlen für offene und umgesetzte Maßnahmen ändern sich entsprechend" width="920"></a>
+<a href="media/riskfant-threat-chains-en.webp"><img src="media/riskfant-threat-chains-still-en.webp" alt="Wirkungsketten: in der Mitte die gewählte Bedrohung, indirekte Prompt Injection, links die Bedrohung, die sie begünstigt, rechts vier Bedrohungen, die sie begünstigt, jeweils mit Restrisiko, Stärke der Verbindung und Begründung" width="920"></a>
 
-### 6. Berichten und übergeben
+### 6. Maßnahmen umsetzen und ihre Wirksamkeit belegen
+
+Die Maßnahmen aus allen Checks laufen in einem Register zusammen, mit Status, Verantwortlichen, Terminen, Kommentaren und Verlauf. Eine abgelehnte oder zurückgestellte Maßnahme bleibt mit ihrer Entscheidung sichtbar. Zu einer umgesetzten Maßnahme halten Sie fest, wer ihre Wirksamkeit wann, wie und mit welchem Ergebnis geprüft hat, wo der Nachweis liegt und wie lange er gilt. Zeigt die Prüfung keine Wirkung, ist die Maßnahme wieder offen, und riskfant nennt die Restrisiken, die sich auf sie stützen.
+
+<a href="media/riskfant-measures-register-en.webp"><img src="media/riskfant-measures-register-still-en.webp" alt="Maßnahmen-Register: Kennzahlen nach Status, die Filter, die Liste der Maßnahmen und zur gewählten Maßnahme der Nachweis ihrer Wirksamkeit mit Ergebnis, Datum, prüfender Stelle, Gültigkeit und Fundort" width="920"></a>
+
+### 7. Über Restrisiken entscheiden und das System freigeben
+
+Jedes hohe oder kritische Restrisiko braucht eine Entscheidung: akzeptieren, eine weitere Maßnahme ergreifen oder den Einsatz begrenzen. Eine Entscheidung nennt Person und Begründung und gilt höchstens zwölf Monate. Die Freigabe setzt voraus, dass alle Bedrohungen entschieden und bewertet sind, dass diese Risiken eine Entscheidung haben und dass beide rechtlichen Prüfungen abgeschlossen sind. Fehlen zum Beispiel nur noch Nachweise, ist eine Freigabe mit Auflagen möglich. Der Freigabevermerk hält fest, wer was wann und auf welcher Grundlage entschieden hat. Er ist keine Unterschrift.
+
+<a href="media/riskfant-decision-release-en.webp"><img src="media/riskfant-decision-release-still-en.webp" alt="Reiter Freigabe: links der Freigabevermerk eines Systems, das mit einer Auflage freigegeben ist, mit entscheidender Stelle, Datum und nächster Überprüfung, rechts die Voraussetzungen der Freigabe, von denen eine noch offen ist" width="920"></a>
+
+### 8. Nach einer Änderung überprüfen
+
+Melden Sie, was sich geändert hat, zum Beispiel ein neues Modell, eine neue Datenquelle oder ein Vorfall. riskfant nennt nach festen Regeln die Bewertungen, Nachweise und rechtlichen Punkte, die erneut anzusehen sind, jeweils mit Begründung. Sie prüfen Punkt für Punkt und schließen die Überprüfung ab. Risikowerte ändern sich nie von selbst, und solange eine Überprüfung läuft, ist keine Freigabe möglich.
+
+<a href="media/riskfant-review-en.webp"><img src="media/riskfant-review-still-en.webp" alt="Laufende Überprüfung nach einer neuen Datenquelle: die gemeldete Änderung, der Fortschritt und die Liste der betroffenen Bedrohungen mit Begründung, Restrisiko und einem Feld zum Abhaken" width="920"></a>
+
+### 9. Berichten und übergeben
+
+Berichte enthalten, was das Assessment enthält. Die Schaltflächen zum Herunterladen erzeugen den vollständigen Bericht; mit „Inhalte auswählen“ bestimmen Sie die Kapitel der PDF-, Word- und Excel-Berichte und des Nachweispakets.
+
+<a href="media/riskfant-exports-en.webp"><img src="media/riskfant-exports-still-en.webp" alt="Auswahl der Inhalte für den PDF-Bericht zum KI-Risiko-Check: eine Liste der Kapitel, darunter Entscheidungen über Restrisiken, Nachweise der Wirksamkeit, Wirkungsketten und Freigabe, drei davon abgewählt, und die Wahl der Sprache" width="920"></a>
 
 | Format | Für wen | Inhalt |
 |---|---|---|
-| PDF-Bericht je Prüfung | Leitung, Fachbereiche, Prüfende | Risikomatrizen, bewertete Bedrohungen und verknüpfte Maßnahmen; Einstufung mit Entscheidungsweg und Pflichten; DSGVO-Vorprüfung mit der Aussage zur Folgenabschätzung |
-| Word-Bericht | Prüfende, die im Dokument kommentieren | Die Berichte der gewählten Prüfungen, bearbeitbar, auf Deutsch oder Englisch |
-| Excel-Arbeitsmappe und CSV | Risiko-, Compliance- und Projektteams | Jede Bedrohung mit Bewertungen, Maßnahmenplan und Prüfkontext; das Maßnahmen-Register |
-| Nachweispaket | Prüfung und Revision | Berichte aller Prüfungen aus einem eingefrorenen Stand, der maschinenlesbare Stand und eine Prüfsummenliste |
+| PDF-Bericht je Prüfung | Leitung, Fachbereiche, Prüfende | Risikomatrizen, bewertete Bedrohungen, Maßnahmen, Nachweise, Entscheidungen und Freigabe; Einstufung mit Entscheidungsweg und Pflichten; DSGVO-Vorprüfung mit der Aussage zur Folgenabschätzung |
+| Word-Bericht | Prüfende, die im Dokument kommentieren | Die gewählten Kapitel der Berichte, bearbeitbar, auf Deutsch oder Englisch |
+| Excel-Arbeitsmappe und CSV | Risiko-, Compliance- und Projektteams | Jede Bedrohung mit Bewertungen, Maßnahmen und Bezügen zu Rahmenwerken; das Maßnahmen-Register mit Nachweisen |
+| Freigabevermerk | Leitung, Prüfende | Die Entscheidung über den Einsatz des Systems mit den Entscheidungen über seine hohen und kritischen Restrisiken, als HTML oder Text |
+| Nachweispaket | Prüfung und Revision | Berichte der verwendeten Prüfungen aus einem eingefrorenen Stand, der maschinenlesbare Stand und eine Prüfsummenliste |
 | Anhang-IV-Bericht | Anbieter und Betreiber nach der KI-Verordnung | Stand und Lücken der technischen Dokumentation, im OSCAL-Format oder als Betreiberdossier |
 | Feldgenauer Export | Ihre eigenen Werkzeuge | Spalten, Datentypen und Feldzuordnung aus einem Profil, das Sie festlegen |
 | Gesamtexport und Projektdatei | Sie selbst | Der vollständige Stand mit Kommentaren und Verlauf der Maßnahmen, zum Sichern, für ein anderes Gerät oder zum Weiterarbeiten |
 
-### Über das einzelne Assessment hinaus
+### Mehrere Systeme, eigene Methode
 
-- **Portfolio und Versionen:** mehrere Assessments nebeneinander, gespeicherte Versionen und ein Vergleich, der zeigt, was sich geändert hat.
+- **Portfolio und Versionen:** mehrere Assessments nebeneinander mit Freigabe und nächster Überprüfung, gespeicherte Versionen und ein Vergleich, der zeigt, was sich geändert hat.
 - **Risikomodelle und Individualisierung:** das Standardmodell oder eines von zwei weiteren Modellen, mit eigenen Bewertungshinweisen und Standardmaßnahmen.
 - **Eigener Katalog:** einen eigenen Katalog importieren und eigene Bedrohungen ergänzen.
 - **KI-Vorschläge:** Ein KI-Assistent entwirft Vorschläge aus Ihrem Repository oder aus Dokumenten. Sie übernehmen, ändern oder verwerfen jeden einzeln; als bewertet gilt nur, was ein Mensch übernimmt.
@@ -128,7 +154,7 @@ Der Ordner [`open-core/`](../open-core/README.de.md) bringt denselben Katalog un
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: gemujekt/riskfant@v1.0.1
+- uses: gemujekt/riskfant@v1.1.0
   with:
     file: riskfant.yaml
     lang: de

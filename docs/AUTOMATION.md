@@ -99,7 +99,7 @@ The policy is resolved in this order: built-in defaults, then `policy` in the fi
 $ riskfant assess riskfant.yaml --output sarif=riskfant.sarif --output json=riskfant-report.json
 riskfant assessment: failed
 System: Customer service assistant (customer-service-assistant)
-Catalogue: riskfant.threats 2026.12.23.1
+Catalogue: riskfant.threats 2026.12.27.1
 Recommended 44, Assessed 3, Not relevant 0, Not assessed 41
   Error    Residual risk High (score 9) reaches the threshold "High": T-009 Direct Prompt Injection by Users
   Warning  41 recommended threats are not assessed: T-001, T-002, T-003, …
@@ -337,7 +337,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: gemujekt/riskfant@v1.0.1
+      - uses: gemujekt/riskfant@v1.1.0
         with:
           file: riskfant.yaml
           fail-on: high
@@ -351,7 +351,7 @@ jobs:
 
 `if: always()` keeps the upload step running when the check fails, which is the case you want to see in code scanning. The JSON and Markdown reports are written to the workspace of the job under the paths given by the inputs. `security-events: write` is needed for the SARIF upload only. Configurations for other CI systems are in [`open-core/examples/ci/`](../open-core/examples/ci).
 
-The actions in the example are pinned to commits, because a tag can be moved to other code later. For the same protection, replace `v1.0.1` of this action with the commit of the release; the [release page](https://github.com/gemujekt/riskfant/releases) shows it.
+The actions in the example are pinned to commits, because a tag can be moved to other code later. For the same protection, replace `v1.1.0` of this action with the commit of the release; the [release page](https://github.com/gemujekt/riskfant/releases) shows it.
 
 ### Who may change the verdict
 

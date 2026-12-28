@@ -127,6 +127,8 @@ The application saves every change automatically. It uses the storage mechanisms
 | IndexedDB, working-file links | The browser's handle and the file name of a linked working file, with checksums of the state last matched with it; for an encrypted working file also the private key while continuous saving is active | Yes |
 | `localStorage` | A journal of changes that are not yet confirmed in the database, restore metadata, the backup reminder and the time of the last project backup | Yes |
 | `localStorage` | Language and appearance | Only when you choose to delete settings as well |
+| `localStorage` | A note during the start: the id of the assessment that is being opened and the number of aborted starts. No assessment content | Yes |
+| `sessionStorage` | View state of this tab. While an answer of the EU AI Act Check is being corrected, the answers concerned; after a status file was read, the previous state of that check | Answers and state yes; everything ends with the tab |
 | `localStorage`, `sessionStorage` | Short-lived technical markers: the lock that keeps two tabs from writing at the same time, and hand-over markers when a tab reloads. No assessment content | No, they expire |
 
 Further properties:
@@ -134,6 +136,8 @@ Further properties:
 - **Separation by origin.** Browsers separate storage by the address a page is opened from and by browser profile. Each of the two hosted copies and a downloaded file therefore has its own state. A [project file](#project-files-and-import) carries it across.
 - **Own names, shared origin.** All databases and keys of riskfant carry the fixed id `partition-riskfant` (`src/core/storage-partition.js`), so another application at the same address does not overwrite them by accident. The id is the same for every build and is not an access barrier: every page of the same origin can read this storage.
 - **One writer.** Two tabs of the same build never write at the same time. The application uses the Web Locks API where the browser offers it. A second tab shows a notice and does not save until the first one is closed.
+- **One damaged assessment does not lock the others.** If the assessment opened last cannot be read, the start opens another one or the portfolio. After two starts in a row that were aborted with the same assessment, the next one leaves it closed and shows the portfolio.
+- **Working files are compared before each write.** The link keeps checksums of the state last matched with the file, and the file holds a random identifier for every browser that has written it, with the number of its writes. If the file holds another state, it is taken over when it builds on the own one and nothing was changed here. Otherwise the application writes nothing until the user decides.
 - **Bounded documents.** Every stored document is parsed with limits on size, depth and number of values before it is used.
 - **Eviction.** Browsers may clear site data. The storage status dialog shows whether the browser protects the storage from being cleared, and the application reminds you to create a backup file after changes.
 
@@ -151,7 +155,7 @@ Further properties:
 |---|---|---|
 | Project file (`.ai-risk-project.json`) | Backup of one assessment outside the browser and the way to another device | JSON with schema version and SHA-256 payload hash |
 | Full export | Complete, re-importable state of all modules, with the comments and history of the measures | JSON with schema version |
-| Full backup | All assessments stored in this browser in one file | JSON |
+| Full backup | All assessments stored in this browser in one file, in several files above about 50 MB | JSON |
 | Assessment package | Handover with a selectable scope; comments, history and ticket references of the measures can be left out | Readable JSON, or an encrypted file with a separate key file |
 | Working file | Continuously saved state of one assessment | Readable JSON, or an encrypted file with a separate key file |
 | Status files | State of the EU AI Act Check or the GDPR Check | JSON |
@@ -266,7 +270,7 @@ Releases also carry a build provenance attestation. The maintainer builds the pa
 
 ### How the checks run
 
-- **Pull requests and pushes** run lint, the check of relative imports, the tests, the build, the smoke tests of the built file and of the development server and a secret scan, print the checksum of the built file, test the developer tools and run the GitHub Action of this repository against a bundled example (`.github/workflows/ci.yml`). CodeQL and OpenSSF Scorecard run on their own (`codeql.yml`, `scorecard.yml`), Dependabot proposes updates of the GitHub Actions and security updates of the npm packages; other npm updates are made by hand. Third-party actions are pinned to commit hashes.
+- **Pull requests and pushes** run lint, the check of relative imports, the tests, the build, the smoke tests of the built file and of the development server, the browser test for typed input and a secret scan, print the checksum of the built file, test the developer tools and run the GitHub Action of this repository against a bundled example (`.github/workflows/ci.yml`). CodeQL and OpenSSF Scorecard run on their own (`codeql.yml`, `scorecard.yml`), Dependabot proposes updates of the GitHub Actions and security updates of the npm packages; other npm updates are made by hand. Third-party actions are pinned to commit hashes.
 - **Releases** are rebuilt from their tag on GitHub. The workflow compares `index.html`, `favicon.svg`, `riskfant-mcp.mjs` (with the catalogue inside it), the README, the licence files, the SBOM, the VEX and the checksum list byte for byte with the published ones. Only if all are identical does it attest them (`.github/workflows/release.yml`, `scripts/verify-release.mjs`). The HTML and PDF editions of the user manual are produced by the maintainers from `manual/` and added to the package (`RISKFANT_MANUAL_EDITIONS` in `scripts/package-release.mjs`); a build without them yields the package without these four files. They are covered by the checksums; the workflow does not rebuild them and does not attest them.
 - **The copy on GitHub Pages** (`gemujekt.github.io/riskfant`) is not built separately. The publishing workflow downloads the files of a published release, verifies them against `SHA256SUMS.txt` and serves exactly these files (`.github/workflows/pages.yml`). A release starts that workflow on the default branch, because the Pages environment accepts deployments from there only.
 - **Installation** uses `npm ci` with the lockfile. The GitHub Action installs its one runtime dependency with `--ignore-scripts`.
@@ -285,7 +289,7 @@ Releases also carry a build provenance attestation. The maintainer builds the pa
 | `packages/domain-core/` | Typed domain core in TypeScript with its own tests |
 | `open-core/` | Developer tools: CLI, MCP server, schemas, examples and the catalogue as JSON |
 | `scripts/` | Build, release packaging, test runner, Vite plugins (`vite-plugins/`) |
-| `tests/` | Node tests of the application; the list that `npm test` runs is `tests/open-source-tests.json` |
+| `tests/` | Node tests of the application; the list that `npm test` runs is `tests/open-source-tests.json`. The browser tests are in `browser/` |
 | `security/` | VEX ledger |
 | `manual/` | User manual in English and German as Markdown; the HTML and PDF editions are attached to every release |
 | `docs/` | This documentation |
@@ -304,6 +308,8 @@ Requirements from `package.json`: Node.js 24.22.1 or later within version 24, np
 | `npm run build` | Compile the domain core and build the single file `dist/index.html` |
 | `npm test` | Compile the domain core and run the Node test set, each test in its own process |
 | `npm run test:smoke` | Open the built file in a headless browser in German and English and fail on page or console errors |
+| `npm run test:browser` | Check in the built file that typed input is kept: reload, close, undo and change of view |
+| `npm run test:e2e` | Run the browser tests of the built file with Playwright |
 | `npm run dev` | Start the Vite development server |
 | `npm run release` | Build, then assemble the release package in `dist/release/` |
 
@@ -341,6 +347,7 @@ The tools keep the same boundaries as the application. The CLI reads a system de
 | Damaged or altered files | SHA-256 payload hash in project and proposal files, checksum list in the evidence package; its check refuses files that are not listed, listed twice or carry an unsafe path, and stops at 1000 files or 256 MB of unpacked data |
 | A damaged download, or a file that differs from the published release | Release checksums, reproducible build, build provenance attestation for the files the release workflow has built again |
 | Two tabs overwriting each other | Single-writer lock: only one tab saves at a time |
+| A working file continued on another device | Comparison before each write; if both states changed, nothing is written until the user decides |
 | Loss of browser storage | Backup reminder, project file, full backup, linked working file, recovery points |
 
 ### What it does not protect against

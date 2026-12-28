@@ -2,7 +2,7 @@
 
 [Back to the overview](../README.md) | [Functions in detail](FEATURES.md) | [The risk model](RISK-MODEL.md) | [Frequent questions](FAQ.md)
 
-The threat catalogue is the content that riskfant works with: threats to AI systems, each with a description, recommended measures, references to frameworks and notes on legal applicability. This page explains how the catalogue is built, how the system profile turns it into a recommendation for one system, how it is versioned and licensed, how you add your own threats or replace the catalogue, and how to propose changes. It describes catalogue version 2026.12.23.1, shipped with riskfant 1.0.1.
+The threat catalogue is the content that riskfant works with: threats to AI systems, each with a description, recommended measures, references to frameworks and notes on legal applicability. This page explains how the catalogue is built, how the system profile turns it into a recommendation for one system, how it is versioned and licensed, how you add your own threats or replace the catalogue, and how to propose changes. It describes catalogue version 2026.12.27.1.
 
 ## Contents
 
@@ -90,7 +90,7 @@ Required fields are marked. The schema file is the authoritative definition.
 | `lifecycle` | no | Primary phase of the life cycle, phases of origin and phases of effect |
 | `cause` | no | Actors, intent and kind of weakness |
 | `systemContexts` | no | Kinds of system for which the threat is typical, for example `rag` or `agentic` |
-| `relations` | no | Links to other threats with a type (`overlaps`, `enables`, `see-also`, `shares-mitigation`, `specializes`, `split-from`) and a strength from 0 to 3 |
+| `relations` | no | Links to other threats with a type (`overlaps`, `enables`, `see-also`, `shares-mitigation`, `specializes`, `split-from`) and a strength from 1 (weak) over 2 (medium) to 3 (strong). `enables` relations are shown in the "Threat chains" view: weak ones as dashed lines and not counted for starting points, those without a strength counted like medium ones |
 | `incidents` | no | Documented incidents and research with URL and date. `verification: confirmed` means that the text was compared with the source. |
 | `assessmentNote` | no | A hint on how to delimit the threat from neighbouring ones when rating |
 | `harm` | no | Affected assets, affected parties and fundamental rights |
@@ -107,7 +107,7 @@ Every threat carries its own list of recommended measures. A measure is not a fr
 |---|---|---|
 | `id` | Stable identifier, `T-NNN.mit.N`. It always starts with the id of its threat. | |
 | `status` | `active` or `retired` | |
-| `type` | How the measure acts | `preventive`, `detective`, `reactive` |
+| `type` | How the measure mainly acts. The application can name further effects. | `preventive`, `detective`, `reactive` |
 | `evidenceType` | Which kind of evidence shows that the measure is in place | For example `configuration`, `control-evidence`, `test-report`, `log-monitoring`, `policy`, `scan-report`, `training-record`, `supplier-assessment` |
 | `ownerRole` | The role that typically owns the measure | For example "Security Owner" |
 | `maturityLevel` | The maturity the measure presupposes | `repeatable`, `defined`, `managed` |
@@ -123,14 +123,14 @@ In the application, "Recommended measures (catalog)" in the "Measures" tab lists
 |---|---|---|
 | `owasp` | OWASP | LLM Top 10 2026; Agentic Applications 2026 |
 | `nist` | NIST | AI RMF 1.0; NIST AI 600-1; NIST AI 100-2e2025 |
-| `mitre` | MITRE | MITRE ATLAS data 2026.10 |
+| `mitre` | MITRE | MITRE ATLAS data 2026.12 |
 | `euAiAct` | EU AI Act | Regulation (EU) 2024/1689 as amended by Regulation (EU) 2026/1744 |
 | `gdpr` | GDPR / EDPB | Regulation (EU) 2016/679 and EDPB documents |
 | `bsi` | BSI | Publications on generative AI models and on evasion attacks |
 | `biml` | BIML Architectural Risk Analysis | ARA v1.0; LLM ARA v1.0 |
 | `cosai` | CoSAI | CoSAI Risk Map |
 | `owaspAiExchange` | OWASP AI Exchange | State of 2026-11-02 |
-| `mitAiRisk` | MIT AI Risk Repository | v4, Domain Taxonomy |
+| `mitAiRisk` | MIT AI Risk Repository | v5, Domain Taxonomy |
 | `etsi` | ETSI EN 304 223 | V2.1.1 (2025-12) |
 | `gpaiCop` | GPAI Code of Practice | Safety and Security Chapter, final version of 10 July 2025 |
 | `dora` | DORA / BaFin | Regulation (EU) 2022/2554 and BaFin guidance on ICT risks of AI |
@@ -186,7 +186,7 @@ The entry T-010, shortened. Texts are shown in English only, and ten of the meas
   "references": {                      // identifiers only
     "owasp": ["ASI07:2026", "LLM01:2026"],
     "nist": ["§ 2.9", "NISTAML.015"],
-    "mitre": ["AML.T0051.001", "AML.T0061", "AML.T0143"],
+    "mitre": ["AML.T0051.001", "AML.T0061", "AML.T0131", "AML.T0143"],
     "euAiAct": ["Annex III, point 4(a)", "Article 14(4)(d)", "Article 15(5)", "Article 55(1)(a)"],
     "cosai": ["riskPromptInjection"],
     "owaspAiExchange": ["2.2.2"],
@@ -209,7 +209,7 @@ The entry T-010, shortened. Texts are shown in English only, and ten of the meas
   ],
   "assessmentNote": { "en": "For a pure chat or summarisation system without tools, only this threat is assessed. For agents it assesses how the instruction gets in; adopting a new goal with tools and the resulting damage are assessed under Agent Goal Hijacking." },
   "license": "CC-BY-4.0",
-  "provenance": { "source": "riskfant-app", "sourceVersion": "2026.12.23.1", "sourceId": "T-010" }
+  "provenance": { "source": "riskfant-app", "sourceVersion": "2026.12.27.1", "sourceId": "T-010" }
 }
 ```
 
@@ -263,7 +263,8 @@ node bin/riskfant.mjs recommend --profile "arch=rag;users=employees;roles=deploy
 ## Versioning
 
 - **Calendar versions.** The catalogue version has the form `YYYY.MM.DD.N`. It describes the content and is independent of the version of the application and of `formatVersion`.
-- **Stable identifiers.** Threat and measure identifiers never change their meaning and are never reused.
+- **Stable identifiers.** Threat and measure identifiers are never reused. If the content of a measure changes materially, the [changelog](../CHANGELOG.md) names it, so that you can review a stored implementation status.
+- **Former titles.** A measure with a new title keeps its identifier. `src/data/threats/mitigation-former-labels.json` holds its former titles, so that stored measures without an identifier are still found.
 - **Retired instead of deleted.** An entry that is merged into another one stays in the file with `status: retired`, its `successors` and, in `provenance.retiredIn`, the version in which it was retired. The catalogue of this release contains no retired threat; some measures are retired and name their successors. In the application, details stored on a merged threat are completed at the threat it was merged into.
 - **The assessment remembers its catalogue.** The "Threat catalog" menu contains "Catalog version history …", and the portfolio marks assessments that are based on an older catalogue version.
 - **Minimum version in automation.** A `riskfant.yaml` can require a minimum catalogue version with the policy `minCatalogVersion`.
@@ -275,7 +276,7 @@ The code of riskfant is licensed under Apache 2.0. The content of the threat cat
 
 You may use, share and adapt the content, also in your own tools and catalogues. When you do:
 
-- Name the source, the catalogue version, the rights holders and the licence, link to the licence, and say whether you made changes. The form given in `LICENSE-CONTENT.md` is: "riskfant threat catalogue, version 2026.12.23.1, gemujekt UG (haftungsbeschränkt) and the riskfant contributors, CC BY 4.0, modified."
+- Name the source, the catalogue version, the rights holders and the licence, link to the licence, and say whether you made changes. The form given in `LICENSE-CONTENT.md` is: "riskfant threat catalogue, version 2026.12.27.1, gemujekt UG (haftungsbeschränkt) and the riskfant contributors, CC BY 4.0, modified."
 - Do not present a derived catalogue as the "riskfant catalogue". The name is covered by `TRADEMARKS.md`.
 - Identifiers and titles of third-party frameworks keep their own terms.
 

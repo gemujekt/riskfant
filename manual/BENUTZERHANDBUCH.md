@@ -4,7 +4,7 @@
 
 **riskfant im Browser.** riskfant führt Sie strukturiert durch die Risikobewertung eines KI-Systems: von der Beschreibung des Systems über die Bewertung der KI-Bedrohungen bis zur Einordnung nach der EU-KI-Verordnung und zur DSGVO-Bewertung mit DSFA-Vorprüfung. Die Anwendung läuft vollständig in Ihrem Browser, ohne Anmeldung und ohne Datenübertragung. Dieses Handbuch erklärt jede Ansicht und jede Funktion in der Reihenfolge, in der Sie ein Assessment bearbeiten.
 
-riskfant Version 1.0.1, Stand: 24. Dezember 2026
+riskfant Version 1.1.0, Stand: 28. Dezember 2026
 
 > Die Bildschirmfotos zeigen erfundene Beispielsysteme mit erfundenen Bewertungen. Die Version der Anwendung (zum Beispiel 1.0.0) und die Version eines Assessments (zum Beispiel v2.0) bezeichnen unterschiedliche Stände. Beantwortete Fragen und geplante Maßnahmen sind kein Nachweis rechtlicher Erfüllung.
 
@@ -22,18 +22,21 @@ riskfant Version 1.0.1, Stand: 24. Dezember 2026
 5. [Systeminfo und Systemprofil](#systeminfo)
 6. [Bedrohungen bewerten](#bedrohungen)
 7. [Auswertung](#auswertung)
-8. [Vergleich](#vergleich)
-9. [EU-KI-VO-Check](#eu-ki-vo)
-10. [DSGVO-Check](#dsgvo)
-11. [Maßnahmen-Register](#massnahmen)
-12. [Exporte und Berichte](#exporte)
-13. [Speichern, Sichern, Wiederherstellen](#speichern)
-14. [Portfolio und Individualisierung](#portfolio)
-15. [KI-Vorschläge übernehmen](#ki-vorschlaege)
-16. [Eigener Katalog, eigene Bedrohungen](#katalog)
-17. [Hilfe, Suche und Tastenkürzel](#hilfe)
-18. [Datenschutz und Datenhoheit](#datenschutz)
-19. [Verantwortungsvoll einsetzen](#verantwortung)
+8. [Wirkungsketten](#wirkungsketten)
+9. [Vergleich](#vergleich)
+10. [EU-KI-VO-Check](#eu-ki-vo)
+11. [DSGVO-Check](#dsgvo)
+12. [Maßnahmen-Register](#massnahmen)
+13. [Entscheidung & Freigabe](#freigabe)
+14. [Überprüfung](#ueberpruefung)
+15. [Exporte und Berichte](#exporte)
+16. [Speichern, Sichern, Wiederherstellen](#speichern)
+17. [Portfolio und Individualisierung](#portfolio)
+18. [KI-Vorschläge übernehmen](#ki-vorschlaege)
+19. [Eigener Katalog, eigene Bedrohungen](#katalog)
+20. [Hilfe, Suche und Tastenkürzel](#hilfe)
+21. [Datenschutz und Datenhoheit](#datenschutz)
+22. [Verantwortungsvoll einsetzen](#verantwortung)
 
 <a id="ueberblick"></a>
 
@@ -57,7 +60,7 @@ riskfant unterstützt Sie dabei, KI-Systeme strukturiert zu bewerten und die Erg
 - Es gibt kein gemeinsames Arbeiten mehrerer Personen an einem Stand und keine zentrale Ablage. Stände geben Sie als Datei weiter.
 - Die Speicherung im Browser ersetzt keine Sicherungsdatei außerhalb des Browsers.
 
-![Systemübersicht eines Beispiel-Assessments: links die Navigation mit dem Stand jeder Ansicht, in der Mitte der nächste Schritt und je eine Karte für KI-Risiko-Check, EU-KI-VO-Check und DSGVO-Check](images/riskfant-systemuebersicht.jpg)
+![Systemübersicht eines Beispiel-Assessments: links die Navigation mit dem Stand der Arbeitsschritte, in der Mitte der nächste Schritt und je eine Karte für KI-Risiko-Check, EU-KI-VO-Check und DSGVO-Check](images/riskfant-systemuebersicht.jpg)
 
 *Systemübersicht. Stand aller Module auf einen Blick, darüber der nächste Schritt. Ein Klick öffnet das Bildschirmfoto in voller Größe.*
 
@@ -67,7 +70,7 @@ riskfant unterstützt Sie dabei, KI-Systeme strukturiert zu bewerten und die Erg
 
 ### Anwendung starten
 
-- **Online:** [www.riskfant.com/riskfant](https://www.riskfant.com/riskfant/) und die Kopie auf [GitHub Pages](https://gemujekt.github.io/riskfant/) öffnen die Anwendung im Browser mit einem leeren Assessment.
+- **Online:** [www.riskfant.com/riskfant](https://www.riskfant.com/riskfant/) und die Kopie auf [GitHub Pages](https://gemujekt.github.io/riskfant/) öffnen die Anwendung im Browser. Beim ersten Mal erscheint die Startansicht, in der Sie ein eigenes System bewerten, ein Beispiel ansehen oder eine Datei öffnen.
 - **HTML-Datei:** Jedes [Release auf GitHub](https://github.com/gemujekt/riskfant/releases/latest) enthält dieselbe Anwendung als einzelne HTML-Datei (index.html). Sie öffnen die Datei im Browser; eine Installation ist nicht nötig, und die Anwendung arbeitet auch ohne Internetverbindung.
 - **Browser:** Verwenden Sie einen aktuellen Browser auf einem Desktop-Rechner oder Laptop. Das fortlaufende Speichern in eine Arbeitsdatei setzt voraus, dass der Browser das Bearbeiten lokaler Dateien erlaubt. Unterstützt sind Chrome und Edge. In Firefox und Safari läuft die Anwendung ebenfalls; dort erinnert ein Hinweis am unteren Rand an die Sicherungsdatei, und die Arbeitsdatei steht nicht zur Verfügung.
 
@@ -77,9 +80,14 @@ Alle Wege speichern Ihre Eingaben lokal im Browser, getrennt nach Browserprofil 
 
 Die Oberfläche besteht aus der Navigation links, der Kopfzeile oben und der Arbeitsfläche.
 
-- **Navigation:** Die Gruppe „Systemprofil“ enthält „Systemübersicht“ und „Systeminfo“. Je Modul folgt eine Gruppe mit dessen Ansichten: „KI-Risiko-Check“, „EU-KI-VO-Check“ und „DSGVO-Check“. Die Gruppe „Steuerung“ enthält „Maßnahmen-Register“, „Exporte & Berichte“ und „Portfolio“.
-- **Stand je Eintrag:** Jeder Eintrag der Navigation zeigt seinen Stand: abgeschlossen, in Bearbeitung, Prüfung nötig oder offen. Darunter steht eine Kurzangabe, zum Beispiel wie viele Bedrohungen entschieden sind.
-- **Nächster Schritt:** Die „Systemübersicht“ nennt unter „Nächster Schritt“, was als Nächstes zu tun ist, zum Beispiel fehlende Pflichtangaben. Ein Klick führt direkt an die betreffende Stelle.
+- **Navigation:** Die Gruppe „Systemprofil“ enthält „Systemübersicht“ und „Systeminfo“. Je Modul folgt eine Gruppe mit dessen Ansichten: „KI-Risiko-Check“, „EU-KI-VO-Check“ und „DSGVO-Check“. Die Gruppe „Steuerung“ enthält „Entscheidung & Freigabe“, „Maßnahmen-Register“, „Überprüfung“, „Exporte & Berichte“ und „Portfolio“.
+- **Stand je Eintrag:** Die Einträge der Arbeitsschritte zeigen ihren Stand: abgeschlossen, in Bearbeitung, Prüfung nötig oder offen. „Systemübersicht“, „Wirkungsketten“, „Exporte & Berichte“ und „Portfolio“ haben keinen eigenen Stand und tragen ein Symbol, ebenso „Überprüfung“, solange nichts ansteht. Unter den meisten Einträgen steht eine Kurzangabe, zum Beispiel wie viele Bedrohungen entschieden sind.
+- **Nächster Schritt:** Die „Systemübersicht“ nennt unter „Nächster Schritt“ genau einen Schritt über alle Bereiche, den dringendsten zuerst: fehlende Pflichtangaben, offene Bewertungen, unwirksame Maßnahmen, eine laufende Überprüfung, offene Entscheidungen, überfällige Maßnahmen, nicht abgeschlossene Checks, die Freigabe, fehlende Nachweise und offene Pflichten der EU-KI-VO. Danach schlägt er eine Vergleichsbasis vor. Zum Bericht führt er erst, wenn nichts davon offen ist. Ist noch keine Bedrohung entschieden, aber der EU-KI-VO-Check oder der DSGVO-Check begonnen, führt er zuerst dorthin. Ein Klick führt direkt an die betreffende Stelle. Exporte bleiben jederzeit möglich.
+- **Vom Ergebnis zur Freigabe:** Oben rechts in der „Systemübersicht“ steht der Stand der Freigabe. Drei Karten zeigen, was nach der Bewertung folgt: „Entscheiden“ nennt die hohen und kritischen Restrisiken ohne Entscheidung, „Belegen“ unwirksam geprüfte Maßnahmen und umgesetzte Maßnahmen ohne gültigen Nachweis, „Aktuell halten“ eine laufende Überprüfung oder den nächsten Termin. Solange die Bewertung offen ist, erklären die Karten nur, was später folgt.
+
+![Systemübersicht nach der Freigabe: oben der Stand „Mit Auflagen freigegeben“ und der nächste Schritt, in der Mitte die drei Checks, unten die Karten Entscheiden, Belegen und Aktuell halten](images/riskfant-handbuch-systemuebersicht.jpg)
+
+*Vom Ergebnis zur Freigabe. Die Restrisiken sind entschieden, das System ist mit Auflagen freigegeben; offen sind noch Nachweise zu umgesetzten Maßnahmen.*
 
 ### Die Kopfzeile
 
@@ -87,9 +95,9 @@ Die Oberfläche besteht aus der Navigation links, der Kopfzeile oben und der Arb
 |---|---|
 | Navigation ausblenden | Die Schaltfläche ganz links blendet die Navigation aus und wieder ein. |
 | System | Name und Version des geöffneten Assessments. Ein Klick öffnet die Systeminfo. |
-| Suchen und springen | Findet Bedrohungen, Fragen, Pflichten, Maßnahmen und Bereiche. Tastenkürzel Strg+K. |
+| Suchen und springen | Findet Bedrohungen, Fragen, Pflichten, Maßnahmen und Bereiche, einen Bereich auch über Stichworte wie „Vorfall“ oder „PDF“. Tastenkürzel Strg+K. |
 | Speicherstand | Punkt und Uhrzeit der letzten automatischen Speicherung. Ein Klick zeigt Speicherstatus und Sicherung. |
-| Maßnahmen | Öffnet das Maßnahmen-Register und zeigt die Zahl der offenen Maßnahmen. |
+| Maßnahmen | Öffnet das Maßnahmen-Register und zeigt die Zahl der offenen Maßnahmen; ist keine offen, die der umgesetzten, deren Wirksamkeit noch offen ist. |
 | Projekt | Menü mit Arbeitsstand, Import, Sicherung und Datenschutz. |
 | Sprache | Schaltet die Oberfläche zwischen Deutsch und Englisch um. Ihre Eingaben bleiben unverändert. |
 | Hell/Dunkel | Wechselt das Farbschema der Oberfläche. |
@@ -101,7 +109,17 @@ Die Oberfläche besteht aus der Navigation links, der Kopfzeile oben und der Arb
 
 ## Assessments anlegen und öffnen
 
-Ein Assessment ist die Bewertung genau eines KI-Systems. Beim ersten Start ist ein leeres Assessment mit dem Namen „Neues Assessment“ geöffnet. Sie können sofort mit der Systeminfo beginnen.
+Ein Assessment ist die Bewertung genau eines KI-Systems. Beim ersten Start fragt riskfant, womit Sie beginnen möchten. Dieselbe Frage stellt ein neues Assessment, dem Sie keinen eigenen Namen geben; mit eigenem Namen öffnet sich gleich die Systeminfo.
+
+- **Eigenes System:** „Systemprofil ausfüllen“ führt zur Bewertung Ihres eigenen Systems.
+- **Beispiel:** Unter „Mit einem Beispiel kennenlernen“ öffnen Sie eines von zwei erfundenen, vollständig bewerteten Systemen. Das Beispiel wird als eigenes Assessment angelegt, ist als fiktives Lernbeispiel gekennzeichnet und lässt sich im Portfolio löschen.
+- **Vorhandene Datei:** Über „Vorhandene Datei öffnen“ wählen Sie eine Datei aus oder ziehen sie in das Fenster. riskfant erkennt Projektdateien, Assessment-Pakete, verschlüsselte Dateien, Gesamtexporte, Sicherungen und KI-Vorschläge und zeigt den Inhalt, bevor etwas übernommen wird.
+
+Ein leeres, unbenanntes Assessment bleibt dabei nicht im Portfolio zurück. Sobald Sie etwas eingegeben haben, öffnet riskfant beim Start die Systemübersicht.
+
+![Startansicht eines neuen Assessments: links die Bewertung des eigenen Systems und das Feld für eine vorhandene Datei, rechts zwei Beispiele, darunter der Ablauf einer Bewertung in fünf Schritten](images/riskfant-handbuch-startansicht.jpg)
+
+*Startansicht. Eigenes System, Beispiel oder vorhandene Datei; darunter der Ablauf einer Bewertung.*
 
 1. **Neues Assessment anlegen:** Wählen Sie im Menü „Projekt“ den Eintrag „Neues Assessment …“ oder im „Portfolio“ die Schaltfläche „Neues Assessment“. Das bisherige Assessment bleibt unverändert im Portfolio; auf Wunsch sichern Sie es vorher zusätzlich als Projektdatei.
 2. **Bestehenden Stand öffnen:** Mit „Projektdatei importieren …“ im Menü „Projekt“ lesen Sie eine Projektdatei ein. Die Anwendung zeigt vor der Übernahme, was die Datei enthält und ob sie passt. Sie entscheiden, ob die Datei das geöffnete Assessment ersetzt oder als neues Assessment angelegt wird.
@@ -113,28 +131,32 @@ Die Einzelheiten zu Projektdatei, Versionen und Sicherung stehen im Abschnitt [S
 
 ## Der Ablauf eines Assessments
 
-Ein Assessment folgt immer derselben Reihenfolge: Systeminfo ausfüllen, die Ansichten der Module in der Navigation von oben nach unten bearbeiten, Maßnahmen steuern, exportieren. Über die Navigation wechseln Sie jederzeit direkt zwischen den Ansichten; am Kopf jeder Ansicht führen Schaltflächen zur vorigen und zur nächsten Ansicht.
+Ein Assessment folgt immer derselben Reihenfolge: Systeminfo ausfüllen, die Ansichten der Module in der Navigation von oben nach unten bearbeiten, Maßnahmen steuern, über Restrisiken und Freigabe entscheiden, exportieren. Über die Navigation oder mit Alt und den Pfeiltasten wechseln Sie jederzeit zwischen den Ansichten; in den meisten Ansichten der drei Checks führen zusätzlich Schaltflächen weiter.
 
 | Ansicht | Inhalt | Ergebnis |
 |---|---|---|
 | Systeminfo | Bezeichnung, Verantwortung, Zertifizierungen, Bedrohungskatalog und das Systemprofil mit seinen Fragen | Empfehlung je Bedrohung und Kontext für alle Berichte |
 | Bedrohungen | Relevanz, Bewertung und Maßnahmen je Bedrohung | Inhärentes Risiko und Restrisiko je Bedrohung |
 | Auswertung | Kennzahlen, Risikomatrizen, Liste nach Restrisiko | Gesamtbild und Entscheidungsbedarf |
+| Wirkungsketten | Zusammenhänge zwischen relevanten Bedrohungen, Ansatzpunkte für Maßnahmen | Stellen, an denen eine Maßnahme mehreren Bedrohungen entgegenwirken kann |
 | Vergleich | Aktueller Stand gegenüber einer Vergleichsbasis | Veränderung je Bedrohung und Vergleichsbericht |
 | Einstufung | Geführter Fragebaum zur EU-KI-Verordnung | Risikoklasse, Rollen und Pflichtgruppen |
 | Ergebnis & Pflichten | Pflichten mit Artikelbezug als Arbeitsliste | Stand der Anforderungen mit Nachweisen |
 | Bewertung | DSGVO-Fragen in zehn Abschnitten | Bearbeitungsstand und laufendes Urteil |
 | Ergebnis & Bericht | Ergebnis der DSGVO- und DSFA-Bewertung | DSFA-Vorprüfung, Prüfpunkte und Abschluss |
+| Maßnahmen-Register | Maßnahmen aller Module mit Status, Fristen und Nachweisen | Belegte Wirksamkeit der Maßnahmen |
+| Entscheidung & Freigabe | Hohe und kritische Restrisiken, Voraussetzungen der Freigabe | Befristete Entscheidungen und Freigabevermerk |
+| Überprüfung | Änderungen am System und die davon betroffenen Punkte | Geprüfter Stand nach einer Änderung, Termine |
 
 <a id="systeminfo"></a>
 
 ## Systeminfo und Systemprofil
 
-Die Systeminfo ist die gemeinsame Grundlage aller Module. Name, Verantwortung und das Systemprofil erscheinen in jedem Bericht. Fünf Pflichtangaben sind nötig: Name, Systemtyp, Phase, Nutzerkreis und Verantwortung. Der Kopf der Ansicht zeigt, wie viele davon erfasst sind.
+Die Systeminfo ist die gemeinsame Grundlage aller Module. Name, Verantwortung, Systemtyp, Nutzergruppe und Bereitstellungsphase erscheinen in den Berichten. Diese fünf Angaben sind Pflicht. Der Kopf der Ansicht zeigt, wie viele davon erfasst sind.
 
 ### Bezeichnung und Verantwortung
 
-Sie erfassen „System-/Projektname“, „Eigentümer / Verantwortliche Person“ und eine Kurzbeschreibung. Optional ergänzen Sie eine interne Anwendungskennung und eine Referenz im Werkzeug für Governance, Risiko und Compliance. Systemtyp, Benutzergruppe und Bereitstellungsphase tragen Sie nicht von Hand ein: Sie ergeben sich aus dem Systemprofil und erscheinen so in Berichten, Exporten und im Portfolio.
+Sie erfassen „System-/Projektname“, „Eigentümer / Verantwortliche Person“ und eine Kurzbeschreibung. Optional ergänzen Sie eine interne Anwendungskennung und eine Referenz im Werkzeug für Governance, Risiko und Compliance. Systemtyp, Nutzergruppe und Bereitstellungsphase tragen Sie nicht von Hand ein: Sie ergeben sich aus dem Systemprofil und erscheinen so in Berichten und Exporten. Fehlt eine davon, führt der Link daneben zur passenden Frage.
 
 ### Zertifizierungen und Prüfnachweise
 
@@ -190,7 +212,7 @@ Im Standardmodell gilt: Risikohöhe = Eintrittswahrscheinlichkeit + Ausnutzbarke
 - Kritisch (11)
 
 - **Inhärentes Risiko zuerst:** Bewerten Sie zunächst das Risiko ohne Maßnahmen, danach das Restrisiko mit den tatsächlich umgesetzten Maßnahmen. „Inhärentes Risiko als Restrisiko übernehmen“ setzt beide Bereiche gleich, wenn noch keine Maßnahme wirkt.
-- **Absenkung belegen:** Liegt das Restrisiko unter dem inhärenten Risiko, sollte eine umgesetzte, verknüpfte Maßnahme die Absenkung tragen. Beruht sie nur auf geplanten Maßnahmen, weist die Anwendung darauf hin. Die Auswertung zählt Absenkungen ohne Maßnahmenbeleg gesondert.
+- **Absenkung belegen:** Liegt das Restrisiko unter dem inhärenten Risiko, sollte eine umgesetzte, verknüpfte Maßnahme die Absenkung tragen. Steht die Maßnahme im Register, zählt ihr Status dort. Ergab die letzte Prüfung keine Wirkung, trägt sie keine Absenkung. Beruht die Absenkung nur auf geplanten oder unwirksamen Maßnahmen, weist die Anwendung darauf hin. Die Auswertung zählt Absenkungen ohne Maßnahmenbeleg gesondert.
 - **Andere Risikomodelle:** Über ein Portfolio-Profil kann ein Assessment ein anderes freigegebenes Risikomodell verwenden, etwa mit den Faktoren Eintrittswahrscheinlichkeit und Auswirkung. Welche Faktoren gelten, zeigt jede Bedrohung bei der Bewertung. Ein Modellwechsel nach Beginn der Bewertung wird verhindert.
 
 ![Ansicht Bedrohungen: links die Liste mit inhärentem Risiko und Restrisiko je Bedrohung, rechts der Reiter Bewertung mit Schutzbedarf, Eintrittswahrscheinlichkeit und Ausnutzbarkeit](images/riskfant-handbuch-bewertung.jpg)
@@ -207,8 +229,8 @@ Im Standardmodell gilt: Risikohöhe = Eintrittswahrscheinlichkeit + Ausnutzbarke
 
 Die Auswertung fasst die Bewertung über alle relevanten Bedrohungen zusammen. Sie ändert keine Werte, sondern zeigt, wo Entscheidungsbedarf besteht.
 
-- **Entscheidungshinweis:** Sind Restrisiken hoch oder kritisch, steht oben ein Hinweis mit dem nächsten Schritt: diese Restrisiken formal akzeptieren oder weitere Maßnahmen planen. Eine Schaltfläche beschränkt die Liste auf diese Bedrohungen.
-- **Kennzahlen:** Zahl der relevanten Bedrohungen, Verteilung auf die Risikostufen für inhärentes Risiko und Restrisiko, Durchschnitt vorher und nachher sowie Absenkungen ohne Maßnahmenbeleg.
+- **Entscheidungshinweis:** Sind Restrisiken hoch oder kritisch, nennt ein Hinweis oben, wie viele davon noch eine Entscheidung brauchen, und führt zu [Entscheidung & Freigabe](#freigabe).
+- **Kennzahlen:** Zahl der relevanten Bedrohungen, Verteilung auf die Risikostufen für inhärentes Risiko und Restrisiko, Durchschnitt vorher und nachher sowie Absenkungen ohne Maßnahmenbeleg. Kennzahlen und Matrizen erscheinen mit der ersten Bewertung. Fehlen noch Bewertungen, nennt ein Hinweis, wie viele es sind, und führt zu ihnen.
 - **Risikomatrizen:** Je eine Matrix für inhärentes Risiko und Restrisiko, mit der Eintrittswahrscheinlichkeit in den Zeilen und der Ausnutzbarkeit in den Spalten. Die große Zahl ist die Anzahl der Bedrohungen in der Zelle, darunter steht ihre Risikohöhe oder deren Spanne. Die Farbe zeigt die höchste Risikostufe der Zelle einschließlich Schutzbedarf. Ein Klick auf eine Zelle beschränkt die Liste darauf.
 - **Liste:** Alle relevanten Bedrohungen, bewertete zuerst, nach Restrisiko sortiert, mit Veränderung und Status im Register. „Öffnen“ führt zur Bedrohung.
 - **Export:** Am Ende der Ansicht stehen die Exporte des KI-Risiko-Checks bereit, siehe [Exporte und Berichte](#exporte).
@@ -216,6 +238,29 @@ Die Auswertung fasst die Bewertung über alle relevanten Bedrohungen zusammen. S
 ![Auswertung des KI-Risiko-Checks: Kennzahlen je Risikostufe, darunter die Matrix für das inhärente Risiko und die Matrix für das Restrisiko](images/riskfant-auswertung.jpg)
 
 *Auswertung. Kennzahlen und beide Risikomatrizen; ein Klick auf eine Zelle filtert die Liste darunter.*
+
+<a id="wirkungsketten"></a>
+
+## Wirkungsketten
+
+Manche Bedrohungen begünstigen andere. Eine vergiftete Wissensbasis kann zum Beispiel versteckte Anweisungen in ein KI-System tragen. Die Ansicht „Wirkungsketten“ zeigt die Zusammenhänge, die der Bedrohungskatalog zwischen den relevanten Bedrohungen Ihres Assessments nennt. Risikowerte ändern sich dadurch nicht.
+
+- **Kette:** In der Mitte steht die ausgewählte Bedrohung. Links stehen die Bedrohungen, die sie begünstigen, rechts die, die sie selbst begünstigt, die stärksten Zusammenhänge zuerst. Jede Karte nennt das Restrisiko, die Stärke des Zusammenhangs und die Begründung.
+- **Stärke:** Ein Zusammenhang ist stark, mittel oder schwach. Das ist eine Einschätzung des Bedrohungskatalogs. Schwache Zusammenhänge sind gestrichelt gezeichnet und zählen bei Ansatzpunkten und mittelbar begünstigten Bedrohungen nicht mit.
+- **Auswahl:** Wählen Sie eine Karte, rückt ihre Bedrohung in die Mitte. Gibt es mehrere relevante Bedrohungen, führt auch das Auswahlfeld darüber zu jeder davon. Der Schalter daneben blendet nicht relevante und noch nicht entschiedene ein.
+- **Maßnahmen und mittelbare Zusammenhänge:** Unter der Kette stehen die vorhandenen Maßnahmen und die mittelbar begünstigten Bedrohungen. Mittelbar heißt: über eine oder mehrere andere Bedrohungen. Der Weg steht jeweils daneben.
+- **Ansatzpunkte für weitere Maßnahmen:** Die Tabelle ordnet Bedrohungen, die andere begünstigen. Zuerst zählt die Stufe des Restrisikos, dann die Zahl der direkt begünstigten, dann die der mittelbar begünstigten Bedrohungen. Eine Maßnahme an einer solchen Stelle kann auch den begünstigten Bedrohungen entgegenwirken; das ist im Einzelfall zu prüfen.
+- **Bild speichern:** „SVG herunterladen“ und „PNG herunterladen“ speichern die gezeigte Kette für Berichte und Präsentationen. Die Schaltflächen erscheinen, sobald die Kette einen Zusammenhang zeigt.
+
+PDF-Bericht, Word-Bericht und Excel-Arbeitsmappe des KI-Risiko-Checks enthalten die Zusammenhänge und Ansatzpunkte als eigenes Kapitel. Bei einem eigenen Katalog ohne solche Zusammenhänge zeigt die Ansicht einen Hinweis.
+
+![Ansicht Wirkungsketten: in der Mitte die ausgewählte Bedrohung, links die Bedrohung, die sie begünstigt, rechts vier Bedrohungen, die sie selbst begünstigt, jeweils mit Restrisiko, Stärke und Begründung](images/riskfant-handbuch-wirkungsketten.jpg)
+
+*Wirkungskette einer Bedrohung. Links stehen die Bedrohungen, die sie begünstigen, rechts die von ihr begünstigten.*
+
+![Ansicht Wirkungsketten, weiter unten: Kette zu einem hohen Restrisiko, darunter vorhandene Maßnahmen, mittelbar begünstigte Bedrohungen und die Tabelle der Ansatzpunkte mit Rang, Restrisiko und Zahl der begünstigten Bedrohungen](images/riskfant-wirkungsketten.jpg)
+
+*Ansatzpunkte. Die Tabelle unter der Kette ordnet die Bedrohungen, an denen eine Maßnahme mehreren entgegenwirken kann.*
 
 <a id="vergleich"></a>
 
@@ -227,7 +272,7 @@ Der Vergleich stellt den aktuellen Stand einer Vergleichsbasis gegenüber und ze
 - **Basis aus einer Version:** Sie halten den aktuellen Stand als Basis fest. Beim Speichern einer Version wird ihr Stand als Vergleichsbasis festgehalten; die Option im Dialog lässt sich abwählen, und der Dialog sagt, wenn das eine vorhandene Basis ersetzt. Es gibt genau eine Basis, sie wird im Assessment gespeichert. Ältere Stände laden Sie aus einer Datei.
 - **Kennzahlen und Filter:** Die Kacheln zählen verschlechterte, verbesserte, unveränderte, neue und entfernte Bedrohungen, Statuswechsel sowie Bedrohungen mit geänderter Bewertung bei gleichem Restrisiko. Die Reiter über der Tabelle filtern entsprechend.
 - **Basis ersetzen oder entfernen:** Die Schaltflächen am Kopf der Ansicht tauschen die Vergleichsbasis aus oder entfernen sie.
-- **Vergleichsbericht:** Das Ergebnis exportieren Sie als PDF auf Deutsch oder Englisch oder als Excel-Arbeitsmappe.
+- **Vergleichsbericht:** Das Ergebnis exportieren Sie als PDF auf Deutsch oder Englisch oder als Excel-Arbeitsmappe. Für das PDF können Sie die Inhalte auswählen, siehe [Exporte und Berichte](#exporte).
 
 > Ohne geladene Basis zeigt die Navigation „Keine Basis geladen“. „Kein Vergleichswert“ steht bei Bedrohungen, die in einem der beiden Stände nicht bewertet sind.
 
@@ -247,10 +292,11 @@ Der EU-KI-VO-Check ordnet Ihr System in zwei Ansichten nach der Verordnung (EU) 
 - **Was geprüft wird:** Rolle, zum Beispiel Anbieter, Betreiber, Einführer oder Händler; verbotene Praktiken nach Art. 5; Hochrisiko-KI-System nach Art. 6 in Verbindung mit Anhang I oder Anhang III; Transparenzpflichten nach Art. 50; und ob das System außerhalb des Anwendungsbereichs liegt.
 - **Hilfen je Frage:** „Rechtlicher Kontext & Definitionen“ erläutert die Begriffe; jede Antwort nennt ihren Artikel. Mit „Weiß ich nicht, merken“ halten Sie eine offene Frage fest und arbeiten weiter.
 - **Laufendes Ergebnis:** Rechts sehen Sie nach jeder Antwort die vorläufige Einstufung, die Rangfolge der Risikoklassen, die Rollen und die bisherigen Pflichtgruppen.
+- **Offene Angaben:** Lässt eine Antwort etwas offen, weil es noch nicht bestimmt, unklar oder nicht belegt ist, bleibt das Ergebnis vorläufig. Check, Portfolio und Berichte weisen darauf hin. „Offene Angaben klären“ führt zur ersten offenen Angabe.
 - **Antworten ändern:** Klicken Sie unter „Pfad bisher“ auf eine Antwort oder oben auf eine Phase. Ihre übrigen Antworten bleiben erhalten und werden wieder übernommen, soweit die Fragen weiter gelten.
 - **Importierte Einstufung:** Nach dem Import eines älteren Stands verlangt die Anwendung, die Klassifikation zu prüfen und neu zu bestätigen, bevor Sie sich darauf verlassen.
 - **Neue Fragen:** Enthält eine neuere Fassung der Anwendung auf Ihrem Weg eine zusätzliche Frage, ist die gespeicherte Einstufung an dieser Stelle offen. Ihre übrigen Antworten bleiben erhalten.
-- **Geänderte Regeln:** Führen dieselben Antworten in einer neueren Fassung der Anwendung zu einem anderen Ergebnis, nennt der Check die Pflichtgruppen, die hinzukommen oder entfallen, und eine geänderte Einstufung. Sie bestätigen das geänderte Ergebnis einmal; Antworten und Häkchen bleiben erhalten.
+- **Geänderte Regeln:** Führen dieselben Antworten in einer neueren Fassung der Anwendung zu einem anderen Ergebnis, nennt der Check die Pflichtgruppen, die hinzukommen oder entfallen, und eine geänderte Einstufung. Prüfen Sie das Ergebnis und wählen Sie „Geändertes Ergebnis bestätigen“. Das ist einmal nötig; Antworten und Häkchen bleiben erhalten.
 
 ![Einstufung im EU-KI-VO-Check: oben die Phasen des Fragebaums, in der Mitte die Frage nach der Art der Einrichtung mit den Rollen als Antworten, rechts die vorläufige Einstufung und der bisherige Pfad](images/riskfant-handbuch-einstufung.jpg)
 
@@ -260,7 +306,8 @@ Der EU-KI-VO-Check ordnet Ihr System in zwei Ansichten nach der Verordnung (EU) 
 
 - **Ergebnis:** Risikoklasse, Rollen und der Erfüllungsstand der jetzt anwendbaren Anforderungen. KI-Modelle mit allgemeinem Verwendungszweck tragen eine eigene Bezeichnung, weil die Risikoklassen für KI-Systeme gelten.
 - **Arbeitsliste:** Die Pflichten sind nach Pflichtgruppen mit Artikelbezug geordnet. Sie haken Anforderungen ab, hinterlegen Nachweise und behalten Fristen im Blick. Filter trennen offene und erledigte Anforderungen sowie jetzt anwendbare, künftig anwendbare, freiwillige und abgelöste.
-- **Vorbereitung:** Pflichten, die nach dem Zeitplan der Verordnung noch nicht gelten, erscheinen als Vorbereitung. Steht „Geltungsbeginn offen“, legt die Verordnung den Beginn nicht eindeutig fest; abhaken können Sie die Anforderung trotzdem.
+- **Vorbereitung:** Pflichten, die nach dem Zeitplan der Verordnung noch nicht gelten, erscheinen als Vorbereitung. Steht „Geltungsbeginn offen“, legt die Verordnung den Beginn nicht eindeutig fest; abhaken können Sie die Anforderung trotzdem. Ist das System nur nach Anhang I Abschnitt B hochriskant, ist offen, ob die Pflichten zu KI-Kompetenz und Transparenz gelten, weil Art. 2 Abs. 2 sie nicht nennt. Sie sind so gekennzeichnet und zählen nicht als jetzt anwendbar.
+- **Bestandssysteme:** Haben Sie angegeben, dass eine erste Einheit des Hochrisiko-Systems vor dem Geltungstermin in Verkehr gebracht oder in Betrieb genommen wurde, und keine erhebliche Änderung der Konzeption erfasst, gilt die Übergangsregel nach Art. 111 Abs. 2. Die betroffenen Pflichten nennen dann diese Regel statt eines Termins und zählen nicht als jetzt anwendbar. Ist das System nach Anhang I und nach Anhang III hochriskant, zählt der frühere Termin, der 2. Dezember 2027. Daneben steht der 2. August 2030, bis zu dem Anbieter und Betreiber von Systemen für Behörden die Anforderungen in jedem Fall erfüllen müssen.
 - **Erneut bestätigen:** Ändern sich Inhalt oder Rechtsquelle einer Anforderung, nennt die Anwendung den Grund und bittet um eine neue Bestätigung. Haken und Nachweise bleiben sichtbar.
 - **Compliance-Tracker:** Die Spalte rechts zeigt den Fortschritt je Anforderungsbereich und führt ins Maßnahmen-Register.
 
@@ -283,10 +330,10 @@ Der DSGVO-Check bewertet die Verarbeitung personenbezogener Daten nach der Veror
 - **Filter:** Über der Frageliste beschränken Sie die Ansicht auf offene Fragen, Fragen mit Folge oder Fragen mit Kommentar.
 - **Laufendes Urteil:** Die Spalte rechts zeigt in den Reitern „Urteil“, „Prüfpunkte“, „Nachweis“ und „Abgleich“ den Bearbeitungsstand, die DSFA-Pflicht und die offenen Punkte.
 - **Rolle:** Beim Auftragsverarbeiter zählen Pflichten, die nur den Verantwortlichen treffen, nicht für Ampel, Prüfpunkte und Empfehlungen. Risiken aus den Daten zählen bei jeder Rolle. Soweit ein Auftragsverarbeiter über Zwecke und Mittel selbst entscheidet, gilt er als Verantwortlicher (Art. 28 Abs. 10 DSGVO); dafür legen Sie ein eigenes Assessment an.
-- **Plausibilitätshinweise:** Widersprechen sich Antworten in verschiedenen Abschnitten, etwa „keine besonderen Kategorien“ neben biometrischen Daten in der Muss-Liste, steht am Abschnitt ein Hinweis mit Sprung zu den Fragen. Die Hinweise erscheinen auch im Bericht. Sie ändern keine Antwort und nicht das Ergebnis.
+- **Plausibilitätshinweise:** Widersprechen sich Antworten in verschiedenen Abschnitten, etwa „keine besonderen Kategorien“ neben biometrischen Daten in der Muss-Liste, steht am Abschnitt ein Hinweis mit Sprung zu den Fragen. Ebenso, wenn eine Antwort nicht zum Systemprofil passt. Die Hinweise erscheinen auch im Bericht. Sie ändern keine Antwort und nicht das Ergebnis.
 - **Mehr:** Das Menü legt einen Sicherungspunkt an, zeigt vorhandene Sicherungen, bestätigt den Abschluss erneut oder startet eine neue DSGVO-Bewertung.
 
-Der Bearbeitungsstand richtet sich nach den beantworteten sichtbaren Fragen. Ein Abschluss mit offenen Fragen wird entsprechend gekennzeichnet. Offene Fragen gehen nicht in das Ergebnis ein, mit einer Ausnahme: Hängt die DSFA-Pflicht von einer offenen Frage ab, bleibt die DSFA-Prüfung offen, und die Ampel zeigt „Nicht bewertet“ statt eines niedrigen Risikos und nennt den Grund. Für öffentliche Stellen und andere Länder prüfen Sie die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 außerhalb der Anwendung. Ist die DSGVO nach Ihren Antworten zum Anwendungsbereich nicht anwendbar, entfallen alle weiteren Fragen, und Sie können die Bewertung abschließen; bereits gegebene Antworten bleiben gespeichert.
+Der Bearbeitungsstand richtet sich nach den beantworteten sichtbaren Fragen. Ein Abschluss mit offenen Fragen wird entsprechend gekennzeichnet. Offene Fragen gehen nicht in das Ergebnis ein, mit einer Ausnahme: Hängt die DSFA-Pflicht von einer offenen Frage ab, lautet das Ergebnis „Prüfung offen“, und die Ampel zeigt „Nicht bewertet“ statt eines niedrigen Risikos und nennt den Grund. „Kein Pflichttatbestand“ steht erst da, wenn alle dafür nötigen Angaben vorliegen. Sprechen die übrigen Antworten schon für eine DSFA, bleibt dieses Ergebnis stehen. Ist die DSFA nur empfohlen, fordert eine Empfehlung mit hoher Priorität die fehlenden Angaben an, weil aus ihnen noch eine Pflicht folgen kann. Für öffentliche Stellen und andere Länder prüfen Sie die Liste der zuständigen Aufsichtsbehörde nach Art. 35 Abs. 4 außerhalb der Anwendung. Ist die DSGVO nach Ihren Antworten zum Anwendungsbereich nicht anwendbar, entfallen alle weiteren Fragen, und Sie können die Bewertung abschließen; bereits gegebene Antworten bleiben gespeichert.
 
 ![Bewertung im DSGVO-Check: links der Fortschritt je Abschnitt, in der Mitte die Fragen mit Antworten und Kommentar, rechts das laufende Urteil mit der DSFA-Pflicht](images/riskfant-dsgvo.jpg)
 
@@ -295,7 +342,7 @@ Der Bearbeitungsstand richtet sich nach den beantworteten sichtbaren Fragen. Ein
 ### Ergebnis & Bericht
 
 - **DSFA-Pflicht:** Das Feld oben nennt, ob eine Datenschutz-Folgenabschätzung erforderlich sein kann, mit Begründung und dem Prüfstand der Muss-Liste nach Art. 35 Abs. 4.
-- **Abschluss:** Hier schließen Sie die Bewertung ab. Ändern sich später Rechtsquellen, weist die Ansicht darauf hin und bittet, den Abschluss zu prüfen und gegebenenfalls erneut zu bestätigen.
+- **Abschluss:** Hier schließen Sie die Bewertung ab. Ändern sich später Rechtsquellen, weist die Ansicht darauf hin und bittet, den Abschluss zu prüfen und gegebenenfalls erneut zu bestätigen. Ergeben dieselben Antworten in einer neueren Fassung der Anwendung eine andere Stufe der Ampel, nennt der Vermerk beide Stufen, und Sie bestätigen den Abschluss erneut.
 - **Aufklappbare Abschnitte:** DSFA-Begründung mit den WP 248-Kriterien und der Ampel, Fortschritt je Abschnitt, Datenschutz-Prüfpunkte mit Handlungsempfehlungen, Verzeichnis von Verarbeitungstätigkeiten nach Art. 30 und Pflichtenstand nach Rolle.
 - **Exportieren:** Die Schaltfläche führt zu den Exporten des DSGVO-Checks.
 
@@ -315,12 +362,85 @@ Das „Maßnahmen-Register“ unter „Steuerung“ führt alle Maßnahmen des A
 - **Status:** geplant, in Umsetzung, umgesetzt, Wirksamkeit bestätigt, zurückgestellt, verworfen oder Risiko akzeptiert. Die Kacheln am Kopf zählen offene, umgesetzte und überfällige Maßnahmen.
 - **Angaben je Maßnahme:** Beschreibung, verantwortliche Person, Termin, Priorität, Herkunft, System und eine eindeutige Nummer. „Bearbeiten“ öffnet die Maßnahme; der Verlauf hält Änderungen fest.
 - **Verknüpfungen:** Maßnahmen lassen sich mit Bedrohungen, Pflichten und Prüfpunkten der Module verknüpfen.
-- **Filter:** Status, Herkunft, System, Sortierung, Suche und „Überfällig“. Überfällige Maßnahmen werden hervorgehoben.
-- **Als CSV exportieren:** Der Export folgt den gesetzten Filtern; Spaltenköpfe, Status und Datumsangaben stehen in der Sprache der Oberfläche.
+- **Filter:** Status, Herkunft, System, Nachweis, Suche und „Überfällig“. Überfällige Maßnahmen werden hervorgehoben. Die Sortierung „Größte Absenkung zuerst“ zeigt, welche Prüfungen am wichtigsten sind.
+- **Als CSV exportieren:** Der Export folgt den gesetzten Filtern und nennt je Maßnahme den letzten Nachweis. Voreingestellt ist der Status „Aktiv“, ohne Maßnahmen mit bestätigter Wirksamkeit, verworfene und als Risiko akzeptierte; für das ganze Register wählen Sie „Alle“. Spaltenköpfe, Status und Datumsangaben stehen in der Sprache der Oberfläche.
 
 ![Maßnahmen-Register: Kennzahlen nach Status, Filterzeile, links die Liste der Maßnahmen, rechts die Einzelheiten der gewählten Maßnahme](images/riskfant-handbuch-massnahmen-register.jpg)
 
 *Maßnahmen-Register. Kennzahlen, Filter, Liste und die Einzelheiten der gewählten Maßnahme.*
+
+### Wirksamkeit belegen
+
+Zu jeder umgesetzten Maßnahme halten Sie im Register fest, wer die Wirksamkeit wann und wie geprüft hat, mit welchem Ergebnis und wo der Nachweis liegt. Der Katalog nennt einen geeigneten Nachweis. Ein wirksames Ergebnis setzt die Maßnahme auf „Wirksamkeit bestätigt“. Bei einem unwirksamen Ergebnis wird sie wieder geöffnet. Stützt sich ein niedrigeres Restrisiko auf sie, bewerten Sie es höher, wenn eine andere Maßnahme es weiter senkt, oder setzen Sie es auf das inhärente Risiko zurück. riskfant ändert keinen Risikowert von selbst.
+
+Wählen Sie eine Datei aus, speichert riskfant ihren Namen und ihre Prüfsumme (SHA-256). Die Datei bleibt bei Ihnen. Mit „Datei prüfen“ stellen Sie später fest, ob sie unverändert ist. Ein Nachweis gilt 6, 12 oder 24 Monate und ist danach zu erneuern. Nach einer gemeldeten Änderung oder einer unwirksamen Prüfung zählt nur eine Prüfung, die danach stattfand.
+
+![Maßnahmen-Register mit einer als wirksam geprüften Maßnahme: rechts Ergebnis, Prüfung, Gültigkeit, Fundstelle, Datei mit Prüfsumme und die Schaltfläche „Datei prüfen“](images/riskfant-handbuch-nachweis.jpg)
+
+*Wirksamkeit belegen. Ergebnis, Prüfdatum, Gültigkeit, Fundstelle und Prüfsumme der Datei stehen bei der Maßnahme.*
+
+<a id="freigabe"></a>
+
+## Entscheidung & Freigabe
+
+Hohe und kritische Restrisiken brauchen eine Entscheidung. Öffnen Sie dazu „Entscheidung & Freigabe“ in der Navigation oder den Hinweis in der Auswertung. Links stehen die Restrisiken mit ihrem Stand, rechts die Grundlage der Entscheidung: Risikowerte, Maßnahmen mit Nachweisstand, begünstigte Bedrohungen und die Begründung der Bewertung.
+
+- **Risiko akzeptieren:** Das Restrisiko wird befristet getragen.
+- **Weitere Maßnahme:** Sie wählen eine Maßnahme, die danach mit Frist und Verantwortung im Maßnahmen-Register steht.
+- **Einsatz begrenzen:** Sie halten fest, welche Funktion oder welcher Einsatzbereich entfällt.
+
+Jede Entscheidung nennt eine Person und ein Datum, höchstens zwölf Monate im Voraus. Danach ist das Risiko wieder offen. Das gilt auch, wenn sich der Risikowert oder das Risikomodell ändert oder die gewählte weitere Maßnahme verworfen oder zurückgestellt wird. Dieselbe Entscheidung können Sie für mehrere Restrisiken auf einmal festhalten; vorher sehen Sie eine Vorschau. Frühere Entscheidungen bleiben im Verlauf.
+
+![Reiter Restrisiken: links zwei hohe Restrisiken mit ihrem Stand, rechts die Grundlage der Entscheidung und das ausgefüllte Formular „Risiko akzeptieren“ mit Person, Frist, Auflagen und Begründung](images/riskfant-handbuch-entscheidung.jpg)
+
+*Entscheidung über ein Restrisiko. Grundlage, Art der Entscheidung, Person, Frist und Begründung stehen auf einer Seite.*
+
+Im Reiter „Freigabe“ stehen die Voraussetzungen, bei jeder offenen mit dem Weg zur Stelle. Sind alle erfüllt, können Sie das System freigeben. Einige sind immer nötig, andere erlauben eine Freigabe mit Auflagen, solange sie offen sind:
+
+| Voraussetzung | Solange sie offen ist |
+|---|---|
+| Pflichtangaben der Systeminfo vollständig | keine Freigabe |
+| Alle Bedrohungen entschieden und bewertet | keine Freigabe |
+| Hohe und kritische Restrisiken entschieden | keine Freigabe |
+| Kein Restrisiko auf Grundlage einer unwirksamen Maßnahme | keine Freigabe |
+| Abgesenkte Restrisiken stützen sich auf umgesetzte Maßnahmen | Freigabe mit Auflagen |
+| Maßnahmen bei hohen Restrisiken als wirksam belegt | Freigabe mit Auflagen |
+| EU-KI-VO-Check abgeschlossen | keine Freigabe; sind nur bereits geltende Pflichten offen, Freigabe mit Auflagen |
+| DSGVO-Check abgeschlossen | keine Freigabe; sind nur Nachweise oder die DSFA-Prüfung offen, Freigabe mit Auflagen |
+| Keine Lücke hoher Priorität im DSGVO-Check | Freigabe mit Auflagen |
+| Keine laufende Überprüfung | keine Freigabe |
+
+![Reiter Freigabe: links die Entscheidung über das System mit Person, nächster Überprüfung und Auflagen, rechts die Voraussetzungen, eine davon noch offen](images/riskfant-handbuch-freigabe.jpg)
+
+*Freigabe des Systems. Eine Voraussetzung ist offen, deshalb ist die Freigabe mit Auflagen möglich.*
+
+Die Zeile zu den Maßnahmen bei hohen Restrisiken erscheint erst, wenn dort eine Maßnahme umgesetzt ist. Sind die Auflagen erfüllt, weist riskfant auf die mögliche Freigabe ohne Auflagen hin. Ist das System nach der EU-KI-VO als verbotene Praxis eingestuft, lässt es sich nur ablehnen. Ablehnen können Sie jederzeit.
+
+Der Freigabevermerk hält fest, wer wann entschieden hat, und lässt sich als HTML oder Text herunterladen, auch unter „Exporte & Berichte“. Er ist keine Unterschrift und zeigt immer den Stand vom Tag der Entscheidung. Neue wirksame Nachweise und Fortschritte bei Maßnahmen lassen die Freigabe gültig. Ändern sich das Systemprofil, Bewertungen, Entscheidungen oder die rechtlichen Prüfungen oder fällt eine Prüfung schwächer aus, nennt der Hinweis die geänderten Bereiche, und Sie erneuern die Freigabe. Fällig ist sie zum Termin der nächsten Überprüfung, oder früher, wenn eine Entscheidung oder ein Nachweis endet. Ein dupliziertes Assessment übernimmt die Entscheidungen, braucht aber eine eigene Freigabe.
+
+Entscheidungen, Nachweise, Freigabe und Überprüfungen sind in der Projektdatei, im Gesamtexport, im Stand des Nachweispakets, im Assessment-Paket und in der Vollsicherung enthalten. Sobald etwas davon erfasst ist, enthalten auch PDF-Bericht, Word-Bericht und Excel-Arbeitsmappe des KI-Risiko-Checks dazu eigene Kapitel. Die Berichte des EU-KI-VO-Checks und des DSGVO-Checks nennen den Stand der Freigabe.
+
+<a id="ueberpruefung"></a>
+
+## Überprüfung
+
+Unter „Überprüfung“ melden Sie, was sich am System geändert hat: Modell, Werkzeug, Datenquelle, Aufbau, Nutzergruppe, Zweck, Vorfall oder Bedrohungskatalog. riskfant nennt nach festen Regeln die Bewertungen, Begründungen, Nachweise und rechtlichen Punkte, die dadurch erneut zu prüfen sind. Nach einem neuen Bedrohungskatalog gehören dazu auch übernommene Empfehlungen, die es nicht mehr gibt oder die jetzt etwas anderes verlangen. Ist nur der Termin der nächsten Überprüfung erreicht und hat sich nichts geändert, starten Sie die regelmäßige Überprüfung.
+
+1. **Umfang festlegen:** Beschreiben Sie die Änderung und geben Sie ihren Tag an; Prüfungen ab diesem Tag zählen. Nehmen Sie heraus, was nicht betroffen ist, und halten Sie den Grund fest. Für eigene Bedrohungen gibt es keine feste Zuordnung; Sie wählen selbst aus, was betroffen ist.
+2. **Punkte prüfen:** Öffnen Sie nach dem Start jede Stelle, prüfen Sie Ihre Angaben und haken Sie den Punkt ab. Risikowerte ändern sich nicht von selbst.
+3. **Abschließen:** Bis zum Abschluss ist keine Freigabe möglich, und betroffene Nachweise gelten als zu erneuern. Danach sagt ein Hinweis, was die Überprüfung für die Freigabe bedeutet.
+
+![Ansicht Überprüfung vor dem Start: neun Arten der Änderung, gewählt ist eine neue Datenquelle, darunter die Beschreibung mit Tag und die Vorschau der betroffenen Punkte](images/riskfant-handbuch-ueberpruefung.jpg)
+
+*Änderung melden. Aus der Art der Änderung ergeben sich die betroffenen Punkte.*
+
+![Laufende Überprüfung nach einer neuen Datenquelle: oben der Fortschritt, darunter die Punkte mit bisheriger Begründung, Restrisiko, „Öffnen“ und dem Häkchen „Geprüft“](images/riskfant-ueberpruefung.jpg)
+
+*Laufende Überprüfung. Jeder Punkt führt zu seiner Stelle und wird nach der Prüfung abgehakt.*
+
+Während eine Überprüfung läuft, können Sie eine weitere Änderung melden, zum Beispiel einen Vorfall; ihre Punkte kommen dazu. Eine Überprüfung, die nicht nötig war, verwerfen Sie mit einer Begründung.
+
+Darunter stehen die Termine, von denen die Freigabe abhängt, und der Verlauf früherer Überprüfungen.
 
 <a id="exporte"></a>
 
@@ -330,31 +450,58 @@ Alle Berichte und Datenexporte finden Sie unter „Exporte & Berichte“, nach Z
 
 | Bereich | Export | Format | Verwendung |
 |---|---|---|---|
-| **KI-Risiko-Check** | PDF-Bericht | PDF | Risikobewertung mit Matrizen, bewerteten Bedrohungen und verknüpften Maßnahmen, auf Deutsch oder Englisch |
+| **KI-Risiko-Check** | PDF-Bericht | PDF | Risikobewertung mit Matrizen, bewerteten Bedrohungen und Maßnahmen; soweit vorhanden Entscheidungen, Nachweise, Wirkungsketten, Freigabe und Überprüfungen |
 |  | Vergleichsbericht | PDF, XLSX | Veränderungen gegenüber der Vergleichsbasis |
-|  | Excel-Arbeitsmappe | XLSX | Alle Bedrohungen mit Bewertung, Maßnahmenplan und Prüfkontext |
-|  | CSV-Export | CSV | Risikobewertung je Bedrohung und Register der verknüpften Maßnahmen |
+|  | Excel-Arbeitsmappe | XLSX | Alle Bedrohungen mit Bewertung, Maßnahmen und Bezügen zu Rahmenwerken; soweit vorhanden Entscheidungen, Nachweise, Wirkungsketten, Freigabe und Überprüfungen auf eigenen Blättern |
+|  | CSV-Export | CSV | Risikobewertung je Bedrohung, Register der Maßnahmen und Entscheidungen über Restrisiken |
 |  | Risikomatrix als Bild | SVG, PNG | Beide Matrizen nebeneinander, etwa für Folien |
+|  | Wirkungskette als Bild | SVG, PNG | Kette der zuletzt gewählten Bedrohung mit Restrisiko, Stärke und Begründung |
 | **EU-KI-VO-Check** | PDF-Bericht | PDF | Einstufungsbericht mit Risikoklasse, Entscheidungspfad und Pflichten |
 |  | Excel-Arbeitsmappe | XLSX | Einstufung, Pflichten und Stand je Anforderung |
 |  | Statusdatei | JSON | Wieder einlesbarer Stand mit Antworten, Entscheidungspfad und erledigten Pflichtpunkten |
 |  | Entscheidungspfad als Bild | SVG, PNG | Jeder beantwortete Schritt mit Frage und Antwort |
 | **DSGVO-Check** | PDF-Bericht | PDF | DSGVO-Vorprüfung mit DSFA-Einschätzung und verknüpften Maßnahmen |
-|  | Excel-Arbeitsmappe | XLSX | Alle Fragen mit Antwort, Artikel und Kommentar, DSFA-Ergebnis und Handlungsempfehlungen |
-|  | CSV-Export | CSV | Fragebogen, Handlungsempfehlungen und DSFA-Urteil |
+|  | Excel-Arbeitsmappe | XLSX | Alle Fragen mit Antwort, Artikel und Kommentar, DSFA-Ergebnis, Handlungsempfehlungen, Angaben für das Verzeichnis von Verarbeitungstätigkeiten und Pflichtenstand nach Rolle |
+|  | CSV-Export | CSV | Fragebogen, Handlungsempfehlungen, DSFA-Urteil und Pflichtenstand nach Rolle |
 |  | Statusdatei | JSON | Wieder einlesbarer Stand der DSGVO-Bewertung |
-| **Modulübergreifend** | Word-Bericht | DOCX | Bearbeitbare Fassung der Berichte; Module, Ausgabe und Berichtssprache sind wählbar |
-|  | Nachweispaket | ZIP | Berichte je Modul, maschinenlesbarer Stand, Prüfsummenverzeichnis und Herkunftsangaben |
+| **Modulübergreifend** | Freigabevermerk | HTML, TXT | Entscheidung über den Einsatz des Systems mit den Entscheidungen über hohe und kritische Restrisiken |
+|  | Word-Bericht | DOCX | Bearbeitbare Fassung der Berichte; Inhalte, Ausgabe und Berichtssprache sind wählbar |
+|  | Nachweispaket | ZIP | Berichte der verwendeten Checks, maschinenlesbarer Stand, Prüfsummenverzeichnis und Herkunftsangaben |
 |  | Anhang-IV-Bericht | JSON, OSCAL | Stand der technischen Dokumentation nach Anhang IV, im OSCAL-Format oder als Betreiberdossier nach Art. 26 |
 |  | Feldgenauer Export | CSV, JSON | Bewertung des EU-KI-VO-Checks in einem selbst festgelegten Zielformat |
-|  | Maßnahmen-Register | CSV | Maßnahmen nach den Filtern im Register |
+|  | Maßnahmen-Register | CSV | Maßnahmen nach den Filtern im Register, mit dem letzten Nachweis |
 |  | Gesamtexport | JSON | Vollständiger, wieder einlesbarer Stand aller Module mit dem gesamten Maßnahmen-Register, auch Kommentare, Verlauf und Ticketreferenzen |
 |  | Projektdatei | JSON | Datensicherung außerhalb des Browsers und Gerätewechsel |
 
+### Inhalt der Berichte
+
+Ein Bericht gibt wieder, was im Assessment vorhanden ist. Was Sie nicht verwendet haben, zum Beispiel Entscheidungen, Nachweise oder die Freigabe, kommt darin nicht vor. Noch offene Bewertungen nennt er dort, wo ein Ergebnis sonst falsch verstanden würde.
+
+- **Vollständiger Bericht:** Die Schaltflächen zum Herunterladen erzeugen immer den Bericht mit allem, was vorhanden ist.
+- **Inhalte auswählen:** „Inhalte auswählen“ zeigt die Kapitel, die es in diesem Assessment gibt. Sie nehmen heraus, was nicht in den Bericht soll. Die Schaltfläche steht an den PDF-Berichten einschließlich des Vergleichsberichts, an den Excel-Arbeitsmappen der drei Checks und am Nachweispaket. Der Word-Bericht beginnt immer mit dieser Auswahl. Bei PDF und Word wählen Sie hier auch die Sprache.
+- **Immer enthalten:** Deckblatt, Inhaltsverzeichnis und Angaben zum Dokument gehören zu jedem Bericht, in Excel das Blatt mit der Übersicht oder den Dokumentinformationen. Haben Sie Kapitel herausgenommen, nennt dort die Zeile „Enthaltene Kapitel“, was der Bericht enthält.
+- **Gemerkte Auswahl:** Die Anwendung merkt sich die Auswahl je Assessment, bis Sie die Seite neu laden oder schließen.
+- **Dateien zum Sichern und Weiterarbeiten:** Projektdatei, Gesamtexport und Vollsicherung sind immer vollständig und haben keine Auswahl.
+
+![Dialog „Inhalte auswählen“ zum PDF-Bericht des KI-Risiko-Checks: Kapitel mit Kontrollkästchen, zwei davon abgewählt, darunter die Berichtssprache](images/riskfant-handbuch-inhalte.jpg)
+
+*Inhalte auswählen. Zur Auswahl stehen die Kapitel, die es in diesem Assessment gibt.*
+
+| Check | Kapitel, soweit vorhanden |
+|---|---|
+| **KI-Risiko-Check** | Management-Zusammenfassung; Geltungsbereich, Methodik und Einschränkungen; Risikoregister; Bedrohungsbewertungen; Maßnahmenregister; Entscheidungen über Restrisiken; Nachweise der Wirksamkeit; Wirkungsketten; Freigabe des Systems; Überprüfungen nach Änderungen; Nicht relevante Bedrohungen; Offene Katalogeinträge; Normbezug; Formular für Stellungnahme und Unterschrift. Im Vergleichsbericht zusätzlich: Versionsvergleich |
+| **EU-KI-VO-Check** | Zusammenfassung; Geltungsbereich, Methodik und Einschränkungen; Einstufung und Entscheidungspfad; Pflichtenprüfung; Grundrechte-Folgenabschätzung (Art. 27); DORA-Governance-Nachweis (Finanzsektor); Maßnahmen zu den Pflichten; Stand der Freigabe; Rechtsquellen; Formular für Stellungnahme und Unterschrift |
+| **DSGVO-Check** | Zusammenfassung; Geltungsbereich, Methodik und Einschränkungen; DSFA-Bestimmung nach Art. 35; Angaben für das Verzeichnis von Verarbeitungstätigkeiten; Detailantworten; Plausibilitätshinweise; Pflichtenstand nach Rolle; Doppelregulierung: EU-KI-VO und DSGVO; Maßnahmen zu den Prüfpunkten; Stand der Freigabe; Rechtsstand; Formular für Stellungnahme und Unterschrift |
+
+- **Excel:** Die Arbeitsmappen führen die Inhalte auf eigenen Blättern. Geltungsbereich und Formular gibt es dort nicht.
+- **Formular:** Das Formular für Stellungnahme und Unterschrift ist leer und wird außerhalb der Anwendung ausgefüllt. Die Freigabe des Systems halten Sie unter „Entscheidung & Freigabe“ fest.
+- **Doppelregulierung:** Das Kapitel erscheint, sobald das KI-System im EU-KI-VO-Check eingestuft ist.
+- **DORA:** Das Kapitel erscheint bei Hochrisiko-KI-Systemen für Kreditwürdigkeit oder für Lebens- und Krankenversicherungen, sobald mindestens eine Bedrohung relevant ist. Es nennt nur Themen, zu denen das Assessment einen Beleg enthält.
+
 ### Hinweise zu einzelnen Exporten
 
-- **Word-Bericht:** Sie wählen die Module, ob ein kombiniertes Dokument oder je Modul ein Dokument entsteht, und die Berichtssprache. Das Dokument enthält ein Deckblatt und ein aktualisierbares Inhaltsverzeichnis.
-- **Nachweispaket:** Das ZIP-Archiv enthält ein Prüfsummenverzeichnis für jede Datei. „Nachweispaket prüfen“ kontrolliert ein vorhandenes Paket gegen dieses Verzeichnis: Jede Datei muss aufgeführt und unverändert sein; zusätzliche, doppelte oder unzulässig benannte Dateien werden abgelehnt. Das Ergebnis nennt den Paket-Hash. Bei einem Paket ohne Signatur vergleichen Sie ihn mit einem getrennt erhaltenen Wert.
+- **Word-Bericht:** Sie wählen die Inhalte je verwendetem Check und die Berichtssprache, bei mehreren Checks auch, ob ein kombiniertes Dokument oder je Modul ein Dokument entsteht. Das Dokument enthält ein Deckblatt, nummerierte Kapitel und ein aktualisierbares Inhaltsverzeichnis.
+- **Nachweispaket:** Das ZIP-Archiv enthält zu jedem verwendeten Check den PDF- und den Excel-Bericht. Mit „Inhalte auswählen“ nehmen Sie Berichte oder einzelne Kapitel heraus. Der maschinenlesbare Stand enthält immer das ganze Assessment, auch was in den Berichten fehlt; bedenken Sie das vor der Weitergabe. Ein Prüfsummenverzeichnis nennt jede Datei. „Nachweispaket prüfen“ kontrolliert ein vorhandenes Paket gegen dieses Verzeichnis: Jede Datei muss aufgeführt und unverändert sein; zusätzliche, doppelte oder unzulässig benannte Dateien werden abgelehnt. Das Ergebnis nennt den Paket-Hash. Bei einem Paket ohne Signatur vergleichen Sie ihn mit einem getrennt erhaltenen Wert. Frühere Fassungen der Anwendung prüfen nur Pakete mit allen sechs Berichten.
 - **Anhang-IV-Bericht:** Der Bericht führt die Punkte aus Anhang IV mit Stand und Lücken auf. Lücken werden markiert, nie aufgefüllt. Er ersetzt nicht die technische Dokumentation des Anbieters. Formate, die für die Einstufung oder Rolle nicht einschlägig sind, kennzeichnet der Dialog.
 - **Feldgenauer Export:** Ein Profil legt Zielspalten, Datentypen und Feldzuordnung fest. Profile legen Sie im Editor an, mit Vorschau der ersten Zeilen, und tauschen sie als JSON-Datei aus.
 - **Statusdateien und Sicherungspunkte:** Statusdateien des EU-KI-VO-Checks und des DSGVO-Checks lesen Sie im Bereich „Einlesen und Sicherungspunkte“ wieder ein. Sicherungspunkte des DSGVO-Checks sind im Assessment gespeichert, entstehen automatisch vor dem Zurücksetzen und vor jedem Import und ersetzen keine heruntergeladene Sicherung. Projektdatei, Gesamtexport, Paket, Arbeitsdatei und Vollsicherung enthalten sie, Berichte und Statusdateien nicht.
@@ -372,9 +519,9 @@ riskfant speichert jede Änderung automatisch im Browser; die Kopfzeile zeigt de
 | Eintrag im Menü „Projekt“ | Funktion |
 |---|---|
 | Version speichern … | Legt eine benannte Version mit Änderungsnotiz an, erhöht die Versionsnummer, hält den Stand als Vergleichsbasis fest und lädt zusätzlich eine Sicherungsdatei dieser Version herunter. Tastenkürzel Strg+S. |
-| Versionsverlauf | Listet alle gespeicherten Versionen mit Datum und Änderungsnotiz, die neueste zuerst. Eine Version lässt sich als Vergleichsbasis verwenden. |
+| Versionsverlauf | Listet alle gespeicherten Versionen mit Datum und Änderungsnotiz, die neueste zuerst, und kennzeichnet die Vergleichsbasis. Den Stand einer älteren Version laden Sie aus ihrer Sicherungsdatei. |
 | Neues Assessment … | Legt ein weiteres Assessment an; das bisherige bleibt im Portfolio. |
-| Projektdatei importieren … | Liest eine Projektdatei ein, nach Prüfung und Vorschau, als Ersatz des geöffneten oder als neues Assessment. |
+| Projektdatei importieren … | Liest eine Projektdatei ein, nach Prüfung und Vorschau, als Ersatz des geöffneten oder als neues Assessment. Eine verknüpfte Arbeitsdatei bleibt beim Ersetzen unverändert, ihre Verknüpfung wird gelöst. |
 | KI-Vorschläge öffnen | Öffnet Bewertungsvorschläge aus einem KI-Werkzeug zur Prüfung, siehe [KI-Vorschläge übernehmen](#ki-vorschlaege). |
 | MCP-Server einbinden und nutzen | Erklärt, wie ein KI-Werkzeug mit dem riskfant-MCP-Server eine Vorschlagsdatei erstellt, mit Einträgen und Beispielauftrag zum Kopieren. |
 | Gesamtexport (JSON) importieren … | Übernimmt einen vollständigen Export wieder in die Anwendung. Dateien aus einer neueren Hauptversion werden abgelehnt; vor dem Ersetzen fragt die Anwendung nach. |
@@ -383,7 +530,7 @@ riskfant speichert jede Änderung automatisch im Browser; die Kopfzeile zeigt de
 | Projektdatei exportieren | Erzeugt die Projektdatei des geöffneten Assessments. |
 | Assessment-Paket exportieren … | Erstellt ein übertragbares Paket mit wählbarem Umfang, offen lesbar oder verschlüsselt. |
 | Datenbestand & Löschen | Zeigt die Daten dieser Anwendung in diesem Browser und löscht sie nach Bestätigung. |
-| Automatisch gespeicherten Stand löschen … | Entfernt den geöffneten Arbeitsstand aus dem Browser und ersetzt ihn durch ein leeres Assessment. |
+| Automatisch gespeicherten Stand löschen … | Entfernt den geöffneten Arbeitsstand aus dem Browser und ersetzt ihn durch ein leeres Assessment. Eine verknüpfte Arbeitsdatei bleibt unverändert, ihre Verknüpfung wird gelöst. |
 
 ### Projektdatei
 
@@ -395,15 +542,19 @@ Benannte Versionen halten einen Stand mit Änderungsnotiz fest. Zusammen mit Exp
 
 ### Vollsicherung und Wiederherstellung
 
-- **Vollsicherung:** Eine Datei mit allen Assessments, die in diesem Browser gespeichert sind, samt eigenen Katalogen und zugewiesenen Portfolio-Profilen. Einstellungen, Dateiverknüpfungen und Schlüsseldateien sind nicht enthalten. Ist der Datenbestand größer als rund 50 MB, entstehen mehrere Dateien. Bewahren Sie alle auf; jede lässt sich einzeln wiederherstellen.
+- **Vollsicherung:** Eine Datei mit allen Assessments, die in diesem Browser gespeichert sind, samt eigenen Katalogen und zugewiesenen Portfolio-Profilen. Einstellungen, Dateiverknüpfungen und Schlüsseldateien sind nicht enthalten. Ist der Datenbestand größer als rund 50 MB, entstehen mehrere Dateien. Bewahren Sie alle auf; jede enthält einen Teil der Assessments und lässt sich einzeln wiederherstellen. Lässt sich ein Assessment aus der Sicherung nicht wiederherstellen, nennt die Meldung seinen Namen.
 - **Wiederherstellen:** Im Dialog „Sichern & Wiederherstellen“ wählen Sie eine Vollsicherung, Notfallsicherung, Projektdatei, ein Assessment-Paket oder eine verschlüsselte Datei. Die Prüfung verändert keine Daten. Nach der Vorschau bestätigen Sie, und der Stand entsteht als neues Assessment; bestehende Assessments bleiben erhalten.
+- **Beschädigtes Assessment:** Lassen sich die gespeicherten Daten eines Assessments nicht mehr lesen, öffnet riskfant beim Start ein anderes. Im Portfolio steht das betroffene als „nicht lesbar“; die Notfallsicherung im Dialog „Sichern & Wiederherstellen“ enthält seine Daten unverändert.
+- **Offene Formulare:** Eingaben in einem Formular unter „Steuerung“ zählen erst, wenn Sie sie festhalten oder speichern. Sind noch welche offen, fragt der Browser nach, bevor die Seite geschlossen oder neu geladen wird.
 - **Sicherungshinweis:** Nach Änderungen erinnert die Anwendung an eine Sicherungsdatei. Der Dialog „Speicherstatus & Sicherung“ zeigt, ob der Browser den Speicher vor Bereinigung schützt.
 
 ### Arbeitsdatei und fortlaufendes Speichern
 
 Unter „Speicherstatus & Vollsicherung …“ verknüpfen Sie eine Arbeitsdatei. Bei verknüpfter Datei schreibt die Anwendung den vollständigen Stand kurz nach jeder Änderung in diese Datei, einschließlich Kommentaren und Verlauf der Maßnahmen. „Ablageort wählen“ legt eine offene Arbeitsdatei an, „Neue verschlüsselte Datei anlegen“ eine geschützte. Im Portfolio öffnen Sie eine vorhandene Arbeitsdatei über „Importieren“. Das setzt voraus, dass der Browser das Bearbeiten lokaler Dateien erlaubt.
 
-Haben Sie auf einem anderen Gerät mit derselben Datei weitergearbeitet, übernimmt riskfant den neueren Stand, sobald Sie das Assessment hier wieder öffnen. Fragt der Browser nach dem Zugriff, bestätigen Sie zuerst „Zugriff erneuern“. Haben Sie auf beiden Geräten etwas geändert, schreibt riskfant nicht in die Datei, bis Sie entscheiden: „Stand der Datei öffnen“ legt diesen Stand als eigenes Assessment an, Ihr bisheriger bleibt ohne Arbeitsdatei im Portfolio. „Datei überschreiben“ ersetzt den Stand in der Datei durch den dieses Browsers.
+Haben Sie auf einem anderen Gerät mit derselben Datei weitergearbeitet, übernimmt riskfant den neueren Stand, sobald Sie das Assessment hier wieder öffnen. Fragt der Browser nach dem Zugriff, bestätigen Sie zuerst „Zugriff erneuern“. Haben Sie auf beiden Geräten etwas geändert, schreibt riskfant nicht in die Datei, bis Sie entscheiden: „Stand der Datei öffnen“ legt diesen Stand als eigenes Assessment an, Ihr bisheriger bleibt unter demselben Namen ohne Arbeitsdatei im Portfolio. „Datei überschreiben“ ersetzt den Stand in der Datei durch den dieses Browsers; was nur in der Datei stand, ist danach verloren.
+
+Zwei Stände führt riskfant nicht zusammen. Bearbeiten Sie dieselbe Datei deshalb nicht gleichzeitig auf zwei Geräten. Verwenden Sie auf allen Geräten Version 1.1.0 oder neuer: Frühere Versionen vergleichen den Stand der Datei nicht und überschreiben ihn.
 
 ### Assessment-Paket
 
@@ -427,12 +578,12 @@ Paket und Arbeitsdatei haben höchstens 32 MB, damit sie sich wieder einlesen la
 
 Das „Portfolio“ unter „Steuerung“ verwaltet mehrere Assessments nebeneinander. Jedes Assessment wird für sich gespeichert; wenn Sie ein anderes öffnen, sehen Sie genau dessen Stand.
 
-- **Übersicht:** Je Assessment zeigt die Tabelle Version, Stand des KI-Risiko-Checks mit höchstem Restrisiko, Einstufung nach der EU-KI-Verordnung, Stand des DSGVO-Checks, Maßnahmen und das Änderungsdatum. Schnellfilter zeigen Assessments mit hohen Risiken, mit erforderlicher DSFA oder mit überfälligen Maßnahmen.
+- **Übersicht:** Je Assessment zeigt die Tabelle Version, Stand des KI-Risiko-Checks mit höchstem Restrisiko, Einstufung nach der EU-KI-Verordnung, Stand des DSGVO-Checks, Maßnahmen und das Änderungsdatum, dazu den Stand der Freigabe mit der nächsten Überprüfung. Schnellfilter zeigen Assessments mit hohen Risiken, mit erforderlicher DSFA, mit überfälligen Maßnahmen oder mit fälliger Überprüfung.
 - **Importieren:** „Assessment-Paket importieren …“, „Arbeitsdatei öffnen …“ und „Projektdatei als neues Assessment …“.
-- **Menü je Zeile:** Umbenennen, Duplizieren, Projektdatei exportieren, Assessment-Paket exportieren, Arbeitsdatei speichern unter und Löschen.
+- **Menü je Zeile:** Öffnen, Umbenennen, Duplizieren, Projektdatei exportieren, Assessment-Paket exportieren, Arbeitsdatei speichern unter und Löschen.
 - **Sicherung & Speicher:** öffnet Sicherung, Wiederherstellung und Speicherstatus.
 
-![Portfolio mit zwei Beispiel-Assessments: je Zeile Version, Stand der drei Module, Maßnahmen und Änderungsdatum](images/riskfant-portfolio.jpg)
+![Portfolio mit zwei Beispiel-Assessments: je Zeile Version, Stand der drei Module, Maßnahmen und Änderungsdatum, bei einem davon der Stand der Freigabe](images/riskfant-portfolio.jpg)
 
 *Portfolio. Alle Assessments dieses Browsers mit ihrem Stand je Modul.*
 
@@ -477,7 +628,7 @@ Das Portfolio kennzeichnet Assessments, die auf einem älteren Katalogstand beru
 ## Hilfe, Suche und Tastenkürzel
 
 - **Hilfe & Anleitung:** Die eingebaute Hilfe öffnen Sie über das Fragezeichen in der Kopfzeile. Sie enthält Einstieg, Arbeitsablauf, Speichern und Exportieren, häufige Fragen, Glossar und Tastenkürzel und lässt sich durchsuchen.
-- **Suchen und springen:** Die Suche in der Kopfzeile findet Bedrohungen, Fragen, Pflichten, Maßnahmen und Bereiche und springt direkt dorthin.
+- **Suchen und springen:** Die Suche in der Kopfzeile findet Bedrohungen, Fragen, Pflichten, Maßnahmen und Bereiche und springt direkt dorthin. Einen Bereich finden Sie auch über das, was Sie dort tun wollen, zum Beispiel „Vorfall“ oder „Neues Assessment“.
 - **Sprache und Darstellung:** Sprache und Farbschema wechseln Sie in der Kopfzeile. Berichte erzeugen Sie unabhängig von der Sprache der Oberfläche auf Deutsch oder Englisch.
 
 Die Tastenkürzel gelten überall, solange kein Eingabefeld aktiv ist. Auf einem Mac steht Cmd für Strg.
