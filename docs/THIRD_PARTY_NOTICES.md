@@ -24,7 +24,7 @@ License elections for dual-licensed components: dompurify (MPL-2.0 OR Apache-2.0
 | @humanfs/types | 0.15.0 | Apache-2.0 | Build-Toolchain |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | Build-Toolchain |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | Build-Toolchain |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | Build-Toolchain |
+| @isaacs/nonrecursive-glob-match | 1.1.14 | BlueOak-1.0.0 | Build-Toolchain |
 | @keyv/bigmap | 1.3.1 | MIT | Build-Toolchain |
 | @keyv/serialize | 1.1.1 | MIT | Build-Toolchain |
 | @napi-rs/wasm-runtime | 1.2.6 | MIT | Build-Toolchain |
@@ -59,7 +59,7 @@ License elections for dual-licensed components: dompurify (MPL-2.0 OR Apache-2.0
 | ajv | 6.15.0 | MIT | Build-Toolchain |
 | balanced-match | 4.0.4 | MIT | Build-Toolchain |
 | base64-arraybuffer | 1.0.2 | MIT | Runtime-Bundle |
-| brace-expansion | 5.0.12 | MIT | Build-Toolchain |
+| brace-expansion | 5.1.6 | MIT | Build-Toolchain |
 | cacheable | 2.5.0 | MIT | Build-Toolchain |
 | canvg | 3.0.11 | MIT | Runtime-Bundle |
 | core-js | 3.49.0 | MIT | Runtime-Bundle |
@@ -120,7 +120,7 @@ License elections for dual-licensed components: dompurify (MPL-2.0 OR Apache-2.0
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | Build-Toolchain |
 | lightningcss | 1.33.0 | MPL-2.0 | Build-Toolchain |
 | locate-path | 6.0.0 | MIT | Build-Toolchain |
-| minimatch | 11.0.12 | BlueOak-1.0.0 | Build-Toolchain |
+| minimatch | 11.0.31 | BlueOak-1.0.0 | Build-Toolchain |
 | ms | 2.1.3 | MIT | Build-Toolchain |
 | nanoid | 3.3.20 | MIT | Build-Toolchain |
 | natural-compare | 1.4.0 | MIT | Build-Toolchain |
